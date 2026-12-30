@@ -1,0 +1,25 @@
+{% extends "webshop/base.html" %}
+{% load i18n %}
+{% block title %}{{ meta_title|default:page_title }}{% endblock %}
+{% block page_sidebar %}{% endblock %}
+{% block content %}
+    <article class="legal-page">
+        <h1 class="legal-title" {% if titel_nl %}lang="nl"{% endif %}>{{ page_title }}</h1>
+        <div class="legal-content" {% if inhoud_nl %}lang="nl"{% endif %}>{{ legal_content|linebreaks }}</div>
+        {% if show_turnstile_notice %}
+            <section class="legal-turnstile-notice">
+                <h2>{% translate "Bot-bescherming" %}</h2>
+                <p>
+                    {% blocktranslate trimmed %}
+                        Om onze formulieren te beschermen tegen misbruik gebruiken wij Cloudflare Turnstile. Hierbij worden beperkte technische gegevens verwerkt om te controleren of u een mens bent, zonder puzzels of aanvinkvakjes. Meer hierover leest u in het <a href="https://www.cloudflare.com/turnstile-privacy-policy/"
+    target="_blank"
+    rel="noopener noreferrer">Cloudflare Turnstile Privacy Addendum</a>.
+                    {% endblocktranslate %}
+                </p>
+            </section>
+        {% endif %}
+        <div class="legal-back">
+            <a href="{% url 'shop-home' %}" class="btn btn-secondary">&larr; {% translate "Terug naar de winkel" %}</a>
+        </div>
+    </article>
+{% endblock %}

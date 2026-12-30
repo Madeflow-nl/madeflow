@@ -1,0 +1,754 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block title_prefix %}
+    {% translate "Producten" %} -
+{% endblock %}
+{% block content %}
+    {% blocktranslate asvar t_cat_een with aantal="%(aantal)s" %}{{ aantal }} categorie{% endblocktranslate %}
+    {% blocktranslate asvar t_cat_meer with aantal="%(aantal)s" %}{{ aantal }} categorieën{% endblocktranslate %}
+    {% blocktranslate asvar t_totaal with aantal="%(aantal)s" %}{{ aantal }} totaal{% endblocktranslate %}
+    {% blocktranslate asvar t_geselecteerd with aantal="%(aantal)s" context "producten" %}{{ aantal }} geselecteerd{% endblocktranslate %}
+    {% blocktranslate asvar t_prod_een with aantal="%(aantal)s" %}{{ aantal }} product{% endblocktranslate %}
+    {% blocktranslate asvar t_prod_meer with aantal="%(aantal)s" %}{{ aantal }} producten{% endblocktranslate %}
+    {% blocktranslate asvar t_verkooplimieten with limieten="%(limieten)s" %}Verkooplimieten: {{ limieten }}{% endblocktranslate %}
+    {% translate "Categorie + producten in de webshop" as t_cat_webshop_aan %}
+    {% translate "Niet in de webshop (wel aan de balie)" as t_cat_webshop_uit %}
+    {% translate "Niet op het ophaalpunt (wel aan de balie)" as t_cat_ophaal_uit %}
+    {% translate "Producten op het ophaalpunt" as t_cat_ophaal_aan %}
+    {% translate "Zin voor Google toevoegen" as t_zin_toevoegen %}
+    {% translate "Actief" as t_actief %}
+    {% translate "Inactief" as t_inactief %}
+    {% blocktranslate asvar t_sorteer_pagina with naam="%(naam)s" %}Sorteer voor de pagina {{ naam }} in de webshop{% endblocktranslate %}
+    {% blocktranslate asvar t_gekoppeld with aantal="%(aantal)s" %}{{ aantal }} product(en) gekoppeld{% endblocktranslate %}
+    {% translate "Verwijderen" context "definitief verwijderen" as t_verwijderen %}
+    {% translate "Volgorde van alle producten in de webshop" as t_volgorde_alles %}
+    {% translate "Volgorde in webshop" as t_volgorde_cat %}
+    {% translate "Alleen voor de pagina Alles in de webshop." as t_hint_alles %}
+    {% blocktranslate asvar t_hint_cat with naam="%(naam)s" %}Alleen voor de pagina {{ naam }} in de webshop.{% endblocktranslate %}
+    <link rel="stylesheet" href="{% static 'css/backoffice/orders-list.css' %}">
+    <link rel="stylesheet"
+          href="{% static 'css/backoffice/products-list.css' %}">
+    <link rel="stylesheet"
+          href="{% static 'css/components/_quickview_voorraad.css' %}">
+    <div class="products-list bo-list-page" x-data="productList()" x-cloak>
+        {% csrf_token %}
+        {{ categories_data|json_script:"categories-data" }}
+        {{ tenant_voorraad_actief|json_script:"voorraad-actief-data" }}
+        <!-- Page header -->
+        <div class="page-header">
+            <h1 class="page-title">{% translate "Producten" %}</h1>
+            <div class="header-right">
+                <span class="header-count"
+                      x-show="tab === 'categorieen' || !loading || filteredProducts.length > 0"
+                      x-text="tab === 'categorieen' ? (catRealCount() === 1 ? '{{ t_cat_een|escapejs }}' : '{{ t_cat_meer|escapejs }}').split('%(aantal)s').join(catRealCount()) : '{{ t_totaal|escapejs }}'.split('%(aantal)s').join(filteredProducts.length)"></span>
+                <a href="{% url 'products:create' %}" class="bo-btn bo-btn-primary">+ {% translate "Nieuw product" %}</a>
+            </div>
+        </div>
+        <!-- Table card -->
+        <div class="table-card" :class="{ 'is-loading': loading || catLoading }">
+            <!-- Tab bar -->
+            <div class="tab-bar" :class="{ 'is-searching': isSearching }">
+                <div class="tab-bar-tabs">
+                    <button class="tab"
+                            :class="{ 'is-active': tab === 'active' }"
+                            @click="switchTab('active')">
+                        {% translate "Actief" context "productie" %}
+                        <span class="tab-count" :class="{ 'is-active-count': tab === 'active' }">{{ active_count }}</span>
+                    </button>
+                    <button class="tab"
+                            :class="{ 'is-active': tab === 'inactive' }"
+                            @click="switchTab('inactive')">
+                        {% translate "Inactief" context "productie" %}
+                        <span class="tab-count" :class="{ 'is-active-count': tab === 'inactive' }">{{ inactive_count }}</span>
+                    </button>
+                    <button class="tab"
+                            :class="{ 'is-active': tab === 'archived' }"
+                            @click="switchTab('archived')">
+                        {% translate "Archief" %}
+                        <span class="tab-count" :class="{ 'is-active-count': tab === 'archived' }">{{ archived_count }}</span>
+                    </button>
+                    <button class="tab"
+                            :class="{ 'is-active': tab === 'categorieen' }"
+                            @click="switchTab('categorieen')">
+                        {% translate "Categorieën" %}
+                        <span class="tab-count"
+                              :class="{ 'is-active-count': tab === 'categorieen' }"
+                              x-text="catRealCount()"
+                              x-show="catLoaded"></span>
+                    </button>
+                    <button class="tab"
+                            :class="{ 'is-active': tab === 'keuzelijsten' }"
+                            @click="switchTab('keuzelijsten')">{% translate "Keuzelijsten" %}</button>
+                </div>
+                <div class="tab-bar-actions"
+                     x-show="tab !== 'categorieen' && tab !== 'keuzelijsten'">
+                    <div class="tab-bar-search">
+                        <input type="text"
+                               class="search-input"
+                               x-model="search"
+                               @input="onSearch()"
+                               placeholder="{% translate "Zoeken..." %}"
+                               x-ref="searchInput"
+                               @blur="if (!search) isSearching = false">
+                    </div>
+                    <button class="tab-icon-btn"
+                            @click="toggleSearch()"
+                            title="{% translate "Zoeken" %}">
+                        <svg viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="2"
+                             stroke-linecap="round">
+                            <circle cx="11" cy="11" r="7" />
+                            <line x1="16.5" y1="16.5" x2="21" y2="21" />
+                        </svg>
+                    </button>
+                    <div class="sort-wrapper" @click.outside="showSortPopover = false">
+                        <button class="tab-icon-btn"
+                                @click="showSortPopover = !showSortPopover; isSearching = false"
+                                title="{% translate "Sorteren" %}">
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="2"
+                                 stroke-linecap="round">
+                                <path d="M3 6h18M6 12h12M9 18h6" />
+                            </svg>
+                        </button>
+                        <div class="sort-popover" :class="{ 'is-open': showSortPopover }">
+                            <button class="sort-option"
+                                    :class="{ 'is-active': sortField === 'name' && sortDir === 'asc' }"
+                                    @click="sort('name','asc')">
+                                {% translate "Naam" %} <span class="sort-dir">A&#x2011;Z</span>
+                            </button>
+                            <button class="sort-option"
+                                    :class="{ 'is-active': sortField === 'name' && sortDir === 'desc' }"
+                                    @click="sort('name','desc')">
+                                {% translate "Naam" %} <span class="sort-dir">Z&#x2011;A</span>
+                            </button>
+                            <button class="sort-option"
+                                    :class="{ 'is-active': sortField === 'category' }"
+                                    @click="sort('category','asc')">{% translate "Categorie" %}</button>
+                            <button class="sort-option"
+                                    :class="{ 'is-active': sortField === 'price' && sortDir === 'asc' }"
+                                    @click="sort('price','asc')">
+                                {% translate "Prijs" %} <span class="sort-dir">{% translate "laag‑hoog" %}</span>
+                            </button>
+                            <button class="sort-option"
+                                    :class="{ 'is-active': sortField === 'price' && sortDir === 'desc' }"
+                                    @click="sort('price','desc')">
+                                {% translate "Prijs" %} <span class="sort-dir">{% translate "hoog‑laag" %}</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- Product content (hidden on categories tab) -->
+            <div class="pl-lijst"
+                 x-show="tab !== 'categorieen' && tab !== 'keuzelijsten'">
+                <!-- Bulk actions bar -->
+                <div class="bulk-bar" x-show="selectedIds.length >= 1" x-cloak>
+                    <span x-text="'{{ t_geselecteerd|escapejs }}'.split('%(aantal)s').join(selectedIds.length)"></span>
+                    <div class="bulk-bar-actions">
+                        <template x-if="tab !== 'active'">
+                            <button class="bo-btn bo-btn-secondary bo-btn-sm" @click="bulkActivate()">{% translate "Activeren" %}</button>
+                        </template>
+                        <template x-if="tab === 'active'">
+                            <button class="bo-btn bo-btn-secondary bo-btn-sm" @click="bulkDeactivate()">{% translate "Deactiveren" %}</button>
+                        </template>
+                        <button class="bo-btn bo-btn-secondary bo-btn-sm" @click="bulkWebshop(true)">{% translate "Webshop aan" %}</button>
+                        <button class="bo-btn bo-btn-secondary bo-btn-sm" @click="bulkWebshop(false)">{% translate "Webshop uit" %}</button>
+                        <div class="bulk-category-wrapper"
+                             @click.outside="showBulkCategory = false">
+                            <button class="bo-btn bo-btn-secondary bo-btn-sm"
+                                    @click="showBulkCategory = !showBulkCategory">
+                                {% translate "Categorie" %}
+                                <svg width="10"
+                                     height="10"
+                                     viewBox="0 0 16 16"
+                                     fill="none"
+                                     stroke="currentColor"
+                                     stroke-width="2"
+                                     stroke-linecap="round">
+                                    <polyline points="4,6 8,10 12,6" />
+                                </svg>
+                            </button>
+                            <div class="bulk-category-dropdown" x-show="showBulkCategory" x-cloak>
+                                <template x-for="cat in categories" :key="cat.id">
+                                    <button class="bulk-category-option"
+                                            @click="bulkAddCategory(cat.id)"
+                                            x-text="cat.name"></button>
+                                </template>
+                            </div>
+                        </div>
+                        <template x-if="tab !== 'archived'">
+                            <button class="bo-btn bo-btn-danger bo-btn-sm" @click="bulkArchive()">{% translate "Archiveren" %}</button>
+                        </template>
+                    </div>
+                </div>
+                <!-- Mobile rows -->
+                <div class="mobile-rows">
+                    <template x-for="product in filteredProducts" :key="product.id">
+                        <div class="row" @click="openQuickView(product.id)">
+                            <span class="r-body">
+                                <span class="p-thumb-wrap">
+                                    <template x-if="product.image">
+                                        <img :src="product.image" class="p-thumb" :alt="product.name">
+                                    </template>
+                                    <template x-if="!product.image">
+                                        <span class="p-thumb-fallback" x-text="product.name.charAt(0)"></span>
+                                    </template>
+                                </span>
+                                <span class="p-info">
+                                    <span class="r-name">
+                                        <span x-text="product.name"></span>
+                                        <span class="featured-star"
+                                              x-show="product.is_featured"
+                                              title="{% translate "Getoond op homepage" %}">&#9733;</span>
+                                        <span class="stale-icon"
+                                              x-show="product.is_recipe_stale"
+                                              title="{% translate "Recept is gewijzigd" %}">&#9888;</span>
+                                    </span>
+                                    <span class="p-sku" x-text="product.sku"></span>
+                                    <span class="p-avail-tag"
+                                          x-show="_availabilityText(product)"
+                                          x-text="_availabilityText(product)"></span>
+                                    <!-- Compacte limiet-tag (tooltips werken niet op touch);
+                                         volledige detail in de quick view. Klik opent de
+                                         limieten-modal (start vandaag). -->
+                                    <span class="p-cap-tag"
+                                          x-show="_hasCapacityLimit(product)"
+                                          x-text="'⊞ ' + _capacityTip(product)"
+                                          @click.stop="$store.limitsModal.show(product.id, product.name)"></span>
+                                </span>
+                            </span>
+                            <span class="r-kebab" @click.stop>
+                                <button class="kebab-btn"
+                                        @click="openActionSheet(product)"
+                                        title="{% translate "Acties" %}">
+                                    <svg viewBox="0 0 16 16" width="16" height="16">
+                                        <circle cx="8" cy="3" r="1.5" fill="currentColor" />
+                                        <circle cx="8" cy="8" r="1.5" fill="currentColor" />
+                                        <circle cx="8" cy="13" r="1.5" fill="currentColor" />
+                                    </svg>
+                                </button>
+                            </span>
+                        </div>
+                    </template>
+                </div>
+                <!-- Desktop table -->
+                <table class="desktop-table">
+                    <thead>
+                        <tr>
+                            <th class="dt-check">
+                                <input type="checkbox" @change="selectAll($event)">
+                            </th>
+                            <th class="sortable-th"
+                                :class="{ 'is-sorted': sortField === 'name', 'sort-asc': sortField === 'name' && sortDir === 'asc' }"
+                                @click="sortColumn('name')">
+                                {% translate "Product" %} <span class="sort-tri"></span>
+                            </th>
+                            <th class="sortable-th dt-category"
+                                :class="{ 'is-sorted': sortField === 'category', 'sort-asc': sortField === 'category' && sortDir === 'asc' }"
+                                @click="sortColumn('category')">
+                                {% translate "Categorie" %} <span class="sort-tri"></span>
+                            </th>
+                            <th class="sortable-th dt-variants"
+                                :class="{ 'is-sorted': sortField === 'variants', 'sort-asc': sortField === 'variants' && sortDir === 'asc' }"
+                                @click="sortColumn('variants')">
+                                {% translate "Varianten" %} <span class="sort-tri"></span>
+                            </th>
+                            <th class="sortable-th dt-amount"
+                                :class="{ 'is-sorted': sortField === 'price', 'sort-asc': sortField === 'price' && sortDir === 'asc' }"
+                                @click="sortColumn('price')">
+                                {% translate "Prijs" %} <span class="sort-tri"></span>
+                            </th>
+                            <th class="sortable-th dt-status"
+                                :class="{ 'is-sorted': sortField === 'status', 'sort-asc': sortField === 'status' && sortDir === 'asc' }"
+                                @click="sortColumn('status')">
+                                {% translate "Status" %} <span class="sort-tri"></span>
+                            </th>
+                            <th class="dt-actions"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <template x-for="row in tableRows" :key="row.type + '-' + row.product.id">
+                            <tr :class="{ 'variant-row': row.type === 'variant' }"
+                                @click="row.type === 'parent' && openQuickView(row.product.id)">
+                                <!-- Checkbox (parent only) -->
+                                <td class="dt-check" @click.stop>
+                                    <template x-if="row.type === 'parent'">
+                                        <input type="checkbox"
+                                               :checked="isSelected(row.product.id)"
+                                               @change="toggleSelect(row.product.id)">
+                                    </template>
+                                </td>
+                                <!-- Product cell -->
+                                <td>
+                                    <div class="p-cell">
+                                        <!-- Thumbnail (parent only) -->
+                                        <template x-if="row.type === 'parent' && row.product.image">
+                                            <img :src="row.product.image" class="p-thumb" :alt="row.product.name">
+                                        </template>
+                                        <template x-if="row.type === 'parent' && !row.product.image">
+                                            <span class="p-thumb-fallback" x-text="row.product.name.charAt(0)"></span>
+                                        </template>
+                                        <!-- Name + SKU -->
+                                        <span class="p-info">
+                                            <span class="p-name">
+                                                <span x-text="row.type === 'variant' ? row.product.variant_name : row.product.name"></span>
+                                                <span class="featured-star"
+                                                      x-show="row.type === 'parent' && row.product.is_featured"
+                                                      title="{% translate "Getoond op homepage" %}">&#9733;</span>
+                                                <span class="stale-icon"
+                                                      x-show="row.type === 'parent' && row.product.is_recipe_stale"
+                                                      title="{% translate "Recept is gewijzigd" %}">&#9888;</span>
+                                            </span>
+                                            <span class="p-sku" x-text="row.product.sku"></span>
+                                        </span>
+                                    </div>
+                                </td>
+                                <!-- Category -->
+                                <td class="dt-category"
+                                    x-text="row.type === 'parent' ? _categoryNames(row.product).join(', ') : ''"></td>
+                                <!-- Variants -->
+                                <td class="dt-variants"
+                                    x-text="row.type === 'parent' && row.product.variants && row.product.variants.length > 0 ? row.product.variants.length : ''">
+                                </td>
+                                <!-- Price -->
+                                <td class="dt-amount"
+                                    x-text="row.type === 'parent' ? _formatPrice(row.product) : _formatVariantPrice(row.product)">
+                                </td>
+                                <!-- Status (parent only): één stip = de hele waarheid.
+                                     Groen = actief (online + balie), oranje = alleen kassa,
+                                     grijs = niet te koop of inactief. Uitleg via data-tooltip. -->
+                                <td class="dt-status">
+                                    <!-- Cap-icoontje: dag-, week-, periode-limiet of matrix-override
+                                         ingesteld; detail via data-tooltip (hover, niet op touch).
+                                         Klik opent de limieten-modal (start vandaag). -->
+                                    <template x-if="row.type === 'parent' && _hasCapacityLimit(row.product)">
+                                        <span class="cap-icon"
+                                              :data-tooltip="_capacityTip(row.product)"
+                                              :aria-label="'{{ t_verkooplimieten|escapejs }}'.split('%(limieten)s').join(_capacityTip(row.product))"
+                                              @click.stop="$store.limitsModal.show(row.product.id, row.product.name)">&#8862;</span>
+                                    </template>
+                                    <template x-if="row.type === 'parent'">
+                                        <span class="webshop-dot"
+                                              :class="_statusClass(row.product)"
+                                              :data-tooltip="_statusTip(row.product)"></span>
+                                    </template>
+                                </td>
+                                <!-- Kebab (parent only) -->
+                                <td class="dt-actions" @click.stop>
+                                    <template x-if="row.type === 'parent'">
+                                        <div style="position: relative">
+                                            <button class="kebab-btn dt-kebab"
+                                                    @click="openMenu(row.product.id)"
+                                                    title="{% translate "Acties" %}">
+                                                <svg viewBox="0 0 16 16" width="16" height="16">
+                                                    <circle cx="8" cy="3" r="1.5" fill="currentColor" />
+                                                    <circle cx="8" cy="8" r="1.5" fill="currentColor" />
+                                                    <circle cx="8" cy="13" r="1.5" fill="currentColor" />
+                                                </svg>
+                                            </button>
+                                            <div class="action-menu"
+                                                 :class="{ 'is-open': openMenuId === row.product.id }"
+                                                 @click.outside="closeMenu()">
+                                                <a :href="'/products/' + row.product.id + '/bewerken/'"
+                                                   class="action-menu-item action-menu-item--primary"
+                                                   @click.stop>{% translate "Bewerken" %}</a>
+                                                <button class="action-menu-item" @click.stop="duplicateProduct(row.product)">{% translate "Dupliceren" %}</button>
+                                                <template x-if="row.product.is_active">
+                                                    <button class="action-menu-item" @click.stop="toggleActive(row.product)">{% translate "Deactiveren" %}</button>
+                                                </template>
+                                                <template x-if="!row.product.is_active && !row.product.is_archived">
+                                                    <button class="action-menu-item" @click.stop="toggleActive(row.product)">{% translate "Activeren" %}</button>
+                                                </template>
+                                                <template x-if="!row.product.is_archived">
+                                                    <button class="action-menu-item action-menu-item--danger"
+                                                            @click.stop="confirmArchive(row.product)">
+                                                        {% translate "Archiveren" %}
+                                                    </button>
+                                                </template>
+                                                <template x-if="row.product.is_archived">
+                                                    <button class="action-menu-item" @click.stop="restoreProduct(row.product)">
+                                                        {% translate "Terugzetten" context "product uit het archief" %}
+                                                    </button>
+                                                </template>
+                                            </div>
+                                        </div>
+                                    </template>
+                                </td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+                <!-- Laadregel: alleen zolang er nog niets te tonen is; anders dimt de kaart (is-loading) -->
+                <div x-show="loading && filteredProducts.length === 0"
+                     class="cat-loading"
+                     role="status">{% translate "Laden..." %}</div>
+                <!-- Empty state -->
+                <div x-show="filteredProducts.length === 0 && !loading"
+                     class="empty-state">
+                    {% translate "Geen producten gevonden" as t_leeg_titel %}
+                    {% blocktranslate asvar t_leeg_zoek with zoekterm="%(zoekterm)s" %}Geen producten gevonden voor ‘{{ zoekterm }}’{% endblocktranslate %}
+                    {% translate "Er zijn momenteel geen producten in dit overzicht." as t_leeg_fallback %}
+                    {% include "backoffice/_components/_empty_state_weetje.html" with search_var="search" leeg_titel=t_leeg_titel leeg_zoek=t_leeg_zoek fallback_text=t_leeg_fallback %}
+                    <template x-if="!search && tab === 'active'">
+                        <a href="{% url 'products:create' %}"
+                           class="bo-btn bo-btn-primary pl-empty-cta">+ {% translate "Nieuw product" %}</a>
+                    </template>
+                </div>
+                <!-- Table footer -->
+                <div class="table-footer" x-show="filteredProducts.length > 0">
+                    <span x-text="(filteredProducts.length === 1 ? '{{ t_prod_een|escapejs }}' : '{{ t_prod_meer|escapejs }}').split('%(aantal)s').join(filteredProducts.length)"></span>
+                </div>
+            </div>
+            {# /product content #}
+            <!-- Category content -->
+            {% include "backoffice/products/_keuzelijsten_tab.html" %}
+            <div x-show="tab === 'categorieen'" x-cloak class="cat-content">
+                <div x-show="catLoading" class="cat-loading">{% translate "Laden..." %}</div>
+                <table class="cat-table" x-show="!catLoading && catItems.length > 0">
+                    <thead>
+                        <tr>
+                            <th class="cat-th-drag"></th>
+                            <th class="cat-th-name">{% translate "Naam" %}</th>
+                            <th class="cat-th-webshop">{% translate "Webshop" %}</th>
+                            {% if ophaalpunt_aan %}
+                                <th class="cat-th-webshop">{% translate "Ophaalpunt" %}</th>
+                            {% endif %}
+                            <th class="cat-th-ledger">{% translate "Grootboek" %}</th>
+                            <th class="cat-th-active">{% translate "Actief" %}</th>
+                            <th class="cat-th-actions"></th>
+                        </tr>
+                    </thead>
+                    <tbody x-ref="catList">
+                        <template x-for="cat in catItems" :key="cat.id">
+                            <tr class="cat-row"
+                                :data-cat-id="cat.id"
+                                :class="{ 'is-dragging': catDragId === cat.id, 'cat-row--divider': cat.is_alles }">
+                                <td class="cat-td-drag">
+                                    <span class="cat-drag-handle"
+                                          title="{% translate "Sleep om te herordenen" %}">&#x2801;&#x2801;</span>
+                                </td>
+                                <td class="cat-td-name">
+                                    <template x-if="cat.is_alles">
+                                        <span>
+                                            <span class="all-name">{% translate "Alle producten" %}</span>
+                                            <span class="all-sub">{% translate "De Alles-pagina in de webshop" %}</span>
+                                        </span>
+                                    </template>
+                                    <template x-if="!cat.is_alles">
+                                        <span>
+                                            <input type="text"
+                                                   class="cat-inline-input"
+                                                   x-show="catEditId === cat.id && catEditField === 'name'"
+                                                   x-model="catEditValue"
+                                                   @blur="catSaveEdit(cat)"
+                                                   @keydown.enter="$event.target.blur()"
+                                                   @keydown.escape.prevent="catCancelEdit()"
+                                                   :id="'cat-input-' + cat.id + '-name'">
+                                            <span class="cat-editable"
+                                                  x-show="catEditId !== cat.id || catEditField !== 'name'"
+                                                  @click="catStartEdit(cat, 'name')"
+                                                  x-text="cat.name"></span>
+                                            <span class="all-sub">
+                                                <input type="text"
+                                                       class="cat-inline-input"
+                                                       maxlength="200"
+                                                       aria-label="{% translate "Zin voor Google" %}"
+                                                       x-show="catEditId === cat.id && catEditField === 'zoektekst'"
+                                                       x-model="catEditValue"
+                                                       @blur="catSaveEdit(cat)"
+                                                       @keydown.enter="$event.target.blur()"
+                                                       @keydown.escape.prevent="catCancelEdit()"
+                                                       :id="'cat-input-' + cat.id + '-zoektekst'">
+                                                <span class="cat-editable cat-editable--dim"
+                                                      x-show="catEditId !== cat.id || catEditField !== 'zoektekst'"
+                                                      @click="catStartEdit(cat, 'zoektekst')"
+                                                      x-text="cat.zoektekst || '{{ t_zin_toevoegen|escapejs }}'"></span>
+                                            </span>
+                                        </span>
+                                    </template>
+                                </td>
+                                <td class="cat-td-webshop">
+                                    <template x-if="cat.is_alles"><span class="na-dash">&mdash;</span></template>
+                                    <template x-if="!cat.is_alles">
+                                        <button class="cat-toggle"
+                                                :class="{ 'is-on': cat.show_in_webshop }"
+                                                @click="catToggleWebshop(cat)"
+                                                :title="cat.show_in_webshop ? '{{ t_cat_webshop_aan|escapejs }}' : '{{ t_cat_webshop_uit|escapejs }}'">
+                                            <span class="cat-toggle-track"><span class="cat-toggle-thumb"></span></span>
+                                        </button>
+                                    </template>
+                                </td>
+                                {% if ophaalpunt_aan %}
+                                    <td class="cat-td-webshop">
+                                        <template x-if="cat.is_alles"><span class="na-dash">&mdash;</span></template>
+                                        <template x-if="!cat.is_alles">
+                                            <button class="cat-toggle"
+                                                    :class="{ 'is-on': !cat.hide_products_from_ophaalpunt }"
+                                                    @click="catToggle(cat, 'hide_products_from_ophaalpunt')"
+                                                    :title="cat.hide_products_from_ophaalpunt ? '{{ t_cat_ophaal_uit|escapejs }}' : '{{ t_cat_ophaal_aan|escapejs }}'">
+                                                <span class="cat-toggle-track"><span class="cat-toggle-thumb"></span></span>
+                                            </button>
+                                        </template>
+                                    </td>
+                                {% endif %}
+                                <td class="cat-td-ledger">
+                                    <template x-if="cat.is_alles"><span class="na-dash">&mdash;</span></template>
+                                    <template x-if="!cat.is_alles">
+                                        <span>
+                                            <input type="text"
+                                                   class="cat-inline-input"
+                                                   x-show="catEditId === cat.id && catEditField === 'ledger'"
+                                                   x-model="catEditValue"
+                                                   @blur="catSaveEdit(cat)"
+                                                   @keydown.enter="$event.target.blur()"
+                                                   @keydown.escape.prevent="catCancelEdit()"
+                                                   :id="'cat-input-' + cat.id + '-ledger'">
+                                            <span class="cat-editable cat-editable--dim"
+                                                  x-show="catEditId !== cat.id || catEditField !== 'ledger'"
+                                                  @click="catStartEdit(cat, 'ledger')"
+                                                  x-text="cat.ledger_category || '\u2014'"></span>
+                                        </span>
+                                    </template>
+                                </td>
+                                <td class="cat-td-active">
+                                    <template x-if="cat.is_alles"><span class="na-dash">&mdash;</span></template>
+                                    <template x-if="!cat.is_alles">
+                                        <button class="cat-toggle"
+                                                :class="{ 'is-on': cat.is_active }"
+                                                @click="catToggle(cat, 'is_active')"
+                                                :title="cat.is_active ? '{{ t_actief|escapejs }}' : '{{ t_inactief|escapejs }}'">
+                                            <span class="cat-toggle-track"><span class="cat-toggle-thumb"></span></span>
+                                        </button>
+                                    </template>
+                                </td>
+                                <td class="cat-td-actions">
+                                    <template x-if="cat.is_alles">
+                                        <span>
+                                            <button class="cat-sort-btn"
+                                                    @click="openSortPanelAll()"
+                                                    aria-label="{% translate "Sorteer alle producten op de Alles-pagina" %}"
+                                                    title="{% translate "Sorteer alle producten op de Alles-pagina" %}">
+                                                {% translate "Sorteer" %}
+                                            </button>
+                                            <span class="cat-delete-placeholder"></span>
+                                        </span>
+                                    </template>
+                                    <template x-if="!cat.is_alles">
+                                        <span>
+                                            <button class="cat-sort-btn"
+                                                    @click="openSortPanel(cat)"
+                                                    :title="'{{ t_sorteer_pagina|escapejs }}'.split('%(naam)s').join(cat.name)">
+                                                {% translate "Sorteer" %}
+                                            </button>
+                                            <button class="cat-delete-btn"
+                                                    :disabled="cat.product_count > 0"
+                                                    :title="cat.product_count > 0 ? '{{ t_gekoppeld|escapejs }}'.split('%(aantal)s').join(cat.product_count) : '{{ t_verwijderen|escapejs }}'"
+                                                    @click="catDelete(cat)">
+                                                <svg viewBox="0 0 16 16"
+                                                     width="14"
+                                                     height="14"
+                                                     fill="none"
+                                                     stroke="currentColor"
+                                                     stroke-width="1.5"
+                                                     stroke-linecap="round">
+                                                    <path d="M2 4h12M5.3 4V2.7a1 1 0 011-1h3.4a1 1 0 011 1V4M6.5 7v4M9.5 7v4M3.5 4l.7 8.3a1 1 0 001 .9h5.6a1 1 0 001-.9L12.5 4" />
+                                                </svg>
+                                            </button>
+                                        </span>
+                                    </template>
+                                </td>
+                            </tr>
+                        </template>
+                        <tr class="cat-row cat-row--new" x-show="catAdding" x-cloak>
+                            <td class="cat-td-drag"></td>
+                            <td class="cat-td-name">
+                                <input type="text"
+                                       class="cat-inline-input"
+                                       x-model="catNewName"
+                                       @keydown.enter="catSaveNew()"
+                                       @keydown.escape="catCancelNew()"
+                                       @blur="if (catNewName.trim()) catSaveNew(); else catCancelNew()"
+                                       placeholder="{% translate "Categorie naam..." %}"
+                                       x-ref="catNewInput">
+                            </td>
+                            <td></td>
+                            <td></td>
+                            <td></td>
+                            <td>
+                                <button class="cat-delete-btn"
+                                        @click="catCancelNew()"
+                                        title="{% translate "Annuleren" %}">
+                                    <svg viewBox="0 0 16 16"
+                                         width="14"
+                                         height="14"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="2"
+                                         stroke-linecap="round">
+                                        <line x1="4" y1="4" x2="12" y2="12" />
+                                        <line x1="12" y1="4" x2="4" y2="12" />
+                                    </svg>
+                                </button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div x-show="!catLoading && catRealCount() === 0 && !catAdding"
+                     class="empty-state">
+                    <p>{% translate "Nog geen categorieën aangemaakt." %}</p>
+                </div>
+                <div class="cat-footer">
+                    <button class="cat-add-btn" @click="catStartAdd()" x-show="!catAdding">+ {% translate "Categorie toevoegen" %}</button>
+                </div>
+            </div>
+        </div>
+        <!-- Mobile action sheet -->
+        <div class="as-overlay"
+             :class="{ 'is-open': asOpen }"
+             @click="closeActionSheet()"></div>
+        <div class="as-panel" :class="{ 'is-open': asOpen }">
+            <template x-if="asProduct">
+                <div class="as-content">
+                    <div class="as-title" x-text="asProduct.name"></div>
+                    <a :href="'/products/' + asProduct.id + '/bewerken/'"
+                       class="as-action as-action--primary">{% translate "Bewerken" %}</a>
+                    <button class="as-action" @click="duplicateProduct(asProduct)">{% translate "Dupliceren" %}</button>
+                    <template x-if="asProduct.is_active">
+                        <button class="as-action" @click="toggleActive(asProduct)">{% translate "Deactiveren" %}</button>
+                    </template>
+                    <template x-if="!asProduct.is_active && !asProduct.is_archived">
+                        <button class="as-action" @click="toggleActive(asProduct)">{% translate "Activeren" %}</button>
+                    </template>
+                    <template x-if="!asProduct.is_archived">
+                        <button class="as-action as-action--danger"
+                                @click="confirmArchive(asProduct)">{% translate "Archiveren" %}</button>
+                    </template>
+                    <template x-if="asProduct.is_archived">
+                        <button class="as-action" @click="restoreProduct(asProduct)">
+                            {% translate "Terugzetten" context "product uit het archief" %}
+                        </button>
+                    </template>
+                    <button class="as-action as-action--cancel" @click="closeActionSheet()">{% translate "Sluiten" %}</button>
+                </div>
+            </template>
+        </div>
+        <!-- QuickView overlay -->
+        <div class="qv-overlay"
+             :class="{ 'is-open': qvOpen }"
+             @click="closeQuickView()"></div>
+        <!-- QuickView panel -->
+        <div class="qv-panel" :class="{ 'is-open': qvOpen }">
+            <div class="qv-handle"></div>
+            <div class="qv-head">
+                <div class="qv-head-left">
+                    <h3 x-text="qvData ? qvData.name : ''"></h3>
+                </div>
+                <div class="qv-head-right">
+                    <button class="qv-nav-btn" :disabled="!qvHasPrev" @click="qvNav(-1)">
+                        <svg width="14"
+                             height="14"
+                             viewBox="0 0 16 16"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="2"
+                             stroke-linecap="round">
+                            <polyline points="10,3 5,8 10,13" />
+                        </svg>
+                    </button>
+                    <span class="qv-counter" x-text="qvCounter"></span>
+                    <button class="qv-nav-btn" :disabled="!qvHasNext" @click="qvNav(1)">
+                        <svg width="14"
+                             height="14"
+                             viewBox="0 0 16 16"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="2"
+                             stroke-linecap="round">
+                            <polyline points="6,3 11,8 6,13" />
+                        </svg>
+                    </button>
+                    <button class="qv-close" @click="closeQuickView()">
+                        <svg width="20"
+                             height="20"
+                             viewBox="0 0 16 16"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="2"
+                             stroke-linecap="round">
+                            <line x1="4" y1="4" x2="12" y2="12" />
+                            <line x1="12" y1="4" x2="4" y2="12" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <!-- QV body -->
+            <div class="qv-body">{% include "backoffice/products/_qv_product.html" %}</div>
+        </div>
+        <!-- Sorteer-paneel (slide-over desktop / drawer mobiel) -->
+        <div class="sort-overlay"
+             :class="{ 'is-open': sortPanelOpen }"
+             @click="closeSortPanel()"></div>
+        <aside class="sort-panel"
+               :class="{ 'is-open': sortPanelOpen }"
+               role="dialog"
+               aria-modal="true"
+               aria-labelledby="sort-panel-title">
+            <div class="sort-head">
+                <div class="sort-head-left">
+                    <h3 id="sort-panel-title"
+                        x-text="sortCatId === null ? '{{ t_volgorde_alles|escapejs }}' : '{{ t_volgorde_cat|escapejs }}'">
+                    </h3>
+                    <span class="sort-head-cat" x-text="sortCatName"></span>
+                </div>
+                <button class="sort-close"
+                        @click="closeSortPanel()"
+                        title="{% translate "Sluiten" %}"
+                        aria-label="{% translate "Sluiten" %}">&times;</button>
+            </div>
+            <div class="sort-hint"
+                 x-text="sortCatId === null ? '{{ t_hint_alles|escapejs }}' : '{{ t_hint_cat|escapejs }}'.split('%(naam)s').join(sortCatName)">
+            </div>
+            <div class="sort-loading" x-show="sortLoading">{% translate "Laden..." %}</div>
+            <div class="sort-list" x-ref="sortList" x-show="!sortLoading">
+                <template x-if="sortProducts.length === 0">
+                    <div class="sort-empty">{% translate "Nog geen producten in deze categorie." %}</div>
+                </template>
+                <template x-if="sortProducts.length === 1">
+                    <div class="sort-note">{% translate "Maar 1 product - niets te sorteren." %}</div>
+                </template>
+                <template x-for="product in sortProducts" :key="product.id">
+                    <div class="sort-row"
+                         :data-sort-id="product.id"
+                         :class="{ 'is-dragging': sortDragId === product.id }">
+                        <span class="sort-grip"
+                              title="{% translate "Sleep om te ordenen" %}"
+                              aria-hidden="true">&#x2807;&#x2807;</span>
+                        <span class="sort-thumb"
+                              :class="{ 'is-placeholder': !product.thumbnail }"
+                              :style="product.thumbnail ? ('background-image:url(' + product.thumbnail + ')') : ''"></span>
+                        <span class="sort-name" x-text="product.name"></span>
+                        <span class="sort-price"
+                              x-show="product.price"
+                              x-text="product.price ? ('€ ' + product.price.replace('.', ',')) : ''"></span>
+                    </div>
+                </template>
+            </div>
+            <div class="sort-foot">
+                <span class="sort-saved" :class="{ 'is-shown': sortSavedFlash }">&#10003; {% translate "Volgorde opgeslagen" %}</span>
+            </div>
+        </aside>
+        {% include "backoffice/products/_duplicate_modal.html" %}
+    </div>
+    {% include "backoffice/includes/_limits_modal.html" %}
+{% endblock %}
+{% block extra_js %}
+    <script src="{% static 'js/empty-state.js' %}"></script>
+    <script src="{% static 'js/backoffice/limits-modal.js' %}"></script>
+    <script src="{% static 'js/keuzelijsten.js' %}"></script>
+    <script src="{% static 'js/products-list.bundle.js' %}"></script>
+{% endblock %}

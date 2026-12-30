@@ -1,0 +1,57 @@
+/* Voltooi-herinnering-balk op de bestellingen-lijst.
+
+   Toont contante (cod) bestellingen die klaar staan maar de afhaaldag voorbij is en
+   nog niet op "voltooid" staan - hun omzet zit pas in de boeken bij "voltooid".
+   Hergebruikt het list-context-bar/pill/x-patroon (BACKOFFICE_UI_KIT §11) met een
+   warning-getinte nudge; alleen runtime design-tokens, geen harde kleuren. */
+
+.cod-reminder-bar {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-background-light);
+}
+
+.cod-reminder-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px; /* tap-target */
+  padding: 6px 12px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-warning);
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+button.cod-reminder-pill:hover {
+  background: var(--color-background-light);
+}
+
+.cod-reminder-pill.is-active {
+  border-color: var(--color-border);
+  padding-right: 6px;
+  cursor: default;
+}
+
+.cod-reminder-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--color-background-light);
+  color: var(--color-text);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.cod-reminder-x:hover {
+  background: var(--color-border);
+}

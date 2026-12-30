@@ -1,0 +1,60 @@
+{% load i18n static %}
+<form style="display:none;">
+    {% csrf_token %}
+</form>
+<div x-data="categoryManager()" x-init="init()">
+    <div class="table-card">
+        <div class="tab-bar">
+            <div class="tab-bar-actions">
+                <input type="text"
+                       class="form-input"
+                       placeholder="{% translate "Zoeken..." %}"
+                       x-model="searchQuery"
+                       style="width: 200px">
+                <button class="bo-btn bo-btn-primary bo-btn-sm" @click="openCreateMode()">{% translate "+ Nieuw" %}</button>
+            </div>
+        </div>
+        <div class="table-container">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>{% translate "Kleur" %}</th>
+                        <th>{% translate "Naam" %}</th>
+                        <th>{% translate "Recepten" %}</th>
+                        <th>{% translate "Volgorde" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <template x-for="cat in filteredCategories" :key="cat.id">
+                        <tr @click="openQuickView(cat.id)" style="cursor: pointer;">
+                            <td>
+                                <div style="width: 20px;
+                                            height: 20px;
+                                            border-radius: 6px;
+                                            display: inline-block;
+                                            vertical-align: middle"
+                                     :style="'background-color: ' + cat.color"></div>
+                            </td>
+                            <td x-text="cat.name"></td>
+                            <td x-text="cat.recipe_count"></td>
+                            <td x-text="cat.display_order"></td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+        <!-- Empty state -->
+        <div x-show="filteredCategories.length === 0" class="empty-state">
+            {% translate "Geen categorieën gevonden" as t_leeg_titel %}
+            {% blocktranslate asvar t_leeg_zoek with zoekterm="%(zoekterm)s" %}Geen categorieën gevonden voor ‘{{ zoekterm }}’{% endblocktranslate %}
+            {% translate "Er zijn nog geen categorieën aangemaakt." as t_leeg_fallback %}
+            {% include "backoffice/_components/_empty_state_weetje.html" with search_var="searchQuery" leeg_titel=t_leeg_titel leeg_zoek=t_leeg_zoek fallback_text=t_leeg_fallback %}
+            <template x-if="!searchQuery">
+                <button class="bo-btn bo-btn-primary"
+                        style="margin-top:12px"
+                        @click="openCreateMode()">{% translate "+ Nieuwe categorie" %}</button>
+            </template>
+        </div>
+    </div>
+    {% include "recipes/_qv_category.html" %}
+</div>

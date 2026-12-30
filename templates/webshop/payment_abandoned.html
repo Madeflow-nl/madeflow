@@ -1,0 +1,58 @@
+{% extends "webshop/base.html" %}
+{% load i18n %}
+{% block title %}
+    {% blocktranslate with bakkerij=tenant_name %}Betaling niet afgerond - {{ bakkerij }}{% endblocktranslate %}
+{% endblock %}
+{% block page_sidebar %}{% endblock %}
+{% block content %}
+    <div class="status-page">
+        <div class="status-icon warning">
+            <svg viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="2.5"
+                 stroke-linecap="round"
+                 stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="8" x2="12" y2="12" />
+                <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+        </div>
+        <h1 class="status-title">{% translate "Betaling niet afgerond" %}</h1>
+        {% if not datum_voorbij %}
+            <p class="status-subtitle">
+                {% translate "Je hebt de betaling nog niet afgerond. Je bestelling staat klaar - je kunt de betaling alsnog voltooien." %}
+            </p>
+        {% endif %}
+        <div class="btn-row">
+            {% if datum_voorbij %}
+                {% comment %}
+                Afhaal- of bezorgdag voorbij (docs/features/checkout-post.md, punt 5): de
+                retry-route weigert dan ook, dus hier geen betaalknop.
+                {% endcomment %}
+                <p class="status-subtitle">
+                    {% translate "Voor deze dag kun je niet meer bestellen, dus betalen kan niet meer. Plaats een nieuwe bestelling in de winkel." %}
+                </p>
+            {% elif alleen_bitcoin %}
+                {% include "webshop/includes/_retry_alleen_bitcoin.html" %}
+            {% else %}
+                <form method="post"
+                      action="{% url 'shop-payment-retry' tracking_token=tracking_token %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="method" value="mollie">
+                    <button type="submit" class="btn btn-primary">{% translate "Betaling voltooien" %}</button>
+                </form>
+                {% if bitcoin_available %}
+                    <form method="post"
+                          action="{% url 'shop-payment-retry' tracking_token=tracking_token %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="method" value="bitcoin">
+                        <button type="submit" class="btn btn-secondary">{% translate "Betalen met Bitcoin" %}</button>
+                    </form>
+                {% endif %}
+            {% endif %}
+            {% include "webshop/includes/_iets_aanpassen.html" %}
+            <a href="{% url 'shop-products' %}" class="btn btn-secondary">{% translate "Terug naar de winkel" %}</a>
+        </div>
+    </div>
+{% endblock %}

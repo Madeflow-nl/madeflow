@@ -1,0 +1,56 @@
+{% comment %}
+    Wijzigdeadline onder de orderkaart, als hele zinnen in de mailtaal (73T004).
+    Context: cutoff (dagen, tijd, bezorgen; notifications.context._helpers._get_cutoff_parts)
+    en soort: "ander_moment" (cadeau: alleen datum of locatie), "aanpassen", "nog_een"
+    (na een wijziging) of "wijzigen" (op rekening, met contactzin; 73T005).
+{% endcomment %}
+{% load i18n mail_taal %}
+{% mailtaal %}
+    {% if soort == "ander_moment" %}
+        {% translate "Ander ophaalmoment?" as kop %}
+        {% if cutoff.days == 0 and cutoff.delivery %}
+            {% blocktranslate asvar zin with time=cutoff.time %}Wijzig de afhaaldatum of locatie tot op de dag dat je bezorgd wordt voor {{ time }} uur.{% endblocktranslate %}
+        {% elif cutoff.days == 0 %}
+            {% blocktranslate asvar zin with time=cutoff.time %}Wijzig de afhaaldatum of locatie tot op de dag dat je afhaalt voor {{ time }} uur.{% endblocktranslate %}
+        {% elif cutoff.delivery %}
+            {% blocktranslate asvar zin count days=cutoff.days with time=cutoff.time %}Wijzig de afhaaldatum of locatie tot de dag voor je bezorgdag voor {{ time }} uur.{% plural %}Wijzig de afhaaldatum of locatie tot {{ days }} dagen voor je bezorgdag voor {{ time }} uur.{% endblocktranslate %}
+        {% else %}
+            {% blocktranslate asvar zin count days=cutoff.days with time=cutoff.time %}Wijzig de afhaaldatum of locatie tot de dag voor je afhaaldag voor {{ time }} uur.{% plural %}Wijzig de afhaaldatum of locatie tot {{ days }} dagen voor je afhaaldag voor {{ time }} uur.{% endblocktranslate %}
+        {% endif %}
+    {% elif soort == "nog_een" or soort == "wijzigen" %}
+        {% if soort == "nog_een" %}
+            {% translate "Nog een wijziging?" as kop %}
+        {% else %}
+            {% translate "Bestelling wijzigen?" as kop %}
+            {% translate "Neem gerust contact met ons op!" as slot %}
+        {% endif %}
+        {% if cutoff.days == 0 and cutoff.delivery %}
+            {% blocktranslate asvar zin with time=cutoff.time %}Dat kan op de dag dat je bezorgd wordt voor {{ time }} uur.{% endblocktranslate %}
+        {% elif cutoff.days == 0 %}
+            {% blocktranslate asvar zin with time=cutoff.time %}Dat kan op de dag dat je afhaalt voor {{ time }} uur.{% endblocktranslate %}
+        {% elif cutoff.delivery %}
+            {% blocktranslate asvar zin count days=cutoff.days with time=cutoff.time %}Dat kan de dag voor je bezorgdag voor {{ time }} uur.{% plural %}Dat kan {{ days }} dagen voor je bezorgdag voor {{ time }} uur.{% endblocktranslate %}
+        {% else %}
+            {% blocktranslate asvar zin count days=cutoff.days with time=cutoff.time %}Dat kan de dag voor je afhaaldag voor {{ time }} uur.{% plural %}Dat kan {{ days }} dagen voor je afhaaldag voor {{ time }} uur.{% endblocktranslate %}
+        {% endif %}
+    {% else %}
+        {% translate "Bestelling aanpassen?" as kop %}
+        {% if cutoff.days == 0 and cutoff.delivery %}
+            {% blocktranslate asvar zin with time=cutoff.time %}Wijzig producten, afhaaldatum of locatie tot op de dag dat je bezorgd wordt voor {{ time }} uur.{% endblocktranslate %}
+        {% elif cutoff.days == 0 %}
+            {% blocktranslate asvar zin with time=cutoff.time %}Wijzig producten, afhaaldatum of locatie tot op de dag dat je afhaalt voor {{ time }} uur.{% endblocktranslate %}
+        {% elif cutoff.delivery %}
+            {% blocktranslate asvar zin count days=cutoff.days with time=cutoff.time %}Wijzig producten, afhaaldatum of locatie tot de dag voor je bezorgdag voor {{ time }} uur.{% plural %}Wijzig producten, afhaaldatum of locatie tot {{ days }} dagen voor je bezorgdag voor {{ time }} uur.{% endblocktranslate %}
+        {% else %}
+            {% blocktranslate asvar zin count days=cutoff.days with time=cutoff.time %}Wijzig producten, afhaaldatum of locatie tot de dag voor je afhaaldag voor {{ time }} uur.{% plural %}Wijzig producten, afhaaldatum of locatie tot {{ days }} dagen voor je afhaaldag voor {{ time }} uur.{% endblocktranslate %}
+        {% endif %}
+    {% endif %}
+{% endmailtaal %}
+<p style="margin: 16px 0 0 0;
+          font-family: {{ font_body }};
+          font-size: 13px;
+          line-height: 1.6;
+          color: {{ text_light }}">
+    <strong style="color: {{ text }}">{{ kop }}</strong> {{ zin }}
+    {% if slot %}{{ slot }}{% endif %}
+</p>

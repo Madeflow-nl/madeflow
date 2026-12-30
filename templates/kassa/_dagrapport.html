@@ -1,0 +1,78 @@
+{% load i18n %}
+{# Orders › Dagrapport (PLAN_KASSA_RECHTEN_EN_DAGRAPPORT), zoals de Ventoso-demo. Alleen met   #}
+{# het recht "dagrapport". Gegevens: /api/dagrapport/ via static/js/kassa/dagrapport.js.        #}
+<div class="k-dr"
+     x-data="kassaDagrapport()"
+     @kassa:dagrapport-show.window="laad()">
+    <div class="k-dr-kop">
+        <span class="k-dr-dag" x-text="kopTekst()"></span>
+        <button type="button"
+                class="k-dr-pijl"
+                @click="schuif(-1)"
+                aria-label="{% translate "Vorige dag" %}">‹</button>
+        <button type="button"
+                class="k-dr-pijl"
+                @click="schuif(1)"
+                :disabled="!data || data.is_vandaag"
+                aria-label="{% translate "Volgende dag" %}">›</button>
+    </div>
+    <p class="k-dr-leeg" x-show="fout" x-cloak>{% translate "Het dagrapport laden lukte niet." %}</p>
+    <template x-if="data">
+        <div class="k-dr-inhoud">
+            <div class="k-dr-kpis">
+                <div class="k-dr-kpi">
+                    <span>{% translate "Omzet incl. btw" %}</span><b x-text="eur(data.omzet)"></b>
+                </div>
+                <div class="k-dr-kpi">
+                    <span>{% translate "Bonnen" %}</span><b x-text="data.bonnen"></b>
+                </div>
+                <div class="k-dr-kpi">
+                    <span>{% translate "Gasten" %}</span><b x-text="data.gasten || '–'"></b>
+                </div>
+                <div class="k-dr-kpi">
+                    <span>{% translate "Per gast" %}</span><b x-text="data.per_gast ? eur(data.per_gast) : '–'"></b>
+                </div>
+            </div>
+            <p class="k-dr-leeg" x-show="!data.bonnen">{% translate "Nog geen verkopen op deze kassadag." %}</p>
+            <div class="k-dr-panelen" x-show="data.bonnen">
+                <div class="k-dr-paneel">
+                    <h3>{% translate "Omzet per uur" %}</h3>
+                    <div class="k-dr-staven">
+                        <template x-for="u in data.per_uur" :key="u.uur">
+                            <div class="k-dr-staaf" :title="u.uur + ':00 ' + eur(u.omzet)">
+                                <div class="k-dr-baan">
+                                    <i x-effect="$el.style.height = Math.max(u.hoogte, 2) + '%'"></i>
+                                </div>
+                                <span x-text="u.uur"></span>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+                <div class="k-dr-paneel">
+                    <h3>{% translate "Per betaalwijze" %}</h3>
+                    <template x-for="r in data.per_betaalwijze" :key="r.naam">
+                        <div class="k-dr-rij">
+                            <span x-text="r.naam"></span><span x-text="eur(r.omzet)"></span>
+                        </div>
+                    </template>
+                </div>
+                <div class="k-dr-paneel">
+                    <h3>{% translate "Per categorie" %}</h3>
+                    <template x-for="r in data.per_categorie" :key="r.naam">
+                        <div class="k-dr-rij">
+                            <span x-text="r.naam"></span><span x-text="eur(r.omzet)"></span>
+                        </div>
+                    </template>
+                </div>
+                <div class="k-dr-paneel">
+                    <h3>{% translate "Per medewerker en toestel" %}</h3>
+                    <template x-for="r in data.per_medewerker" :key="r.naam">
+                        <div class="k-dr-rij">
+                            <span x-text="r.naam"></span><span x-text="eur(r.omzet)"></span>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </div>
+    </template>
+</div>

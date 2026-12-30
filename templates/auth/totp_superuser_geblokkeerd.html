@@ -1,0 +1,38 @@
+{% extends "auth/_auth_base.html" %}
+{% comment %}
+    Superuser zonder bevestigd 2FA-apparaat: geen QR, alleen uitleg (accounts.services.totp.mag_zelf_koppelen).
+    Alleen beheerders zien dit scherm; bewust Nederlands, net als manage.py.
+{% endcomment %}
+{% block auth_title %}Beheeraccount zonder tweestapsverificatie - {{ brandkit_app_title }}{% endblock %}
+{% block auth_extra_css %}
+    <style>
+        .totp-heading {
+            font-family: var(--font-serif, var(--font-sans, system-ui, sans-serif));
+            font-size: 1.15rem;
+            font-weight: 600;
+            color: var(--color-text, #333);
+            text-align: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .totp-help {
+            font-size: 0.9rem;
+            color: var(--color-text-light, #666);
+            margin-bottom: 1rem;
+        }
+    </style>
+{% endblock %}
+{% block auth_body %}
+    <p class="totp-heading">Dit beheeraccount heeft nog geen tweestapsverificatie</p>
+    <p class="totp-help">
+        Een beheeraccount koppelt 2FA niet via het web: wie het wachtwoord kent, zou anders zijn eigen telefoon kunnen koppelen.
+    </p>
+    <p class="totp-help">
+        Maak een gewoon account, koppel daar 2FA aan en laat het op de server promoveren met
+        <code>manage.py maak_superuser</code>.
+    </p>
+    <form method="post" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary">Uitloggen</button>
+    </form>
+{% endblock %}

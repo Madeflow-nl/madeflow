@@ -1,0 +1,64 @@
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.mo
+*.egg-info/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+.tox/
+
+# Git
+.git/
+.gitignore
+
+# Media en uploads (runtime, niet in image)
+media/
+# Databasedumps van make backup (eigen installatie)
+backups/
+audit_results/
+
+# Collected static (wordt in container gegenereerd)
+staticfiles/
+
+# Node
+node_modules/
+
+# Database
+*.sqlite3
+db.sqlite3
+
+# Environment
+.env
+.env.*
+
+# Secrets (versleutelde SOPS-blobs): de deploy-flow ontsleutelt op de host naar
+# env (scripts/deploy_compose_up.sh secrets/*.env.sops), dus ze horen niet in de
+# image-layers gebakken te worden (COPY . /app zou ze anders meenemen).
+secrets/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docs en notes (niet nodig in runtime)
+docs/
+notes-private/
+*.md
+!requirements.txt
+
+# Pre-commit cache
+.pre-commit-config.yaml
+
+# Claude Code tooling (skills, settings, geneste agent-worktrees) - niet in runtime image
+.claude/

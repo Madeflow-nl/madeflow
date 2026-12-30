@@ -1,0 +1,62 @@
+{% extends "emails/base_email.html" %}
+{% load i18n mail_taal %}
+{# Herinnering vaste bestelling als gast, in de mailtaal (78T007); context: voornaam, activation_deadline, activation_ritme, kaart, activation_factuurritme, activation_url, activation_cta, bakkerij_naam. #}
+{% block preheader %}{{ preheader }}{% endblock %}
+{% block status_banner %}
+    {% mailtaal %}
+        {% translate "Morgen vervalt dit" as t_banner %}
+    {% endmailtaal %}
+    {% include "emails/components/_status_banner.html" with banner_text=t_banner banner_color=warning banner_tint=warning_tint %}
+{% endblock %}
+{% block content %}
+    {% mailtaal %}
+        {% blocktranslate asvar t_kop with naam=voornaam %}Nog één klik, {{ naam }}{% endblocktranslate %}
+        {% blocktranslate asvar t_klaar with deadline=activation_deadline %}Je vaste bestelling staat klaar, maar is nog niet gestart. Bevestig vóór {{ deadline }}.{% endblocktranslate %}
+        {% blocktranslate asvar t_incasso with ritme=activation_factuurritme %}Je betaalt {{ ritme }} via automatische incasso.{% endblocktranslate %}
+    {% endmailtaal %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">{{ t_kop }}</h2>
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ t_klaar }}</p>
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ activation_ritme }}.</p>
+    {% include "emails/components/_recurring_card.html" %}
+    {% if activation_factuurritme %}
+        <p style="margin: 0 0 16px 0;
+                  font-family: {{ font_body }};
+                  font-size: 14px;
+                  line-height: 1.6;
+                  color: {{ text }}">{{ t_incasso }}</p>
+    {% endif %}
+{% endblock %}
+{% block cta %}
+    {% mailtaal %}
+        {% translate "Doe je niets, dan start hij niet en wordt er niets afgeschreven." as t_niets %}
+    {% endmailtaal %}
+    {% include "emails/components/_cta_button.html" with cta_url=activation_url cta_text=activation_cta %}
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 13px;
+              line-height: 1.6;
+              text-align: center;
+              color: {{ text_light }}">{{ t_niets }}</p>
+{% endblock %}
+{% block extra_content %}
+    {% include "emails/components/_contact_block.html" %}
+{% endblock %}
+{% block email_footer_reason %}
+    {% mailtaal %}
+        {% blocktranslate trimmed with naam=bakkerij_naam %}
+            Je ontvangt deze e-mail omdat je bij {{ naam }} een vaste bestelling koos die nog niet bevestigd is.
+        {% endblocktranslate %}
+    {% endmailtaal %}
+{% endblock %}

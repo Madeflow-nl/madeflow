@@ -1,0 +1,46 @@
+{% load i18n order_tags core_tags %}
+{% comment %} Facturen: top-10 invoices (sorted op -invoice_date). Tabel-stijl
+   per .desktop-table conventie (DESIGN_SYSTEM 16.4), gedeeld met
+   klantenlijst en _orders_tabel.html. Klikbare rijen via data-row-href
+   (handler: static/js/row_click.js, globaal geladen). Status-badge label
+   en class via centrale INVOICE_STATUS_* mapping in core/constants.py.
+{% endcomment %}
+{% comment %} Context-keys: invoices. URL voor "Bekijk alle" linkt voor nu naar
+   de algemene factuur-lijst zonder customer-filter; customer-filter in
+invoice_list view komt in een latere commit (zie Tripwire T5). {% endcomment %}
+<div class="card">
+    <div class="card-header">{% translate "Facturen" %}</div>
+    {% if invoices %}
+        <table class="desktop-table">
+            <thead>
+                <tr>
+                    <th>{% translate "Factuurnummer" %}</th>
+                    <th>{% translate "Datum" %}</th>
+                    <th class="hide-mobile">{% translate "Vervaldatum" %}</th>
+                    <th class="dt-amount">{% translate "Totaal" %}</th>
+                    <th class="hide-mobile dt-status">{% translate "Status" %}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for invoice in invoices %}
+                    <tr data-row-href="{% url 'orders:invoice_detail' invoice.id %}">
+                        <td>{{ invoice.invoice_number }}</td>
+                        <td class="dt-date">{{ invoice.invoice_date|date:"d/m/Y" }}</td>
+                        <td class="hide-mobile dt-date">{{ invoice.due_date|date:"d/m/Y" }}</td>
+                        <td class="dt-amount">{{ invoice.total_incl_vat|bedrag }}</td>
+                        <td class="hide-mobile">
+                            <span class="badge {{ invoice.status|invoice_status_badge_class }}">{{ invoice.status|invoice_status_label }}</span>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <div style="padding: var(--space-sm) var(--space-md);">
+            <a href="{% url 'orders:invoice_list' %}" class="btn-link">{% translate "Bekijk alle facturen" %}</a>
+        </div>
+    {% else %}
+        <div class="card-body">
+            <p class="cd-tekst-licht">{% translate "Geen facturen voor deze klant." %}</p>
+        </div>
+    {% endif %}
+</div>

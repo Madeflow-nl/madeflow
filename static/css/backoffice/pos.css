@@ -1,0 +1,1392 @@
+/* ========================================
+   POS / Kassa styling
+
+   Moved from static/css/main.css (regels 5429-6376) als onderdeel van
+   PLAN_FRONTEND_GODFILES COMMIT_4 (proefballon Fase 1).
+
+   Templates die dit nodig hebben: templates/orders/order_create.html
+   en templates/accounts/account_form.html. Beide laden dit bestand
+   inline via <link>-tag in {% block content %}.
+
+   Responsive .pos-* overrides in main.css "20. Responsive" sectie zijn
+   bewust NIET mee verhuisd (open punt, zie tripwires van COMMIT_4).
+   ======================================== */
+
+/* ========================================
+   19. Kassa/POS
+   ======================================== */
+
+/* --- Layout --- */
+.pos-layout {
+  display: grid;
+  grid-template-columns: 1fr 360px;
+  gap: var(--space-lg);
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--space-md);
+  /* dvh ipv vh: op iOS-Safari telt 100vh de ruimte achter de adresbalk mee,
+     waardoor de inhoud net te hoog wordt. dvh = de zichtbare viewport. */
+  min-height: calc(100vh - 60px);
+  min-height: calc(100dvh - 60px);
+}
+
+.pos-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  min-width: 0;
+}
+
+/* --- Sections --- */
+.pos-section {
+  background: var(--color-background-light);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-xl);
+  padding: var(--space-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.pos-section-title {
+  font-family: var(--font-heading);
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--color-text-accent);
+  margin: 0 0 var(--space-md) 0;
+}
+
+/* --- Form elements --- */
+.pos-label {
+  display: block;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text);
+  margin: var(--space-sm) 0 4px;
+}
+
+.pos-input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border-light);
+  border-radius: 8px;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  min-height: 44px;
+  box-sizing: border-box;
+  background: var(--color-background-light);
+  color: var(--color-text);
+}
+
+.pos-input:focus {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px rgba(90, 138, 74, 0.1);
+}
+
+.pos-textarea {
+  min-height: 60px;
+  resize: vertical;
+}
+
+/* --- Radio group --- */
+.pos-radio-group {
+  display: flex;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
+}
+
+.pos-radio-btn {
+  flex: 1;
+  padding: 10px 16px;
+  border: 2px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-background-light);
+  color: var(--color-text);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: center;
+  cursor: pointer;
+  min-height: 44px;
+  transition: all var(--transition-fast);
+}
+
+.pos-radio-btn:hover {
+  border-color: var(--color-accent);
+}
+
+.pos-radio-btn.is-active {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-text-button);
+}
+
+/* --- Customer search --- */
+.pos-search-wrapper {
+  position: relative;
+}
+
+.pos-search-input {
+  width: 100%;
+  padding: 10px 12px;
+  padding-right: 36px;
+  border: 1px solid var(--color-border-light);
+  border-radius: 8px;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  min-height: 44px;
+  box-sizing: border-box;
+  background: var(--color-background-light);
+  color: var(--color-text);
+}
+
+.pos-search-input:focus {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px rgba(90, 138, 74, 0.1);
+}
+
+.pos-search-input::placeholder {
+  color: var(--color-border);
+}
+
+.pos-search-clear {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: var(--color-background-dark);
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 16px;
+  color: var(--color-text-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pos-search-loading {
+  padding: var(--space-sm);
+  color: var(--color-text-light);
+  font-size: 13px;
+}
+
+.pos-search-results {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  background: var(--color-background-light);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  box-shadow: 0 8px 28px rgba(58, 50, 38, 0.12);
+  max-height: 240px;
+  overflow-y: auto;
+  margin-top: 4px;
+}
+
+.pos-search-result {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  min-height: 44px;
+  font-family: var(--font-ui);
+  gap: 2px;
+}
+
+.pos-search-result:hover {
+  background: var(--color-background-dark);
+}
+
+.pos-result-detail {
+  font-size: 12px;
+  color: var(--color-text-light);
+}
+
+/* --- Customer card --- */
+.pos-customer-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-sm) var(--space-md);
+  background: var(--color-background-dark);
+  border-radius: 8px;
+  border: 1px solid var(--color-border-light);
+}
+
+.pos-customer-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* --- Live "bestaat al"-suggestie (nieuwe-klant-form) --- */
+.pos-suggestion-head {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-success);
+  margin-top: var(--space-sm);
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pos-customer-card.is-suggestion {
+  border-color: var(--color-success);
+  background: rgba(90, 138, 74, 0.08);
+}
+
+/* Meerdere treffers onder elkaar: ruimte tussen de kaarten. */
+.pos-customer-card.is-suggestion + .pos-customer-card.is-suggestion {
+  margin-top: var(--space-xs);
+}
+
+.pos-btn-use {
+  padding: 8px 14px;
+  border: none;
+  border-radius: 8px;
+  background: var(--color-button);
+  color: var(--color-text-button);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 44px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.pos-btn-use:hover {
+  background: var(--color-button-hover);
+}
+
+.pos-btn-icon {
+  width: 36px;
+  height: 36px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-size: 20px;
+  color: var(--color-text-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.pos-btn-icon:hover {
+  background: var(--color-background-light);
+  color: var(--color-error);
+}
+
+/* --- Shipping & warning --- */
+.pos-shipping-address {
+  padding: var(--space-md);
+  background: var(--color-background-dark);
+  border-radius: 8px;
+  margin-top: var(--space-sm);
+  font-size: 14px;
+}
+
+.pos-warning {
+  padding: var(--space-sm) var(--space-md);
+  color: var(--color-warning);
+  font-weight: 500;
+  font-size: 13px;
+}
+
+.pos-notes-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* --- Product picker --- */
+.pos-picker {
+  background: var(--color-background-light);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-xl);
+  display: flex;
+  flex-direction: column;
+  min-height: 400px;
+  box-shadow: var(--shadow-sm);
+  /* R5d.2: padding direct op de pos-picker section (order-create
+   * context). De oude .pos-picker-header div met eigen padding is bij
+   * R5c verwijderd toen de inline POS-block werd vervangen door de
+   * gedeelde include. Modal-context gebruikt .pos-picker niet, dus
+   * dit raakt alleen order-create. Expliciete px (geen
+   * var(--space-*)) zodat we onafhankelijk zijn van token-cascade. */
+  padding: 24px;
+}
+
+/* Inner-wrapper van de include: extra ademruimte tussen elementen
+ * zodat zoekbalk, tabs en tegels niet aan elkaar plakken. */
+.pos-picker .pos-product-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.pos-picker .pos-product-picker .pos-tabs-scroll-wrap,
+.pos-picker .pos-product-picker .pos-product-grid,
+.pos-picker .pos-product-picker .pos-product-list {
+  margin-top: 0;
+}
+
+/* --- Product-zoek: compacte uitklap (#4). Spiegelt .tab-bar-search/.tab-icon-btn
+ *     uit orders-list.css; die is hier niet geladen, vandaar pos-namespaced. --- */
+.pos-tabbar-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+.pos-tabbar-row .pos-tabs-scroll-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-top: 0;
+}
+.pos-search-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.pos-search-toggle {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border: none;
+  background: none;
+  border-radius: var(--radius-md);
+  color: var(--color-text-light);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 120ms, color 120ms;
+}
+.pos-search-toggle:hover {
+  background: var(--color-background-dark);
+  color: var(--color-text);
+}
+.pos-search-toggle svg {
+  width: 20px;
+  height: 20px;
+}
+.pos-search-collapse {
+  flex: 1 1 auto;
+  overflow: hidden;
+  max-width: 0;
+  opacity: 0;
+  transition: max-width 250ms ease, opacity 150ms ease;
+}
+.pos-search-collapse.is-open {
+  max-width: 220px;
+  opacity: 1;
+}
+.pos-search-collapse .pos-search {
+  width: 100%;
+}
+
+/* SVG-X in de sluit/verwijder-knoppen (#4): vervangt de oude &times;-glyph. */
+.pos-btn-icon svg {
+  width: 18px;
+  height: 18px;
+}
+.pos-btn-icon:focus-visible,
+.pos-search-toggle:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.pos-picker-header {
+  padding: var(--space-md);
+  border-bottom: 1px solid var(--color-border-light);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.pos-category-tabs {
+  display: flex;
+  gap: var(--space-xs);
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+}
+
+.pos-category-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+/* R5b.3: scroll-chevron wrapper. Chevrons (32x32 accent-blokjes uit
+ * static/webshop/css/components/_scroll-chevron.css) liggen ABSOLUUT
+ * boven de tabs (z-index 2) zodat ze geen flex-ruimte innemen. Bij
+ * verschijnen overlappen ze de eerste/laatste tab — bedoeld als visueel
+ * "scroll naar"-cue. Hidden-state via opacity = geen layout-shift. */
+.pos-tabs-scroll-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-top: var(--space-md);
+}
+.pos-tabs-scroll-wrap .pos-category-tabs {
+  flex: 1;
+  min-width: 0;
+}
+.pos-tabs-scroll-wrap .scroll-chevron {
+  position: absolute;
+  top: 50%;
+  /* margin-top ipv transform: translateY: de bestaande bounce-animation
+   * uit _scroll-chevron.css gebruikt transform: translateX, wat onze
+   * translateY zou overschrijven. Halve chevron-hoogte = -16px. */
+  margin-top: -16px;
+  z-index: 2;
+  transition: opacity 0.15s ease;
+}
+.pos-tabs-scroll-wrap .scroll-chevron--left {
+  left: 0;
+}
+.pos-tabs-scroll-wrap .scroll-chevron:not(.scroll-chevron--left) {
+  right: 0;
+}
+/* Hidden-state: chevron blijft ruimte innemen om layout-shift te
+ * voorkomen wanneer hij verschijnt tijdens een smooth-scroll. Klik is
+ * uitgeschakeld zodat onzichtbare chevron niet per ongeluk gedrukt wordt. */
+.pos-tabs-scroll-wrap .scroll-chevron.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+  animation: none;
+}
+
+.pos-category-tab {
+  flex-shrink: 0;
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: var(--color-background-light);
+  color: var(--color-text);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  min-height: 32px;
+  transition: all var(--transition-fast);
+}
+
+.pos-category-tab:hover {
+  border-color: var(--color-accent);
+}
+
+.pos-category-tab.is-active {
+  background: var(--color-accent);
+  color: var(--color-text-button);
+  border-color: var(--color-accent);
+}
+
+.pos-product-count {
+  font-size: 12px;
+  color: var(--color-text-light);
+}
+
+/* --- Loading --- */
+.pos-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  padding: var(--space-xl);
+  color: var(--color-text-light);
+  font-size: 14px;
+}
+
+.pos-spinner {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--color-border);
+  border-top-color: var(--color-accent);
+  border-radius: 6px;
+  animation: pos-spin 0.6s linear infinite;
+}
+
+@keyframes pos-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* --- Product list --- */
+.pos-product-list {
+  flex: 1;
+  overflow-y: auto;
+  max-height: 600px;
+  margin-top: var(--space-md);
+}
+
+/* Tileweergave (automatisch bij <=20 producten) */
+.pos-product-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: var(--space-sm);
+    /* Geen eigen padding: zoekbalk/tabs/grid lijnen op de container-rand
+     * uit (R5d.1 visual fix). Voorheen had het grid extra space-sm
+     * padding waardoor de tegels iets meer naar binnen stonden dan de
+     * zoekbalk en tabs. */
+    padding: 0;
+    margin-top: var(--space-md);
+}
+
+.pos-tile {
+    display: flex;
+    flex-direction: column;
+    background: var(--color-background);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    cursor: pointer;
+    transition: box-shadow var(--transition-fast), border-color var(--transition-fast);
+    position: relative;
+    box-shadow: var(--shadow-sm);
+}
+
+/* In-cart highlight: accent-border + lichte tint zodat de bakker direct
+ * ziet welke producten al toegevoegd zijn. */
+.pos-tile.is-in-cart {
+    border-color: var(--color-accent);
+    background: rgba(201, 169, 97, 0.06);
+}
+
+/* Aantal-badge rechtsboven in de tile (POS + order-detail modal).
+ * Patroon overgenomen van webshop's .oe-cat-badge maar accent-kleur en
+ * rechtsboven (webshop: linksboven). */
+.pos-tile-qty-badge {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    background: var(--color-button);
+    color: var(--color-text-button);
+    border-radius: 4px;
+    padding: 2px 6px;
+    font: 700 11px var(--font-ui);
+    line-height: 1;
+    z-index: 2;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+}
+
+/* Badge variant voor list-view: kleiner, inline naast prijs. */
+.pos-product-qty-badge {
+    background: var(--color-button);
+    color: var(--color-text-button);
+    border-radius: 4px;
+    padding: 2px 6px;
+    font: 700 11px var(--font-ui);
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.pos-product-item.is-in-cart .pos-product-row {
+    background: rgba(201, 169, 97, 0.06);
+}
+
+.pos-tile:hover {
+    border-color: var(--color-accent);
+    box-shadow: var(--shadow-md);
+}
+
+.pos-tile.is-unavailable {
+    opacity: 0.45;
+    pointer-events: none;
+    filter: saturate(0.2);
+}
+
+.pos-tile-img-wrap {
+    aspect-ratio: 1;
+    /* Vangnet iPad/Safari: in de viewport-lock flex-grid (kassa, v2.44.0) resolvet
+       aspect-ratio z'n hoogte niet, waardoor tegels zonder eigen content-hoogte
+       (geen foto) instorten tot naam-chips. Een expliciete min-hoogte floort het
+       beeldvak -> elke tegel houdt z'n rijhoogte, ook als aspect-ratio faalt. */
+    min-height: 96px;
+    overflow: hidden;
+    background: var(--color-background-light);
+}
+
+.pos-tile-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.pos-tile-avatar {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font: 700 22px var(--font-ui);
+    color: var(--color-text-light);
+    text-transform: uppercase;
+}
+
+.pos-tile-body {
+    padding: var(--space-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    flex: 1;
+}
+
+.pos-tile-name {
+    font: 600 12px/1.35 var(--font-ui);
+    color: var(--color-text);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.pos-tile-price {
+    font: 500 11px var(--font-ui);
+    color: var(--color-text-light);
+}
+
+.pos-tile-expanded {
+    grid-column: 1 / -1;
+    padding: var(--space-sm) var(--space-md) var(--space-md);
+    background: var(--color-background-light);
+    border-top: 1px solid var(--color-border-light);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+}
+
+@media (max-width: 900px) {
+    .pos-product-grid {
+        grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+        gap: var(--space-xs);
+        padding: var(--space-xs);
+    }
+
+    .pos-tile-avatar {
+        font-size: 16px;
+    }
+
+    .pos-tile-body {
+        padding: 4px 4px 4px;
+    }
+
+    .pos-tile-name {
+        font-size: 10px;
+    }
+
+    .pos-tile-price {
+        font-size: 10px;
+    }
+}
+
+.pos-product-item {
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.pos-product-item:last-child {
+  border-bottom: none;
+}
+
+.pos-product-item.is-unavailable {
+  opacity: 0.45;
+  pointer-events: none;
+  filter: saturate(0.2);
+}
+
+.pos-product-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  cursor: pointer;
+  min-height: 56px;
+  transition: background var(--transition-fast);
+}
+
+.pos-product-row:hover {
+  background: var(--color-background-dark);
+}
+
+/* Expand indicator */
+.pos-expand-indicator {
+  font-size: 10px;
+  color: var(--color-text-light);
+  transition: transform var(--transition-fast);
+  width: 16px;
+  flex-shrink: 0;
+  text-align: center;
+}
+
+.pos-expand-indicator.is-expanded {
+  transform: rotate(90deg);
+}
+
+.pos-expand-placeholder {
+  visibility: hidden;
+}
+
+/* Thumbnail */
+.pos-product-thumb {
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.pos-product-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  background: var(--color-background-dark);
+  color: var(--color-text-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+/* Product info */
+.pos-product-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.pos-product-name {
+  font-weight: 500;
+  font-size: 14px;
+  color: var(--color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pos-product-meta {
+  display: flex;
+  gap: var(--space-sm);
+  font-size: 12px;
+  color: var(--color-text-light);
+}
+
+.pos-product-sku {
+  font-family: var(--font-ui);
+}
+
+.pos-product-hint {
+  font-style: italic;
+}
+
+.pos-product-price {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--color-success);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  margin-left: auto;
+  padding-right: var(--space-sm);
+}
+
+/* Add button */
+.pos-add-btn {
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 8px;
+  background: var(--color-button);
+  color: var(--color-text-button);
+  font-size: 20px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background var(--transition-fast);
+}
+
+.pos-add-btn:hover {
+  background: var(--color-button-hover);
+}
+
+/* --- Expanded picker --- */
+.pos-expanded {
+  padding: var(--space-sm) var(--space-md) var(--space-md) 60px;
+  background: var(--color-background-dark);
+  border-top: 1px solid var(--color-border-light);
+}
+
+.pos-expanded-group {
+  margin-bottom: var(--space-sm);
+}
+
+.pos-expanded-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text-light);
+  margin-bottom: 4px;
+  display: block;
+}
+
+.pos-variant-btns,
+.pos-option-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.pos-variant-btn {
+  padding: 6px 14px;
+  border: 2px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-background-light);
+  color: var(--color-text);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  cursor: pointer;
+  min-height: 36px;
+  transition: all var(--transition-fast);
+}
+
+.pos-variant-btn:hover {
+  border-color: var(--color-accent);
+}
+
+.pos-variant-btn.is-active {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-text-button);
+}
+
+.pos-option-btn {
+  padding: 6px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-background-light);
+  color: var(--color-text);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  cursor: pointer;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transition: all var(--transition-fast);
+}
+
+.pos-option-btn:hover {
+  border-color: var(--color-accent);
+}
+
+.pos-option-btn.is-active {
+  border-color: var(--color-accent);
+  background: rgba(90, 138, 74, 0.08);
+}
+
+.pos-option-price {
+  font-size: 11px;
+  color: var(--color-text-light);
+}
+
+.pos-expanded-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  margin-top: var(--space-sm);
+}
+
+.pos-qty-control {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.pos-qty-btn {
+  width: 36px;
+  height: 36px;
+  border: none;
+  background: var(--color-background-light);
+  cursor: pointer;
+  font-size: 18px;
+  color: var(--color-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pos-qty-btn:hover {
+  background: var(--color-background-dark);
+}
+
+.pos-qty-value {
+  min-width: 2rem;
+  text-align: center;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.pos-expanded-add {
+  padding: 8px 20px;
+  border: none;
+  border-radius: 8px;
+  background: var(--color-button);
+  color: var(--color-text-button);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 36px;
+  transition: background var(--transition-fast);
+}
+
+.pos-expanded-add:hover {
+  background: var(--color-button-hover);
+}
+
+/* --- Empty state --- */
+.pos-empty {
+  text-align: center;
+  color: var(--color-text-light);
+  padding: var(--space-xl);
+  font-size: 14px;
+}
+
+/* --- Order summary (right column) --- */
+.pos-summary {
+  position: sticky;
+  top: 72px;
+  align-self: start;
+}
+
+.pos-summary-inner {
+  background: var(--color-background-light);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-xl);
+  display: flex;
+  flex-direction: column;
+  /* dvh: houdt de mandje-footer (betaalknoppen) op iOS-Safari in beeld. */
+  max-height: calc(100vh - 96px);
+  max-height: calc(100dvh - 96px);
+  box-shadow: var(--shadow-sm);
+}
+
+.pos-summary-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-md);
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.pos-line-count {
+  font-size: 12px;
+  color: var(--color-text-light);
+}
+
+/* --- Order lines --- */
+.pos-order-lines {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-sm) var(--space-md);
+}
+
+.pos-order-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm) 0;
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.pos-order-line:last-child {
+  border-bottom: none;
+}
+
+.pos-order-line-main {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  flex: 1;
+  min-width: 0;
+}
+
+.pos-order-line-qty {
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--color-text-light);
+  min-width: 28px;
+}
+
+.pos-order-line-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.pos-order-line-name {
+  font-weight: 500;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pos-order-line-sub {
+  font-size: 12px;
+  color: var(--color-text-light);
+}
+
+.pos-order-line-price {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--color-success);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.pos-remove-btn {
+  color: var(--color-text-light);
+  font-size: 16px;
+}
+
+.pos-remove-btn:hover {
+  color: var(--color-error);
+}
+
+/* --- Summary footer --- */
+.pos-summary-footer {
+  padding: var(--space-md);
+  border-top: 1px solid var(--color-border-light);
+  background: var(--color-background-light);
+  border-radius: 0 0 var(--radius-xl) var(--radius-xl);
+  box-shadow: 0 -4px 12px var(--color-shadow, rgba(0, 0, 0, 0.06));
+  position: sticky;
+  bottom: 0;
+}
+
+.pos-total-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--space-md);
+}
+
+.pos-total-amount {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Buttons --- */
+.pos-actions {
+  display: flex;
+  gap: var(--space-sm);
+  margin-top: var(--space-md);
+}
+
+.pos-btn {
+  flex: 1;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 44px;
+  cursor: pointer;
+  text-align: center;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  transition: all var(--transition-fast);
+}
+
+.pos-btn-primary {
+  background: var(--color-button);
+  color: var(--color-text-button);
+}
+
+.pos-btn-primary:hover:not(:disabled) {
+  background: var(--color-button-hover);
+}
+
+.pos-btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pos-btn-secondary {
+  background: var(--color-background-dark);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+}
+
+.pos-btn-secondary:hover {
+  background: var(--color-border-light);
+}
+
+/* --- Mobile footer (hidden on desktop) --- */
+.pos-mobile-footer {
+  display: none;
+}
+
+/* --- Responsive: mobile (<=768px) --- */
+@media (max-width: 768px) {
+  .pos-layout {
+    grid-template-columns: 1fr;
+    padding: var(--space-sm);
+    padding-bottom: 80px;
+  }
+
+  .pos-summary {
+    display: none;
+  }
+
+  .pos-mobile-footer {
+    display: flex;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 90;
+    background: var(--color-background-light);
+    border-top: 1px solid var(--color-border);
+    padding: var(--space-sm) var(--space-md);
+    align-items: center;
+    gap: var(--space-md);
+    box-shadow: 0 -2px 12px rgba(58, 50, 38, 0.08);
+  }
+
+  .pos-mobile-footer-info {
+    display: flex;
+    flex-direction: column;
+    font-size: 13px;
+  }
+
+  .pos-mobile-submit {
+    min-width: 120px;
+    flex-shrink: 0;
+  }
+
+  .pos-expanded {
+    padding-left: var(--space-md);
+  }
+}
+
+/* ========================================
+   POS-overlap fix: missende properties uit oude main.css POS-sectie
+   (COMMIT_H PLAN_CSS_SHELL_OPRUIMEN — patch op COMMIT_B)
+   Zie tripwire 2026-05-21 sessie 3 (property-drift)
+   ======================================== */
+
+.pos-layout {
+  align-items: start;
+}
+
+.pos-summary-inner {
+  overflow: hidden;
+}
+
+.pos-picker {
+  /* Kleine inner-padding op smalle schermen: de module plakte tegen de
+   * kaartrand (ademruimte zonder de kaart te vergroten). Krapper dan de
+   * 24px op desktop zodat de tegels niet te smal worden. */
+  padding: 14px;
+  gap: var(--space-sm);
+}
+
+.pos-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.pos-expanded {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.pos-expanded-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pos-expanded-add {
+  flex: 1;
+}
+
+.pos-expanded-label {
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.pos-summary-footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.pos-category-tabs {
+  flex-wrap: nowrap;
+  padding-bottom: 2px;
+  mask-image: linear-gradient(to right, black calc(100% - 48px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, black calc(100% - 48px), transparent 100%);
+}
+
+.pos-customer-card {
+  gap: var(--space-sm);
+}
+
+.pos-customer-info {
+  font-size: 13px;
+}
+
+.pos-product-info {
+  gap: 2px;
+}
+
+.pos-product-meta {
+  flex-wrap: wrap;
+}
+
+.pos-product-avatar {
+  text-transform: uppercase;
+}
+
+.pos-order-lines {
+  max-height: 360px;
+}
+
+.pos-order-line-info {
+  gap: 1px;
+}
+
+.pos-order-line-price {
+  margin-left: auto;
+}
+
+.pos-order-line-qty {
+  white-space: nowrap;
+  padding-top: 1px;
+}
+
+.pos-input {
+  display: block;
+  transition: border-color var(--transition-fast);
+}
+
+.pos-search-input {
+  display: block;
+  transition: border-color var(--transition-fast);
+}
+
+.pos-search-result {
+  font-size: 13px;
+}
+
+.pos-shipping-address {
+  line-height: 1.5;
+  border-left: 2px solid var(--color-border);
+  padding-left: var(--space-sm);
+}
+
+.pos-add-btn {
+  line-height: 1;
+}
+
+.pos-btn-icon {
+  padding: 2px 6px;
+}
+
+.pos-btn-secondary:hover {
+  border-color: var(--color-accent);
+}
+
+.pos-expand-placeholder {
+  width: 12px;
+  flex-shrink: 0;
+}
+
+.pos-section-title {
+  margin-bottom: var(--space-xs);
+}
+
+.pos-label {
+  margin-top: var(--space-xs);
+}
+
+.pos-qty-btn {
+  border-radius: 6px;
+}
+
+.pos-loading {
+  text-align: center;
+}
+
+.pos-spinner {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+/* Betaalverzoek-contextblok (order-create, zichtbaar bij keuze
+   "Betaalverzoek sturen"). Tokens only (css-audit). */
+.pos-payreq-box {
+  border: 1px solid var(--color-accent);
+  background: var(--color-background-light);
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--color-text);
+}
+
+.pos-payreq-box .to {
+  font-weight: 600;
+  color: var(--color-text-accent);
+}
+
+.pos-check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.pos-check-row input {
+  margin-top: 2px;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--color-accent);
+}

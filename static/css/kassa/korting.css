@@ -1,0 +1,117 @@
+/*
+ * Kassa: tegels Code en Korting, kortingsregel in het mandje en de modal-extra's
+ * (PLAN_KASSA_ACTIECODES). De modal zelf hergebruikt de Diversen-stijl
+ * (components/_picker_diversen.css, pos-free-*). Alleen design-tokens.
+ */
+
+/* De twee tegels voegen zich in het raster van de productkiezer. */
+.k-korting-tegels {
+  display: contents;
+}
+
+.k-korting-tegel {
+  flex-direction: column;
+  gap: 2px;
+  min-height: 130px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.k-korting-tegel-sub {
+  font-size: 12px;
+  color: var(--color-text-light);
+}
+
+.k-korting-tegel.is-unavailable {
+  cursor: not-allowed;
+}
+
+/* Snelknoppen bij procent: vier op een rij, lager dan de keuzeknoppen. */
+.k-korting-snel {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-sm);
+  margin-bottom: var(--space-sm);
+}
+
+.k-korting-snelknop {
+  min-height: 48px;
+}
+
+.k-korting-voorbeeld {
+  min-height: 1.2em;
+  margin: 0 0 var(--space-xs);
+  text-align: center;
+  font-size: 13px;
+  color: var(--color-text-light);
+}
+
+.k-korting-label {
+  display: block;
+  margin-bottom: var(--space-xs);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.k-korting-code {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 600;
+}
+
+/* Kortingsregel: groen, met een groene linkerrand (status lees je aan de rand). */
+.k-korting-regel {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-top: var(--space-xs);
+  padding: var(--space-sm);
+  border-left: 3px solid var(--color-success);
+  border-radius: var(--radius-md);
+  background: var(--color-success-light-bg);
+}
+
+.k-korting-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.k-korting-naam {
+  font-weight: 600;
+  color: var(--color-success-dark);
+}
+
+.k-korting-sub {
+  font-size: 12px;
+  color: var(--color-text-light);
+}
+
+.k-korting-bedrag {
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--color-success-dark);
+}
+
+/* Afhalen: Code en Korting naast elkaar onder "+ Extra artikelen". */
+.k-afhaal-korting {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-sm);
+  margin-top: var(--space-sm);
+}
+
+.k-afhaal-korting .is-unavailable {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Geschiedenis: de korting die in de regels zit, als groene "waarvan"-regel. */
+.k-hist-korting {
+  margin: var(--space-xs) 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-success-dark);
+}

@@ -1,0 +1,92 @@
+{% comment %} Kopieer extra's van een eerdere dag, met voorbeeld vooraf. Data via
+Alpine.store('kopieerModal') uit static/js/backoffice/kopieer-modal.js; openen met
+$store.kopieerModal.show('YYYY-MM-DD'). Buiten de getransformeerde QV ge-include,
+naast de limieten-modal (zelfde bo-modal en limiet-classes).
+Anker: paneel (d) van docs/plans/archive/PLAN_PRODUCTIE_QV_HERONTWERP_MOCKUP.html. {% endcomment %}
+{% load i18n static %}
+{% blocktranslate asvar t_een_product with aantal="%(aantal)s" %}{{ aantal }} product{% endblocktranslate %}
+{% blocktranslate asvar t_producten with aantal="%(aantal)s" %}{{ aantal }} producten{% endblocktranslate %}
+{% translate "blijft gelijk" context "kopieer" as t_gelijk %}
+{% translate "overschreven" context "kopieer" as t_overschreven %}
+{% translate "nieuw" context "kopieer" as t_nieuw %}
+<div x-data
+     x-init="$store.kopieerModal.recentUrl = '{% url 'production:recent_stock_dates' %}'; $store.kopieerModal.copyUrl = '{% url 'production:copy_stock' %}'; $store.kopieerModal.csrfToken = '{{ csrf_token }}'"
+     @keydown.escape.window="$store.kopieerModal.close()">
+    <template x-if="$store.kopieerModal.open">
+        <div class="bo-modal-overlay" @click.self="$store.kopieerModal.close()">
+            <div class="bo-modal-card kopieer-card"
+                 role="dialog"
+                 aria-modal="true"
+                 aria-labelledby="kopieer-titel">
+                <h2 class="bo-modal-title"
+                    id="kopieer-titel"
+                    x-text="$store.kopieerModal.titel"></h2>
+                <div class="limiet-plan-kop">
+                    <span>{% translate "Kies een dag uit de laatste twee weken" %}</span>
+                </div>
+                <p class="limiet-hint"
+                   x-show="!$store.kopieerModal.laden && !$store.kopieerModal.dagen.length && !$store.kopieerModal.fout"
+                   x-cloak>{% translate "Er zijn de laatste twee weken geen extra's ingevuld." %}</p>
+                <div class="kopieer-dagen"
+                     role="radiogroup"
+                     aria-label="{% translate "Dag om van te kopiëren" %}">
+                    <template x-for="dag in $store.kopieerModal.dagen" :key="dag.date">
+                        <button type="button"
+                                class="kopieer-dag"
+                                role="radio"
+                                :aria-checked="String(dag.date === $store.kopieerModal.bron)"
+                                :class="{ 'is-active': dag.date === $store.kopieerModal.bron }"
+                                @click="$store.kopieerModal.kies(dag.date)">
+                            <span x-text="$store.kopieerModal.kort(dag.date)"></span>
+                            <small x-text="(dag.count === 1 ? '{{ t_een_product|escapejs }}' : '{{ t_producten|escapejs }}').split('%(aantal)s').join(dag.count)"></small>
+                        </button>
+                    </template>
+                </div>
+                <template x-if="$store.kopieerModal.voorbeeld">
+                    <div>
+                        <div class="limiet-uitkomst kopieer-uitkomst">
+                            <span x-text="$store.kopieerModal.samenvatting"></span>
+                            <span class="limiet-uitkomst__waarom"
+                                  x-text="$store.kopieerModal.samenvattingWaarom"></span>
+                        </div>
+                        <div class="limiet-plan-kop">
+                            <span>{% translate "Voorbeeld" %}</span><span>{% translate "winkel" context "kopieer" %}</span>
+                        </div>
+                        <div class="kopieer-voorbeeld">
+                            <template x-for="regel in $store.kopieerModal.regels" :key="regel.product_id">
+                                <div class="limiet-plan-rij">
+                                    <span class="limiet-plan-naam">
+                                        <span x-text="regel.naam"></span>
+                                        <span class="limiet-bron"
+                                              :class="{ 'limiet-bron--uitz': regel.status === 'overschreven' }"
+                                              x-text="regel.status === 'gelijk' ? '{{ t_gelijk|escapejs }}' : (regel.status === 'overschreven' ? '{{ t_overschreven|escapejs }}' : '{{ t_nieuw|escapejs }}')"></span>
+                                    </span>
+                                    <span class="limiet-plan-rest"
+                                          x-text="regel.status === 'overschreven' ? regel.oud + ' → ' + regel.nieuw : regel.nieuw"></span>
+                                </div>
+                            </template>
+                        </div>
+                        <div class="limiet-melding kopieer-melding"
+                             x-show="$store.kopieerModal.overgeslagen">
+                            <p class="limiet-melding__regel"
+                               x-text="$store.kopieerModal.overgeslagen"></p>
+                        </div>
+                    </div>
+                </template>
+                <p class="limiet-fout"
+                   x-show="$store.kopieerModal.fout"
+                   x-text="$store.kopieerModal.fout"
+                   x-cloak></p>
+                <div class="bo-modal-actions">
+                    <button type="button"
+                            class="bo-btn bo-btn-secondary"
+                            @click="$store.kopieerModal.close()">{% translate "Annuleren" %}</button>
+                    <button type="button"
+                            class="bo-btn bo-btn-primary"
+                            :disabled="!$store.kopieerModal.voorbeeld || $store.kopieerModal.bezig"
+                            @click="$store.kopieerModal.kopieer()">{% translate "Kopiëren" %}</button>
+                </div>
+            </div>
+        </div>
+    </template>
+</div>

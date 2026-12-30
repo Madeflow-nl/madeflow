@@ -1,0 +1,47 @@
+{% load i18n %}
+{% translate "Over ons" as t_over_ons %}
+{% comment %}
+Over ons section for homepage.
+Two tilted cards that overlap using the shared .angled component.
+Photo on the left, text on the right.
+
+Required context:
+- about_photo: ImageField (photo for left card)
+- about_photo_caption: str (caption under photo)
+- about_heading: str (heading in right card)
+- about_text: str (body text in right card)
+- about_link_url: str (optional link URL)
+- about_link_text: str (link text)
+
+Conditional: only renders if BOTH about_photo AND about_text are filled.
+{% endcomment %}
+{% if about_photo and about_text %}
+    <section class="angled" id="over-ons">
+        <div class="angled__cards">
+            <!-- Photo card -->
+            <div class="angled__card angled__card--photo">
+                <div class="angled__photo">
+                    <img src="{{ about_photo.url }}"
+                         alt="{{ about_heading|default:t_over_ons }}"
+                         loading="lazy"
+                         width="420"
+                         height="315">
+                </div>
+                {% if about_photo_caption %}<div class="angled__caption">{{ about_photo_caption }}</div>{% endif %}
+            </div>
+            <!-- Text card -->
+            <div class="angled__card angled__card--text">
+                <div class="angled__content">
+                    <div class="angled__label">{{ t_over_ons }}</div>
+                    {% if about_heading %}<h2 class="angled__heading">{{ about_heading }}</h2>{% endif %}
+                    <p class="angled__body" {% if about_text_nl %}lang="nl"{% endif %}>{{ about_text }}</p>
+                    {% if about_link_url %}
+                        <div class="angled__link">
+                            <a href="{{ about_link_url }}">{{ about_link_text }} &rarr;</a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </section>
+{% endif %}

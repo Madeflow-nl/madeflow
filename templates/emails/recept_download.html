@@ -1,0 +1,144 @@
+{% extends "emails/base_email.html" %}
+{% load i18n mail_taal %}
+{% comment %}
+Recept-mail (docs/features/digitale-download.md), in de stijl van de orderbevestiging:
+statusbanner, "Hoi <naam>," en kaarten met een kopstrook. Het recept zelf is zichtbaar
+(foto, korte tekst, voorbeeld van het blad) met een grote downloadknop; de pdf zit
+ook als bijlage bij de mail. Alleen tabellen en inline stijlen voor Outlook en Gmail.
+{% endcomment %}
+{% block preheader %}
+    {% mailtaal %}
+        {% blocktranslate with titel=recept_titel %}{{ titel }}: download het recept en ga aan de slag.{% endblocktranslate %}
+    {% endmailtaal %}
+{% endblock %}
+{% block status_banner %}
+    {% mailtaal %}
+        {% translate "Je recept staat klaar!" as t_banner %}
+    {% endmailtaal %}
+    {% include "emails/components/_status_banner.html" with banner_text=t_banner banner_color=success banner_tint=success_tint %}
+{% endblock %}
+{% block content %}
+    {% mailtaal %}
+        {% if voornaam %}
+            {% blocktranslate asvar t_hoi with naam=voornaam %}Hoi {{ naam }},{% endblocktranslate %}
+        {% else %}
+            {% translate "Hoi," as t_hoi %}
+        {% endif %}
+        {% translate "Fijn dat je met ons recept aan de slag gaat. Hieronder staat het klaar om te downloaden en te printen." as t_fijn %}
+        {% translate "Je recept" as t_kop %}
+        {% translate "Download het recept (pdf)" as t_download %}
+        {% translate "Zo ziet het blad eruit" as t_blad %}
+        {% blocktranslate asvar t_alt with titel=recept_titel %}Voorbeeld van het receptblad {{ titel }}{% endblocktranslate %}
+        {% translate "Printen?" as t_printen %}
+        {% translate "Op A4, dubbelzijdig. Werkt de knop niet? Het recept zit ook als pdf bij deze mail." as t_a4 %}
+    {% endmailtaal %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">{{ t_hoi }}</h2>
+    <p style="margin: 0 0 24px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ t_fijn }}</p>
+    <table role="presentation"
+           width="100%"
+           cellspacing="0"
+           cellpadding="0"
+           border="0"
+           style="margin: 16px 0;
+                  border: 1px solid {{ border_light }};
+                  border-radius: 8px;
+                  background-color: {{ card_bg }};
+                  overflow: hidden">
+        <tr>
+            <td style="padding: 10px 20px;
+                       background-color: {{ bg }};
+                       font-family: {{ font_body }};
+                       font-size: 11px;
+                       font-weight: 700;
+                       letter-spacing: 0.05em;
+                       text-transform: uppercase;
+                       color: {{ text_light }}">{{ t_kop }}</td>
+        </tr>
+        <tr>
+            <td style="padding: 16px 20px 4px 20px">
+                {% if foto_url %}
+                    <img src="{{ foto_url }}"
+                         alt="{{ recept_titel }}"
+                         width="496"
+                         style="display: block;
+                                width: 100%;
+                                max-width: 100%;
+                                height: auto;
+                                border-radius: 6px;
+                                margin: 0 0 16px 0">
+                {% endif %}
+                <p style="margin: 0 0 4px 0;
+                          font-family: {{ font_body }};
+                          font-size: 16px;
+                          font-weight: 700;
+                          color: {{ text_accent }}">{{ recept_titel }}</p>
+                {% if recept_zin %}
+                    <p style="margin: 0;
+                              font-family: {{ font_body }};
+                              font-size: 14px;
+                              line-height: 1.6;
+                              color: {{ text }}">{{ recept_zin }}</p>
+                {% endif %}
+                {% include "emails/components/_cta_button.html" with cta_url=download_url cta_text=t_download cta_hreflang=download_taal %}
+            </td>
+        </tr>
+    </table>
+    {% if voorbeeld_url %}
+        <table role="presentation"
+               width="100%"
+               cellspacing="0"
+               cellpadding="0"
+               border="0"
+               style="margin: 16px 0;
+                      border: 1px solid {{ border_light }};
+                      border-radius: 8px;
+                      background-color: {{ card_bg }};
+                      overflow: hidden">
+            <tr>
+                <td style="padding: 10px 20px;
+                           background-color: {{ bg }};
+                           font-family: {{ font_body }};
+                           font-size: 11px;
+                           font-weight: 700;
+                           letter-spacing: 0.05em;
+                           text-transform: uppercase;
+                           color: {{ text_light }}">{{ t_blad }}</td>
+            </tr>
+            <tr>
+                <td style="padding: 16px 20px">
+                    <a href="{{ download_url }}"
+                       {% if download_taal %}hreflang="{{ download_taal }}"{% endif %}
+                       style="text-decoration: none">
+                        <img src="{{ voorbeeld_url }}"
+                             alt="{{ t_alt }}"
+                             width="496"
+                             style="display: block;
+                                    width: 100%;
+                                    max-width: 100%;
+                                    height: auto;
+                                    border: 1px solid {{ border_light }};
+                                    border-radius: 6px">
+                    </a>
+                </td>
+            </tr>
+        </table>
+    {% endif %}
+    <p style="margin: 16px 0 0 0;
+              font-family: {{ font_body }};
+              font-size: 13px;
+              line-height: 1.6;
+              color: {{ text_light }}">
+        <strong style="color: {{ text }}">{{ t_printen }}</strong> {{ t_a4 }}
+    </p>
+{% endblock %}
+{% block extra_content %}
+    {% include "emails/components/_contact_block.html" %}
+{% endblock %}

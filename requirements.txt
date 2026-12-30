@@ -1,0 +1,40 @@
+Django>=5.0,<6.0
+django-countries>=8.1.1,<9
+django-environ>=0.11.0
+requests>=2.33.0
+reportlab>=4.0.0
+pydyf<0.12
+weasyprint>=70,<71  # HTML->PDF voor de getekende overeenkomst (online ondertekenen); pydyf-pin hierboven matcht
+pyphen>=0.17,<0.18  # Afbreekpunten in productnamen op de winkelkaart (zat er al via weasyprint)
+psycopg[binary]
+gunicorn
+pypdf>=7.2.0
+pypdfium2>=5.7.0
+PyYAML>=6.0,<7.0  # Coverage- en teammanifesten van BakteamROOD
+openpyxl>=3.1,<4.0  # Excel platslaan in de recepten-import ingest-service
+defusedxml==0.7.1  # DTD/entities weigeren vóór de begrensde XLSX-parser
+django-ratelimit==4.1.0
+python-json-logger==4.0.0
+coverage>=7.0.0
+tblib>=3.0  # parallelle testrunner: zonder tblib laat één falende test de hele run crashen
+Pillow>=10.0.0
+djangorestframework>=3.14.0
+django-anymail[mailgun,postmark]>=12.0
+mollie-api-python>=3.0,<4.0
+segno>=1.6  # QR-codes voor kassa Online (QR) betaling; pure-Python, geen transitieve deps
+sentry-sdk[django]>=2.0,<3.0
+mypy>=1.13.0
+django-stubs>=5.0.0
+django-stubs-ext>=5.0.0
+types-requests>=2.31.0
+django-axes>=7.0,<9.0
+django-otp>=1.5,<2.0  # TOTP-2FA voor backoffice (P1 auth-hardening); built-in TOTPDevice
+bleach>=6.0,<7.0
+types-bleach>=6.0
+redis>=5.0.0,<6.5  # upper-bound vanwege kombu (transitive dep van celery[redis]); kan weg als kombu pin versoepelt
+celery[redis]>=5.4
+fakeredis>=2.20.0  # dev-only: drop-in Redis voor idempotency-tests in notifications.email_queue
+cryptography>=44.0.0
+ruff>=0.6.0
+radon>=6.0.0
+holidays>=0.60  # NL-feestdagen voor forecasting kalender-features (vraagvoorspeller)

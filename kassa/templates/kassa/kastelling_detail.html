@@ -1,0 +1,95 @@
+{% load i18n %}
+{% load static %}
+<!DOCTYPE html>
+<html lang="{{ request.LANGUAGE_CODE|default:'nl' }}">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        {% include "components/language_head.html" %}
+        <title>{% translate "Telling" %} - {{ brandkit_app_title }}</title>
+        <link rel="stylesheet"
+              href="{% url 'branding:brandkit_css' %}?v={{ brandkit_updated_at|date:'U' }}">
+        {% include "kassa/_head_fonts.html" %}
+        <link rel="stylesheet" href="{% static 'css/kassa/pin_login.css' %}">
+        <style>
+            /* Een vastgelegde telling teruglezen. Alles komt uit de bevroren velden
+               van het record; er wordt hier niets herrekend. */
+            .kpin-card.kt-detail-card { max-width: 640px; }
+            .kt-detail { display: flex; flex-direction: column; gap: var(--space-sm); width: 100%; text-align: left; }
+            .kt-detail-title { font-family: var(--font-heading); font-size: 1.25rem; font-weight: 700; color: var(--color-text-accent); }
+            .kt-detail-sub { font-size: 0.82rem; color: var(--color-text-light); margin: 0; }
+            .kt-detail-kop { font-family: var(--font-heading); font-size: 0.95rem; font-weight: 700; color: var(--color-text-accent); margin-top: var(--space-md); padding-bottom: 4px; border-bottom: 2px solid var(--color-border-light); }
+            .kt-detail-rij { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-md); padding: 5px 0; font-size: 0.9rem; }
+            .kt-detail-rij--totaal { border-top: 1px solid var(--color-border-light); font-weight: 700; }
+            .kt-detail-bedrag { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; }
+            .kt-detail-verschil { border-radius: var(--radius-lg); padding: var(--space-md); text-align: center; margin: var(--space-md) 0; background: var(--color-success-light-bg); border: 1px solid var(--color-success); }
+            .kt-detail-verschil.is-gemeld { background: var(--color-error-light-bg); border-color: var(--color-error); }
+            .kt-detail-verschil-label { display: block; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; color: var(--color-text-light); }
+            .kt-detail-verschil-bedrag { display: block; font-family: var(--font-heading); font-size: 1.9rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--color-success-dark); }
+            .kt-detail-verschil.is-gemeld .kt-detail-verschil-bedrag { color: var(--color-error); }
+            .kt-melding { width: 100%; border-radius: var(--radius-md); padding: 10px 14px; font-size: 0.88rem; font-weight: 500; background: var(--color-success-light-bg); border: 1px solid var(--color-success); color: var(--color-success-dark); }
+        </style>
+    </head>
+    <body class="kpin-page">
+        <div class="kpin-card kt-detail-card">
+            <div class="kt-detail">
+                {% for message in messages %}<div class="kt-melding" role="status" aria-live="polite">{{ message }}</div>{% endfor %}
+                <a class="k-pin-link" href="{% url 'kastelling-lijst' %}">&larr; {% translate "Terug naar eerdere tellingen" %}</a>
+                <a class="k-pin-link" href="{% url 'kastelling-pdf' telling.pk %}">{% translate "Download als PDF" %}</a>
+                <h1 class="kt-detail-title">
+                    {% blocktranslate with start=telling.periode_start|date:"j F" eind=telling.periode_eind|date:"j F Y" %}{{ start }} t/m {{ eind }}{% endblocktranslate %}
+                </h1>
+                <p class="kt-detail-sub">
+                    {% if telling.aangemaakt_door %}
+                        {% blocktranslate trimmed with datum=telling.geteld_op|date:"j F Y, H:i" naam=telling.aangemaakt_door.username %}
+                            Vastgelegd op {{ datum }} door {{ naam }}. Deze cijfers staan vast.
+                        {% endblocktranslate %}
+                    {% else %}
+                        {% blocktranslate trimmed with datum=telling.geteld_op|date:"j F Y, H:i" %}
+                            Vastgelegd op {{ datum }}. Deze cijfers staan vast.
+                        {% endblocktranslate %}
+                    {% endif %}
+                </p>
+                <div class="kt-detail-kop">{% translate "Wat er in de kassalade lag" %}</div>
+                {% for regel in regels %}
+                    <div class="kt-detail-rij">
+                        <span>{{ regel.label }}</span>
+                        <span class="kt-detail-bedrag">{{ regel.aantal }} x &nbsp; &euro; {{ regel.bedrag }}</span>
+                    </div>
+                {% endfor %}
+                <div class="kt-detail-rij kt-detail-rij--totaal">
+                    <span>{% translate "Totaal geteld" %}</span>
+                    <span class="kt-detail-bedrag">&euro; {{ telling.totaal_geteld }}</span>
+                </div>
+                <div class="kt-detail-kop">{% translate "Klopte het met de kassa?" %}</div>
+                <div class="kt-detail-rij">
+                    <span>{% translate "Startbedrag" %}</span><span class="kt-detail-bedrag">&euro; {{ telling.startbedrag }}</span>
+                </div>
+                <div class="kt-detail-rij">
+                    <span>{% translate "Contant binnengekomen volgens MadeFlow" %}</span>
+                    <span class="kt-detail-bedrag">+ &euro; {{ telling.systeem_kasgeld }}</span>
+                </div>
+                <div class="kt-detail-rij kt-detail-rij--totaal">
+                    <span>{% translate "Verwacht in de kassalade" %}</span>
+                    <span class="kt-detail-bedrag">&euro; {{ telling.verwacht_in_la }}</span>
+                </div>
+                <div class="kt-detail-verschil{% if boven_grens %} is-gemeld{% endif %}">
+                    <span class="kt-detail-verschil-label">{% translate "Verschil" %}</span>
+                    <span class="kt-detail-verschil-bedrag">&euro; {{ telling.verschil }}</span>
+                    {% if not boven_grens %}
+                        <p class="kt-detail-sub">{% translate "Klopte met de kassa." %}</p>
+                    {% endif %}
+                    {% if telling.reden %}<p class="kt-detail-sub">{{ telling.reden }}</p>{% endif %}
+                </div>
+                <div class="kt-detail-rij">
+                    <span>{% translate "Naar de bank gebracht" %}</span>
+                    <span class="kt-detail-bedrag">&euro; {{ telling.bankafdracht }}</span>
+                </div>
+                <div class="kt-detail-rij kt-detail-rij--totaal">
+                    <span>{% translate "Restbedrag" %}</span>
+                    <span class="kt-detail-bedrag">&euro; {{ telling.restbedrag }}</span>
+                </div>
+            </div>
+        </div>
+    </body>
+</html>

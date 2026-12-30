@@ -1,0 +1,31 @@
+{% load i18n %}
+{# Automatische incasso op vaste bestellingen. Alleen tonen, niets in te stellen: #}
+{# de platform-poort zet MadeFlow aan bij afname (Django admin), en of het Mollie- #}
+{# profiel het kan bepaalt Mollie. Zie docs/features/herhaling-incasso.md. #}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">{% translate "Automatische incasso" %}</h2>
+        {% if direct_debit_state == "ready" %}
+            <span class="badge--success">{% translate "Beschikbaar" %}</span>
+        {% elif direct_debit_state == "profile" %}
+            <span class="badge--warning">{% translate "Niet beschikbaar op je Mollie-profiel" %}</span>
+        {% else %}
+            <span class="badge--neutral">{% translate "Uit" %}</span>
+        {% endif %}
+    </div>
+    <div class="card-body">
+        {% if direct_debit_state == "ready" %}
+            <p>
+                {% translate "Je kunt een vaste bestelling op automatische incasso zetten. De klant bevestigt via een mail en betaalt de eerste keer via iDEAL; daarna wordt het maandbedrag twee dagen na de factuur afgeschreven." %}
+            </p>
+        {% elif direct_debit_state == "profile" %}
+            <p>
+                {% translate "Automatische incasso staat aan voor je bakkerij, maar je Mollie-profiel biedt op dit moment geen iDEAL en SEPA-incasso aan. Zet dat aan in je Mollie-dashboard; het kan even duren voor Mollie het goedkeurt." %}
+            </p>
+        {% else %}
+            <p>
+                {% translate "Automatische incasso is niet aangezet voor je bakkerij. Neem contact op met MadeFlow als je vaste bestellingen automatisch wilt laten afschrijven." %}
+            </p>
+        {% endif %}
+    </div>
+</div>

@@ -1,0 +1,88 @@
+{% load i18n %}
+{% translate "bewerk" as t_bewerk %}{% translate "sluiten" as t_sluiten %}{% translate "geen" as t_geen %}
+<!-- Subsectie: Varianten (binnen het samengevoegde Prijzen-blok, zie form.html) -->
+<template x-if="!product.parent">
+    <div class="pf-prijzen-section">
+        <div class="pf-prijzen-section-head">
+            <span class="pf-prijzen-section-title">{% translate "Varianten" %}</span>
+            <template x-if="!isNew">
+                <button type="button"
+                        class="bo-btn bo-btn-secondary bo-btn-sm"
+                        @click="openVariantAdd()"
+                        x-show="!showVariantAdd">{% translate "+ Variant toevoegen" %}</button>
+            </template>
+        </div>
+        <template x-if="isNew">
+            <span class="form-hint">{% translate "Sla het product eerst op om varianten toe te voegen." %}</span>
+        </template>
+        <template x-if="!isNew">
+            <div>
+                <template x-if="variants.length === 0 && !showVariantAdd">
+                    <span class="form-hint">{% translate "Nog geen varianten. Voeg varianten toe zoals formaten of smaken." %}</span>
+                </template>
+                <div class="pf-variant-list"
+                     x-init="$nextTick(() => initVariantDrag($el))">
+                    <template x-for="(v, idx) in variants" :key="v.id">
+                        <div>
+                            <div class="pf-variant-row"
+                                 :data-sort-id="v.id"
+                                 @click="editingVariantId === v.id ? cancelVariantEdit() : editVariant(v)">
+                                <span class="sort-grip"
+                                      title="{% translate "Sleep om te herordenen" %}"
+                                      aria-hidden="true"
+                                      @click.stop>&#x2807;&#x2807;</span>
+                                <span class="pf-variant-name" x-text="v.variant_name"></span>
+                                <span class="pf-variant-sku" x-text="v.sku"></span>
+                                <span class="pf-variant-price"
+                                      x-text="(v.display_incl_vat ? v.default_price_incl : v.default_price) ? '€ ' + String(v.display_incl_vat ? v.default_price_incl : v.default_price).replace('.', ',') : '—'"></span>
+                                <span class="pf-variant-weight"
+                                      :class="{ 'is-empty': !v.weight_grams }"
+                                      x-text="v.weight_grams ? (v.weight_display || (v.weight_grams + ' g')) : '{{ t_geen|escapejs }}'"></span>
+                                <button type="button"
+                                        class="pf-variant-edit"
+                                        @click.stop="editingVariantId === v.id ? cancelVariantEdit() : editVariant(v)"
+                                        x-text="editingVariantId === v.id ? '{{ t_sluiten|escapejs }}' : '{{ t_bewerk|escapejs }}'">
+                                </button>
+                                <button type="button"
+                                        class="pf-variant-delete"
+                                        @click.stop="confirmDeleteVariant(v)"
+                                        title="{% translate "Verwijderen" %}">&times;</button>
+                            </div>
+                            <template x-if="editingVariantId === v.id">
+                                {% include "backoffice/products/form/_variant_price_editor.html" %}
+                            </template>
+                        </div>
+                    </template>
+                </div>
+                <!-- Add variant inline -->
+                <div class="pf-variant-add" x-show="showVariantAdd">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">{% translate "Variant naam *" %}</label>
+                            <input type="text"
+                                   class="form-input"
+                                   x-model="newVariant.variant_name"
+                                   placeholder="{% translate "Bijv. Groot" %}">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">{% translate "SKU" %}</label>
+                            <input type="text"
+                                   class="form-input"
+                                   x-model="newVariant.sku"
+                                   placeholder="{% translate "Automatisch" %}">
+                        </div>
+                    </div>
+                    <p class="form-hint">{% translate 'Prijs en gewicht stel je in via "bewerk" na opslaan.' %}</p>
+                    <div class="pf-inline-actions">
+                        <button type="button"
+                                class="bo-btn bo-btn-primary bo-btn-sm"
+                                @click="saveVariant()">{% translate "Opslaan" %}</button>
+                        <button type="button"
+                                class="bo-btn bo-btn-secondary bo-btn-sm"
+                                @click="cancelVariantAdd()">{% translate "Annuleren" %}</button>
+                    </div>
+                </div>
+            </div>
+        </template>
+    </div>
+</template>

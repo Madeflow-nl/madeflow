@@ -1,0 +1,44 @@
+{# Tip van de bakker in het productvenster (winkelweergave rijen, docs/features/winkelweergave.md); alleen als BrandKit.tip_aan en het product een tip heeft. #}
+{% load i18n %}
+{% translate "De bakker" as t_de_bakker %}
+{% translate "Tip van de bakker" as t_tip_kop %}
+{% blocktranslate asvar t_herkomst with herkomst="%(herkomst)s" %}Herkomst: {{ herkomst }}{% endblocktranslate %}
+<template x-if="selectedProduct.tip">
+    <div class="winkel-tip"
+         x-data="{ dicht: false }"
+         x-init="$watch('selectedProduct', () => { dicht = false })"
+         :class="{ 'is-dicht': dicht }">
+        <button type="button"
+                class="winkel-tip__foto"
+                @click="dicht = !dicht"
+                :aria-expanded="dicht ? 'false' : 'true'"
+                aria-label="{% translate "Tip van de bakker tonen of verbergen" %}">
+            {% if brandkit.bakker_portret %}
+                <img src="{{ brandkit.bakker_portret.url }}"
+                     alt="{{ brandkit.bakker_naam|default:t_de_bakker }}">
+            {% else %}
+                <span class="winkel-tip__initiaal" aria-hidden="true">{{ brandkit.bakker_naam|default:tenant_name|first|upper }}</span>
+            {% endif %}
+        </button>
+        <div class="winkel-tip__ballon" x-show="!dicht">
+            <button type="button"
+                    class="winkel-tip__sluit"
+                    @click="dicht = true"
+                    aria-label="{% translate "Tip inklappen" %}">&times;</button>
+            {# De modelstandaard "Tip van de bakker" staat bij elke tenant opgeslagen (BrandKit.tip_kop); #}
+            {# precies die of leeg volgt de taal, een eigen kop van de bakker blijft letterlijk (46T013). #}
+            <span class="winkel-tip__kop">
+                {% if not brandkit.tip_kop or brandkit.tip_kop == "Tip van de bakker" %}
+                    {{ t_tip_kop }}
+                {% else %}
+                    {{ brandkit.tip_kop }}
+                {% endif %}
+            </span>
+            <span x-text="selectedProduct.tip"></span>
+            <template x-if="selectedProduct.herkomst">
+                <span class="winkel-tip__herkomst"
+                      x-text="'{{ t_herkomst|escapejs }}'.split('%(herkomst)s').join(selectedProduct.herkomst)"></span>
+            </template>
+        </div>
+    </div>
+</template>

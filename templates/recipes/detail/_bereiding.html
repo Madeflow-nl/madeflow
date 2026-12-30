@@ -1,0 +1,63 @@
+{# Bereiding: bk-bereiding-taal uit de qv (globaal geladen), maar bewerkbaar. #}
+{# Stappen leven op de hoofddeeg-kaart en reizen mee in de structure-payload. #}
+{% load i18n %}
+{% translate "Sleep om te herschikken" as t_sleep %}
+{% blocktranslate asvar t_stap with nummer="%(nummer)s" %}Stap {{ nummer }}{% endblocktranslate %}
+{% blocktranslate asvar t_duur with nummer="%(nummer)s" %}Duur in minuten voor stap {{ nummer }}{% endblocktranslate %}
+{% blocktranslate asvar t_temp with nummer="%(nummer)s" %}Temperatuur voor stap {{ nummer }}{% endblocktranslate %}
+<div class="card rd-bereiding"
+     :class="{ 'rd-bereiding--leeg': !mainSteps().length }">
+    <div class="card-header">
+        <span>{% translate "Bereiding" %}</span>
+        <span class="rd-edit-hint">{% translate "stappen direct bewerkbaar · sleep om te herschikken" %}</span>
+    </div>
+    <div class="card-body">
+        <div class="bk-bereiding-card">
+            <div class="bk-bereiding-header">{% translate "Instructies" %}</div>
+            <div class="bk-bereiding-steps">
+                <template x-for="(step, sIdx) in mainSteps()" :key="step._uid">
+                    <div class="rd-step" @dragover.prevent @drop="dropOnStep(sIdx)">
+                        <span class="rd-drag"
+                              draggable="true"
+                              title="{{ t_sleep }}"
+                              @dragstart="dragStartStep(sIdx)">&#10495;</span>
+                        <span class="bk-step-num" x-text="sIdx + 1"></span>
+                        <div class="rd-step__body">
+                            <textarea class="rd-step__text"
+                                      rows="2"
+                                      placeholder="{% translate "Beschrijf deze stap..." %}"
+                                      x-model="step.instruction"
+                                      :aria-label="'{{ t_stap|escapejs }}'.split('%(nummer)s').join(sIdx + 1)"
+                                      @input="markDirty()"></textarea>
+                            <div class="bk-step-tags">
+                                <span class="bk-step-tag bk-step-tag--tijd">
+                                    <input type="text"
+                                           class="rd-tag-in"
+                                           :value="step.duration_minutes == null ? '' : step.duration_minutes"
+                                           :aria-label="'{{ t_duur|escapejs }}'.split('%(nummer)s').join(sIdx + 1)"
+                                           @change="setStepField(step, 'duration_minutes', $event.target.value)">
+                                    {% translate "min" context "minuten bij een bereidingsstap" %}
+                                </span>
+                                <span class="bk-step-tag bk-step-tag--temp">
+                                    <input type="text"
+                                           class="rd-tag-in"
+                                           :value="step.temperature == null ? '' : step.temperature"
+                                           :aria-label="'{{ t_temp|escapejs }}'.split('%(nummer)s').join(sIdx + 1)"
+                                           @change="setStepField(step, 'temperature', $event.target.value)">
+                                    °C
+                                </span>
+                            </div>
+                        </div>
+                        <button type="button"
+                                class="rd-del"
+                                aria-label="{% translate "Stap verwijderen" %}"
+                                @click="removeStep(sIdx)">&times;</button>
+                    </div>
+                </template>
+                <div class="rd-step-add">
+                    <button type="button" class="rd-add" @click="addStep()">{% translate "+ Stap" %}</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

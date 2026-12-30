@@ -1,0 +1,85 @@
+{% extends "emails/base_email.html" %}
+{% load i18n mail_taal %}
+{# Vaste bestelling op rekening aangemaakt, in de mailtaal (78T008); context: voornaam, eerste_datum_tekst, kaart_ritme_zin, bezorgadres_regel, pickup_location_name, kaart, factuurritme, herhalingen_url, bakkerij_naam. #}
+{% block preheader %}{{ preheader }}{% endblock %}
+{% block status_banner %}
+    {% mailtaal %}
+        {% translate "Je vaste bestelling is aangemaakt" as t_banner %}
+    {% endmailtaal %}
+    {% include "emails/components/_status_banner.html" with banner_text=t_banner banner_color=success banner_tint=success_tint %}
+{% endblock %}
+{% block content %}
+    {% mailtaal %}
+        {% blocktranslate asvar t_hoi with naam=voornaam %}Hoi {{ naam }},{% endblocktranslate %}
+        {% translate "Je vaste bestelling is aangemaakt." as t_aangemaakt %}
+        {% if fulfilment_type == "delivery" %}
+            {% if eerste_datum_tekst %}
+                {% blocktranslate asvar t_wanneer with datum=eerste_datum_tekst ritme=kaart_ritme_zin adres=bezorgadres_regel %}Vanaf <strong>{{ datum }}</strong> bezorgen we je bestelling {{ ritme }} op <strong>{{ adres }}</strong>.{% endblocktranslate %}
+            {% else %}
+                {% blocktranslate asvar t_wanneer with ritme=kaart_ritme_zin adres=bezorgadres_regel %}We bezorgen je bestelling {{ ritme }} op <strong>{{ adres }}</strong>. De eerste bezorgdatum is nog niet bekend, we laten het je weten.{% endblocktranslate %}
+            {% endif %}
+        {% else %}
+            {% if eerste_datum_tekst %}
+                {% blocktranslate asvar t_wanneer with datum=eerste_datum_tekst ritme=kaart_ritme_zin locatie=pickup_location_name %}Vanaf <strong>{{ datum }}</strong> ligt je bestelling {{ ritme }} voor je klaar bij <strong>{{ locatie }}</strong>.{% endblocktranslate %}
+            {% else %}
+                {% blocktranslate asvar t_wanneer with ritme=kaart_ritme_zin locatie=pickup_location_name %}Je bestelling ligt {{ ritme }} voor je klaar bij <strong>{{ locatie }}</strong>. De eerste afhaaldatum is nog niet bekend, we laten het je weten.{% endblocktranslate %}
+            {% endif %}
+        {% endif %}
+        {% blocktranslate asvar t_factuur with ritme=factuurritme %}Je ontvangt {{ ritme }} een factuur.{% endblocktranslate %}
+        {% translate "Je hoeft niets te betalen." as t_niets %}
+        {% translate "Aanpassen, toevoegen, pauzeren of stoppen kan altijd via je account." as t_aanpassen %}
+    {% endmailtaal %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">{{ t_hoi }}</h2>
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ t_aangemaakt }} {{ t_wanneer }}</p>
+    {% if fulfilment_type == "delivery" %}
+        {% include "emails/components/_delivery_block.html" %}
+    {% else %}
+        {% include "emails/components/_pickup_block.html" %}
+    {% endif %}
+    {% include "emails/components/_recurring_card.html" %}
+    {% if niets_te_betalen %}
+        <p style="margin: 0 0 16px 0;
+                  font-family: {{ font_body }};
+                  font-size: 14px;
+                  line-height: 1.6;
+                  color: {{ text }}">{{ t_niets }}</p>
+    {% elif factuurritme %}
+        <p style="margin: 0 0 16px 0;
+                  font-family: {{ font_body }};
+                  font-size: 14px;
+                  line-height: 1.6;
+                  color: {{ text }}">{{ t_factuur }}</p>
+    {% endif %}
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 13px;
+              line-height: 1.6;
+              text-align: center;
+              color: {{ text_light }}">{{ t_aanpassen }}</p>
+{% endblock %}
+{% block cta %}
+    {% if herhalingen_url %}
+        {% mailtaal %}
+            {% translate "Bekijk je vaste bestelling" as t_bekijk %}
+        {% endmailtaal %}
+        {% include "emails/components/_cta_button.html" with cta_url=herhalingen_url cta_text=t_bekijk %}
+    {% endif %}
+{% endblock %}
+{% block extra_content %}
+    {% include "emails/components/_contact_block.html" %}
+{% endblock %}
+{% block email_footer_reason %}
+    {% mailtaal %}
+        {% blocktranslate trimmed with naam=bakkerij_naam %}
+            Je ontvangt deze e-mail omdat er een vaste bestelling bij {{ naam }} is aangemaakt.
+        {% endblocktranslate %}
+    {% endmailtaal %}
+{% endblock %}

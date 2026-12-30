@@ -1,0 +1,43 @@
+{% load i18n static %}
+{% comment %}
+    Boekhouderpagina (W9b): standalone, geen backoffice-shell en geen sessie. Huisstijl van de
+    bakkerij via de brandkit-CSS; formulieren en knoppen uit de backoffice-CSS.
+{% endcomment %}<!DOCTYPE html>
+<html lang="{{ request.LANGUAGE_CODE|default:'nl' }}">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="robots" content="noindex, nofollow">
+        <title>{% translate "Boekhouding inrichten" %} - {{ tenant.name }}</title>
+        <link rel="stylesheet"
+              href="{% url 'branding:brandkit_css' %}?v={{ brandkit_updated_at|date:'U' }}">
+        <link rel="stylesheet" href="{% static 'css/main.css' %}">
+        <link rel="stylesheet" href="{% static 'css/components/_cards.css' %}">
+        <link rel="stylesheet" href="{% static 'css/components/_forms.css' %}">
+        <link rel="stylesheet" href="{% static 'css/components/_buttons.css' %}">
+        <link rel="stylesheet"
+              href="{% static 'css/backoffice/setup-wizard.css' %}">
+        {% block extra_head %}{% endblock %}
+    </head>
+    <body>
+        <main class="sw-main sw-public" aria-labelledby="sw-title">
+            <div class="sw-brand">
+                {% if brandkit_logo %}
+                    <img class="sw-brand-logo"
+                         src="{{ brandkit_logo.url }}"
+                         alt=""
+                         height="40">
+                {% endif %}
+                <span class="sw-brand-name">{{ tenant.name }}</span>
+            </div>
+            <header class="sw-head">
+                <h1 class="sw-title" id="sw-title">
+                    {% block page_title %}{% endblock %}
+                </h1>
+            </header>
+            <div class="sw-body">
+                {% block page_body %}{% endblock %}
+            </div>
+        </main>
+    </body>
+</html>

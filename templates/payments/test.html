@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title_prefix %}Mollie Test -{% endblock %}
+{% block content %}
+    <div class="card" style="max-width: 800px; margin: 2rem auto;">
+        <h1>Mollie Test Betaling</h1>
+        <p style="color: #666; margin-bottom: 1.5rem;">
+            Test de volledige betaalflow met Mollie test-mode.
+            Klik op de knop om een testbetaling van 0,01 te starten.
+        </p>
+        <form method="post">
+            {% csrf_token %}
+            <button type="submit"
+                    class="btn"
+                    style="font-size: 1.2rem;
+                           padding: 1rem 2rem">Betaal 0,01 (test)</button>
+        </form>
+        {% if test_payments %}
+            <h2 style="margin-top: 2rem;">Recente test-betalingen</h2>
+            <table style="width: 100%; border-collapse: collapse; margin-top: 1rem;">
+                <thead>
+                    <tr style="border-bottom: 2px solid #ddd;">
+                        <th style="text-align: left; padding: 0.5rem;">Order</th>
+                        <th style="text-align: left; padding: 0.5rem;">Mollie ID</th>
+                        <th style="text-align: left; padding: 0.5rem;">Status</th>
+                        <th style="text-align: left; padding: 0.5rem;">Aangemaakt</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for payment in test_payments %}
+                        <tr style="border-bottom: 1px solid #eee;">
+                            <td style="padding: 0.5rem;">{{ payment.order.order_number }}</td>
+                            <td style="padding: 0.5rem; font-family: monospace; font-size: 0.9em;">{{ payment.mollie_payment_id|default:"-" }}</td>
+                            <td style="padding: 0.5rem;">
+                                <span style="padding: 0.2rem 0.5rem;
+                                             border-radius: 3px;
+                                             font-size: 0.85em;
+                                             {% if payment.status == 'paid' %} background: #d4edda;
+                                             color: #155724;
+                                             {% elif payment.status == 'pending' %} background: #fff3cd;
+                                             color: #856404;
+                                             {% elif payment.status == 'failed' %} background: #f8d7da;
+                                             color: #721c24;
+                                             {% else %} background: #e9ecef;
+                                             color: #495057;
+                                             {% endif %}">{{ payment.status }}</span>
+                            </td>
+                            <td style="padding: 0.5rem;">{{ payment.created_at|date:"Y-m-d H:i" }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+    </div>
+{% endblock %}

@@ -1,0 +1,416 @@
+{% extends "webshop/base.html" %}
+{% load static i18n core_tags %}
+{% block title %}
+    {% blocktranslate trimmed with winkel=tenant_name %}
+        Bestelling bevestigd - {{ winkel }}
+    {% endblocktranslate %}
+{% endblock %}
+{% block page_sidebar %}{% endblock %}
+{% block content %}
+    <div class="status-page confirmation-page"
+         x-data="{ toastMsg: '', toastVisible: false, _toastTimer: null, showToast(msg) { this.toastMsg = msg; this.toastVisible = true; clearTimeout(this._toastTimer); this._toastTimer = setTimeout(() => { this.toastVisible = false; }, 3000); } }"
+         @reorder-skipped.window="showToast($event.detail.tekst)">
+        {# ── Blok 1: Succes-header met confetti ── #}
+        <div class="confetti-container" aria-hidden="true">
+            <div class="confetti-piece"></div>
+            <div class="confetti-piece"></div>
+            <div class="confetti-piece"></div>
+            <div class="confetti-piece"></div>
+            <div class="confetti-piece"></div>
+            <div class="confetti-piece"></div>
+            <div class="confetti-piece"></div>
+            <div class="confetti-piece"></div>
+            <div class="confetti-piece"></div>
+            <div class="confetti-piece"></div>
+            <div class="confetti-piece"></div>
+            <div class="confetti-piece"></div>
+            <div class="confetti-piece"></div>
+            <div class="confetti-piece"></div>
+            <div class="confetti-piece"></div>
+            <div class="confetti-piece"></div>
+            <div class="confetti-piece"></div>
+            <div class="confetti-piece"></div>
+            <div class="confetti-piece"></div>
+            <div class="confetti-piece"></div>
+        </div>
+        {# ── Bedank-filmpje i.p.v. het vinkje (terugval = vinkje als er geen filmpje is) ── #}
+        {% if thanks_video_url %}
+            <div class="status-video">
+                <video src="{{ thanks_video_url }}"
+                       {% if thanks_poster_url %}poster="{{ thanks_poster_url }}"{% endif %}
+                       muted
+                       playsinline
+                       autoplay
+                       loop
+                       preload="auto">
+                </video>
+            </div>
+            {% include "partials/_video_autoplay.html" %}
+        {% elif thanks_image_url %}
+            <div class="status-video">
+                <img src="{{ thanks_image_url }}" alt="">
+            </div>
+        {% else %}
+            <div class="status-icon success">
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2.5"
+                     stroke-linecap="round"
+                     stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12" />
+                </svg>
+            </div>
+        {% endif %}
+        {# Hele zin per tak: los geplakte stukken kregen van de opmaak een spatie voor komma en uitroepteken. #}
+        <h1 class="status-title">
+            {% if first_name %}
+                {% blocktranslate trimmed with naam=first_name %}
+                    Bedankt, {{ naam }}!
+                {% endblocktranslate %}
+            {% else %}
+                {% translate "Bedankt!" %}
+            {% endif %}
+        </h1>
+        <p class="status-subtitle">
+            {% if order.is_digital %}
+                {% blocktranslate trimmed with nummer=order_number %}
+                    Je bestelling <strong>#{{ nummer }}</strong> is ontvangen. Je krijgt elk recept in een eigen mail.
+                {% endblocktranslate %}
+            {% else %}
+                {% blocktranslate trimmed with nummer=order_number %}
+                    Je bestelling <strong>#{{ nummer }}</strong> is ontvangen en wordt met zorg voor je klaargemaakt.
+                {% endblocktranslate %}
+            {% endif %}
+        </p>
+        {# ── Blok 2: E-mail bevestiging (of de mailstap van een vaste bestelling als gast) ── #}
+        {% if confirmation_recurring_mail_step %}
+            {% include "webshop/_confirmation_mail_step.html" %}
+        {% elif not is_demo_tenant %}
+            {# Een demo-bakkerij verstuurt geen mail; dan ook geen melding dat er een onderweg is. #}
+            <div class="email-hint">
+                <svg class="email-hint-icon"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.8"
+                     stroke-linecap="round"
+                     stroke-linejoin="round">
+                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                    <polyline points="22,6 12,13 2,6" />
+                </svg>
+                <div>
+                    {% if order.is_digital %}
+                        <p>
+                            {% blocktranslate trimmed with email=order.billing_email %}
+                                Je recepten zijn verstuurd naar <strong>{{ email }}</strong>
+                            {% endblocktranslate %}
+                        </p>
+                        <p class="email-hint-spam">
+                            {% translate "Elk recept zit als pdf in een eigen mail. Niet ontvangen? Check je spam-map." %}
+                        </p>
+                    {% else %}
+                        <p>
+                            {% blocktranslate trimmed with email=order.billing_email %}
+                                Een bevestiging is verstuurd naar <strong>{{ email }}</strong>
+                            {% endblocktranslate %}
+                        </p>
+                        <p class="email-hint-spam">{% translate "Niet ontvangen? Check je spam-map." %}</p>
+                    {% endif %}
+                </div>
+            </div>
+        {% endif %}
+        {# ── Blok 3: Wat heb je besteld ── #}
+        <div class="confirmation-card">
+            <div class="confirmation-card-header">
+                <span class="confirmation-card-label">{% translate "Wat heb je besteld" %}</span>
+            </div>
+            <div class="confirmation-items">
+                {% for line in lines %}
+                    <div class="confirmation-item">
+                        {% if line.product.image %}
+                            <img src="{{ line.product.image.url }}"
+                                 alt=""
+                                 class="ci-img"
+                                 loading="lazy">
+                        {% else %}
+                            <div class="ci-img ci-img-placeholder"></div>
+                        {% endif %}
+                        <span class="ci-qty">{{ line.quantity }}&times;</span>
+                        <span class="ci-name">
+                            {% if line.product %}
+                                {{ line.product.name }}
+                            {% else %}
+                                {{ line.line_description }}
+                            {% endif %}
+                            {% if line.product.variant_name %}– {{ line.product.variant_name }}{% endif %}
+                            {% if line.selected_options %}
+                                <small class="ci-options">
+                                    {% for opt in line.selected_options %}
+                                        {{ opt.name }}
+                                        {% if not forloop.last %},{% endif %}
+                                    {% endfor %}
+                                </small>
+                            {% endif %}
+                            {% if line.custom_text %}
+                                <small class="ci-custom-text">{% translate "Tekst:" %} {{ line.custom_text }}</small>
+                            {% endif %}
+                        </span>
+                    </div>
+                {% endfor %}
+                {% if promo_discount %}
+                    {# Actiekorting: al verwerkt in het bedrag van de producten (docs/features/actiecodes.md). #}
+                    <div class="confirmation-item">
+                        <span class="ci-name">
+                            {% blocktranslate trimmed with code=promo_discount.code bedrag=promo_discount.amount_incl|bedrag %}
+                                Actiekorting {{ code }}: - {{ bedrag }}
+                            {% endblocktranslate %}
+                            {% if promo_discount.sats %}<small class="ci-options">({{ promo_discount.sats }} sats)</small>{% endif %}
+                        </span>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        {# ── Blok 4: Je gegevens ── #}
+        <div class="confirmation-card">
+            <div class="confirmation-card-header">
+                <span class="confirmation-card-label">{% translate "Je gegevens" %}</span>
+            </div>
+            <div class="confirmation-details">
+                <div class="cd-row">
+                    <span class="cd-label">{% translate "Naam" %}</span>
+                    <span class="cd-value">{{ order.billing_name }}</span>
+                </div>
+                {% if order.billing_email %}
+                    <div class="cd-row">
+                        <span class="cd-label">{% translate "E-mail" %}</span>
+                        <span class="cd-value">{{ order.billing_email }}</span>
+                    </div>
+                {% endif %}
+                {% if order.billing_phone %}
+                    <div class="cd-row">
+                        <span class="cd-label">{% translate "Telefoon" %}</span>
+                        <span class="cd-value">{{ order.billing_phone }}</span>
+                    </div>
+                {% endif %}
+                {% if order.fulfilment_type == 'pickup' %}
+                    <div class="cd-row">
+                        <span class="cd-label">{% translate "Afhalen" %}</span>
+                        <span class="cd-value">
+                            {{ order.pickup_date|taaldatum:"l j F" }}
+                            {% if order.pickup_location %}
+                                <br>
+                                {{ order.pickup_location.name }}
+                            {% endif %}
+                        </span>
+                    </div>
+                {% elif order.fulfilment_type == 'delivery' %}
+                    <div class="cd-row">
+                        <span class="cd-label">{% translate "Bezorging" %}</span>
+                        <span class="cd-value">
+                            {{ order.shipping_address_1 }}
+                            <br>
+                            {{ order.shipping_postcode }} {{ order.shipping_city }}
+                        </span>
+                    </div>
+                {% endif %}
+            </div>
+            {% if bakery_email %}
+                <div class="confirmation-card-footer">
+                    <p class="cd-correction">
+                        {% translate "Klopt er iets niet?" %}
+                        <a href="mailto:{{ bakery_email }}?subject=Bestelling%20{{ order_number }}">{% translate "Neem contact op" %}</a>
+                    </p>
+                </div>
+            {% endif %}
+        </div>
+        {# ── Blok 4b: Betaalinfo (cod) ── #}
+        {% if order.payment_method == "cod" %}
+            <div class="confirmation-card">
+                <div class="confirmation-card-header">
+                    <span class="confirmation-card-label">{% translate "Betaling" %}</span>
+                </div>
+                <div class="confirmation-details">
+                    <div class="cd-row">
+                        <span class="cd-label">{% translate "Betaalwijze" %}</span>
+                        <span class="cd-value">{% translate "Betaal bij afhalen" %}</span>
+                    </div>
+                    <div class="cd-row">
+                        {# Hele zin per tak (81T002): de losse punt gaf een spatie voor de punt. #}
+                        <span class="cd-value">
+                            {% if order.pickup_location %}
+                                {% blocktranslate trimmed with locatie=order.pickup_location.name %}
+                                    Neem contant geld of een pinpas mee naar {{ locatie }}.
+                                {% endblocktranslate %}
+                            {% else %}
+                                {% translate "Neem contant geld of een pinpas mee." %}
+                            {% endif %}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+        {# ── Blok 5: Tijdlijn (niet bij alleen recepten: die komen per mail, zie blok 2) ── #}
+        {% if not order.is_digital %}
+            <div class="confirmation-card">
+                <div class="confirmation-card-header">
+                    <span class="confirmation-card-label">{% translate "Wat gebeurt er nu" %}</span>
+                </div>
+                <div class="confirmation-timeline">
+                    {% if order.fulfilment_type == 'pickup' %}
+                        <div class="tl-step tl-done">
+                            <div class="tl-dot"></div>
+                            <div class="tl-content">
+                                <p class="tl-label">{% translate "Bestelling ontvangen" %}</p>
+                                <p class="tl-detail">{% translate "Je bestelling is bevestigd" %}</p>
+                            </div>
+                        </div>
+                        <div class="tl-step">
+                            <div class="tl-dot"></div>
+                            <div class="tl-content">
+                                <p class="tl-label">{% translate "We maken het klaar" %}</p>
+                                <p class="tl-detail">{% translate "Met verse ingrediënten, speciaal voor jou" %}</p>
+                            </div>
+                        </div>
+                        <div class="tl-step">
+                            <div class="tl-dot"></div>
+                            <div class="tl-content">
+                                <p class="tl-label">
+                                    {% blocktranslate trimmed with datum=order.pickup_date|taaldatum:"l j F" %}
+                                        Ophalen op {{ datum }}
+                                    {% endblocktranslate %}
+                                </p>
+                                <p class="tl-detail">
+                                    {% if order.pickup_location %}
+                                        {% blocktranslate trimmed with locatie=order.pickup_location.name %}
+                                            Bij {{ locatie }}
+                                        {% endblocktranslate %}
+                                    {% endif %}
+                                </p>
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="tl-step tl-done">
+                            <div class="tl-dot"></div>
+                            <div class="tl-content">
+                                <p class="tl-label">{% translate "Bestelling ontvangen" %}</p>
+                                <p class="tl-detail">{% translate "Je bestelling is bevestigd" %}</p>
+                            </div>
+                        </div>
+                        <div class="tl-step">
+                            <div class="tl-dot"></div>
+                            <div class="tl-content">
+                                <p class="tl-label">{% translate "We maken het klaar" %}</p>
+                                <p class="tl-detail">{% translate "Met verse ingrediënten, speciaal voor jou" %}</p>
+                            </div>
+                        </div>
+                        <div class="tl-step">
+                            <div class="tl-dot"></div>
+                            <div class="tl-content">
+                                <p class="tl-label">{% translate "Bezorging" %}</p>
+                                <p class="tl-detail">
+                                    {{ order.shipping_address_1 }},
+                                    {{ order.shipping_postcode }} {{ order.shipping_city }}
+                                </p>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+                {% if order.pickup_date %}
+                    <div class="confirmation-card-footer">
+                        <a href="{% url 'shop-confirmation-ical' tracking_token=order.tracking_token %}"
+                           class="ical-link">
+                            <svg width="16"
+                                 height="16"
+                                 viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.8"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round">
+                                <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                                <line x1="16" y1="2" x2="16" y2="6" />
+                                <line x1="8" y1="2" x2="8" y2="6" />
+                                <line x1="3" y1="10" x2="21" y2="10" />
+                            </svg>
+                            {% translate "Zet in je agenda" %}
+                        </a>
+                    </div>
+                {% endif %}
+                {% if heeft_recepten %}
+                    <p class="tl-detail">{% translate "Je recepten komen in aparte mails, elk met de pdf erbij." %}</p>
+                {% endif %}
+            </div>
+        {% endif %}
+        {# ── Blok 5b: Account aanmaken (COMMIT_19: extracted naar partial) ── #}
+        {# Niet tonen aan reeds ingelogde klanten (zie order_status.html). #}
+        {% if not request.user.is_authenticated and not confirmation_hide_account_prompt %}
+            {% include "webshop/_account_prompt.html" %}
+        {% endif %}
+        {% include "webshop/_confirmation_recurring_offer.html" %}
+        {# ── Blok 6: Contact ── #}
+        {% if bakery_phone or bakery_email %}
+            <div class="confirmation-contact">
+                <p class="cc-title">{% translate "Vragen over je bestelling?" %}</p>
+                <div class="cc-links">
+                    {% if bakery_phone %}
+                        <a href="tel:{{ bakery_phone }}" class="cc-link">
+                            <svg width="16"
+                                 height="16"
+                                 viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.8"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round">
+                                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+                            </svg>
+                            {{ bakery_phone }}
+                        </a>
+                    {% endif %}
+                    {% if bakery_email %}
+                        <a href="mailto:{{ bakery_email }}" class="cc-link">
+                            <svg width="16"
+                                 height="16"
+                                 viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.8"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round">
+                                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                                <polyline points="22,6 12,13 2,6" />
+                            </svg>
+                            {{ bakery_email }}
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        {% endif %}
+        {# ── Buttons ── #}
+        <div class="btn-row" style="margin-top: 24px">
+            <a href="{% url 'shop-products' %}" class="btn btn-primary">{% translate "Terug naar de winkel" %}</a>
+            <button type="button"
+                    class="btn btn-secondary"
+                    @click="reorderFromOrder('reorder-items-confirmation', {{ reorder_skipped_count }})">
+                {% translate "Bestel opnieuw" %}
+            </button>
+        </div>
+        <div class="toast" :class="{ 'show': toastVisible }">
+            <span x-text="toastMsg"></span>
+        </div>
+        {{ reorder_items|json_script:"reorder-items-confirmation" }}
+        <script src="{% static 'js/webshop/reorder.js' %}"></script>
+        {# Mandje pas hier leeg, en alleen voor deze betaalde order (docs/features/checkout-post.md punt 5). #}
+        <div id="bevestiging-mandje"
+             hidden
+             data-token="{{ order.tracking_token }}"
+             data-betaald="{% if order.status != 'pending' and order.status != 'failed' and order.status != 'cancelled' %}1{% endif %}">
+        </div>
+        <script src="{% static 'js/webshop/open-order-pagina.js' %}?v={{ static_version }}"></script>
+    </div>
+    {# Demo-webshop (private app demo_tour): door naar deze bestelling in de backoffice. #}
+    {% if demo_keuze_actief %}
+        {% include "demo_tour/_bevestiging_strook.html" %}
+    {% endif %}
+{% endblock %}

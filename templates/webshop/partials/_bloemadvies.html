@@ -1,0 +1,72 @@
+{% load i18n core_tags %}
+{% comment %}
+Eén bloemadvies (docs/features/winkelpaginas.md, "Bloemkiezer"). Context: advies, en
+in_webshop (dan linken producten naar het assortiment van de webshop in plaats van de
+winkelpagina). Gedeeld door de keuzepagina en het venster in de webshop.
+Volgorde (9 nov 2026, "rustiger"): eerst het advies, dan het meel, dan de recepten als
+tegels onder een eigen kop.
+Taal (46T024, besluit productowner 2026-11-17, 1a): het advies en de wij-zinnen zijn eigen inhoud van de
+bakkerij en blijven NL met lang="nl"; kop Recepten en de prijs volgen de paginataal.
+{% endcomment %}
+{% get_current_language as paginataal %}
+<div class="bk-advies">
+    <div class="bk-advies__tekst"
+         {% if paginataal != "nl" %}lang="nl"{% endif %}>
+        <p class="bk-advies__kern">{{ advies.keuze.advies }}</p>
+        <p class="bk-advies__waarom">
+            <strong>Waarom:</strong> {{ advies.keuze.waarom }}
+        </p>
+    </div>
+    <h3 class="bk-kop" {% if paginataal != "nl" %}lang="nl"{% endif %}>Dit meel gebruiken wij</h3>
+    {% if advies.producten %}
+        <ul class="bk-prods">
+            {% for product, vanaf, meerdere in advies.producten %}
+                <li class="bk-prod">
+                    <a class="bk-prod__link"
+                       href="{% if in_webshop %}{% url 'shop-order-landing' %}?product={{ product.pk }}{% else %}{% url 'shop-winkel-product' product.slug %}{% endif %}">
+                        {% if product.image %}
+                            <img src="{{ product.image_small_url }}" alt="" loading="lazy">
+                        {% else %}
+                            <span class="bk-prod__leeg"></span>
+                        {% endif %}
+                        <span class="bk-prod__naam">{{ product.name }}</span>
+                        {% if vanaf is not None %}
+                            <span class="bk-prod__prijs">
+                                {% if meerdere %}
+                                    {% blocktranslate with prijs=vanaf|bedrag %}vanaf {{ prijs }}{% endblocktranslate %}
+                                {% else %}
+                                    {{ vanaf|bedrag }}
+                                {% endif %}
+                            </span>
+                        {% endif %}
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="bk-leeg" {% if paginataal != "nl" %}lang="nl"{% endif %}>
+            Hiervoor hebben we nu niets op voorraad.
+            {% if not in_webshop %}
+                <a href="{% url 'shop-winkel' %}">Bekijk al ons meel en onze bloem</a>.
+            {% endif %}
+        </p>
+    {% endif %}
+    {% if advies.recepten %}
+        <h3 class="bk-kop">{% translate "Recepten" %}</h3>
+        <ul class="bk-recepten">
+            {% for recept in advies.recepten %}
+                <li>
+                    <a class="bk-recept"
+                       href="{% if in_webshop %}{{ winkel_basis }}{% endif %}{% url 'shop-winkel-product' recept.slug %}">
+                        {% if recept.image %}
+                            <img src="{{ recept.image_small_url }}" alt="" loading="lazy">
+                        {% else %}
+                            <span class="bk-recept__leeg"></span>
+                        {% endif %}
+                        <span class="bk-recept__naam">{{ recept.name|cut:", recept" }}</span>
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+</div>

@@ -1,0 +1,133 @@
+{# Google Reviews koppeling - included in _tab_bedrijf.html #}
+{% load i18n %}
+{% translate "Zoeken..." as t_zoeken_bezig %}
+{% translate "Zoeken" as t_zoeken %}
+{% blocktranslate asvar t_beoordelingen with aantal="%(aantal)s" %}{{ aantal }} beoordelingen{% endblocktranslate %}
+<div class="card"
+     id="google-reviews-card"
+     x-data="googleReviews"
+     data-place-id="{{ tenant.google_place_id|default:'' }}"
+     data-company-name="{{ tenant.company_name|default:'' }}"
+     data-company-address="{{ tenant.company_address|default:'' }}"
+     data-tenant-name="{{ tenant.name|default:'' }}"
+     data-search-url="{% url 'core:google_place_search' %}">
+    <div class="card-header">
+        <h2 class="card-title">{% translate "Google Reviews" %}</h2>
+    </div>
+    <div class="card-body">
+        {# Linked state #}
+        <div class="gpr-state" x-show="state === 'linked'" x-cloak>
+            <div class="place-card place-card--selected">
+                <div class="place-card-badge">{% translate "Gekoppeld" %}</div>
+                <div class="place-card-name" x-text="linkedName"></div>
+                <div class="place-card-address" x-text="linkedAddress"></div>
+                <div class="place-card-rating" x-show="linkedRating">
+                    <span x-text="linkedRating"></span>
+                    <span class="place-card-reviews"
+                          x-text="'{{ t_beoordelingen|escapejs }}'.split('%(aantal)s').join(linkedReviewCount)"></span>
+                </div>
+            </div>
+            <div class="place-actions">
+                {# Hoort bij het losse formulier na het Bedrijf-formulier (form=...): een geneste <form> brak Opslaan, en een gewone submit-knop hier werd bij Enter de standaardknop. #}
+                <button type="submit"
+                        form="ververs-reviews-form"
+                        class="bo-btn bo-btn-secondary bo-btn-sm">{% translate "Recensies verversen" %}</button>
+                <button type="button"
+                        class="bo-btn bo-btn-secondary bo-btn-sm"
+                        @click="openSearch()">{% translate "Wijzigen" %}</button>
+                <button type="button"
+                        class="bo-btn bo-btn-danger bo-btn-sm"
+                        @click="unlink()">{% translate "Verwijder koppeling" %}</button>
+            </div>
+        </div>
+        {# Error banner (shown in suggest + search states) #}
+        <div x-show="searchError"
+             x-cloak
+             style="padding: 10px 14px;
+                    background: rgba(196, 154, 60, 0.1);
+                    border: 1px solid var(--color-warning);
+                    border-radius: 8px;
+                    font: 500 13px var(--font-ui);
+                    color: var(--color-text);
+                    margin-bottom: 8px"
+             x-text="searchError"></div>
+        {# Suggestions state (auto-suggest on page load) #}
+        <div class="gpr-state" x-show="state === 'suggest'" x-cloak>
+            <div class="place-loading" x-show="suggestLoading">{% translate "Bakkerij opzoeken..." %}</div>
+            <template x-if="!suggestLoading && suggestions.length > 0">
+                <div>
+                    <p class="place-intro">{% translate "We hebben je bakkerij opgezocht:" %}</p>
+                    <template x-for="place in suggestions" :key="place.place_id">
+                        <button type="button"
+                                class="place-card place-card--selectable"
+                                @click="selectPlace(place)">
+                            <div class="place-card-name" x-text="place.name"></div>
+                            <div class="place-card-address" x-text="place.address"></div>
+                            <template x-if="place.rating">
+                                <div class="place-card-rating">
+                                    <span x-text="place.rating"></span>
+                                    <span class="place-card-reviews"
+                                          x-text="'{{ t_beoordelingen|escapejs }}'.split('%(aantal)s').join(place.review_count || 0)"></span>
+                                </div>
+                            </template>
+                        </button>
+                    </template>
+                    <div class="place-alt-actions">
+                        <button type="button" class="btn-link" @click="openSearch()">{% translate "Niet je bakkerij? Zelf zoeken" %}</button>
+                        <button type="button" class="btn-link" @click="skip()">{% translate "Geen reviews tonen" %}</button>
+                    </div>
+                </div>
+            </template>
+            <template x-if="!suggestLoading && suggestions.length === 0">
+                <div>
+                    <p class="place-intro">{% translate "We konden je bakkerij niet automatisch vinden." %}</p>
+                    <button type="button"
+                            class="bo-btn bo-btn-secondary bo-btn-sm"
+                            @click="openSearch()">{% translate "Zelf zoeken" %}</button>
+                    <button type="button" class="btn-link" @click="skip()">{% translate "Geen reviews tonen" %}</button>
+                </div>
+            </template>
+        </div>
+        {# Search state #}
+        <div class="gpr-state" x-show="state === 'search'" x-cloak>
+            <div class="place-search-row">
+                <input type="text"
+                       class="form-input"
+                       id="gpr-search-input"
+                       placeholder="{% translate "Zoek je bakkerij op naam of adres" %}"
+                       x-model="searchQuery"
+                       @keydown.enter.prevent="doSearch()">
+                <button type="button"
+                        class="bo-btn bo-btn-primary bo-btn-sm"
+                        :disabled="searching"
+                        @click="doSearch()"
+                        x-text="searching ? '{{ t_zoeken_bezig|escapejs }}' : '{{ t_zoeken|escapejs }}'"></button>
+            </div>
+            <template x-for="place in searchResults" :key="place.place_id">
+                <button type="button"
+                        class="place-card place-card--selectable"
+                        @click="selectPlace(place)">
+                    <div class="place-card-name" x-text="place.name"></div>
+                    <div class="place-card-address" x-text="place.address"></div>
+                    <template x-if="place.rating">
+                        <div class="place-card-rating">
+                            <span x-text="place.rating"></span>
+                            <span class="place-card-reviews"
+                                  x-text="'{{ t_beoordelingen|escapejs }}'.split('%(aantal)s').join(place.review_count || 0)"></span>
+                        </div>
+                    </template>
+                </button>
+            </template>
+            <button type="button" class="btn-link" @click="cancelSearch()">{% translate "Annuleren" %}</button>
+        </div>
+        {# Skipped state #}
+        <div class="gpr-state" x-show="state === 'skipped'" x-cloak>
+            <p class="place-intro">{% translate "Google Reviews zijn niet gekoppeld." %}</p>
+            <button type="button"
+                    class="bo-btn bo-btn-secondary bo-btn-sm"
+                    @click="openSearch()">{% translate "Alsnog koppelen" %}</button>
+        </div>
+        {# Hidden input for form submission #}
+        <input type="hidden" name="google_place_id" :value="placeId">
+    </div>
+</div>

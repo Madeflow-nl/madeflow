@@ -1,0 +1,32 @@
+{% load i18n %}
+<!-- Loading -->
+<div x-show="loading" class="loading">
+    <p>{% translate "Producten laden..." %}</p>
+</div>
+<!-- Error -->
+<div x-show="error" class="error-state">
+    <p x-text="error"></p>
+</div>
+<!-- Content -->
+<template x-if="!loading && !error">
+    <div>
+        {% if winkel.weergave == "rijen" %}
+            <div x-data="winkelWeergave()" @keydown.window.slash="sneltoets($event)">
+                {% include "webshop/products/_categorievak.html" %}
+                {% include "webshop/products/_rijen.html" %}
+            </div>
+        {% else %}
+            {% include "webshop/products/_tabs_zoeken.html" %}
+            <!-- Product grid -->
+            <div class="grid">
+                <template x-for="product in filteredProducts" :key="product.id">
+                    {% include "webshop/products/_kaart.html" %}
+                </template>
+            </div>
+        {% endif %}
+        <!-- Empty state -->
+        <div x-show="filteredProducts.length === 0" class="empty-state">
+            <p>{% translate "Geen producten gevonden." %}</p>
+        </div>
+    </div>
+</template>

@@ -1,0 +1,53 @@
+{% extends basis|default:"webshop/thema/base.html" %}
+{% load static i18n %}
+{% comment %}Categoriepagina /winkel/<categorie>/ (docs/features/winkelpaginas.md), 24 per pagina.{% endcomment %}
+{% block extra_head %}
+    <link rel="stylesheet"
+          href="{% static 'css/webshop/winkel.css' %}?v={{ static_version }}">
+    {% if pagina.has_previous %}<link rel="prev" href="?pagina={{ pagina.previous_page_number }}">{% endif %}
+    {% if pagina.has_next %}<link rel="next" href="?pagina={{ pagina.next_page_number }}">{% endif %}
+{% endblock %}
+{% block content %}
+    <div class="wrap">
+        <nav class="kruimel" aria-label="{% translate "Kruimelpad" %}">
+            <ol>
+                <li>
+                    <a href="{% url 'shop-home' %}">{{ tenant_name }}</a>
+                </li>
+                <li>
+                    <a href="{% url 'shop-winkel' %}">{% translate "Winkel" %}</a>
+                </li>
+                <li aria-current="page">{{ categorie.name }}</li>
+            </ol>
+        </nav>
+        <header class="cat-kop">
+            <h1>{{ categorie.name }}</h1>
+        </header>
+        {% if kaarten %}
+            <div class="wk-raster">
+                {% for kaart in kaarten %}
+                    {% include "webshop/thema/_winkel_kaart.html" %}
+                {% endfor %}
+            </div>
+            {% if pagina.has_other_pages %}
+                <nav class="wk-paginas" aria-label="{% translate "Pagina's" %}">
+                    {% if pagina.has_previous %}
+                        <a href="?pagina={{ pagina.previous_page_number }}">{% translate "Vorige" context "pagina" %}</a>
+                    {% endif %}
+                    <span>
+                        {% blocktranslate with nummer=pagina.number totaal=pagina.paginator.num_pages trimmed %}
+                            Pagina {{ nummer }} van {{ totaal }}
+                        {% endblocktranslate %}
+                    </span>
+                    {% if pagina.has_next %}
+                        <a href="?pagina={{ pagina.next_page_number }}">{% translate "Volgende" context "pagina" %}</a>
+                    {% endif %}
+                </nav>
+            {% endif %}
+        {% else %}
+            <p class="cat-leeg">
+                {% translate "Hier staat nu niets." %} <a href="{% url 'shop-winkel' %}">{% translate "Terug naar de winkel" %}</a>.
+            </p>
+        {% endif %}
+    </div>
+{% endblock content %}

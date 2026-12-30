@@ -1,0 +1,89 @@
+{% extends "webshop/base.html" %}
+{% load i18n static %}
+{% block title %}
+    {% translate "Vandaag ophalen" %} - {{ tenant_name }}
+{% endblock %}
+{% block page_sidebar %}{% endblock %}
+{% comment %}
+    Reserveer direct (frame B van de mockup): samenvatting van de keuze uit het venster
+    'Vandaag nog te koop', naam, telefoon en e-mail, en 'Betaal direct'. De server legt
+    pas vast bij versturen; zie docs/features/reserveer-direct.md.
+{% endcomment %}
+{% block content %}
+    <link rel="stylesheet"
+          href="{% static 'webshop/css/pages/_reserveer.css' %}?v={{ static_version }}">
+    <div class="status-page rsv">
+        {% if net_verkocht %}
+            <h1 class="status-title">{% translate "Helaas, net verkocht" %}</h1>
+            <p class="status-subtitle">{% translate "Wat je koos ging zojuist over de toonbank. Je hebt niets betaald." %}</p>
+            <a href="{% url 'shop-products' %}" class="btn btn-secondary">{% translate "Kijk wat er nog ligt" %}</a>
+        {% elif dicht %}
+            <h1 class="status-title">{% translate "De winkel is nu dicht" %}</h1>
+            <p class="status-subtitle">{% translate "Reserveren voor vandaag kan alleen als de winkel open is." %}</p>
+            <a href="{% url 'shop-products' %}" class="btn btn-secondary">{% translate "Bestel vooruit" %}</a>
+        {% elif niet_online %}
+            <h1 class="status-title">{% translate "Dit kun je nu niet online reserveren" %}</h1>
+            <p class="status-subtitle">{% translate "Kom gerust langs in de winkel, of bestel vooruit." %}</p>
+            <a href="{% url 'shop-products' %}" class="btn btn-secondary">{% translate "Bestel vooruit" %}</a>
+        {% elif not regels %}
+            <h1 class="status-title">{% translate "Er ligt nu niets meer om te reserveren" %}</h1>
+            <a href="{% url 'shop-products' %}" class="btn btn-secondary">{% translate "Terug naar de winkel" %}</a>
+        {% else %}
+            <h1 class="status-title">{% translate "Vandaag ophalen" %} · {{ ophaaldag|date:"l j F" }}</h1>
+            {% if sluit_om %}
+                <p class="rsv-wanneer">
+                    {% blocktranslate trimmed with tijd=sluit_om %}
+                        Open tot {{ tijd }}, haal het vóór sluiting op
+                    {% endblocktranslate %}
+                </p>
+            {% endif %}
+            <div class="rsv-samenvatting">
+                {% for regel in regels %}
+                    <div class="rsv-regel">
+                        <span>{{ regel.aantal }} × {{ regel.naam }}</span>
+                        <strong>€ {{ regel.totaal|floatformat:2 }}</strong>
+                    </div>
+                {% endfor %}
+            </div>
+            {% if even_geduld %}
+                <p class="rsv-fout" role="status">
+                    {% translate "Je betaling wordt al gestart. Wacht even en probeer het dan nog een keer." %}
+                </p>
+            {% endif %}
+            {% if botcontrole %}
+                <p class="rsv-fout" role="alert">{% translate "De beveiligingscontrole lukte niet. Probeer het nog een keer." %}</p>
+            {% endif %}
+            {% if betaalfout %}
+                <p class="rsv-fout" role="alert">{% translate "Betalen kon niet starten. Probeer het zo nog een keer." %}</p>
+            {% endif %}
+            <form method="post" class="rsv-form" id="rsv-form" novalidate>
+                {% csrf_token %}
+                <input type="hidden" name="keuze" value="{{ keuze_tekst }}">
+                {{ form.sleutel }}
+                <div class="rsv-honing" aria-hidden="true">
+                    <label for="rsv-website">Website</label>
+                    <input type="text"
+                           id="rsv-website"
+                           name="website"
+                           tabindex="-1"
+                           autocomplete="off">
+                </div>
+                {% for veld in form.visible_fields %}
+                    <label class="rsv-veld" for="{{ veld.id_for_label }}">
+                        <span>{{ veld.label }}</span>
+                        {{ veld }}
+                        {% for fout in veld.errors %}<span class="rsv-veldfout">{{ fout }}</span>{% endfor %}
+                    </label>
+                {% endfor %}
+                {% include "includes/_turnstile.html" %}
+                <p class="rsv-uitleg">{% translate "Je bestelling is pas definitief als de betaling voldaan is." %}</p>
+                <button type="submit" class="btn btn-primary rsv-betaal">
+                    {% translate "Betaal en haal vandaag op" %} · € {{ totaal|floatformat:2 }}
+                </button>
+                <p class="rsv-uitleg rsv-midden">{% translate "Je betaalt met iDEAL via Mollie" %}</p>
+            </form>
+            <script src="{% static 'js/webshop/reserveer.js' %}?v={{ static_version }}"
+                    defer></script>
+        {% endif %}
+    </div>
+{% endblock %}

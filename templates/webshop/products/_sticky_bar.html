@@ -1,0 +1,176 @@
+{% load i18n %}
+{% translate "Verzendkosten bij afrekenen" as t_verzend_later %}
+{% translate "Verwijderen" as t_verwijderen %}
+{% translate "Gratis, per mail" as t_gratis_mail %}
+{% translate "Gratis" context "prijs" as t_gratis %}
+{% translate "Verder winkelen" as t_verder %}
+{% translate "Naar de winkel" as t_naar_winkel %}
+{% blocktranslate asvar t_per_stuk with prijs="%(prijs)s" %}{{ prijs }}/stuk{% endblocktranslate %}
+{% blocktranslate asvar t_nog_tot_gratis with bedrag="%(bedrag)s" %}Nog {{ bedrag }} tot gratis verzending{% endblocktranslate %}
+<div {% if winkel.weergave == "rijen" %}class="winkel-mand"{% endif %}
+     x-data="{ legeLade: {{ winkel.rijen|yesno:'true,false' }}, items: [], drawerOpen: false, drawerDragY: 0, _drawerTouchStartY: 0, _cartAutoCloseTimer: null, freeShippingThreshold: {{ free_shipping_threshold_js }}, allowsOnAccount: {{ allows_on_account|yesno:'true,false' }}, init() { this.loadCart(); }, loadCart() { try { this.items = JSON.parse(localStorage.getItem('cart') || '[]'); } catch(e) { this.items = []; } }, get itemCount() { return this.items.reduce((sum, item) => sum + item.quantity, 0) + (this.$store.gift && this.$store.gift.active ? 1 : 0) + (this.$store.promoLink && this.$store.promoLink.inCart ? 1 : 0); }, get totalAmount() { return this.items.reduce((sum, item) => sum + ((parseFloat(item.price) || 0) + (parseFloat(item.options_total) || 0) + (parseFloat(item.custom_text_fee) || 0)) * item.quantity, 0); }, get freeShipping() { return this.freeShippingThreshold !== null && this.totalAmount >= this.freeShippingThreshold; }, formatPrice(amount) { return (window.WinkelBedrag && WinkelBedrag.vreemd(amount)) || new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' }).format(amount); }, lineTotal(item) { return ((parseFloat(item.price) || 0) + (parseFloat(item.options_total) || 0) + (parseFloat(item.custom_text_fee) || 0)) * item.quantity; }, get gevuld() { return this.items.length > 0 || !!(this.$store.gift && this.$store.gift.active) || !!(this.$store.promoLink && this.$store.promoLink.inCart); }, updateQuantity(cartKey, delta) { const item = this.items.find(i => (i.cart_key || String(i.product_id)) === cartKey); if (!item) return; const newQty = item.quantity + delta; if (newQty <= 0) { this.items = this.items.filter(i => (i.cart_key || String(i.product_id)) !== cartKey); } else { item.quantity = newQty; } this.saveCart(); }, removeItem(cartKey) { this.items = this.items.filter(i => (i.cart_key || String(i.product_id)) !== cartKey); this.saveCart(); if (this.items.length === 0 && !(this.$store.gift && this.$store.gift.active) && !(this.$store.promoLink && this.$store.promoLink.inCart)) { this.drawerOpen = false; } }, saveCart() { localStorage.setItem('cart', JSON.stringify(this.items)); window.dispatchEvent(new CustomEvent('cart-updated')); }, openDrawer() { this.drawerOpen = true; document.body.style.overflow = 'hidden'; }, closeDrawer() { this.drawerDragY = 0; this.drawerOpen = false; document.body.style.overflow = ''; }, autoOpenDrawer() { clearTimeout(this._cartAutoCloseTimer); if (!this.drawerOpen) { this.drawerOpen = true; document.body.style.overflow = 'hidden'; } this._cartAutoCloseTimer = setTimeout(() => { this.closeDrawer(); }, 3000); }, cancelAutoClose() { clearTimeout(this._cartAutoCloseTimer); }, drawerTouchStart(e) { clearTimeout(this._cartAutoCloseTimer); this._drawerTouchStartY = e.touches[0].clientY; }, drawerTouchMove(e) { const diff = e.touches[0].clientY - this._drawerTouchStartY; if (diff > 0) { e.preventDefault(); this.drawerDragY = diff; } }, drawerTouchEnd() { if (this.drawerDragY > 80) { this.closeDrawer(); } else { this.drawerDragY = 0; } } }"
+     @cart-updated.window="loadCart()"
+     @gift-removed.window="if (!gevuld) closeDrawer()"
+     @open-cart-drawer.window="openDrawer()"
+     @auto-open-cart-drawer.window="autoOpenDrawer()"
+     x-show="gevuld || (legeLade && drawerOpen)"
+     x-cloak>
+    <!-- Mobile pay bar -->
+    <div class="mobile-pay-bar"
+         {% if winkel.weergave == "rijen" %}x-show="gevuld"{% endif %}>
+        {% if winkel.weergave == "rijen" %}
+            {# Voortgang naar gratis verzending, alleen als de bakker een drempel heeft. #}
+            <span class="winkel-balk-lijn"
+                  x-show="freeShippingThreshold !== null && !allowsOnAccount"
+                  aria-hidden="true"><span :style="'width:' + Math.min(100, (totalAmount / freeShippingThreshold) * 100) + '%'"></span></span>
+        {% endif %}
+        <button class="mobile-pay-info" @click="openDrawer()">
+            <span class="mobile-pay-top">
+                <span class="mobile-pay-count"
+                      x-text="CartAvailability.aantalArtikelen(itemCount)"></span>
+                <span class="mobile-pay-dot">&middot;</span>
+                <span class="mobile-pay-total" x-text="formatPrice(totalAmount)"></span>
+                <svg class="mobile-pay-chevron"
+                     width="12"
+                     height="12"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2.5"
+                     stroke-linecap="round"
+                     stroke-linejoin="round">
+                    <polyline points="18 15 12 9 6 15"></polyline>
+                </svg>
+            </span>
+            <span class="mobile-pay-hint">
+                {% if post_zonder_dag and winkel.weergave == "rijen" %}
+                    <span x-text="$store.verzending.fout ? '{{ t_verzend_later|escapejs }}' : $store.verzending.kort({{ ophalen_kan|yesno:'true,false' }})"></span>
+                {% elif post_zonder_dag %}
+                    <span x-text="$store.verzending.fout ? '{{ t_verzend_later|escapejs }}' : $store.verzending.zin"></span>
+                {% else %}
+                    {# Alleen recepten in het mandje: niets te verzenden of op te halen. #}
+                    <span x-show="items.length > 0 && items.every(i => i.is_digitaal)">{% translate "Gratis download" %}</span>
+                    <span x-show="!(items.length > 0 && items.every(i => i.is_digitaal))">
+                        {% if fulfilment_mode == "pickup_and_delivery" and shipping_fee_display %}
+                            {% blocktranslate trimmed with bedrag=shipping_fee_display %}
+                                Gratis afhalen · bezorging v.a. {{ bedrag }}
+                            {% endblocktranslate %}
+                        {% elif fulfilment_mode == "delivery_only" and shipping_fee_display %}
+                            {% blocktranslate trimmed with bedrag=shipping_fee_display %}
+                                Bezorging v.a. {{ bedrag }}
+                            {% endblocktranslate %}
+                        {% else %}
+                            {% translate "Gratis afhalen" %}
+                        {% endif %}
+                    </span>
+                {% endif %}
+            </span>
+        </button>
+        <a href="{% url 'shop-checkout' %}"
+           class="btn-pay mobile-pay-btn"
+           style="text-decoration:none;
+                  display:flex;
+                  align-items:center;
+                  justify-content:center"
+           {% if dag_vooraf %}@click.prevent="window.dispatchEvent(new CustomEvent('checkout-requested'))"{% endif %}>{% translate "Afrekenen" %}</a>
+    </div>
+    <!-- Cart drawer backdrop -->
+    <div class="cart-drawer-backdrop"
+         :class="{ 'open': drawerOpen }"
+         @click="closeDrawer()"></div>
+    <!-- Cart drawer -->
+    <div class="cart-drawer"
+         :class="{ 'open': drawerOpen }"
+         :style="drawerDragY > 0 ? 'transform: translateY(' + drawerDragY + 'px); transition: none;' : ''"
+         @touchstart="drawerTouchStart($event)"
+         x-init="$el.addEventListener('touchmove', (e) => drawerTouchMove(e), { passive: false })"
+         @touchend="drawerTouchEnd()"
+         @click="cancelAutoClose()">
+        <div class="cart-drawer-handle" @click="closeDrawer()">
+            <span class="cart-drawer-handle-bar"></span>
+        </div>
+        <div class="cart-drawer-header">
+            <p class="cart-drawer-title">{% translate "Je bestelling" %}</p>
+            <button class="cart-drawer-close" @click="closeDrawer()">&times;</button>
+        </div>
+        <div class="cart-drawer-items">
+            {% include "webshop/includes/_gift_cart_line.html" with item_class="cart-drawer-item" %}
+            {% include "webshop/includes/_promo_cart_line.html" with item_class="cart-drawer-item" %}
+            <template x-for="item in items" :key="item.cart_key || item.product_id">
+                <div class="cart-drawer-item">
+                    <div class="item-row-top">
+                        <template x-if="item.image">
+                            <img class="item-thumb mf-fade"
+                                 :src="item.image"
+                                 :alt="item.name"
+                                 width="32"
+                                 height="32"
+                                 loading="lazy"
+                                 decoding="async">
+                        </template>
+                        <template x-if="!item.image">
+                            <span class="item-thumb item-thumb-placeholder"
+                                  x-text="item.name.charAt(0)"></span>
+                        </template>
+                        <p class="item-name" x-text="item.name"></p>
+                        <button class="item-remove"
+                                @click="removeItem(item.cart_key || String(item.product_id))"
+                                title="{{ t_verwijderen }}">&times;</button>
+                    </div>
+                    <template x-if="item.options_display && item.options_display.length > 0">
+                        <div class="item-options">
+                            <template x-for="opt in item.options_display" :key="opt.name">
+                                <span class="item-opt" x-text="opt.name"></span>
+                            </template>
+                        </div>
+                    </template>
+                    <div class="item-row-bottom">
+                        <span class="item-unit-price"
+                              x-text="item.is_digitaal ? '{{ t_gratis_mail|escapejs }}' : '{{ t_per_stuk|escapejs }}'.split('%(prijs)s').join(formatPrice((parseFloat(item.price) || 0) + (parseFloat(item.options_total) || 0)))"></span>
+                        <div class="item-qty">
+                            <button @click="updateQuantity(item.cart_key || String(item.product_id), -1)">&minus;</button>
+                            <span class="item-qty-num" x-text="item.quantity"></span>
+                            <button :disabled="item.is_digitaal"
+                                    @click="updateQuantity(item.cart_key || String(item.product_id), 1)">+</button>
+                        </div>
+                        <span class="item-line-total"
+                              x-text="item.is_digitaal ? '{{ t_gratis|escapejs }}' : formatPrice(lineTotal(item))"></span>
+                    </div>
+                </div>
+            </template>
+        </div>
+        {% if winkel.weergave == "rijen" %}
+            {% include "webshop/products/_lege_lade.html" %}
+            <button type="button"
+                    class="winkel-verder"
+                    @click="closeDrawer()"
+                    x-text="items.length ? '{{ t_verder|escapejs }}' : '{{ t_naar_winkel|escapejs }}'"></button>
+        {% endif %}
+        <div class="cart-drawer-totals"
+             {% if winkel.weergave == "rijen" %}x-show="gevuld"{% endif %}>
+            <div class="drawer-totals-row">
+                {% if fulfilment_mode != "pickup_only" %}
+                    <div class="drawer-shipping-compact"
+                         x-show="freeShippingThreshold !== null && !allowsOnAccount"
+                         :class="{ 'is-free': freeShipping }">
+                        <div class="shipping-msg-compact is-free" x-show="freeShipping">✓ {% translate "Gratis verzending!" %}</div>
+                        <div x-show="!freeShipping">
+                            <div class="shipping-msg-compact"
+                                 x-text="'{{ t_nog_tot_gratis|escapejs }}'.split('%(bedrag)s').join(formatPrice(freeShippingThreshold - totalAmount))">
+                            </div>
+                            <div class="shipping-bar-compact">
+                                <div class="shipping-bar-compact-fill"
+                                     :style="'width:' + Math.min(100, (totalAmount / freeShippingThreshold) * 100) + '%'">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
+                <div class="drawer-total-compact">
+                    <span>{% translate "Totaal" %}</span>
+                    <span x-text="formatPrice(totalAmount)"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

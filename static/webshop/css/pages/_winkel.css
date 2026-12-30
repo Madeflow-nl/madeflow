@@ -1,0 +1,1135 @@
+/* ============================================================
+   Winkelweergave "rijen" (docs/features/winkelweergave.md)
+   Uit de proefwinkel (5 okt 2026). Alleen actief binnen .winkel
+   of .page-layout--winkel; de rasterweergave raakt dit niet.
+   Kleuren via BrandKit: --shop-highlight (goudlijn), --shop-button-soft
+   (lichte knoprand), --color-button (knoppen). Safari 14 baseline.
+   ============================================================ */
+
+/* Pagina schermbreed vanaf de computer; zijbalk-kolom rechts. */
+@media (min-width: 1000px) {
+    .page-layout--winkel {
+        max-width: none;
+        grid-template-columns: minmax(0, 1fr) fit-content(300px);
+        column-gap: clamp(24px, 3vw, 48px);
+        padding-inline: clamp(20px, 3vw, 56px);
+    }
+    .page-layout--winkel::before { display: none; }
+    .page-layout--winkel > .page-main { grid-column: 1; min-width: 0; }
+    .page-layout--winkel > .page-sidebar { grid-column: 2; }
+}
+
+.winkel { padding: 12px 0 40px; }
+
+/* Titel met goudlijn onder de hele titel */
+.winkel-titel {
+    position: relative;
+    display: inline-block;
+    align-self: flex-start;
+    margin: 0;
+    padding-bottom: 8px;
+    font-family: var(--font-heading);
+    font-weight: 400;
+    font-size: clamp(1.4rem, 2.4vw, 1.7rem);
+    line-height: 1.2;
+    color: var(--color-text);
+}
+.winkel-titel::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--shop-highlight, var(--color-accent));
+}
+
+/* Licht paneel per categorie */
+.winkel-rijen { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(22px, 3vw, 34px); }
+.winkel-rij,
+.winkel-blok {
+    background: var(--color-background-light);
+    border: 1px solid var(--color-border-light);
+    border-radius: 12px;
+    box-shadow: 0 8px 28px var(--color-shadow);
+}
+.winkel-rij { padding: 22px 0 18px 22px; }
+.winkel-rij__kop {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 0 0 14px;
+    padding-right: 22px;
+}
+.winkel-rij__titelknop {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.winkel-rij__titelknop:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.winkel-rij__titelknop:focus-visible,
+.winkel-rij__naar:focus-visible,
+.winkel-eind:focus-visible { outline: 2px solid var(--color-button); outline-offset: 3px; }
+.winkel-rij__naar {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 7px 12px;
+    border: 1.5px solid var(--shop-button-soft, var(--color-border));
+    border-radius: var(--radius-md);
+    background: var(--color-background-light);
+    color: var(--color-button);
+    font: 600 0.84rem var(--font-ui, inherit);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+}
+.winkel-rij__naar:hover { background: var(--color-hover-tint); border-color: var(--color-button); }
+/* Korte zin alleen op de telefoon; daar valt de lange (met categorie) weg (46T012). */
+.winkel-rij__naar-kort { display: none; }
+
+/* De schuifrij: computer 4,4 kaarten per scherm, onder 1250 px 3,4, telefoon 44% */
+.winkel-rij__venster { position: relative; }
+.winkel-rij__baan {
+    --winkel-gat: 18px;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: calc((100% - 4 * var(--winkel-gat)) / 4.4);
+    gap: var(--winkel-gat);
+    margin: -6px 0 -8px;
+    padding: 6px 22px 16px 2px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 2px;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+}
+.winkel-rij__baan::-webkit-scrollbar { display: none; }
+.winkel-rij__baan > * { scroll-snap-align: start; }
+
+/* Vervaging rechts: er is meer; weg aan het eind of als de rij al past */
+.winkel-rij__venster::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 6px;
+    width: 48px;
+    pointer-events: none;
+    background: linear-gradient(to right, transparent, var(--color-background-light));
+    opacity: 1;
+    transition: opacity 0.3s;
+}
+.winkel-rij.aan-eind .winkel-rij__venster::after,
+.winkel-rij.past-al .winkel-rij__venster::after,
+.winkel-rij--klein .winkel-rij__venster::after { opacity: 0; }
+
+/* Stuiterpijltjes: stuiteren elke 1,8 s, stil bij hover en reduced motion */
+.winkel-stuiter {
+    position: absolute;
+    top: 28%;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0 0 2px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--color-background-light);
+    color: var(--color-button);
+    font-size: 1.5rem;
+    line-height: 1;
+    box-shadow: 0 3px 12px var(--color-shadow), 0 1px 3px rgba(0, 0, 0, 0.12);
+    cursor: pointer;
+    transition: opacity 0.3s, background 0.2s, color 0.2s;
+}
+.winkel-stuiter--rechts { right: 14px; animation: winkel-stuiter-r 1.8s ease-in-out infinite; }
+.winkel-stuiter--links { left: 6px; opacity: 0; pointer-events: none; animation: winkel-stuiter-l 1.8s ease-in-out infinite; }
+.winkel-rij.niet-begin .winkel-stuiter--links { opacity: 1; pointer-events: auto; }
+.winkel-rij.aan-eind .winkel-stuiter--rechts { opacity: 0; pointer-events: none; }
+.winkel-rij.past-al .winkel-stuiter { display: none; }
+.winkel-stuiter:hover { background: var(--color-button); color: var(--color-text-button); animation-play-state: paused; }
+.winkel-stuiter:focus-visible { outline: 2px solid var(--color-button); outline-offset: 2px; }
+@keyframes winkel-stuiter-r { 0%, 60%, 100% { transform: translateX(0); } 30% { transform: translateX(5px); } }
+@keyframes winkel-stuiter-l { 0%, 60%, 100% { transform: translateX(0); } 30% { transform: translateX(-5px); } }
+@media (min-width: 1000px) {
+    .winkel-stuiter { top: 30%; width: 46px; height: 46px; font-size: 1.7rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .winkel-stuiter { animation: none; }
+}
+
+/* Weinig producten: geen schuifrij maar een rustig raster */
+.winkel-rij--klein .winkel-rij__baan {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+    grid-auto-columns: auto;
+    overflow: visible;
+}
+
+/* Eindkaart */
+.winkel-eind {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 12px;
+    min-height: 220px;
+    padding: 16px;
+    border: 0;
+    border-radius: var(--radius);
+    background: var(--color-background-dark);
+    color: var(--color-button);
+    font: 600 1rem var(--font-ui, inherit);
+    text-align: center;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+.winkel-eind:hover { background: var(--color-border-light); }
+.winkel-eind__pijl {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--color-button);
+    color: var(--color-text-button);
+    font-size: 1.3rem;
+}
+
+/* Categoriepaneel (raster) */
+.winkel-blok { padding: 22px; }
+.winkel-blok__kop {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px 16px;
+    margin-bottom: 18px;
+}
+.winkel-blok__tel { font-size: 0.88rem; color: var(--color-text-light); }
+.winkel-blok__raster {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 16px;
+}
+
+/* Kaarten in rij en paneel: gelijke tegels, naam max 2 regels */
+.winkel .card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    border: 1px solid var(--color-border-light);
+    box-shadow: 0 1px 2px var(--color-shadow), 0 6px 18px var(--color-shadow);
+}
+.winkel .card .card-body { flex: 1; }
+.winkel .card .card-name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    font-size: clamp(1.1rem, 1.6vw, 1.4rem);
+    font-weight: 500;
+    /* Afbreken alleen op de zachte afbreekpunten uit de server (naam_afbreek,
+       products/services/naam_afbreken.py: woorden van 10+ letters, 4 aan elke kant).
+       De browser kent samenstellingen als "Desemstarter" niet en brak die hard af.
+       overflow-wrap vangt de rest op. */
+    hyphens: manual;
+    -webkit-hyphens: manual;
+    overflow-wrap: break-word;
+}
+/* Zonder foto een rustig vlak met de naam, even hoog als een foto */
+.winkel .card .card-img-placeholder { height: auto; min-height: 160px; aspect-ratio: 4 / 3; padding: 12px; text-align: center; }
+
+@media (max-width: 1250px) {
+    .winkel-rij__baan { grid-auto-columns: calc((100% - 3 * var(--winkel-gat)) / 3.4); }
+}
+@media (max-width: 700px) {
+    .winkel { padding: 8px 16px 32px; }
+    .winkel-rij { padding: 16px 0 12px 14px; }
+    /* Telefoon: titel en een kleine knop "Bekijk alle N producten" naast elkaar; past dat
+       niet (smal scherm, lang woord in de naam), dan gaat de knop naar de volgende regel. */
+    .winkel-rij__kop { flex-wrap: wrap; gap: 10px; padding-right: 14px; }
+    .winkel-rij__naar { flex-shrink: 0; min-height: 34px; gap: 5px; padding: 4px 9px; font-size: 0.7rem; }
+    .winkel-rij__naar-cat { display: none; }
+    .winkel-rij__naar-kort { display: inline; }
+    .winkel-rij__baan { --winkel-gat: 10px; grid-auto-columns: 44%; padding: 6px 14px 14px 2px; }
+    .winkel-rij__venster::after { width: 32px; }
+    .winkel-rij--klein .winkel-rij__baan,
+    .winkel-blok__raster { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .winkel-titel { font-size: 1.5rem; }
+    .winkel-blok { padding: 16px 14px; }
+    .winkel .card .card-name { font-size: 1rem; line-height: 1.2; }
+    .winkel .card .card-body { padding: 10px 10px 4px; }
+    .winkel .card .card-buy { padding: 6px 10px 10px; }
+    .winkel .card .price { font-size: 0.95rem; }
+    .winkel .card .btn-order { padding: 9px 6px; font-size: 0.72rem; letter-spacing: 0.06em; }
+}
+
+/* ---------- Categorievak: toont waar je bent, tegels vallen erin open ---------- */
+.winkel-boven {
+    position: relative;
+    z-index: 40;
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+    margin: 18px 0 14px;
+}
+.winkel-boven.is-open { z-index: 2000; }
+.winkel-vak {
+    position: relative;
+    z-index: 3;
+    flex: none;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    min-width: 270px;
+    max-width: 340px;
+    min-height: 56px;
+    padding: 8px 16px;
+    border: 2px solid var(--color-button);
+    border-radius: var(--radius-md);
+    background: var(--color-background-light);
+    color: var(--color-text);
+    text-align: left;
+    box-shadow: 0 6px 20px var(--color-shadow);
+    cursor: pointer;
+    transition: border-radius 0.15s;
+}
+.winkel-vak:hover { background: var(--color-hover-tint); }
+.winkel-vak:focus-visible { outline: 2px solid var(--color-button); outline-offset: 3px; }
+.winkel-vak__icoon { width: 22px; height: 22px; color: var(--color-button); }
+.winkel-vak__tekst { display: grid; min-width: 0; line-height: 1.2; }
+.winkel-vak__label {
+    font: 600 0.68rem var(--font-ui, inherit);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-text-light);
+}
+.winkel-vak__naam {
+    overflow: hidden;
+    font-family: var(--font-heading);
+    font-size: 1.15rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.winkel-vak__pijl { color: var(--color-button); font-size: 0.85rem; transition: transform 0.25s; }
+.winkel-vak__pijl.is-open { transform: rotate(180deg); }
+/* Open: het vak loopt naadloos over in het paneel */
+.winkel-boven.is-open .winkel-vak {
+    border-bottom-color: transparent;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    background: var(--color-background-light);
+    box-shadow: none;
+}
+.winkel-boven.is-open .winkel-vak::after {
+    content: '';
+    position: absolute;
+    left: -2px;
+    right: -2px;
+    bottom: -14px;
+    height: 14px;
+    border-left: 2px solid var(--color-button);
+    border-right: 2px solid var(--color-button);
+    background: var(--color-background-light);
+}
+.winkel-scherm { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1; background: rgba(24, 30, 22, 0.22); }
+.winkel-vakpaneel {
+    position: absolute;
+    top: calc(100% + 10px);
+    left: 0;
+    right: 0;
+    z-index: 2;
+    padding: 20px;
+    border: 2px solid var(--color-button);
+    border-radius: 0 var(--radius) var(--radius) var(--radius);
+    background: var(--color-background-light);
+    box-shadow: 0 24px 50px rgba(24, 30, 22, 0.18);
+}
+.winkel-vakpaneel__kop { display: none; }
+.winkel-vakpaneel__lijst { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+.winkel-tegel {
+    display: grid;
+    grid-template-rows: auto auto auto;
+    overflow: hidden;
+    padding: 0 0 12px;
+    border: 2px solid transparent;
+    border-radius: var(--radius);
+    background: var(--color-background-light);
+    color: var(--color-text);
+    font: inherit;
+    text-align: left;
+    box-shadow: 0 2px 10px var(--color-shadow);
+    cursor: pointer;
+    transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+}
+.winkel-tegel:hover { border-color: var(--color-border); transform: translateY(-2px); }
+.winkel-tegel:focus-visible { outline: 2px solid var(--color-button); outline-offset: 2px; }
+.winkel-tegel.is-actief { border-color: var(--color-button); }
+.winkel-tegel__foto { display: block; overflow: hidden; height: 125px; background: var(--color-background-dark); }
+.winkel-tegel__foto img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.winkel-tegel__naam { padding: 10px 12px 0; font-family: var(--font-heading); font-size: 1.15rem; }
+.winkel-tegel__tel { padding: 2px 12px 0; font-size: 0.85rem; color: var(--color-text-light); }
+.winkel-tegel__pijl { display: none; }
+@media (prefers-reduced-motion: reduce) {
+    .winkel-tegel, .winkel-vak__pijl { transition: none; }
+    .winkel-tegel:hover { transform: none; }
+}
+
+/* ---------- Kruimelpad ---------- */
+.winkel-kruimel { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin-bottom: 10px; font-size: 0.95rem; }
+.winkel-kruimel__terug {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-button);
+    font: 600 0.95rem var(--font-ui, inherit);
+    cursor: pointer;
+}
+.winkel-kruimel__terug:hover { text-decoration: underline; text-underline-offset: 4px; }
+.winkel-kruimel__scheid { color: var(--color-border); }
+.winkel-kruimel__hier { color: var(--color-text-light); }
+
+/* ---------- Telefoon: lade van onderen ---------- */
+@media (max-width: 700px) {
+    .winkel-boven { margin: 12px 16px 10px; gap: 8px; }
+    .winkel-vak { min-width: 0; max-width: 46%; padding: 6px 10px; gap: 8px; }
+    .winkel-vak__icoon { display: none; }
+    .winkel-vak__naam { font-size: 0.98rem; }
+    .winkel-boven.is-open .winkel-vak { border-bottom-color: var(--color-button); border-radius: var(--radius-md); }
+    .winkel-boven.is-open .winkel-vak::after { display: none; }
+    .winkel-vakpaneel {
+        position: fixed;
+        top: auto;
+        bottom: 0;
+        max-height: 80vh;
+        overflow: auto;
+        padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+        border: 0;
+        border-radius: 14px 14px 0 0;
+    }
+    .winkel-vakpaneel__kop {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 8px;
+        font-family: var(--font-heading);
+        font-size: 1.25rem;
+    }
+    .winkel-vakpaneel__kop button {
+        width: 44px;
+        height: 44px;
+        border: 0;
+        background: none;
+        color: var(--color-text-light);
+        font-size: 1.8rem;
+        line-height: 1;
+        cursor: pointer;
+    }
+    .winkel-vakpaneel__lijst { grid-template-columns: 1fr; gap: 0; }
+    .winkel-tegel {
+        grid-template-columns: 56px minmax(0, 1fr) auto;
+        grid-template-rows: auto auto;
+        column-gap: 14px;
+        align-items: center;
+        min-height: 64px;
+        padding: 10px 4px;
+        border: 0;
+        border-bottom: 1px solid var(--color-border-light);
+        border-radius: 0;
+        background: none;
+        box-shadow: none;
+    }
+    .winkel-tegel:hover { transform: none; }
+    .winkel-tegel.is-actief { background: var(--color-background-dark); }
+    .winkel-tegel__foto { grid-row: 1 / 3; width: 56px; height: 56px; border-radius: var(--radius-md); }
+    .winkel-tegel__naam { padding: 0; font-size: 1.1rem; }
+    .winkel-tegel__tel { grid-column: 2; padding: 0; }
+    .winkel-tegel__pijl { display: block; grid-column: 3; grid-row: 1 / 3; font-size: 1.6rem; color: var(--color-text-light); }
+
+}
+
+/* ---------- Zoekbalk rechts naast het categorievak ---------- */
+.winkel-zoek { position: relative; flex: 1; min-width: 0; }
+.winkel-zoek__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+.winkel-zoek__veld {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    border: 2px solid var(--color-button);
+    border-radius: var(--radius-md);
+    background: var(--color-background-light);
+    box-shadow: 0 6px 20px var(--color-shadow);
+    transition: box-shadow 0.2s;
+}
+.winkel-zoek__veld:focus-within { box-shadow: 0 0 0 4px var(--color-accent-border), 0 10px 30px var(--color-shadow); }
+.winkel-zoek__icoon { flex: none; width: 24px; height: 24px; margin-left: 16px; color: var(--color-button); }
+.winkel-zoek input {
+    flex: 1;
+    min-width: 0;
+    padding: 14px 12px;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--color-text);
+    font: 400 1.12rem var(--font-ui, inherit);
+    -webkit-appearance: none;
+    appearance: none;
+}
+.winkel-zoek input::placeholder { color: var(--color-text-light); }
+.winkel-zoek input::-webkit-search-cancel-button { display: none; }
+.winkel-zoek__wis {
+    width: 48px;
+    height: 48px;
+    border: 0;
+    background: none;
+    color: var(--color-text-light);
+    font-size: 1.6rem;
+    line-height: 1;
+    cursor: pointer;
+}
+.winkel-zoek__lijst {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    z-index: 5;
+    max-height: min(70vh, 560px);
+    overflow: auto;
+    padding: 6px 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-background-light);
+    box-shadow: 0 20px 50px rgba(43, 42, 38, 0.18);
+}
+.winkel-zoek__groep {
+    padding: 10px 16px 4px;
+    color: var(--color-text-accent);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+.winkel-zoek__optie {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 56px;
+    padding: 8px 16px;
+    border: 0;
+    background: none;
+    color: var(--color-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.winkel-zoek__optie.is-actief { background: var(--color-background-dark); }
+.winkel-zoek__optie--cat { grid-template-columns: minmax(0, 1fr) auto; }
+/* Zonder foto een rustig vlak, zodat de namen netjes onder elkaar staan */
+.winkel-zoek__foto { display: block; width: 52px; height: 52px; overflow: hidden; border-radius: var(--radius-md); background: var(--color-background-dark); }
+.winkel-zoek__foto img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.winkel-zoek__catnaam { color: var(--color-button); font-weight: 600; }
+.winkel-zoek__naam { display: grid; font-size: 1.02rem; line-height: 1.3; }
+.winkel-zoek__naam mark { background: none; color: inherit; font-weight: 700; }
+.winkel-zoek__naam small,
+.winkel-zoek__meta { color: var(--color-text-light); font-size: 0.82rem; }
+.winkel-zoek__prijs { font-weight: 600; font-variant-numeric: tabular-nums; }
+.winkel-zoek__alles {
+    display: block;
+    width: 100%;
+    margin-top: 6px;
+    padding: 14px 16px;
+    border: 0;
+    border-top: 1px solid var(--color-border);
+    background: none;
+    color: var(--color-button);
+    font: 600 0.98rem var(--font-ui, inherit);
+    text-align: left;
+    cursor: pointer;
+}
+.winkel-zoek__bedoeld { padding: 10px 16px 2px; color: var(--color-text-light); font-size: 0.95rem; }
+.winkel-zoek__bedoeld button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-button);
+    font: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+.winkel-kruimel__wis {
+    min-height: 36px;
+    margin-left: auto;
+    padding: 0 12px;
+    border: 1.5px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: none;
+    color: var(--color-text);
+    font: 600 0.88rem var(--font-ui, inherit);
+    cursor: pointer;
+}
+@media (max-width: 700px) {
+    .winkel-zoek { position: static; }
+    .winkel-zoek__icoon { margin-left: 10px; width: 20px; height: 20px; }
+    .winkel-zoek input { padding: 10px 8px; font-size: 1.05rem; }
+    .winkel-zoek__wis { width: 40px; height: 40px; }
+}
+
+/* ---------- Kiloprijs op de kaart, max 2 regels ---------- */
+.winkel .card .price-row { flex-wrap: wrap; gap: 2px 8px; }
+.winkel .card-kilo {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    margin-left: auto;
+    color: var(--color-text-light);
+    font-size: 0.72rem;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.3;
+    text-align: right;
+}
+.winkel .card .card-buy { margin-top: auto; }
+/* EU-biologo vóór gewicht en kiloprijs (bio-vermelding, docs/features/winkelweergave.md).
+   Het officiële bestand, alleen geschaald; minstens 21 px breed zodat het blad leesbaar blijft. */
+.winkel .card-bio { margin-left: auto; align-self: center; width: 21px; height: 14px; flex: none; }
+.winkel .card-bio + .card-kilo { margin-left: 6px; }
+@media (max-width: 700px) {
+    .winkel .card-kilo { max-width: 58%; font-size: 0.64rem; line-height: 1.25; }
+}
+
+/* ---------- Vast mandje vanaf 1000 px (fase 2) ---------- */
+@media (min-width: 1000px) {
+    .page-layout--winkel > .page-sidebar.cart-sidebar {
+        display: block;
+        width: 300px;
+        max-height: none;
+        padding: 18px 0 0;
+    }
+    /* Op de computer geen mandjesbalk of lade: het mandje staat er al. */
+    .winkel-mand .mobile-pay-bar,
+    .winkel-mand .cart-drawer,
+    .winkel-mand .cart-drawer-backdrop { display: none; }
+}
+.page-layout--winkel .sidebar-card { border-radius: var(--radius); }
+.page-layout--winkel .sidebar-totals,
+.page-layout--winkel .item-line-total,
+.page-layout--winkel .item-unit-price,
+.page-layout--winkel .item-qty-num { font-variant-numeric: tabular-nums; }
+.sidebar-leeg {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    padding: 28px 22px 30px;
+    color: var(--color-text-light);
+    text-align: center;
+}
+.sidebar-leeg svg { margin-bottom: 4px; color: var(--color-button); }
+.sidebar-leeg__titel { margin: 0; color: var(--color-text); font-family: var(--font-heading); font-size: 1.15rem; }
+.sidebar-leeg__tekst { max-width: 24ch; margin: 0; font-size: 0.88rem; line-height: 1.5; }
+/* Mandjesknop wijst het vaste mandje aan */
+.winkel-flits { animation: winkel-flits 1.1s ease-out; }
+@keyframes winkel-flits {
+    0%, 35% { box-shadow: 0 0 0 3px var(--shop-button-soft, var(--color-border)); }
+    100% { box-shadow: 0 0 0 0 transparent; }
+}
+@media (prefers-reduced-motion: reduce) { .winkel-flits { animation: none; } }
+
+/* Knop en teller even hoog, cijfers vast van breedte: niets verspringt bij toevoegen */
+.winkel .card .btn-order,
+.winkel .card .card-counter { box-sizing: border-box; height: 38px; min-height: 38px; }
+/* Smalle kaart naast het vaste mandje: knoptekst op één regel als hij past; een lange
+   vertaling (DE/FR) breekt tussen woorden af op twee regels binnen dezelfde hoogte. */
+.winkel .card .btn-order { padding: 0 8px; white-space: normal; text-align: center; overflow-wrap: normal; letter-spacing: 0.04em; }
+.winkel .card .card-counter span { font-variant-numeric: tabular-nums; }
+
+/* ---------- Uitleg bij het eerste product (fase 2) ---------- */
+.winkel-uitleg {
+    position: fixed;
+    z-index: 3001;
+    display: grid;
+    gap: 4px;
+    max-width: 280px;
+    padding: 14px 16px;
+    border-radius: var(--radius);
+    background: var(--color-button);
+    color: var(--color-text-button);
+    box-shadow: 0 14px 40px rgba(24, 30, 22, 0.3);
+    font: 400 0.98rem/1.45 var(--font-ui, inherit);
+}
+.winkel-uitleg b { font-family: var(--font-heading); font-size: 1.15rem; font-weight: 500; }
+.winkel-uitleg button {
+    justify-self: start;
+    margin-top: 6px;
+    padding: 8px 14px;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: var(--color-text-button);
+    color: var(--color-button);
+    font: 600 0.9rem var(--font-ui, inherit);
+    cursor: pointer;
+}
+/* Pijltje naar het mandje rechts */
+.winkel-uitleg::before {
+    content: '';
+    position: absolute;
+    top: 22px;
+    right: -6px;
+    width: 14px;
+    height: 14px;
+    background: inherit;
+    transform: rotate(45deg);
+}
+
+/* ---------- Mandjesbalk en lade op de telefoon (fase 2) ---------- */
+.winkel-balk-lijn {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--color-border-light);
+}
+.winkel-balk-lijn span {
+    display: block;
+    height: 100%;
+    background: var(--shop-highlight, var(--color-accent));
+    transition: width 0.4s ease;
+}
+/* Eén verzendregel: die staat al in de balk */
+.winkel-mand .drawer-shipping-compact { display: none; }
+.winkel-mand .drawer-totals-row { justify-content: flex-end; }
+/* Een dichte lade is ook voor schermlezers en Tab weg */
+.winkel-mand .cart-drawer:not(.open) { visibility: hidden; transition: transform 0.3s ease, visibility 0s linear 0.3s; }
+.winkel-mand .cart-drawer.open { visibility: visible; }
+.winkel-verder {
+    display: block;
+    width: calc(100% - 32px);
+    margin: 4px 16px 10px;
+    padding: 11px;
+    border: 1.5px solid var(--shop-button-soft, var(--color-border));
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--color-button);
+    font: 600 0.92rem var(--font-ui, inherit);
+    cursor: pointer;
+}
+@media (max-width: 999px) {
+    body.winkel-balk .whatsapp-fab { bottom: 92px; }
+    body.winkel-balk .page-layout--winkel .page-main { padding-bottom: 110px; }
+}
+
+/* ---------- Lege lade met Vaak gekozen (fase 2) ---------- */
+.winkel-leeg { display: grid; gap: 4px; padding: 18px 16px 6px; }
+.winkel-leeg > b { font: 400 1.25rem var(--font-heading); }
+.winkel-leeg > span { color: var(--color-text-light); font-size: 0.9rem; }
+.winkel-leeg__vaak { display: grid; gap: 8px; margin-top: 14px; }
+.winkel-leeg__kop {
+    color: var(--color-text-light);
+    font: 600 0.66rem var(--font-ui, inherit);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+.winkel-leeg__item {
+    display: grid;
+    grid-template-columns: 48px 1fr auto;
+    align-items: center;
+    gap: 12px;
+    min-height: 64px;
+    padding: 8px 12px 8px 8px;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius);
+    background: var(--color-background-light);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.winkel-leeg__item img { width: 48px; height: 48px; border-radius: var(--radius-sm); object-fit: cover; }
+.winkel-leeg__item b { display: block; font: 400 1rem var(--font-heading); }
+.winkel-leeg__item small { color: var(--color-text-light); font-size: 0.78rem; }
+.winkel-leeg__item strong { color: var(--color-text-accent); font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+
+/* ---------- Productvenster (fase 3) ---------- */
+.winkel-venster-cat {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--color-text-light);
+    font: 600 0.68rem var(--font-ui, inherit);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+.page-layout--winkel .detail-panel .detail-name {
+    position: relative;
+    display: inline-block;
+    padding-bottom: 8px;
+    color: var(--color-text);
+    font-weight: 400;
+}
+.page-layout--winkel .detail-panel .detail-name::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--shop-highlight, var(--color-accent));
+}
+.winkel-venster-kilo { display: block; margin: 2px 0 10px; color: var(--color-text-light); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.winkel-venster-post { display: flex; align-items: flex-start; gap: 10px; margin: 6px 0 14px; color: var(--color-text-light); font-size: 0.86rem; }
+.winkel-venster-post svg { flex: none; width: 20px; height: 20px; color: var(--color-button); }
+.winkel-geen-foto {
+    display: grid;
+    place-items: center;
+    min-height: 220px;
+    background: var(--color-background-dark);
+    color: var(--color-text-light);
+    font-family: var(--font-heading);
+    font-size: 1.1rem;
+}
+.page-layout--winkel .detail-btn-order { font-variant-numeric: tabular-nums; }
+
+/* ---------- Even op: vaal, prijs grijs, blijft op zijn plek (fase 3) ---------- */
+.page-layout--winkel .card.is-op .card-img,
+.page-layout--winkel .card.is-op .card-img-secondary { filter: saturate(0.4) brightness(1.05); opacity: 0.78; }
+.page-layout--winkel .card.is-op .price { color: var(--color-text-light); }
+.page-layout--winkel .card .card-badge-soldout {
+    border: 1px solid var(--color-border);
+    background: var(--color-background-light);
+    color: var(--color-text-light);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+}
+.page-layout--winkel .card .btn-order-op {
+    border: 1.5px solid var(--color-border);
+    background: transparent;
+    color: var(--color-text-light);
+    opacity: 1;
+    cursor: default;
+}
+
+/* ---------- Zoeken zonder resultaat (fase 3) ---------- */
+.winkel-zoek__niets { padding: 14px 16px 0; }
+.winkel-niets__kop { margin: 0; color: var(--color-text); font-size: 0.98rem; }
+.winkel-niets__kop b { font-weight: 600; }
+.winkel-niets__sub { margin: 4px 0 10px; color: var(--color-text-light); font-size: 0.88rem; }
+.winkel-niets__chips { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 14px; }
+.winkel-niets__chips button {
+    min-height: 36px;
+    padding: 6px 13px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: var(--color-background-dark);
+    color: var(--color-text);
+    font: 500 0.88rem var(--font-ui, inherit);
+    cursor: pointer;
+}
+.winkel-niets__chips button:hover { border-color: var(--shop-button-soft, var(--color-border)); }
+.winkel-niets__hulp {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 -16px;
+    padding: 12px 16px;
+    border-top: 1px solid var(--color-border-light);
+    color: var(--color-button);
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+.winkel-niets__hulp img {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    object-fit: cover;
+    box-shadow: 0 0 0 1.5px var(--shop-highlight, var(--color-accent));
+}
+
+/* ---------- 404 met zoeken en categorieën (fase 3) ---------- */
+.winkel-404 {
+    display: grid;
+    justify-items: center;
+    gap: 14px;
+    max-width: 460px;
+    margin: 36px auto 72px;
+    padding: 0 16px;
+    text-align: center;
+}
+.winkel-404__titel { margin: 0; color: var(--color-text); font: 400 clamp(1.6rem, 4vw, 2rem)/1.2 var(--font-heading); }
+.winkel-404__tekst { max-width: 380px; margin: 0; color: var(--color-text-light); font-size: 1rem; }
+.winkel-404__zoek {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 6px 6px 6px 14px;
+    border: 1.5px solid var(--color-button);
+    border-radius: var(--radius);
+    background: var(--color-background-light);
+}
+.winkel-404__zoek svg { flex: none; width: 18px; height: 18px; color: var(--color-text-light); }
+.winkel-404__zoek input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: none;
+    background: none;
+    color: var(--color-text);
+    font: 400 1rem var(--font-ui, inherit);
+}
+.winkel-404__zoek button {
+    min-height: 40px;
+    padding: 9px 14px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: var(--color-button);
+    color: var(--color-text-button);
+    font: 600 0.88rem var(--font-ui, inherit);
+    cursor: pointer;
+}
+.winkel-404__tegels { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; width: 100%; }
+.winkel-404__tegels a {
+    position: relative;
+    display: block;
+    height: 100px;
+    overflow: hidden;
+    border-radius: var(--radius);
+    background: var(--color-background-dark);
+    box-shadow: 0 6px 16px var(--color-shadow);
+    text-decoration: none;
+}
+.winkel-404__tegels img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.winkel-404__tegels span {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 20px 10px 8px;
+    background: linear-gradient(rgba(20, 24, 18, 0), rgba(20, 24, 18, 0.72));
+    color: #fff;
+    font: 400 1rem var(--font-heading);
+    text-align: left;
+}
+.winkel-404__knop {
+    display: block;
+    width: 100%;
+    padding: 13px;
+    border: 1.5px solid var(--shop-button-soft, var(--color-border));
+    border-radius: var(--radius-md);
+    color: var(--color-button);
+    font: 600 0.95rem var(--font-ui, inherit);
+    text-align: center;
+    text-decoration: none;
+}
+
+/* ---------- Eerder besteld in de kop (fase 4) ---------- */
+.winkel-eerder { position: relative; }
+.winkel-eerder__knop.is-open { border-color: var(--color-button); }
+.winkel-eerder__lijst {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 60;
+    width: 330px;
+    overflow: hidden;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius);
+    background: var(--color-background-light);
+    box-shadow: 0 1px 2px var(--color-shadow), 0 14px 36px rgba(43, 42, 38, 0.14);
+    text-align: left;
+}
+.winkel-eerder__kop {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--color-border-light);
+    color: var(--color-text-light);
+    font: 600 0.66rem var(--font-ui, inherit);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+.winkel-eerder__regel {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 6px 4px 14px;
+    border-bottom: 1px solid var(--color-border-light);
+}
+.winkel-eerder__info {
+    display: grid;
+    grid-template-columns: 40px 1fr;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.winkel-eerder__foto { display: block; width: 40px; height: 40px; overflow: hidden; border-radius: var(--radius-md); background: var(--color-background-dark); }
+.winkel-eerder__foto img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.winkel-eerder__info b { display: block; font: 400 0.98rem var(--font-heading); }
+.winkel-eerder__info small { display: block; color: var(--color-text-light); font-size: 0.76rem; font-variant-numeric: tabular-nums; }
+.winkel-eerder__regel.is-op img { filter: saturate(0.4) brightness(1.05); opacity: 0.78; }
+/* Hitbox 44 px, zichtbaar rondje 32 px */
+.winkel-eerder__plus {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+.winkel-eerder__rond {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 1.5px solid var(--color-button);
+    border-radius: var(--radius-md);
+    color: var(--color-button);
+    font: 600 1.05rem var(--font-ui, inherit);
+}
+.winkel-eerder__plus:hover .winkel-eerder__rond { background: var(--color-button); color: var(--color-text-button); }
+.winkel-eerder__plus:disabled { cursor: default; }
+.winkel-eerder__plus:disabled .winkel-eerder__rond { border-color: var(--color-border); background: transparent; color: var(--color-text-light); }
+.winkel-eerder__alles {
+    display: block;
+    padding: 11px 14px;
+    color: var(--color-button);
+    font-size: 0.86rem;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+@media (max-width: 700px) {
+    .winkel-eerder__lijst { position: fixed; top: auto; left: 12px; right: 12px; width: auto; margin-top: 8px; }
+}
+
+/* ---------- Tip van de bakker in het productvenster (fase 5) ---------- */
+.page-layout--winkel .detail-gallery { position: relative; z-index: 2; overflow: visible; }
+.winkel-tip {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: -30px;
+    z-index: 3;
+    display: flex;
+    align-items: flex-end;
+    gap: 14px;
+    pointer-events: none;
+}
+.winkel-tip > * { pointer-events: auto; }
+.winkel-tip__foto {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    overflow: hidden;
+    padding: 0;
+    border: 3px solid var(--color-background-light);
+    border-radius: 50%;
+    background: var(--color-background-light);
+    box-shadow: 0 0 0 1.5px var(--shop-highlight, var(--color-accent)), 0 4px 14px rgba(43, 42, 38, 0.22);
+    cursor: pointer;
+}
+.winkel-tip__foto img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+.winkel-tip__initiaal { color: var(--color-button); font: 600 1.4rem var(--font-heading); }
+.winkel-tip__ballon {
+    position: relative;
+    max-width: 320px;
+    margin-bottom: 22px;
+    padding: 13px 34px 13px 16px;
+    border: 1.5px solid var(--shop-highlight, var(--color-accent));
+    border-radius: 14px;
+    background: var(--color-background-light);
+    box-shadow: 0 10px 30px rgba(43, 42, 38, 0.14);
+    color: var(--color-text);
+    font-size: 0.93rem;
+    line-height: 1.55;
+}
+/* Pijltje naar het portret */
+.winkel-tip__ballon::after {
+    content: '';
+    position: absolute;
+    left: -8px;
+    bottom: 14px;
+    width: 16px;
+    height: 16px;
+    border-left: 1.5px solid var(--shop-highlight, var(--color-accent));
+    border-bottom: 1.5px solid var(--shop-highlight, var(--color-accent));
+    background: var(--color-background-light);
+    transform: rotate(45deg);
+}
+.winkel-tip__kop {
+    display: block;
+    margin-bottom: 3px;
+    color: var(--color-text-accent);
+    font: 600 0.66rem var(--font-ui, inherit);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+.winkel-tip__herkomst { display: block; margin-top: 4px; color: var(--color-text-light); font-size: 0.8rem; }
+.winkel-tip__sluit {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: none;
+    color: var(--color-text-light);
+    font-size: 1.1rem;
+    line-height: 1;
+    cursor: pointer;
+}
+.page-layout--winkel .detail-content.winkel-met-tip { padding-top: 44px; }
+@media (max-width: 700px) {
+    .winkel-tip { left: 12px; right: 12px; bottom: -26px; gap: 12px; }
+    .winkel-tip__foto { width: 52px; height: 52px; }
+    .winkel-tip__ballon { margin-bottom: 16px; padding: 11px 30px 11px 13px; font-size: 0.88rem; }
+}
+
+/* Zoekbalk en categorievak blijven in beeld bij scrollen (wens 31 okt 2026),
+   net onder de kop en de datumbalk; de hoogte daarvan meet winkel-zoekkop.js. */
+.winkel-boven {
+    position: sticky;
+    top: var(--winkel-boven-top, 0px);
+    z-index: 80;
+    background: var(--color-background);
+    padding-top: 8px;
+    padding-bottom: 8px;
+    box-shadow: 0 6px 8px -8px rgb(0 0 0 / 0.18);
+}

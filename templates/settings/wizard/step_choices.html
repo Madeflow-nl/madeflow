@@ -1,0 +1,37 @@
+{% extends "settings/wizard/wizard.html" %}
+{% load i18n %}
+{% block step_body %}
+    {% block step_lead %}{% endblock %}
+    {% if step.notice %}
+        <p class="sw-lead sw-warn">{{ step.notice }}</p>
+        <p>
+            <a href="{% url 'core:settings_tab' tab='boekhouding' %}">{% translate "Naar Instellingen › Boekhouding" %}</a>
+        </p>
+    {% else %}
+        <form method="post"
+              action="{% url 'orders:setup_wizard' %}?step={{ number }}"
+              class="sw-form">
+            {% csrf_token %}
+            <section class="card sw-panel" aria-labelledby="sw-fields-title">
+                <div class="card-header">
+                    <h2 class="card-title" id="sw-fields-title">
+                        {% block fields_title %}
+                            {% for item in stepper %}
+                                {% if item.current %}{{ item.label }}{% endif %}
+                            {% endfor %}
+                        {% endblock %}
+                    </h2>
+                </div>
+                <div class="card-body">
+                    {% if step.intro %}<p class="sw-intro">{{ step.intro }}</p>{% endif %}
+                    {% include "settings/wizard/_choices.html" %}
+                </div>
+            </section>
+            <div class="sw-actions">
+                <a class="bo-btn bo-btn-ghost"
+                   href="{% url 'orders:setup_wizard' %}?step={{ number|add:'-1' }}">{% translate "Vorige" %}</a>
+                <button type="submit" class="bo-btn bo-btn-primary">{% translate "Opslaan en verder" %}</button>
+            </div>
+        </form>
+    {% endif %}
+{% endblock %}

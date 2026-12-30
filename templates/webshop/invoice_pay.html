@@ -1,0 +1,92 @@
+{% extends "webshop/base.html" %}
+{% load core_tags i18n %}
+{% block title %}
+    {% blocktranslate with nummer=invoice.invoice_number %}Factuur {{ nummer }} betalen{% endblocktranslate %} - {{ tenant_name }}
+{% endblock %}
+{% block page_sidebar %}{% endblock %}
+{% block content %}
+    <div class="status-page">
+        {% if invoice.is_paid %}
+            <div class="status-icon success">
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2.5"
+                     stroke-linecap="round"
+                     stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12" />
+                </svg>
+            </div>
+            <h1 class="status-title">{% translate "Deze factuur is betaald" %}</h1>
+            <p class="status-subtitle">
+                {% blocktranslate with nummer=invoice.invoice_number %}Factuur {{ nummer }} staat bij ons als voldaan geregistreerd. Je hoeft niets meer te doen.{% endblocktranslate %}
+            </p>
+        {% else %}
+            <h1 class="status-title">
+                {% blocktranslate with nummer=invoice.invoice_number %}Factuur {{ nummer }}{% endblocktranslate %}
+            </h1>
+            <p class="status-subtitle">{% translate "Betaal online, direct en veilig." %}</p>
+            <div class="confirmation-card">
+                <div class="confirmation-details">
+                    <div class="cd-row">
+                        <span class="cd-label">{% translate "Bedrag" %}</span>
+                        <span class="cd-value">{{ invoice.total_incl_vat|bedrag }}</span>
+                    </div>
+                    <div class="cd-row">
+                        <span class="cd-label">{% translate "Vervaldatum" %}</span>
+                        <span class="cd-value">{{ invoice.due_date|taaldatum:"j F Y" }}</span>
+                    </div>
+                </div>
+            </div>
+            {% if payment_error %}
+                <div class="error-box">
+                    <p>{{ payment_error }}</p>
+                </div>
+            {% endif %}
+            {% if mollie_available or bitcoin_available %}
+                <div class="btn-row invoice-pay-actions">
+                    {% comment %}
+                        Beide knoppen posten naar de eigen view, ook Mollie, waarvan de
+                        bestemming al vaststaat. Zo wordt bij de klik opnieuw gekeken of
+                        de factuur nog openstaat: een tabblad dat sinds gisteren openstaat
+                        kan anders een tweede betaling starten op een betaalde factuur.
+                        De view stuurt daarna door via payment_redirect.html en NIET met
+                        een 302, want de CSP (form-action 'self') weigert dat stil.
+                        Zie shop/views/invoice_pay.py.
+                    {% endcomment %}
+                    {% if mollie_available %}
+                        <form method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="method" value="mollie">
+                            <button type="submit" class="btn btn-primary">{% translate "Betaal met iDEAL of kaart" %}</button>
+                        </form>
+                    {% endif %}
+                    {% if bitcoin_available %}
+                        <form method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="method" value="bitcoin">
+                            <button type="submit" class="btn btn-secondary">{% translate "Betaal met Bitcoin" %}</button>
+                        </form>
+                    {% endif %}
+                </div>
+                {% if andere_methode %}
+                    <p class="of-detail invoice-pay-note">
+                        <a href="{{ request.path }}">{% translate "Andere betaalwijze kiezen" %}</a>
+                    </p>
+                {% endif %}
+                <p class="of-detail invoice-pay-note">
+                    {% translate "Na een geslaagde betaling zetten we de factuur automatisch op betaald." %}
+                    {% if bitcoin_available %}
+                        {% include "webshop/includes/_bitcoin_uitleg_link.html" %}
+                    {% endif %}
+                </p>
+            {% else %}
+                <div class="error-box">
+                    <p>
+                        {% translate "Online betalen is voor deze factuur niet beschikbaar. Maak het bedrag over volgens de betaalinstructie op de factuur." %}
+                    </p>
+                </div>
+            {% endif %}
+        {% endif %}
+    </div>
+{% endblock %}

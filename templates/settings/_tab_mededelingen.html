@@ -1,0 +1,126 @@
+{% load i18n static %}
+{% blocktranslate asvar t_verwijder_vraag with titel="%(titel)s" %}Weet je zeker dat je "{{ titel }}" wilt verwijderen?{% endblocktranslate %}
+<div class="page-header st-pagekop-flex">
+    <div>
+        <h2 class="st-margin-0">{% translate "Mededelingen" %}</h2>
+        <p class="form-hint st-margin-4px-0-0-0">
+            {% translate "Tijdelijke boodschap voor klanten, automatisch zichtbaar tussen start- en einddatum." %}
+        </p>
+    </div>
+    <a href="{% url 'announcements:create' %}" class="bo-btn bo-btn-primary">{% translate "+ Nieuwe mededeling" %}</a>
+</div>
+{% if announcements %}
+    {% comment %}Eén kaart per mededeling: op de computer één compacte regel, op de telefoon de gegevens onder elkaar (settings-webshop.css).{% endcomment %}
+    <div class="med-lijst">
+        {% for announcement in announcements %}
+            <div class="med-rij{% if announcement.end_date < today %} st-opacity-6{% endif %}">
+                <div class="med-hoofd">
+                    <div class="med-kop">
+                        <h3 class="med-titel">
+                            <a href="{% url 'announcements:edit' pk=announcement.pk %}">{{ announcement.title }}</a>
+                        </h3>
+                        {% if announcement.end_date < today %}
+                            <span class="badge--neutral med-status">{% translate "Verlopen" %}</span>
+                        {% elif announcement.is_active %}
+                            <span class="badge--success med-status">{% translate "Actief" %}</span>
+                        {% else %}
+                            <span class="badge--neutral med-status">{% translate "Inactief" %}</span>
+                        {% endif %}
+                    </div>
+                    <div class="med-sub">
+                        <span class="med-gegeven">
+                            <span class="med-lees">{% translate "Blokkeert" %}</span>
+                            <span class="med-waarde">
+                                {% if announcement.blocks_orders %}
+                                    {% translate "Ja" %}
+                                {% else %}
+                                    {% translate "Nee" %}
+                                {% endif %}
+                            </span>
+                        </span>
+                        <span class="med-gegeven">
+                            <span class="med-lees">{% translate "Locatie" %}</span>
+                            {% with locs=announcement.pickup_locations.all %}
+                                {% if not locs %}
+                                    <span class="med-waarde">{% translate "Alle locaties" %}</span>
+                                {% elif locs|length == 1 %}
+                                    <span class="med-waarde">{{ locs.0.name }}</span>
+                                {% else %}
+                                    <span class="med-waarde" data-tooltip="{{ locs|join:', ' }}">{% blocktranslate with aantal=locs|length %}{{ aantal }} locaties{% endblocktranslate %}</span>
+                                {% endif %}
+                            {% endwith %}
+                        </span>
+                        <span class="med-gegeven">
+                            <span class="med-lees">{% translate "Kanalen" %}</span>
+                            <span class="med-waarde">
+                                {% if announcement.show_on_website %}
+                                    <span class="med-kanaal">{% translate "Banner" %}</span>
+                                {% endif %}
+                                {% if announcement.show_in_order_confirmation %}
+                                    <span class="med-kanaal">{% translate "Bevestigingsmail" %}</span>
+                                {% endif %}
+                                {% if announcement.show_in_order_modified %}
+                                    <span class="med-kanaal">{% translate "Wijzigingsmail" %}</span>
+                                {% endif %}
+                                {% if announcement.show_in_ready_for_pickup %}
+                                    <span class="med-kanaal">{% translate "Klaar-mail" %}</span>
+                                {% endif %}
+                                {% if announcement.show_in_invoice %}
+                                    <span class="med-kanaal">{% translate "Factuurmail" %}</span>
+                                {% endif %}
+                                {% if announcement.blocks_orders and not announcement.show_on_website and not announcement.show_in_order_confirmation and not announcement.show_in_order_modified and not announcement.show_in_ready_for_pickup and not announcement.show_in_invoice %}
+                                    <span class="med-kanaal">{% translate "Stil" %}</span>
+                                {% endif %}
+                            </span>
+                        </span>
+                    </div>
+                </div>
+                <div class="med-periode">
+                    <span class="med-lees">{% translate "Periode" %}</span>
+                    <span class="med-waarde">
+                        {{ announcement.start_date|date:"j M Y" }}
+                        -
+                        {{ announcement.end_date|date:"j M Y" }}
+                    </span>
+                </div>
+                <div class="med-acties">
+                    <a href="{% url 'announcements:edit' pk=announcement.pk %}"
+                       class="bo-btn bo-btn-secondary med-knop">{% translate "Bewerken" %}</a>
+                    {% if announcement.end_date >= today %}
+                        <form method="post"
+                              action="{% url 'core:settings_tab' tab='mededelingen' %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="toggle">
+                            <input type="hidden" name="pk" value="{{ announcement.pk }}">
+                            <button type="submit" class="bo-btn bo-btn-secondary med-knop">
+                                {% if announcement.is_active %}
+                                    {% translate "Uit zetten" %}
+                                {% else %}
+                                    {% translate "Aan zetten" %}
+                                {% endif %}
+                            </button>
+                        </form>
+                    {% endif %}
+                    <form method="post"
+                          action="{% url 'core:settings_tab' tab='mededelingen' %}"
+                          onsubmit="return confirm('{{ t_verwijder_vraag|escapejs }}'.split('%(titel)s').join('{{ announcement.title|escapejs }}'));">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="delete">
+                        <input type="hidden" name="pk" value="{{ announcement.pk }}">
+                        <button type="submit"
+                                class="bo-btn bo-btn-secondary med-knop med-knop--gevaar">
+                            {% translate "Verwijderen" context "definitief verwijderen" %}
+                        </button>
+                    </form>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="empty-state st-margin-top-24px">
+        <div class="empty-state-emoji st-leeg-emoji">📣</div>
+        <p class="empty-state-title">{% translate "Nog geen mededelingen ingepland." %}</p>
+        <p class="empty-state-desc">{% translate "Plan een korte boodschap en kies waar hij verschijnt." %}</p>
+        <a href="{% url 'announcements:create' %}" class="bo-btn bo-btn-primary">{% translate "+ Nieuwe mededeling" %}</a>
+    </div>
+{% endif %}

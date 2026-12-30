@@ -1,0 +1,192 @@
+{% load core_tags %}
+{# Stand van de boekhoudkoppeling (ADR-0022). Inrichten gaat via de wizard (PLAN_BOEKHOUDWIZARD 10c). #}
+{% if connection_error %}
+    {# De koppeling zelf is stuk; dan geen groene balk die zegt dat alles loopt. #}
+{% elif setup_card.complete %}
+    <p class="message message-success" role="status">
+        <strong>MadeFlow boekt elke nacht de dagomzet en je facturen in {{ setup_card.provider_label }}.</strong>
+        Administratie: {{ setup_card.division_name }} (nr. {{ setup_card.division_code }}).
+    </p>
+{% else %}
+    <p class="message message-warning" role="status">
+        <strong>MadeFlow boekt nog niets in {{ setup_card.provider_label }}.</strong>
+        Er {{ setup_card.missing_count|pluralize:"ontbreekt,ontbreken" }} nog {{ setup_card.missing_count }} {{ setup_card.missing_count|pluralize:"keuze,keuzes" }}. Zolang die ontbreken blijft je omzet in MadeFlow wachten; er gaat niets verloren.
+    </p>
+{% endif %}
+{% if setup_card.gap_count %}
+    {# COMMIT_6k (keuze 4a): opnieuw gekoppeld; de dagen van toen het ontkoppeld was wachten. #}
+    <div class="message message-warning"
+         role="status"
+         data-testid="tussendoor">
+        <p>
+            <strong>
+                {% if setup_card.gap_count == 1 %}
+                    1 dag is
+                {% else %}
+                    {{ setup_card.gap_count }} dagen zijn
+                {% endif %}
+            nog niet in {{ setup_card.provider_label }} geboekt.</strong>
+            {% if setup_card.gap_count == 1 %}
+                Hij is
+            {% else %}
+                Ze zijn
+            {% endif %}
+            van toen {{ setup_card.provider_label }} ontkoppeld was. Heeft je boekhouder
+            {% if setup_card.gap_count == 1 %}
+                hem
+            {% else %}
+                ze
+            {% endif %}
+            al met de hand geboekt, dan
+            {% if setup_card.gap_count == 1 %}
+                staat hij
+            {% else %}
+                staan ze
+            {% endif %}
+            er na versturen dubbel in. MadeFlow wacht tot je kiest.
+        </p>
+        <ul>
+            {% for d in setup_card.gap_listed %}
+                <li>
+                    Dagomzet van {{ d.day|date:"j F" }}, {{ d.amount|bedrag_heel }}
+                    {% if d.location %}, {{ d.location }}{% endif %}
+                </li>
+            {% endfor %}
+            {% if setup_card.gap_more %}
+                <li>En nog {{ setup_card.gap_more }} {{ setup_card.gap_more|pluralize:"andere dag,andere dagen" }}.</li>
+            {% endif %}
+        </ul>
+        <form method="post"
+              class="mt-sm st-flex-gap-8px-wrap"
+              action="{% url 'orders:accounting_reconnect_gap' %}">
+            {% csrf_token %}
+            <button type="submit"
+                    name="keuze"
+                    value="sturen"
+                    class="bo-btn bo-btn-primary bo-btn-sm">Stuur ze naar {{ setup_card.provider_label }}</button>
+            <button type="submit"
+                    name="keuze"
+                    value="zelf"
+                    class="bo-btn bo-btn-secondary bo-btn-sm">Die boekt mijn boekhouder zelf</button>
+        </form>
+    </div>
+{% endif %}
+{% if setup_card.readback_gone_count %}
+    <div class="message message-error" role="status">
+        <p>
+            <strong>
+                {% if setup_card.readback_gone_count == 1 %}
+                    1 boeking is
+                {% else %}
+                    {{ setup_card.readback_gone_count }} boekingen zijn
+                {% endif %}
+            uit {{ setup_card.provider_label }} verwijderd:</strong>
+            dagomzet {{ setup_card.readback_gone_days }}. Die omzet telt nu niet mee in je btw-aangifte. Boek
+            {% if setup_card.readback_gone_count == 1 %}
+                hem
+            {% else %}
+                ze
+            {% endif %}
+            zelf terug in {{ setup_card.provider_label }}, of laat je boekhouder dat doen. Is het zo goed, klik dan op "Klopt zo".
+        </p>
+        <form method="post"
+              class="mt-sm"
+              action="{% url 'orders:accounting_readback_accept' %}">
+            {% csrf_token %}
+            <input type="hidden" name="kind" value="gone">
+            <input type="hidden" name="rows" value="{{ setup_card.readback_gone_rows }}">
+            <button type="submit" class="bo-btn bo-btn-secondary bo-btn-sm">Klopt zo, niet meer melden</button>
+        </form>
+    </div>
+{% endif %}
+{% if setup_card.readback_changed_count %}
+    <div class="message message-error" role="status">
+        <p>
+            <strong>
+                {% if setup_card.readback_changed_count == 1 %}
+                    1 boeking staat
+                {% else %}
+                    {{ setup_card.readback_changed_count }} boekingen staan
+                {% endif %}
+                in {{ setup_card.provider_label }} anders dan MadeFlow
+                {% if setup_card.readback_changed_count == 1 %}
+                    hem
+                {% else %}
+                    ze
+                {% endif %}
+            stuurde:</strong>
+            dagomzet {{ setup_card.readback_changed_days }}. Iemand heeft
+            {% if setup_card.readback_changed_count == 1 %}
+                hem
+            {% else %}
+                ze
+            {% endif %}
+            in {{ setup_card.provider_label }} gewijzigd. MadeFlow zet niets terug. Was het bewust, klik dan op "Klopt zo"; anders kijk
+            {% if setup_card.readback_changed_count == 1 %}
+                hem
+            {% else %}
+                ze
+            {% endif %}
+            na met je boekhouder.
+        </p>
+        <form method="post"
+              class="mt-sm"
+              action="{% url 'orders:accounting_readback_accept' %}">
+            {% csrf_token %}
+            <input type="hidden" name="kind" value="changed">
+            <input type="hidden"
+                   name="rows"
+                   value="{{ setup_card.readback_changed_rows }}">
+            <button type="submit" class="bo-btn bo-btn-secondary bo-btn-sm">Klopt zo, niet meer melden</button>
+        </form>
+    </div>
+{% endif %}
+{% if setup_card.readback_open_count %}
+    <p class="message message-warning" role="status">
+        <strong>
+            {% if setup_card.readback_open_count == 1 %}
+                1 boeking staat
+            {% else %}
+                {{ setup_card.readback_open_count }} boekingen staan
+            {% endif %}
+        in {{ setup_card.provider_label }} nog op "te verwerken".</strong>
+        {% if setup_card.readback_open_count == 1 %}
+            Hij telt
+        {% else %}
+            Ze tellen
+        {% endif %}
+        pas mee in je btw-aangifte als jij of je boekhouder
+        {% if setup_card.readback_open_count == 1 %}
+            hem
+        {% else %}
+            ze
+        {% endif %}
+        in {{ setup_card.provider_label }} verwerkt: Financieel &gt; Boekingen &gt; Verwerken.
+        {% if setup_card.readback_open_count == 1 %}
+            Hij is van
+        {% else %}
+            De oudste is van
+        {% endif %}
+        {{ setup_card.readback_oldest_open }}.
+    </p>
+{% endif %}
+{% if not setup_card.has_lists %}
+    <p class="form-hint">De lijsten uit {{ setup_card.provider_label }} zijn nog niet opgehaald.</p>
+{% endif %}
+{# 10c2 (2 dec 2026): de keuzes staan in de wizard; de kaart toont alleen de stand. #}
+<div class="form-group">
+    <span class="form-hint">Je keuzes (startdatum, dagboeken, omzet en btw, geld, kassalades en kastelling) stel je in bij Boekhouding inrichten, stap voor stap met een voorstel. Je kunt het ook je boekhouder laten doen.</span>
+</div>
+<div class="form-actions">
+    <a class="bo-btn bo-btn-primary bo-btn-sm"
+       href="{% url 'orders:setup_wizard' %}"
+       data-testid="naar-wizard">Inrichting bekijken of wijzigen</a>
+</div>
+<form method="post" action="{% url 'orders:accounting_setup_refresh' %}">
+    {% csrf_token %}
+    <div class="form-actions">
+        <button type="submit" class="bo-btn bo-btn-secondary bo-btn-sm">
+            Lijsten verversen uit {{ setup_card.provider_label }}
+        </button>
+    </div>
+</form>

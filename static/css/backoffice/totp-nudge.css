@@ -1,0 +1,232 @@
+/* Renewal-nudge banner + "?"-modal (zie totp_renewal_nudge context processor).
+ *
+ * Eigen bestand zodat main.css niet verder groeit. Alleen bestaande design-tokens
+ * + rgba voor tint/schaduw/overlay (geen hex, geen !important, geen inline style).
+ * De `.bo-btn`-knoppen komen uit de globale componenten. UI-anker:
+ * docs/mockups/2fa-renewal-nudge.html.
+ */
+
+.totp-nudge {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-md) var(--space-lg);
+  margin: var(--space-md) 0 var(--space-lg);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-light);
+}
+
+.totp-nudge[hidden] {
+  display: none;
+}
+
+.totp-nudge-ico {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  line-height: 1;
+}
+
+.totp-nudge-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.totp-nudge-title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.totp-nudge-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  margin: 0 0 2px;
+}
+
+.totp-nudge-text {
+  font-size: 0.8125rem;
+  color: var(--color-text-light);
+  margin: 0;
+}
+
+.totp-nudge-close {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  color: var(--color-text-light);
+  font-size: 17px;
+  line-height: 1;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  opacity: 0.6;
+  transition: opacity var(--transition-fast);
+}
+
+.totp-nudge-close:hover {
+  opacity: 1;
+  background: rgba(0, 0, 0, 0.04);
+}
+
+/* Toon 1: rustig (>=3 dagen) - informatief, accent-tint */
+.totp-nudge--calm {
+  background: rgba(201, 169, 97, 0.07);
+  border-color: rgba(201, 169, 97, 0.28);
+}
+
+.totp-nudge--calm .totp-nudge-ico {
+  background: rgba(201, 169, 97, 0.16);
+  color: var(--color-text-accent);
+}
+
+.totp-nudge--calm .totp-nudge-title {
+  color: var(--color-text-accent);
+}
+
+/* Toon 2: dringender (1-2 dagen / uren) - warmer, nog geen alarm */
+.totp-nudge--warm {
+  background: rgba(208, 112, 48, 0.07);
+  border-color: rgba(208, 112, 48, 0.30);
+  border-left: 3px solid var(--color-warning);
+}
+
+.totp-nudge--warm .totp-nudge-ico {
+  background: rgba(208, 112, 48, 0.14);
+  color: var(--color-warning);
+}
+
+/* Toon 3: laatste uur - meest opvallend maar nog steeds net */
+.totp-nudge--today {
+  background: rgba(208, 112, 48, 0.13);
+  border-color: rgba(208, 112, 48, 0.45);
+  border-left: 4px solid var(--color-warning);
+}
+
+.totp-nudge--today .totp-nudge-ico {
+  background: var(--color-warning);
+  color: var(--color-background-light);
+}
+
+/* ----- "?"-info-trigger ----- */
+.totp-nudge-help {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid var(--color-border);
+  background: var(--color-background-light);
+  color: var(--color-text-light);
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  transition: color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.totp-nudge-help:hover {
+  border-color: var(--color-accent);
+  color: var(--color-text-accent);
+}
+
+/* ----- modal (checkbox-hack overlay, geen layout-shift) ----- */
+.totp-nudge-modal-toggle {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.totp-nudge-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-lg);
+  background: rgba(58, 50, 38, 0.30);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--transition-base), visibility var(--transition-base);
+}
+
+.totp-nudge-modal-toggle:checked ~ .totp-nudge-modal-overlay {
+  opacity: 1;
+  visibility: visible;
+}
+
+.totp-nudge-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  cursor: default;
+}
+
+.totp-nudge-modal {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  background: var(--color-background-light);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 8px 28px rgba(58, 50, 38, 0.15);
+  padding: var(--space-lg);
+}
+
+.totp-nudge-modal-title {
+  font-family: var(--font-heading);
+  font-size: 1.125rem;
+  color: var(--color-text-accent);
+  margin: 0 36px 12px 0;
+}
+
+.totp-nudge-modal p {
+  font-size: 0.84rem;
+  line-height: 1.6;
+  color: var(--color-text);
+  margin: 0 0 12px;
+}
+
+.totp-nudge-modal-x {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  color: var(--color-text-light);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+.totp-nudge-modal-x:hover {
+  opacity: 1;
+  background: rgba(0, 0, 0, 0.04);
+}
+
+.totp-nudge-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-top: var(--space-lg);
+}
+
+@media (max-width: 560px) {
+  .totp-nudge {
+    flex-wrap: wrap;
+  }
+}

@@ -1,0 +1,140 @@
+{% load i18n %}
+<!DOCTYPE html>
+<html lang="{{ request.LANGUAGE_CODE|default:'nl' }}">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>{% blocktranslate with bakkerij=brandkit_app_title %}Tijdelijk geblokkeerd - {{ bakkerij }}{% endblocktranslate %}</title>
+        <meta name="robots" content="noindex, nofollow">
+        <link rel="stylesheet"
+              href="{% url 'branding:brandkit_css' %}?v={{ brandkit_updated_at|date:'U' }}">
+        <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: var(--font-sans, system-ui, sans-serif);
+            background-color: var(--color-background, #f5f5f5);
+            color: var(--color-text, #333);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .login-container { width: 100%; max-width: 400px; }
+
+        .login-card {
+            background-color: var(--color-surface, #fff);
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            padding: 2rem;
+            text-align: center;
+        }
+
+        .login-logo {
+            max-height: 80px;
+            max-width: 200px;
+            margin-bottom: 1.5rem;
+        }
+
+        .lockout-icon {
+            color: var(--color-accent, #007bff);
+            margin: 0 auto 1rem;
+            display: flex;
+            justify-content: center;
+        }
+
+        .login-title {
+            font-family: var(--font-serif, var(--font-sans, system-ui, sans-serif));
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--color-text, #333);
+            margin-bottom: 1rem;
+        }
+
+        .lockout-text {
+            font-size: 1rem;
+            line-height: 1.5;
+            color: var(--color-text, #333);
+            margin-bottom: 1rem;
+        }
+
+        .lockout-text strong {
+            color: var(--color-accent, #007bff);
+            font-weight: 700;
+        }
+
+        .lockout-hint {
+            font-size: 0.875rem;
+            color: var(--color-text-light, #666);
+            line-height: 1.5;
+            margin-bottom: 1.5rem;
+        }
+
+        .login-footer { margin-top: 1.5rem; text-align: center; }
+
+        .login-footer a {
+            font-size: 0.875rem;
+            color: var(--color-accent, #007bff);
+            text-decoration: none;
+        }
+
+        .login-footer a:hover { text-decoration: underline; }
+
+        .powered-by {
+            text-align: center;
+            margin-top: 1.5rem;
+            font-size: 0.8rem;
+            color: var(--color-text-light, #999);
+        }
+
+        .powered-by a {
+            color: var(--color-text-light, #666);
+            text-decoration: none;
+            font-weight: 500;
+        }
+        </style>
+    </head>
+    <body>
+        <div class="login-container">
+            <div class="login-card">
+                {% if brandkit_logo %}
+                    <img src="{{ brandkit_logo.url }}"
+                         alt="{{ brandkit_app_title }}"
+                         class="login-logo">
+                {% endif %}
+                <div class="lockout-icon" aria-hidden="true">
+                    <svg width="48"
+                         height="48"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.5"
+                         stroke-linecap="round"
+                         stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                </div>
+                <h1 class="login-title">{% translate "Tijdelijk geblokkeerd" %}</h1>
+                <p class="lockout-text">
+                    {% blocktranslate trimmed count minuten=minutes_remaining %}
+                        Te veel inlogpogingen achter elkaar. Probeer het over <strong>{{ minuten }} minuut</strong> opnieuw.
+                    {% plural %}
+                        Te veel inlogpogingen achter elkaar. Probeer het over <strong>{{ minuten }} minuten</strong> opnieuw.
+                    {% endblocktranslate %}
+                </p>
+                <p class="lockout-hint">
+                    {% translate "Wachtwoord vergeten? Vraag een herstel-link aan zodra de blokkade is opgeheven." %}
+                </p>
+                <div class="login-footer">
+                    <a href="{% url 'login' %}">{% translate "Terug naar inloggen" %}</a>
+                </div>
+            </div>
+            <p class="powered-by">
+                powered by <a href="https://madeflow.nl" target="_blank" rel="noopener">MadeFlow</a>
+            </p>
+        </div>
+    </body>
+</html>

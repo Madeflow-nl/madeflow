@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% load static %}
+{% block title_prefix %}
+    {% translate "Eerdere tellingen" %} -
+{% endblock %}
+{% block content %}
+    <link rel="stylesheet" href="{% static 'css/backoffice/kastelling.css' %}">
+    <div class="page-header">
+        <h1 class="page-title">{% translate "Eerdere tellingen" %}</h1>
+        <a href="{% url 'kastelling:tellen' %}" class="btn btn-primary">{% translate "Nieuwe telling" %}</a>
+    </div>
+    {% if tellingen %}
+        <div class="table-container">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>{% translate "Periode" %}</th>
+                        <th class="kt-kolom-bedrag">{% translate "Geteld" %}</th>
+                        <th class="kt-kolom-bedrag">{% translate "Naar de bank" %}</th>
+                        <th class="kt-kolom-bedrag">{% translate "Restbedrag" %}</th>
+                        <th class="kt-kolom-bedrag">{% translate "Verschil" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for telling in tellingen %}
+                        <tr data-row-href="{% url 'kastelling:detail' telling.pk %}">
+                            <td>
+                                {% blocktranslate with start=telling.periode_start|date:"j M" eind=telling.periode_eind|date:"j M Y" %}{{ start }} t/m {{ eind }}{% endblocktranslate %}
+                                {% if telling.aangemaakt_door %}
+                                    <span class="kt-regelbedrag">{% blocktranslate with naam=telling.aangemaakt_door.username %}door {{ naam }}{% endblocktranslate %}</span>
+                                {% endif %}
+                            </td>
+                            <td class="kt-kolom-bedrag">&euro; {{ telling.totaal_geteld }}</td>
+                            <td class="kt-kolom-bedrag">&euro; {{ telling.bankafdracht }}</td>
+                            <td class="kt-kolom-bedrag">&euro; {{ telling.restbedrag }}</td>
+                            <td class="kt-kolom-bedrag">&euro; {{ telling.verschil }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if page_obj.paginator.num_pages > 1 %}
+            <div class="table-footer">
+                {% if page_obj.has_previous %}
+                    <a href="?page={{ page_obj.previous_page_number }}"
+                       class="btn btn-secondary">{% translate "Vorige" %}</a>
+                {% else %}
+                    <span>&nbsp;</span>
+                {% endif %}
+                <span>{% blocktranslate with nummer=page_obj.number totaal=page_obj.paginator.num_pages %}Pagina {{ nummer }} van {{ totaal }}{% endblocktranslate %}</span>
+                {% if page_obj.has_next %}
+                    <a href="?page={{ page_obj.next_page_number }}"
+                       class="btn btn-secondary">{% translate "Volgende" %}</a>
+                {% else %}
+                    <span>&nbsp;</span>
+                {% endif %}
+            </div>
+        {% endif %}
+    {% else %}
+        <div class="card">
+            <div class="card-body">
+                <p class="form-hint">{% translate "Nog geen telling vastgelegd. Tel de kassalade en leg de eerste vast." %}</p>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends "emails/base_email.html" %}
+{% load i18n mail_taal %}
+{# Vraag om de vaste bestelling met incasso te bevestigen, in de mailtaal (78T008); context: voornaam, eerste_datum_tekst, kaart_ritme_zin, bezorgadres_regel, pickup_location_name, kaart, factuurritme, confirm_url, bakkerij_naam. #}
+{% block preheader %}{{ preheader }}{% endblock %}
+{% block status_banner %}
+    {% mailtaal %}
+        {% translate "Bevestig je vaste bestelling" as t_banner %}
+    {% endmailtaal %}
+    {% include "emails/components/_status_banner.html" with banner_text=t_banner banner_color=warning banner_tint=warning_tint %}
+{% endblock %}
+{% block content %}
+    {% mailtaal %}
+        {% blocktranslate asvar t_hoi with naam=voornaam %}Hoi {{ naam }},{% endblocktranslate %}
+        {% translate "We hebben je aanvraag voor jouw vaste bestelling ontvangen. Ter controle willen we je vragen deze eenmaal te bevestigen." as t_aanvraag %}
+        {% if eerste_datum_tekst %}
+            {% if fulfilment_type == "delivery" %}
+                {% blocktranslate asvar t_daarna with datum=eerste_datum_tekst ritme=kaart_ritme_zin adres=bezorgadres_regel %}Daarna bezorgen we je bestelling vanaf <strong>{{ datum }}</strong> {{ ritme }} op <strong>{{ adres }}</strong>.{% endblocktranslate %}
+            {% else %}
+                {% blocktranslate asvar t_daarna with datum=eerste_datum_tekst ritme=kaart_ritme_zin locatie=pickup_location_name %}Daarna ligt je bestelling vanaf <strong>{{ datum }}</strong> {{ ritme }} voor je klaar bij <strong>{{ locatie }}</strong>.{% endblocktranslate %}
+            {% endif %}
+        {% endif %}
+        {% translate "Je betaalt de eerste keer via iDEAL." as t_ideal %}
+        {% if factuurritme %}
+            {% blocktranslate asvar t_incasso with ritme=factuurritme %}Daarna betaal je {{ ritme }} via automatische incasso, je hoeft dan niets meer te doen.{% endblocktranslate %}
+        {% else %}
+            {% translate "Daarna betaal je via automatische incasso, je hoeft dan niets meer te doen." as t_incasso %}
+        {% endif %}
+    {% endmailtaal %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">{{ t_hoi }}</h2>
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ t_aanvraag }} {{ t_daarna }}</p>
+    {% if fulfilment_type == "delivery" %}
+        {% include "emails/components/_delivery_block.html" %}
+    {% else %}
+        {% include "emails/components/_pickup_block.html" %}
+    {% endif %}
+    {% include "emails/components/_recurring_card.html" %}
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ t_ideal }} {{ t_incasso }}</p>
+{% endblock %}
+{% block cta %}
+    {% mailtaal %}
+        {% translate "Bevestig je vaste bestelling" as t_bevestig %}
+        {% translate "Aanpassen, toevoegen, pauzeren of stoppen kan altijd." as t_aanpassen %}
+    {% endmailtaal %}
+    {% if confirm_url %}
+        {% include "emails/components/_cta_button.html" with cta_url=confirm_url cta_text=t_bevestig %}
+    {% endif %}
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 13px;
+              line-height: 1.6;
+              text-align: center;
+              color: {{ text_light }}">{{ t_aanpassen }}</p>
+{% endblock %}
+{% block extra_content %}
+    {% include "emails/components/_contact_block.html" %}
+{% endblock %}
+{% block email_footer_reason %}
+    {% mailtaal %}
+        {% blocktranslate trimmed with naam=bakkerij_naam %}
+            Je ontvangt deze e-mail omdat er een vaste bestelling bij {{ naam }} voor je is aangevraagd.
+        {% endblocktranslate %}
+    {% endmailtaal %}
+{% endblock %}

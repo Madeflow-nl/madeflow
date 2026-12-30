@@ -1,0 +1,313 @@
+{% load i18n %}
+{% blocktranslate asvar t_nieuw_tm with datum="%(datum)s" %}Nieuw t/m {{ datum }}{% endblocktranslate %}
+<!-- Card 10: Instellingen -->
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">{% translate "Instellingen" %}</h2>
+    </div>
+    <div class="card-body">
+        <div class="pf-setting-row">
+            <div>
+                <span class="pf-setting-label">{% translate "Product actief" %}</span>
+                <span class="pf-setting-hint">{% translate "Inactieve producten zijn niet zichtbaar voor klanten." %}</span>
+            </div>
+            <button type="button"
+                    class="qvp-toggle"
+                    :class="{ 'is-on': product.is_active }"
+                    @click="product.is_active = !product.is_active">
+                <span class="qvp-toggle-track">
+                    <span class="qvp-toggle-thumb"></span>
+                </span>
+            </button>
+        </div>
+        <div class="pf-setting-row">
+            <div>
+                <span class="pf-setting-label">{% translate "Retourneerbaar" %}</span>
+                <span class="pf-setting-hint">{% translate "Mag de klant dit product per post terugsturen? Zet uit voor vers brood." %}</span>
+            </div>
+            <button type="button"
+                    class="qvp-toggle"
+                    :class="{ 'is-on': product.retourneerbaar }"
+                    @click="product.retourneerbaar = !product.retourneerbaar">
+                <span class="qvp-toggle-track">
+                    <span class="qvp-toggle-thumb"></span>
+                </span>
+            </button>
+        </div>
+        <div class="pf-setting-row">
+            <div>
+                <span class="pf-setting-label">{% translate "Bakherinnering" %}</span>
+                <span class="pf-setting-hint">{% translate "Krijgt de klant de avond vooraf een herinnering? Zet uit voor een workshop." %}</span>
+            </div>
+            <button type="button"
+                    class="qvp-toggle"
+                    :class="{ 'is-on': product.baking_reminder_enabled }"
+                    @click="product.baking_reminder_enabled = !product.baking_reminder_enabled">
+                <span class="qvp-toggle-track">
+                    <span class="qvp-toggle-thumb"></span>
+                </span>
+            </button>
+        </div>
+        <div class="pf-setting-row">
+            <div>
+                <span class="pf-setting-label">{% translate "Toon op homepage" %}</span>
+                <span class="pf-setting-hint">{% translate "Product verschijnt bij de favorieten op de homepage." %}</span>
+            </div>
+            <button type="button"
+                    class="qvp-toggle"
+                    :class="{ 'is-on': product.is_featured }"
+                    @click="product.is_featured = !product.is_featured">
+                <span class="qvp-toggle-track">
+                    <span class="qvp-toggle-thumb"></span>
+                </span>
+            </button>
+        </div>
+        <div class="pf-setting-row">
+            <div>
+                <span class="pf-setting-label">{% translate "Zichtbaar in webshop" %}</span>
+                <span class="pf-setting-hint">{% translate "Uit = niet in de webshop en niet online te bestellen, wel verkoopbaar aan de kassa." %}</span>
+            </div>
+            <!-- Inactief product is nergens zichtbaar: toggle toont uit + niet
+                 klikbaar; de voorkeur (hide_from_webshop) blijft bewaard. -->
+            <button type="button"
+                    class="qvp-toggle"
+                    :class="{ 'is-on': product.is_active && !product.hide_from_webshop }"
+                    :disabled="!product.is_active"
+                    @click="product.hide_from_webshop = !product.hide_from_webshop">
+                <span class="qvp-toggle-track">
+                    <span class="qvp-toggle-thumb"></span>
+                </span>
+            </button>
+        </div>
+        <div class="pf-setting-row">
+            <div>
+                <span class="pf-setting-label">{% translate "Uitsluiten van productie" %}</span>
+                <span class="pf-setting-hint">{% translate "Dit product verschijnt niet in de productieplanning en PDF's (bijv. verpakkingsmateriaal, verzendkosten)." %}</span>
+            </div>
+            <button type="button"
+                    class="qvp-toggle"
+                    :class="{ 'is-on': product.exclude_from_production }"
+                    @click="product.exclude_from_production = !product.exclude_from_production">
+                <span class="qvp-toggle-track">
+                    <span class="qvp-toggle-thumb"></span>
+                </span>
+            </button>
+        </div>
+        <div class="pf-setting-row">
+            <div>
+                <span class="pf-setting-label">{% translate "Dit is een boeking" %}</span>
+                <span class="pf-setting-hint">{% translate "Afrekenen als afspraak: los van andere producten, zonder aantal of vaste bestelling." %}</span>
+            </div>
+            <button type="button"
+                    class="qvp-toggle"
+                    :class="{ 'is-on': product.is_boeking }"
+                    @click="product.is_boeking = !product.is_boeking">
+                <span class="qvp-toggle-track">
+                    <span class="qvp-toggle-thumb"></span>
+                </span>
+            </button>
+        </div>
+        <div class="pf-setting-row" data-error-field="is_digitaal">
+            <div>
+                <span class="pf-setting-label">{% translate "Digitaal product (pdf)" %}</span>
+                <span class="pf-setting-hint">{% translate "Een gratis recept of uitleg. De klant krijgt de pdf per mail, zonder bezorgen, ophalen of betalen." %}</span>
+                <span class="form-error"
+                      x-show="errors.is_digitaal"
+                      x-text="errorText('is_digitaal')"></span>
+            </div>
+            <button type="button"
+                    class="qvp-toggle"
+                    :class="{ 'is-on': product.is_digitaal }"
+                    @click="product.is_digitaal = !product.is_digitaal; if (product.is_digitaal) product.exclude_from_production = true">
+                <span class="qvp-toggle-track">
+                    <span class="qvp-toggle-thumb"></span>
+                </span>
+            </button>
+        </div>
+        <template x-if="product.is_digitaal">
+            <div class="form-group" data-error-field="download_bestand">
+                <label class="form-label" for="pf-download-bestand">{% translate "De pdf (max 7 MB)" %}</label>
+                <input type="file"
+                       id="pf-download-bestand"
+                       class="form-input"
+                       accept="application/pdf"
+                       @change="downloadFile = $event.target.files[0] || null">
+                <span class="form-hint" x-show="product.download_bestand && !downloadFile">{% translate "Er staat al een pdf klaar. Kies een nieuwe om hem te vervangen." %}</span>
+                <span class="form-hint" x-show="!product.download_bestand && !downloadFile">{% translate "Nog geen pdf: zonder pdf is het product niet te bestellen." %}</span>
+                <span class="form-error"
+                      x-show="errors.download_bestand"
+                      x-text="errorText('download_bestand')"></span>
+            </div>
+        </template>
+        <template x-if="product.is_digitaal">
+            <div class="form-group" data-error-field="producten_in_recept">
+                <label class="form-label" for="pf-recept-producten">{% translate "Wat zit erin?" %}</label>
+                <select id="pf-recept-producten"
+                        class="form-input"
+                        multiple
+                        size="8"
+                        x-model="product.producten_in_recept">
+                    {% for p in receptproducten_keuze %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}
+                </select>
+                <span class="form-hint">{% translate "De producten in dit recept. Op hun productpagina staat dan een link naar dit recept. Ctrl of Cmd ingedrukt houden voor meer dan een." %}</span>
+                <span class="form-error"
+                      x-show="errors.producten_in_recept"
+                      x-text="errorText('producten_in_recept')"></span>
+            </div>
+        </template>
+        <div class="pf-setting-row">
+            <div>
+                <span class="pf-setting-label">{% translate "Tonen als nieuw" %}</span>
+                <span class="pf-setting-hint">{% translate "Toont een 'Nieuw'-label in de webshop en in het klantaccount, automatisch 30 dagen." %}</span>
+                <span class="pf-new-until"
+                      x-show="showAsNew"
+                      x-text="'{{ t_nieuw_tm|escapejs }}'.split('%(datum)s').join(newUntilLabel)"></span>
+            </div>
+            <button type="button"
+                    class="qvp-toggle"
+                    :class="{ 'is-on': showAsNew }"
+                    @click="showAsNew = !showAsNew">
+                <span class="qvp-toggle-track">
+                    <span class="qvp-toggle-thumb"></span>
+                </span>
+            </button>
+        </div>
+        <div class="pf-setting-row">
+            <div>
+                <span class="pf-setting-label">{% translate "Persoonlijke tekst toestaan" %}</span>
+                <span class="pf-setting-hint">{% translate "Klant kan in de webshop een tekst meegeven (bijv. naam op taart)." %}</span>
+            </div>
+            <button type="button"
+                    class="qvp-toggle"
+                    :class="{ 'is-on': product.allows_custom_text }"
+                    @click="product.allows_custom_text = !product.allows_custom_text">
+                <span class="qvp-toggle-track">
+                    <span class="qvp-toggle-thumb"></span>
+                </span>
+            </button>
+        </div>
+        <template x-if="product.allows_custom_text">
+            <div class="pf-ct-section">
+                <div class="pf-setting-row" data-error-field="custom_text_fee">
+                    <div>
+                        <label class="pf-setting-label" for="pf-custom-text-fee">{% translate "Toeslag persoonlijke tekst" %}</label>
+                        <span class="pf-setting-hint">{% translate "Per stuk. Leeg = gratis." %}</span>
+                    </div>
+                    <div>
+                        <div class="input-with-prefix">
+                            <span class="input-prefix">&euro;</span>
+                            <input type="number"
+                                   id="pf-custom-text-fee"
+                                   x-model="product.custom_text_fee"
+                                   class="form-input pf-ct-input"
+                                   :class="{ 'is-error': errors.custom_text_fee }"
+                                   step="0.01"
+                                   min="0"
+                                   placeholder="2.50">
+                        </div>
+                        <span class="form-error"
+                              x-show="errors.custom_text_fee"
+                              x-text="errorText('custom_text_fee')"></span>
+                    </div>
+                </div>
+                <div class="pf-setting-row" data-error-field="custom_text_max_chars">
+                    <div>
+                        <label class="pf-setting-label" for="pf-custom-text-max">{% translate "Maximum aantal tekens" %}</label>
+                        <span class="pf-setting-hint">{% translate "Leeg = standaard uit Instellingen → Webshop → Producten. 1 tot 500." %}</span>
+                    </div>
+                    <div>
+                        <div class="input-with-prefix">
+                            <span class="pf-ct-spacer"></span>
+                            <input type="number"
+                                   id="pf-custom-text-max"
+                                   x-model="product.custom_text_max_chars"
+                                   class="form-input pf-ct-input"
+                                   :class="{ 'is-error': errors.custom_text_max_chars }"
+                                   min="1"
+                                   max="500"
+                                   step="1"
+                                   placeholder="{% translate "Standaard" %}">
+                        </div>
+                        <span class="form-error"
+                              x-show="errors.custom_text_max_chars"
+                              x-text="errorText('custom_text_max_chars')"></span>
+                    </div>
+                </div>
+            </div>
+        </template>
+        {% if productie_soorten %}
+            <div class="pf-setting-row" data-error-field="productie_soort">
+                <div>
+                    <label class="pf-setting-label" for="pf-productie-soort">{% translate "Naar welke bon?" %}</label>
+                    <span class="pf-setting-hint">{% translate "Aan de kassa gaat dit product op de bon voor deze plek, bijvoorbeeld Bar of Keuken. Geen soort = geen bon." %}</span>
+                </div>
+                <div>
+                    <select id="pf-productie-soort"
+                            class="form-input"
+                            :class="{ 'is-error': errors.productie_soort }"
+                            x-model.number="product.productie_soort">
+                        <option value="">{% translate "Geen bon" %}</option>
+                        {% for soort in productie_soorten %}<option value="{{ soort.id }}">{{ soort.naam }}</option>{% endfor %}
+                    </select>
+                    <span class="form-error"
+                          x-show="errors.productie_soort"
+                          x-text="errorText('productie_soort')"></span>
+                </div>
+            </div>
+            <div class="pf-setting-row"
+                 data-error-field="gang"
+                 x-show="product.productie_soort">
+                <div>
+                    <label class="pf-setting-label" for="pf-gang">{% translate "Gang" %}</label>
+                    <span class="pf-setting-hint">{% translate "Volgorde op de bon: gang 1 eerst, dan 2, enzovoort." %}</span>
+                </div>
+                <div>
+                    <input type="number"
+                           id="pf-gang"
+                           x-model.number="product.gang"
+                           class="form-input pf-ct-input"
+                           :class="{ 'is-error': errors.gang }"
+                           min="1"
+                           max="9"
+                           step="1">
+                    <span class="form-error" x-show="errors.gang" x-text="errorText('gang')"></span>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+<!-- Changelog (edit only) -->
+<template x-if="!isNew">
+    <div class="card">
+        <div class="card-header pf-changelog-header" @click="toggleChangelog()">
+            <h2 class="card-title">{% translate "Wijzigingsgeschiedenis" %}</h2>
+            <svg class="pf-chevron"
+                 :class="{ 'is-open': changelogOpen }"
+                 width="12"
+                 height="12"
+                 viewBox="0 0 16 16"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="2"
+                 stroke-linecap="round">
+                <polyline points="6,3 11,8 6,13" />
+            </svg>
+        </div>
+        <div class="card-body" x-show="changelogOpen">
+            <template x-if="changelogLoaded && changelog.length === 0">
+                <span class="form-hint">{% translate "Geen wijzigingen gevonden." %}</span>
+            </template>
+            <div class="pf-changelog-list">
+                <template x-for="entry in changelog" :key="entry.id">
+                    <div class="pf-changelog-entry">
+                        <span class="pf-changelog-text" x-text="_changelogText(entry)"></span>
+                        <span class="pf-changelog-meta">
+                            <span x-text="entry.user_name"></span> &middot;
+                            <span x-text="_timeAgo(entry.created_at)"></span>
+                        </span>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </div>
+</template>

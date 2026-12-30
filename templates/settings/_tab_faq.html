@@ -1,0 +1,190 @@
+{# djlint:off H006 #}
+{% load i18n %}
+<div x-data="faqManager" x-init="loadItems(); loadToggle()">
+    <div class="locations-header">
+        <h2>{% translate "Veelgestelde vragen" %}</h2>
+        <button type="button"
+                class="bo-btn bo-btn-primary bo-btn-sm"
+                @click="startCreate()"
+                x-show="!editing">{% translate "+ Vraag toevoegen" %}</button>
+    </div>
+    <div class="card st-margin-bottom-1rem">
+        <div class="card-body st-padding-0-75rem-1rem">
+            <div class="form-group st-margin-bottom-0">
+                <label class="toggle"
+                       :class="{ on: showFaq }"
+                       @click.prevent="toggleShowFaq()">
+                    <input type="checkbox" :checked="showFaq">
+                    <span class="toggle-knob"></span>
+                    <span class="toggle-label">{% translate "Toon FAQ op homepage" %}</span>
+                </label>
+                <p class="form-hint st-margin-top-0-25rem" x-show="!showFaq">
+                    {% translate "De FAQ-sectie is niet zichtbaar op je homepage." %}
+                </p>
+            </div>
+        </div>
+    </div>
+    <p class="form-hint st-margin-bottom-1rem">{% translate "Beheer de veelgestelde vragen op je webshop." %}</p>
+    <!-- Loading -->
+    <div x-show="loading" class="empty-state" role="status">
+        <p class="empty-state-desc">{% translate "Laden..." %}</p>
+    </div>
+    <!-- Empty state -->
+    <div x-show="!loading && items.length === 0 && !editing"
+         class="empty-state"
+         role="status">
+        <p class="empty-state-desc">{% translate "Nog geen veelgestelde vragen. Voeg je eerste vraag toe." %}</p>
+    </div>
+    <!-- Item list met inline edit/create -->
+    <div class="faq-admin-list"
+         x-show="!loading && (items.length > 0 || editing)">
+        <!-- Nieuw item formulier: bovenaan tijdens create -->
+        <template x-if="editing && !editingId">
+            {% include "settings/_tab_faq_edit_form.html" %}
+        </template>
+        <template x-for="(item, index) in items" :key="item.id">
+            <div>
+                <!-- Inline edit voor dit item -->
+                <template x-if="editingId === item.id">
+                    {% include "settings/_tab_faq_edit_form.html" %}
+                </template>
+                <!-- Normale rij wanneer dit item niet wordt bewerkt -->
+                <template x-if="editingId !== item.id">
+                    <div class="faq-admin-card">
+                        <div class="faq-admin-card__info">
+                            <div class="faq-admin-card__question" x-text="item.question"></div>
+                            <span class="badge badge--muted" x-show="!item.is_active">{% translate "Inactief" %}</span>
+                        </div>
+                        <div class="faq-admin-card__actions">
+                            <button type="button"
+                                    class="bo-btn bo-btn-ghost bo-btn-sm"
+                                    title="{% translate "Omhoog" %}"
+                                    x-show="index > 0 && !editing"
+                                    @click="moveUp(index)">&uarr;</button>
+                            <button type="button"
+                                    class="bo-btn bo-btn-ghost bo-btn-sm"
+                                    title="{% translate "Omlaag" %}"
+                                    x-show="index < items.length - 1 && !editing"
+                                    @click="moveDown(index)">&darr;</button>
+                            <button type="button"
+                                    class="bo-btn bo-btn-secondary bo-btn-sm"
+                                    x-show="!editing"
+                                    @click="startEdit(item)">{% translate "Bewerken" %}</button>
+                            <button type="button"
+                                    class="bo-btn bo-btn-danger bo-btn-sm"
+                                    x-show="!editing"
+                                    @click="confirmDelete(item)">
+                                {% translate "Verwijderen" context "definitief verwijderen" %}
+                            </button>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </template>
+    </div>
+    <!-- Error display -->
+    <div x-show="errorMsg" class="form-hint st-foutregel" x-text="errorMsg"></div>
+</div>
+<style>
+    .faq-admin-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    .faq-admin-card {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 0.75rem 1rem;
+        border: 1px solid var(--color-border-light, #eee);
+        border-radius: 6px;
+        background: var(--color-background-light, #fafafa);
+    }
+    .faq-admin-card__info {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .faq-admin-card__question {
+        font-weight: 500;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .faq-admin-card__actions {
+        display: flex;
+        gap: 0.25rem;
+        align-items: center;
+        flex-shrink: 0;
+    }
+
+    /* TipTap editor */
+    .tiptap-toolbar {
+        display: flex;
+        gap: 2px;
+        padding: 0.375rem;
+        border: 1px solid var(--color-border-light, #ddd);
+        border-bottom: none;
+        border-radius: 6px 6px 0 0;
+        background: var(--color-background-light, #f8f8f8);
+    }
+    .tiptap-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 28px;
+        border: none;
+        border-radius: 4px;
+        background: transparent;
+        cursor: pointer;
+        font-size: 14px;
+        color: var(--color-text, #333);
+    }
+    .tiptap-btn:hover {
+        background: var(--color-border-light, #e5e5e5);
+    }
+    .tiptap-btn--active {
+        background: var(--color-accent);
+        color: var(--color-text-button, #fff);
+    }
+    .tiptap-sep {
+        width: 1px;
+        height: 20px;
+        background: var(--color-border-light, #ddd);
+        margin: 4px 4px;
+    }
+    .tiptap-editor {
+        border: 1px solid var(--color-border-light, #ddd);
+        border-radius: 0 0 6px 6px;
+        padding: 0.75rem;
+        min-height: 120px;
+        font-size: 14px;
+        line-height: 1.6;
+        color: var(--color-text, #333);
+        background: var(--color-background-light, #fff);
+    }
+    .tiptap-editor:focus-within {
+        border-color: var(--color-accent);
+        outline: none;
+    }
+    .tiptap-editor .ProseMirror {
+        outline: none;
+        min-height: 80px;
+    }
+    .tiptap-editor .ProseMirror p {
+        margin: 0 0 0.5em;
+    }
+    .tiptap-editor .ProseMirror ul,
+    .tiptap-editor .ProseMirror ol {
+        padding-left: 1.5rem;
+        margin: 0 0 0.5em;
+    }
+    .tiptap-editor .ProseMirror a {
+        color: var(--color-accent);
+        text-decoration: underline;
+    }
+</style>
+{# djlint:on #}

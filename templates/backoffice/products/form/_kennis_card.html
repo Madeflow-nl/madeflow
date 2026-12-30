@@ -1,0 +1,105 @@
+{% load i18n %}
+{% translate "Kenmerk" context "productkenmerk" as t_kenmerk %}
+{% translate "Waarde" as t_waarde %}
+{% blocktranslate asvar t_kenmerk_nr with nummer="%(nummer)s" %}Kenmerk {{ nummer }}{% endblocktranslate %}
+{% blocktranslate asvar t_waarde_van with kenmerk="%(kenmerk)s" %}Waarde van {{ kenmerk }}{% endblocktranslate %}
+{% blocktranslate asvar t_waarde_van_nr with nummer="%(nummer)s" %}Waarde van kenmerk {{ nummer }}{% endblocktranslate %}
+{% blocktranslate asvar t_vraag_nr with nummer="%(nummer)s" %}Vraag {{ nummer }}{% endblocktranslate %}
+{% blocktranslate asvar t_antwoord_op with nummer="%(nummer)s" %}Antwoord op vraag {{ nummer }}{% endblocktranslate %}
+{% translate "Vraag" as t_vraag %}
+{% translate "Antwoord" as t_antwoord %}
+{% translate "Verwijderen" as t_verwijderen %}
+<!-- Card: Productkennis (openbare productpagina; docs/features/winkelpaginas.md) -->
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">{% translate "Productkennis" %}</h2>
+    </div>
+    <div class="card-body">
+        <div class="form-group" data-error-field="gebruik">
+            <label class="form-label" for="pf-gebruik">{% translate "Waar gebruik je het voor?" %}</label>
+            <textarea id="pf-gebruik"
+                      class="form-textarea"
+                      rows="3"
+                      x-model="product.gebruik"
+                      placeholder="{% translate "Bijv. Voor wit brood, stokbrood en pizza. Neemt minder water op dan spelt." %}"></textarea>
+        </div>
+        <div class="form-group" data-error-field="waarom_de_bakker">
+            <label class="form-label" for="pf-waarom">{% translate "Waarom gebruik jij het zelf?" %}</label>
+            <textarea id="pf-waarom"
+                      class="form-textarea"
+                      rows="3"
+                      x-model="product.waarom_de_bakker"
+                      placeholder="{% translate "Vooral bij gereedschap: waarom dit en niet iets anders." %}"></textarea>
+        </div>
+        <div class="form-group" data-error-field="kenmerken">
+            <span class="form-label">{% translate "Kenmerken" %}</span>
+            <span class="form-hint">{% translate "Korte feiten in vaste velden, zoals Type T55 of Molen Joeswert. Lege regels worden niet opgeslagen." %}</span>
+            <template x-for="(kenmerk, idx) in product.kenmerken" :key="idx">
+                <div class="form-row">
+                    <div class="form-group">
+                        <input type="text"
+                               class="form-input"
+                               maxlength="60"
+                               x-model="kenmerk.sleutel"
+                               :aria-label="'{{ t_kenmerk_nr|escapejs }}'.split('%(nummer)s').join(idx + 1)"
+                               placeholder="{{ t_kenmerk }}">
+                    </div>
+                    <div class="form-group">
+                        <input type="text"
+                               class="form-input"
+                               maxlength="200"
+                               x-model="kenmerk.waarde"
+                               :aria-label="kenmerk.sleutel ? '{{ t_waarde_van|escapejs }}'.split('%(kenmerk)s').join(kenmerk.sleutel) : '{{ t_waarde_van_nr|escapejs }}'.split('%(nummer)s').join(idx + 1)"
+                               placeholder="{{ t_waarde }}">
+                    </div>
+                    <button type="button"
+                            class="pf-option-delete"
+                            @click="product.kenmerken.splice(idx, 1)"
+                            title="{{ t_verwijderen }}">&times;</button>
+                </div>
+            </template>
+            <button type="button"
+                    class="bo-btn bo-btn-secondary bo-btn-sm"
+                    @click="product.kenmerken.push({ sleutel: '', waarde: '' })">
+                {% translate "+ Kenmerk toevoegen" %}
+            </button>
+            <span class="form-error"
+                  x-show="errors.kenmerken"
+                  x-text="errorText('kenmerken')"></span>
+        </div>
+        <div class="form-group" data-error-field="vragen">
+            <span class="form-label">{% translate "Vragen en antwoorden" %}</span>
+            <span class="form-hint">{% translate "Vragen die klanten echt stellen, met jouw antwoord. Ze staan onderaan de productpagina." %}</span>
+            <template x-for="(item, idx) in product.vragen" :key="idx">
+                <div class="form-group">
+                    <div class="form-row">
+                        <input type="text"
+                               class="form-input"
+                               maxlength="200"
+                               x-model="item.vraag"
+                               :aria-label="'{{ t_vraag_nr|escapejs }}'.split('%(nummer)s').join(idx + 1)"
+                               placeholder="{{ t_vraag }}">
+                        <button type="button"
+                                class="pf-option-delete"
+                                @click="product.vragen.splice(idx, 1)"
+                                title="{{ t_verwijderen }}">&times;</button>
+                    </div>
+                    <textarea class="form-textarea"
+                              rows="2"
+                              maxlength="1500"
+                              x-model="item.antwoord"
+                              :aria-label="'{{ t_antwoord_op|escapejs }}'.split('%(nummer)s').join(idx + 1)"
+                              placeholder="{{ t_antwoord }}"></textarea>
+                </div>
+            </template>
+            <button type="button"
+                    class="bo-btn bo-btn-secondary bo-btn-sm"
+                    @click="product.vragen.push({ vraag: '', antwoord: '' })">
+                {% translate "+ Vraag toevoegen" %}
+            </button>
+            <span class="form-error"
+                  x-show="errors.vragen"
+                  x-text="errorText('vragen')"></span>
+        </div>
+    </div>
+</div>

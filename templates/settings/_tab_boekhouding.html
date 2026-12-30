@@ -1,0 +1,366 @@
+{% load i18n %}
+{% translate "Bezig..." as t_bezig %}
+{% translate "Rekeningen verversen" as t_rekeningen_verversen %}
+{% translate "Facturen automatisch boeken in Moneybird bij betaling" as t_auto_boeken_aan %}
+{% translate "Je boekt facturen zelf in Moneybird" as t_auto_boeken_uit %}
+{% translate "Instelling opgeslagen" as t_instelling_opgeslagen %}
+{% translate "Opslaan mislukt" as t_opslaan_mislukt %}
+{% translate "Sync-frequentie opgeslagen" as t_sync_opgeslagen %}
+{% translate "Verbinding succesvol!" as t_verbinding_ok %}
+{% translate "Verbinding mislukt" as t_verbinding_mislukt %}
+{% translate "Test mislukt" as t_test_mislukt %}
+{% translate "Ontkoppelen mislukt" as t_ontkoppelen_mislukt %}
+<!-- Boekhoudpakket dropdown (CSV export, geen API nodig) -->
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">{% translate "Boekhoudpakket" %}</h2>
+    </div>
+    <div class="card-body">
+        <p class="form-hint st-margin-bottom-12px">
+            {% translate "Kies je boekhoudpakket voor CSV-export. Geen API-koppeling nodig." %}
+        </p>
+        <form method="post" class="settings-form">
+            {% csrf_token %}
+            <select name="accounting_export_format" class="form-input st-max-width-280px">
+                <option value="">{% translate "Geen gekozen" %}</option>
+                <option value="snelstart"
+                        {% if tenant.accounting_export_format == "snelstart" %}selected{% endif %}>SnelStart</option>
+                <option value="exact"
+                        {% if tenant.accounting_export_format == "exact" %}selected{% endif %}>Exact Online</option>
+                <option value="moneybird"
+                        disabled
+                        {% if tenant.accounting_export_format == "moneybird" %}selected{% endif %}>
+                    {% translate "Moneybird (alleen via API)" %}
+                </option>
+            </select>
+            <div class="form-actions st-margin-top-12px">
+                <button type="submit" class="bo-btn bo-btn-primary bo-btn-sm">{% translate "Opslaan" %}</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% include "settings/wizard/_entry.html" %}
+<!-- Boekhoudexport card (altijd zichtbaar voor owners) -->
+<div class="card st-margin-top-24px">
+    <div class="card-header">
+        <h2 class="card-title">{% translate "Boekhoudexport" %}</h2>
+    </div>
+    <div class="card-body">
+        <p class="st-hulptekst-13px">
+            {% translate "Exporteer facturen als CSV voor import in SnelStart of ander boekhoudpakket. Stel grootboeknummers in bij je productcategorieen." %}
+        </p>
+        <a href="{% url 'orders:accounting_export' %}"
+           class="bo-btn bo-btn-secondary bo-btn-sm">{% translate "Exporteer facturen" %}</a>
+    </div>
+</div>
+{% if show_connection %}
+    <div class="card st-margin-top-24px"
+         x-data="accountingCard"
+         data-test-url="/orders/settings/api/accounting/test/"
+         data-disconnect-url="/orders/settings/api/accounting/disconnect/">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Boekhoudkoppeling" %}</h2>
+            {% if accounting_config and accounting_config.is_active and connection_error and setup_card %}
+                <span class="badge--danger">{% translate "Fout" %}</span>
+            {% elif accounting_config and accounting_config.is_active %}
+                <span class="badge--success">{% translate "Gekoppeld" %}</span>
+            {% elif accounting_config and accounting_config.last_error %}
+                <span class="badge--danger">{% translate "Fout" %}</span>
+            {% elif exact_divisions %}
+                <span class="badge--neutral">Inrichten</span>
+            {% else %}
+                <span class="badge--neutral">{% translate "Niet gekoppeld" %}</span>
+            {% endif %}
+        </div>
+        <div class="card-body">
+            {% if accounting_config and accounting_config.is_active %}
+                <p class="st-margin-bottom-12px">
+                    {% blocktranslate trimmed with pakket=accounting_config.get_provider_display %}
+                        <strong>{{ pakket }}</strong> is gekoppeld.
+                    {% endblocktranslate %}
+                    {% if accounting_config.last_sync_at %}
+                        {% blocktranslate trimmed with datum=accounting_config.last_sync_at|date:"j M Y H:i" %}
+                            Laatste sync: {{ datum }}
+                        {% endblocktranslate %}
+                    {% endif %}
+                </p>
+                {% if setup_card %}
+                    {% if connection_error %}
+                        <p class="message message-error" role="alert">
+                            <strong>{{ connection_error }}</strong>
+                            Je inrichting blijft staan en er gaat niets verloren.
+                            {% if reconnect_url %}<a href="{{ reconnect_url }}">Opnieuw koppelen</a>{% endif %}
+                        </p>
+                    {% endif %}
+                    {% include "settings/_tab_boekhouding_inrichtkaart.html" %}
+                {% elif accounting_config.last_error %}
+                    <p class="st-color-error st-margin-bottom-12px">
+                        {{ accounting_config.last_error }}
+                        {% if reconnect_url %}
+                            <a href="{{ reconnect_url }}">{% translate "Opnieuw koppelen" %}</a>
+                        {% endif %}
+                    </p>
+                {% endif %}
+                {% if accounting_failed_count > 0 %}
+                    <p class="st-color-warning st-margin-bottom-12px">
+                        {% blocktranslate trimmed count aantal=accounting_failed_count %}
+                            {{ aantal }} factuur niet gesynct.
+                        {% plural %}
+                            {{ aantal }} facturen niet gesynct.
+                        {% endblocktranslate %}
+                        <a href="{% url 'orders:invoice_list' %}?accounting_sync_status=failed">{% translate "Bekijk gefaalde facturen" %}</a>
+                    </p>
+                {% endif %}
+                <div class="form-group st-max-width-300px st-margin-bottom-12px">
+                    <label class="form-label">{% translate "Automatisch synchroniseren" %}</label>
+                    <select class="form-select"
+                            name="sync_frequency"
+                            x-model="syncFrequency"
+                            @change="saveSyncFrequency()">
+                        <option value="per_invoice">{% translate "Direct na elke factuur" %}</option>
+                        <option value="daily">{% translate "Dagelijks (22:00)" %}</option>
+                        <option value="weekly">{% translate "Wekelijks (maandag 22:00)" %}</option>
+                        <option value="monthly">{% translate "Maandelijks (1e van de maand)" %}</option>
+                        <option value="off">{% translate "Uit (alleen handmatig via rapportage)" %}</option>
+                    </select>
+                    <span class="form-hint">
+                        {% blocktranslate trimmed with pakket=accounting_config.get_provider_display %}
+                            Bij 'Direct' wordt elke factuur meteen naar {{ pakket }} gestuurd. Bij andere opties worden facturen verzameld en in een batch verstuurd.
+                        {% endblocktranslate %}
+                    </span>
+                    {% if daily_revenue_from_list %}
+                        <span class="form-hint">Deze keuze geldt alleen voor facturen. De dagomzet gaat elke nacht naar {{ accounting_config.get_provider_display }}, behalve bij 'Uit'.</span>
+                    {% endif %}
+                </div>
+                {% if accounting_config.provider == "snelstart" %}
+                    {% include "settings/_snelstart_scopes.html" %}
+                    {% include "settings/_snelstart_opnieuw_koppelen.html" %}
+                {% endif %}
+                {% if accounting_config.provider == "moneybird" %}
+                    <div class="form-group st-max-width-360px st-margin-bottom-12px">
+                        <label class="toggle" :class="{ 'on': autoBook }">
+                            <input type="checkbox" x-model="autoBook" @change="saveAutoBook()">
+                            <span class="toggle-knob"></span>
+                            <span class="toggle-label">{% translate "Facturen automatisch boeken in Moneybird" %}</span>
+                        </label>
+                        <span class="form-hint"
+                              x-text="autoBook ? '{{ t_auto_boeken_aan|escapejs }}' : '{{ t_auto_boeken_uit|escapejs }}'"></span>
+                    </div>
+                {% endif %}
+                <div class="st-flex-gap-8px-wrap" x-show="!confirming">
+                    <button type="button"
+                            class="bo-btn bo-btn-secondary bo-btn-sm"
+                            @click="testConnection()"
+                            :disabled="testing">
+                        <span x-show="!testing">{% translate "Test verbinding" %}</span>
+                        <span x-show="testing">{% translate "Testen..." %}</span>
+                    </button>
+                    <button type="button"
+                            class="bo-btn bo-btn-secondary bo-btn-sm st-color-error"
+                            @click="confirming = true">{% translate "Ontkoppelen" %}</button>
+                </div>
+                {% include "settings/_tab_boekhouding_ontkoppelen.html" %}
+            {% elif exact_divisions %}
+                {% include "settings/_tab_boekhouding_exact.html" %}
+            {% else %}
+                <div class="form-group st-max-width-300px">
+                    <label class="form-label">{% translate "Boekhoudpakket" %}</label>
+                    <select class="form-select" x-model="provider" @change="onProviderChange()">
+                        <option value="">{% translate "Geen" %}</option>
+                        <option value="moneybird">Moneybird</option>
+                        <option value="exact">Exact Online</option>
+                        <option value="snelstart">SnelStart</option>
+                    </select>
+                </div>
+                <div x-show="provider === 'moneybird' || provider === 'exact'"
+                     class="st-margin-top-12px">
+                    <a :href="'/orders/oauth/start/' + provider + '/'"
+                       class="bo-btn bo-btn-primary bo-btn-sm">{% translate "Koppelen via OAuth" %}</a>
+                </div>
+                {% include "settings/_tab_facturatie_snelstart.html" %}
+            {% endif %}
+        </div>
+    </div>
+    <script>
+    document.addEventListener('alpine:init', function () {
+        Alpine.data('accountingCard', function () {
+            return {
+                provider: '',
+                testing: false,
+                confirming: false,
+                // Per "onbekende" dagomzet wat de bakker in het pakket zag: 'wel' of 'niet' (6h).
+                seen: {},
+                seenCount: function () { return Object.keys(this.seen).length; },
+                syncFrequency: '{{ accounting_config.sync_frequency|default:"per_invoice" }}',
+                autoBook: {{ accounting_config.auto_book_invoices|yesno:"true,false" }},
+                onProviderChange: function () {},
+                saveAutoBook: function () {
+                    var self = this;
+                    fetch('/orders/settings/api/accounting/auto-book/', {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+                            'Content-Type': 'application/x-www-form-urlencoded',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        },
+                        body: self.autoBook ? 'auto_book_invoices=on' : '',
+                        credentials: 'same-origin'
+                    })
+                    .then(function (r) { return r.json(); })
+                    .then(function (data) {
+                        if (data.success) showToast('success', '{{ t_instelling_opgeslagen|escapejs }}');
+                        else showToast('error', data.error || '{{ t_opslaan_mislukt|escapejs }}');
+                    })
+                    .catch(function () { showToast('error', '{{ t_opslaan_mislukt|escapejs }}'); });
+                },
+                saveSyncFrequency: function () {
+                    var self = this;
+                    fetch('/orders/settings/api/accounting/sync-frequency/', {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+                            'Content-Type': 'application/x-www-form-urlencoded',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        },
+                        body: 'sync_frequency=' + encodeURIComponent(self.syncFrequency),
+                        credentials: 'same-origin'
+                    })
+                    .then(function (r) { return r.json(); })
+                    .then(function (data) {
+                        if (data.success) showToast('success', '{{ t_sync_opgeslagen|escapejs }}');
+                        else showToast('error', data.error || '{{ t_opslaan_mislukt|escapejs }}');
+                    })
+                    .catch(function () { showToast('error', '{{ t_opslaan_mislukt|escapejs }}'); });
+                },
+                testConnection: function () {
+                    var self = this;
+                    self.testing = true;
+                    var url = self.$root.dataset.testUrl;
+                    fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+                            'X-Requested-With': 'XMLHttpRequest'
+                        },
+                        credentials: 'same-origin'
+                    })
+                    .then(function (r) { return r.json(); })
+                    .then(function (data) {
+                        if (data.success) showToast('success', '{{ t_verbinding_ok|escapejs }}');
+                        else showToast('error', data.error || '{{ t_verbinding_mislukt|escapejs }}');
+                    })
+                    .catch(function () { showToast('error', '{{ t_test_mislukt|escapejs }}'); })
+                    .finally(function () { self.testing = false; });
+                },
+                disconnect: function () {
+                    var url = this.$root.dataset.disconnectUrl;
+                    var seen = this.seen;
+                    var gezien = Object.keys(seen).map(function (k) { return k + ':' + seen[k]; }).join(',');
+                    fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'Content-Type': 'application/x-www-form-urlencoded'
+                        },
+                        body: 'gezien=' + encodeURIComponent(gezien),
+                        credentials: 'same-origin'
+                    })
+                    .then(function (r) { return r.json(); })
+                    .then(function (data) {
+                        if (data.success) window.location.reload();
+                        else showToast('error', data.error || '{{ t_ontkoppelen_mislukt|escapejs }}');
+                    })
+                    .catch(function () { showToast('error', '{{ t_ontkoppelen_mislukt|escapejs }}'); });
+                }
+            };
+        });
+    });
+    </script>
+    {% if accounting_config and accounting_config.is_active and not setup_card %}
+        <div class="card st-margin-top-24px"
+             x-data="ledgerMappingCard"
+             data-save-url="{% url 'orders:accounting_save_ledger_mapping' %}"
+             data-refresh-url="{% url 'orders:accounting_refresh_ledger' %}">
+            <div class="card-header">
+                <h2 class="card-title">{% translate "Lijsten en oude boekingen" %}</h2>
+                <span class="badge--success">
+                    {% blocktranslate trimmed with pakket=accounting_config.get_provider_display %}
+                        {{ pakket }} gekoppeld
+                    {% endblocktranslate %}
+                </span>
+            </div>
+            <div class="card-body">
+                <p class="form-hint st-margin-bottom-16px">
+                    {% translate "Je keuzes (omzet, geld, kassalades) stel je in bij Boekhouding inrichten. Hier ververs je de lijsten uit je pakket; de rekeningen hieronder gebruikt MadeFlow alleen nog voor boekingen van vóór 1 oktober 2026." %}
+                </p>
+                <p class="st-margin-bottom-16px">
+                    <a href="{% url 'orders:setup_wizard' %}"
+                       class="bo-btn bo-btn-primary bo-btn-sm"
+                       data-testid="naar-wizard">{% translate "Inrichting bekijken of wijzigen" %}</a>
+                </p>
+                <p class="st-margin-bottom-16px"
+                   x-data="bitcoinAccountCard"
+                   data-refresh-url="{% url 'orders:accounting_refresh_financial_accounts' %}">
+                    <button type="button"
+                            class="bo-btn bo-btn-secondary bo-btn-sm"
+                            @click="refresh()"
+                            :disabled="refreshing"
+                            x-text="refreshing ? '{{ t_bezig|escapejs }}' : '{{ t_rekeningen_verversen|escapejs }}'">
+                        {{ t_rekeningen_verversen }}
+                    </button>
+                </p>
+                {% if not ledger_options %}
+                    <div class="empty-state">
+                        <div class="empty-state-emoji">⚠️</div>
+                        <div class="empty-state-title">{% translate "Geen grootboeken opgehaald" %}</div>
+                        <div class="empty-state-desc">
+                            {% translate "We konden geen grootboeken uit je boekhoudpakket ophalen. Ontkoppel en koppel opnieuw, of probeer het later opnieuw." %}
+                        </div>
+                    </div>
+                {% else %}
+                    {% if system_ledger_rows %}
+                        {% for row in system_ledger_rows %}
+                            <div class="form-group st-ledger-rij">
+                                <label class="form-label st-ledger-label" for="ledger_sys_{{ row.key }}">
+                                    {{ row.label }}
+                                    <span class="form-hint st-display-block">{{ row.hint }}</span>
+                                </label>
+                                <select class="form-select st-ledger-select"
+                                        id="ledger_sys_{{ row.key }}"
+                                        data-ledger-system="{{ row.key }}"
+                                        @change="dirty = true">
+                                    <option value="">{% translate "Kies een grootboek..." %}</option>
+                                    {% for opt in ledger_options %}
+                                        <option value="{{ opt.id }}"
+                                                {% if opt.id == row.current_id %}selected{% endif %}>
+                                            {{ opt.label }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                    <div class="form-actions st-margin-top-16px st-flex-wrap">
+                        <button type="button"
+                                class="bo-btn bo-btn-secondary bo-btn-sm"
+                                @click="refresh()"
+                                :disabled="refreshing">
+                            <span x-show="!refreshing">{% translate "Ververs grootboeklijst" %}</span>
+                            <span x-show="refreshing">{% translate "Vernieuwen..." %}</span>
+                        </button>
+                        <button type="button"
+                                class="bo-btn bo-btn-primary"
+                                @click="save()"
+                                :disabled="saving">
+                            <span x-show="!saving">{% translate "Koppeling opslaan" %}</span>
+                            <span x-show="saving">{% translate "Opslaan..." %}</span>
+                        </button>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        {% comment %}Alpine-component ledgerMappingCard (save + refresh) leeft in
+        static/js/settings-accounting.js, geladen door settings.html.{% endcomment %}
+    {% endif %}
+{% endif %}

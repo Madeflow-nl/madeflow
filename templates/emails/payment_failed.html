@@ -1,0 +1,50 @@
+{% extends "emails/base_email.html" %}
+{% load i18n mail_taal %}
+{# Betaling mislukt in de mailtaal (77T012); context: voornaam, bakkerij_naam, order_lines, retry_url. #}
+{% block preheader %}
+    {% mailtaal %}
+        {% translate "Je bestelling is bewaard - probeer het opnieuw" context "preheader" %}
+    {% endmailtaal %}
+{% endblock %}
+{% block status_banner %}
+    {% mailtaal %}
+        {% translate "De betaling is helaas niet gelukt!" as t_mislukt %}
+    {% endmailtaal %}
+    {% include "emails/components/_status_banner.html" with banner_text=t_mislukt banner_color=danger banner_tint=danger_tint %}
+{% endblock %}
+{% block content %}
+    {% mailtaal %}
+        {% blocktranslate asvar t_hoi with naam=voornaam %}Hoi {{ naam }},{% endblocktranslate %}
+        {% blocktranslate asvar t_niet_gelukt with naam=bakkerij_naam %}De betaling voor je bestelling bij {{ naam }} is helaas niet gelukt.{% endblocktranslate %}
+        {% translate "Je bestelling is wel voor je bewaard. Probeer het direct opnieuw via onderstaande knop." as t_bewaard %}
+    {% endmailtaal %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">{{ t_hoi }}</h2>
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ t_niet_gelukt }}</p>
+    <p style="margin: 0 0 24px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ t_bewaard }}</p>
+    {% if order_lines %}
+        {% include "emails/components/_order_card.html" %}
+    {% endif %}
+{% endblock %}
+{% block cta %}
+    {% if retry_url %}
+        {% mailtaal %}
+            {% translate "Opnieuw betalen" as t_opnieuw %}
+        {% endmailtaal %}
+        {% include "emails/components/_cta_button.html" with cta_url=retry_url cta_text=t_opnieuw %}
+    {% endif %}
+{% endblock %}
+{% block extra_content %}
+    {% include "emails/components/_contact_block.html" %}
+{% endblock %}

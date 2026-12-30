@@ -1,0 +1,201 @@
+{% load i18n static %}
+{# Herhaal-afspraken-blok (1-op-1 verhuisd uit hoofdtemplate in COMMIT_3). #}
+{# Context-keys: recurring_schedules. #}
+{# Wijzigen opent dezelfde modal als /herhalingen/ (PLAN_HERHALING_WIJZIGEN_BAKKER COMMIT_10). #}
+<link rel="stylesheet"
+      href="{% static 'css/backoffice/order-detail.css' %}">
+<link rel="stylesheet"
+      href="{% static 'css/backoffice/_recurring-wijzig.css' %}">
+<link rel="stylesheet" href="{% static 'css/backoffice/pos.css' %}">
+<div class="card"
+     x-data="Object.assign(recurringList(), recurringWijzigSchil())">
+    <div class="card-header">{% translate "Herhaal-afspraken" %}</div>
+    {% if recurring_schedules %}
+        <table class="desktop-table">
+            <thead>
+                <tr>
+                    <th>{% translate "Frequentie" %}</th>
+                    <th>{% translate "Volgende run" %}</th>
+                    <th>{% translate "Betaling" %}</th>
+                    <th>{% translate "Klaar voor de bakkerij" %}</th>
+                    <th>{% translate "Status" %}</th>
+                    <th class="hide-mobile">{% translate "Aangemaakt door" %}</th>
+                    <th class="dt-actions">{% translate "Acties" %}</th>
+                </tr>
+            </thead>
+            {% for schedule in recurring_schedules %}
+                <tbody>
+                    <tr>
+                        <td>
+                            {% if schedule.frequency == "weekly" %}
+                                {% translate "Wekelijks" %}
+                            {% elif schedule.frequency == "biweekly" %}
+                                {% translate "Tweewekelijks" %}
+                            {% elif schedule.frequency == "monthly" %}
+                                {% translate "Maandelijks" %}
+                            {% elif schedule.frequency == "specific_weekdays" %}
+                                {% translate "Specifieke weekdagen" %}
+                            {% elif schedule.frequency == "custom_interval" %}
+                                {% blocktranslate count aantal=schedule.interval_days|default_if_none:0 %}Elke dag{% plural %}Elke {{ aantal }} dagen{% endblocktranslate %}
+                            {% endif %}
+                        </td>
+                        <td class="dt-date">{{ schedule.volgende_levering|date:"d-m-Y" }}</td>
+                        <td>
+                            {% if schedule.template.payment_method == "direct_debit" %}
+                                <div>{% translate "Automatische incasso" %}</div>
+                            {% endif %}
+                            {% if mandate_display %}
+                                <span class="badge {{ mandate_display.badge_class }}"
+                                      title="{{ mandate_display.tooltip }}">{{ mandate_display.label }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {# Wat al klaarstaat, niet de oude startbestelling (template_order) van de afspraak. #}
+                            {% for k in schedule.bakker.klaarstaand %}
+                                <div>
+                                    <a href="{% url 'orders:detail' k.order.pk %}" class="btn-link">{{ k.order.order_number }}</a>
+                                    ({{ k.datum|date:"D j M"|lower }})
+                                </div>
+                            {% empty %}
+                                {% translate "Nog niets klaar" %}
+                            {% endfor %}
+                            {% for u in schedule.bakker.uitzonderingen %}
+                                <div class="text-muted">
+                                    {{ u.datum|date:"D j M"|lower }}: {{ u.label }}
+                                    {% if u.regels %}({{ u.regels }}){% endif %}
+                                </div>
+                            {% endfor %}
+                        </td>
+                        <td>
+                            {% if schedule.awaiting_confirmation %}
+                                <span class="badge badge--warning">{% translate "Wacht op bevestiging" %}</span>
+                            {% else %}
+                                <span class="badge--success">{% translate "Actief" %}</span>
+                            {% endif %}
+                        </td>
+                        <td class="hide-mobile">
+                            {% if schedule.created_by_tenant %}
+                                {% translate "Bakkerij" %}
+                            {% else %}
+                                {% translate "Klant zelf" %}
+                            {% endif %}
+                        </td>
+                        <td class="dt-actions" style="white-space: nowrap;">
+                            {% if schedule.is_active %}
+                                <button type="button"
+                                        class="bo-btn bo-btn-primary bo-btn-sm"
+                                        @click="openWijzig({{ schedule.id }})">{% translate "Wijzigen" %}</button>
+                            {% endif %}
+                            <button type="button"
+                                    class="bo-btn bo-btn-secondary bo-btn-sm"
+                                    @click="openPause({{ schedule.id }})">{% translate "Pauzeren" %}</button>
+                            <button type="button"
+                                    class="bo-btn bo-btn-secondary bo-btn-sm"
+                                    @click="confirmStop({{ schedule.id }})">{% translate "Stoppen" %}</button>
+                        </td>
+                    </tr>
+                    {# De productregels staan altijd open: een klant heeft meestal één of twee afspraken. #}
+                    <tr>
+                        <td colspan="7">{% include "recurring_orders/_schedule_lines_preview.html" with vast=schedule.bakker.vast %}</td>
+                    </tr>
+                </tbody>
+            {% endfor %}
+        </table>
+        {# Telefoon: de desktop-tabel verbergt zich onder 768px (_desktop-table.css); dit is de eigen #}
+        {# weergave die die component van de pagina verwacht. Zelfde gegevens en knoppen. #}
+        <div class="rec-klant-mobiel">
+            {% for schedule in recurring_schedules %}
+                <div class="rec-klant-mobiel-item">
+                    <div class="rec-klant-mobiel-kop">
+                        <span>
+                            <strong>{{ schedule.get_frequency_display }}</strong>
+                            &middot; {% blocktranslate with datum=schedule.volgende_levering|date:"d-m-Y" %}volgende {{ datum }}{% endblocktranslate %}
+                        </span>
+                        {% if schedule.awaiting_confirmation %}
+                            <span class="badge badge--warning">{% translate "Wacht op bevestiging" %}</span>
+                        {% else %}
+                            <span class="badge--success">{% translate "Actief" %}</span>
+                        {% endif %}
+                    </div>
+                    {% if schedule.template.payment_method == "direct_debit" or mandate_display %}
+                        <div class="rec-klant-mobiel-klaar">
+                            {% if schedule.template.payment_method == "direct_debit" %}
+                                {% translate "Automatische incasso" %}
+                            {% endif %}
+                            {% if mandate_display %}
+                                <span class="badge {{ mandate_display.badge_class }}"
+                                      title="{{ mandate_display.tooltip }}">{{ mandate_display.label }}</span>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                    {% for k in schedule.bakker.klaarstaand %}
+                        <div class="rec-klant-mobiel-klaar">
+                            {% url 'orders:detail' k.order.pk as klaar_url %}
+                            {% blocktranslate trimmed with url=klaar_url nummer=k.order.order_number %}
+                                Klaar: <a href="{{ url }}" class="btn-link">{{ nummer }}</a>
+                            {% endblocktranslate %}
+                            ({{ k.datum|date:"D j M"|lower }})
+                        </div>
+                    {% endfor %}
+                    {% include "recurring_orders/_schedule_lines_preview.html" with vast=schedule.bakker.vast %}
+                    <div class="rec-klant-mobiel-acties">
+                        {% if schedule.is_active %}
+                            <button type="button"
+                                    class="bo-btn bo-btn-primary"
+                                    @click="openWijzig({{ schedule.id }})">{% translate "Wijzigen" %}</button>
+                        {% endif %}
+                        <button type="button"
+                                class="bo-btn bo-btn-secondary"
+                                @click="openPause({{ schedule.id }})">{% translate "Pauzeren" %}</button>
+                        <button type="button"
+                                class="bo-btn bo-btn-secondary"
+                                @click="confirmStop({{ schedule.id }})">{% translate "Stoppen" %}</button>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="card-body">
+            <p class="cd-tekst-licht">
+                {% blocktranslate trimmed %}
+                    Geen actieve herhaal-afspraken voor deze klant. Stel er een in vanuit een bestel-detail pagina.
+                {% endblocktranslate %}
+            </p>
+        </div>
+    {% endif %}
+    {% include "recurring_orders/partials/_wijzig_schil.html" %}
+    {# Pause modal (gedeelde recurring.js component) #}
+    <div x-show="pauseModal.open"
+         x-cloak
+         class="rec-modal-overlay"
+         @click.self="closePause()"
+         @keydown.escape.window="closePause()">
+        <div class="rec-modal-card" @click.stop>
+            <h2 class="rec-modal-title">{% translate "Pauzeer tot en met een datum" %}</h2>
+            <p class="rec-modal-hint">
+                {% blocktranslate trimmed %}
+                    De gekozen dag valt zelf nog in de pauze. De eerste afhaal daarna schuift automatisch door.
+                {% endblocktranslate %}
+            </p>
+            <input type="date"
+                   x-model="pauseModal.until"
+                   @change="previewPause()"
+                   class="rec-modal-input">
+            <p x-show="pauseModal.preview" x-cloak class="rec-modal-preview">
+                {% blocktranslate trimmed %}
+                    Eerste afhaal weer op <span x-text="pauseModal.preview"></span>.
+                {% endblocktranslate %}
+            </p>
+            <p x-show="pauseModal.error"
+               x-text="pauseModal.error"
+               class="rec-modal-error"></p>
+            <div class="rec-modal-actions">
+                <button type="button" class="bo-btn bo-btn-secondary" @click="closePause()">{% translate "Annuleren" %}</button>
+                <button type="button" class="bo-btn bo-btn-primary" @click="submitPause()">{% translate "Pauzeer" %}</button>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="{% static 'js/webshop/recurring.js' %}"></script>
+<script src="{% static 'js/recurring-wijzig.js' %}"></script>
+<script src="{% static 'js/product-picker.js' %}"></script>

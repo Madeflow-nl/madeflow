@@ -1,0 +1,77 @@
+{% load i18n %}
+{% comment %}
+    Laat je boekhouder dit invullen (W9a): de werkende code met Intrekken, of het formulier.
+    ``status_only`` (controlestap): alleen de stand, geen formulier.
+{% endcomment %}
+<section class="card sw-panel" aria-labelledby="sw-accountant-title">
+    <div class="card-header">
+        <h2 class="card-title" id="sw-accountant-title">
+            {% if guest_connect %}
+                {% translate "Of laat je boekhouder koppelen en invullen" %}
+            {% else %}
+                {% translate "Laat je boekhouder dit invullen" %}
+            {% endif %}
+        </h2>
+        {% if accountant_invite %}
+            <form method="post"
+                  action="{% url 'orders:setup_wizard_revoke' %}?step={{ number }}">
+                {% csrf_token %}
+                <button type="submit" class="sw-head-action">{% translate "Intrekken" %}</button>
+            </form>
+        {% endif %}
+    </div>
+    <div class="card-body">
+        {% if accountant_done and rights.missing %}
+            <p class="sw-warn">
+                {% translate "Je boekhouder is klaar, maar er ontbreekt nog een recht. Los dat eerst op bij Rechten in je pakket; daarna kun je starten." %}
+            </p>
+        {% elif accountant_done %}
+            <p class="sw-ok">{% translate "Je boekhouder is klaar. Kijk het na en klik op Opslaan en starten." %}</p>
+        {% endif %}
+        {% if accountant_invite %}
+            <p class="sw-note">
+                {% blocktranslate with datum=accountant_invite.created_at|date:"d-m-Y" email=accountant_invite.email %}Wacht op je boekhouder: verstuurd op {{ datum }} aan {{ email }}.{% endblocktranslate %}
+            </p>
+        {% elif not status_only %}
+            {% if guest_connect %}
+                <p class="sw-note">
+                    {% translate "Je boekhouder krijgt een mail met een code. Daarmee koppelt je boekhouder het pakket met de eigen login, kiest de administratie en vult deze stappen in. Er gaat niets naar je boekhouding tot jij de administratie hebt bevestigd en op Opslaan en starten klikt." %}
+                </p>
+            {% else %}
+                <p class="sw-note">
+                    {% translate "Je boekhouder krijgt een mail met een code en het adres waar die ingevuld wordt. Daarmee opent je boekhouder alleen deze stappen, zonder in te loggen. De code werkt 14 dagen. Daarna kijk jij alles na en klik je op Opslaan en starten." %}
+                </p>
+            {% endif %}
+            <form method="post"
+                  action="{% url 'orders:setup_wizard_invite' %}?step={{ number }}"
+                  class="sw-form">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label class="form-label" for="{{ invite_form.email.id_for_label }}">{{ invite_form.email.label }}</label>
+                    <input type="email"
+                           class="form-input"
+                           name="{{ invite_form.email.html_name }}"
+                           id="{{ invite_form.email.id_for_label }}"
+                           value="{{ invite_form.email.value|default_if_none:'' }}"
+                           autocomplete="email"
+                           required
+                           {% if invite_form.email.errors %}aria-describedby="sw-invite-email-msg"{% endif %}>
+                    {% if invite_form.email.errors %}
+                        <p class="sw-error" id="sw-invite-email-msg">{{ invite_form.email.errors.0 }}</p>
+                    {% endif %}
+                </div>
+                <fieldset class="form-group">
+                    <legend class="form-label">{{ invite_form.steps.label }}</legend>
+                    {% for choice in invite_form.steps %}
+                        <label class="checkbox-label">
+                            {{ choice.tag }}
+                            {{ choice.choice_label }}
+                        </label>
+                    {% endfor %}
+                    {% if invite_form.steps.errors %}<p class="sw-error">{{ invite_form.steps.errors.0 }}</p>{% endif %}
+                </fieldset>
+                <button type="submit" class="bo-btn bo-btn-secondary">{% translate "Stuur de code" %}</button>
+            </form>
+        {% endif %}
+    </div>
+</section>

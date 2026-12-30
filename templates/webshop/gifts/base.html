@@ -1,0 +1,24 @@
+{% extends "webshop/base.html" %}
+{% load static i18n %}
+{% block title %}
+    {% translate "Een broodje als cadeautje" %}
+{% endblock %}
+{% block meta_tags %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block logo_banner %}{% endblock %}
+{% block header %}{% endblock %}
+{% block page_sidebar %}{% endblock %}
+{% block sticky_bar %}{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'webshop/css/pages/_gifts.css' %}">
+{% endblock %}
+{% block main_layout %}
+    <main id="main" class="gift-page">
+        <section class="gift-card">
+            <p>{{ tenant_name }}</p>
+            {% block gift_content %}{% endblock %}
+            <p>
+                <a href="{% url 'shop-home' %}">{% translate "Naar de webshop" %}</a>
+            </p>
+        </section>
+    </main>
+{% endblock %}

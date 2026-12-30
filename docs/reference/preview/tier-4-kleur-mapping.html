@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<title>Tier 4 - kleur-mapping preview</title>
+<style>
+  :root {
+    --bg: #faf8f4;
+    --bg-card: #ffffff;
+    --bg-soft: #f5f1eb;
+    --border: #e8ddd0;
+    --text: #3d3526;
+    --text-muted: #7a6f5f;
+    --accent: #c9a961;
+    --code-bg: #f5f2ec;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 32px 24px 64px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 26px; font-weight: 600; }
+  .subtitle { color: var(--text-muted); font-size: 14px; margin: 0 0 24px; }
+  h2 { margin: 36px 0 6px; font-size: 18px; font-weight: 600; }
+  h2 .nr { display: inline-flex; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 12px; align-items: center; justify-content: center; margin-right: 8px; vertical-align: 2px; font-weight: 700; }
+  .lead { color: var(--text-muted); font-size: 13px; margin: 0 0 14px; }
+  code { font-family: "SF Mono", Monaco, Consolas, monospace; font-size: 11px; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; color: #a6893f; }
+
+  /* Color swatches */
+  .swatch {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    border: 1px solid rgba(0,0,0,0.15);
+    vertical-align: -4px;
+    margin-right: 6px;
+  }
+  .swatch-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 4px 0;
+  }
+
+  /* Tables */
+  table.classify {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 12px;
+    font-size: 13px;
+  }
+  table.classify th, table.classify td {
+    text-align: left;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  table.classify th {
+    background: var(--bg-soft);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+  table.classify tr:last-child td { border-bottom: 0; }
+  table.classify .num { text-align: center; font-variant-numeric: tabular-nums; color: var(--text-muted); }
+
+  /* Category card */
+  .cat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin-bottom: 12px;
+  }
+  .cat-card h3 {
+    margin: 0 0 4px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .cat-card .why {
+    margin: 0 0 12px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  /* Bakker brandkit demo */
+  .bakkers {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+  }
+  .bakker {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+  }
+  .bakker h4 { margin: 0 0 8px; font-size: 13px; font-weight: 600; }
+  .bakker .demo {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 12px;
+    border-radius: 6px;
+    background: var(--bake-bg);
+  }
+  .bakker .accent-btn {
+    background: var(--bake-accent);
+    color: #fff;
+    border: 1px solid var(--bake-accent);
+    border-radius: 6px;
+    padding: 6px 12px;
+    font: 600 12px sans-serif;
+  }
+  .bakker .danger-pill {
+    background: var(--bake-danger);
+    color: #fff;
+    padding: 1px 8px;
+    border-radius: 4px;
+    font: 700 10px sans-serif;
+    text-transform: uppercase;
+  }
+  .bakker .info-pill {
+    background: var(--bake-info);
+    color: #fff;
+    padding: 1px 8px;
+    border-radius: 4px;
+    font: 700 10px sans-serif;
+    text-transform: uppercase;
+  }
+  .bakker.A { --bake-accent: #c9a961; --bake-danger: #c17a6b; --bake-info: #2b7a9e; --bake-bg: #faf8f4; }
+  .bakker.B { --bake-accent: #5a8a4a; --bake-danger: #c17a6b; --bake-info: #2b7a9e; --bake-bg: #f3f6ee; }
+  .bakker.C { --bake-accent: #b85c5c; --bake-danger: #c17a6b; --bake-info: #2b7a9e; --bake-bg: #faf2f1; }
+
+  /* Option cards */
+  .twoopt {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin: 14px 0;
+  }
+  @media (max-width: 720px) { .twoopt { grid-template-columns: 1fr; } }
+  .opt {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .opt.A { border-color: #c8dcb8; background: #fbfdf8; }
+  .opt h3 {
+    margin: 0 0 6px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .opt .small { font-size: 11px; color: var(--text-muted); margin-bottom: 10px; }
+  .opt .pros, .opt .cons {
+    font-size: 12px;
+    margin: 6px 0;
+  }
+  .opt .pros { color: #4d6b3e; }
+  .opt .cons { color: #8a4f47; }
+  .opt .render {
+    background: var(--bg-soft);
+    border-radius: 6px;
+    padding: 10px;
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin: 8px 0;
+  }
+  .tag {
+    display: inline-block;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    background: #6b8e5a;
+    color: #fff;
+    padding: 2px 8px;
+    border-radius: 4px;
+    margin-left: 6px;
+    vertical-align: 2px;
+  }
+
+  .qbox {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin: 16px 0;
+  }
+  .qbox h3 { margin: 0 0 4px; font-size: 14px; font-weight: 600; }
+  .qbox p { margin: 0; font-size: 13px; color: var(--text-muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Tier 4 - kleur-mapping preview</h1>
+<p class="subtitle">Visuele uitleg van het rapport <code>docs/plans/baselines/tier-4-kleur-mapping.md</code>. Welke hex-codes blijven (whitelist), welke gaan naar K5-tokens (migratie), en de open keuze voor info-status.</p>
+
+<!-- ============================================================ -->
+<h2><span class="nr">1</span>Wat 4.4 gaat doen, in een plaatje</h2>
+<p class="lead">Hex-codes in CSS-bestanden vallen in drie buckets:</p>
+
+<table class="classify">
+  <thead>
+    <tr><th>Bucket</th><th>Wat</th><th>Aantal in main.css</th><th>Wat 4.4 doet</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Whitelist</strong></td>
+      <td>Mag hardcoded blijven (universeel, externe merken, status-tints)</td>
+      <td class="num">~70</td>
+      <td>Niet aanraken, gedocumenteerd in DESIGN_SYSTEM 2.4</td>
+    </tr>
+    <tr>
+      <td><strong>Migratie</strong></td>
+      <td>Hardcoded hex die naar K5-token moet</td>
+      <td class="num">~20</td>
+      <td>Vervangen door <code>var(--color-X)</code></td>
+    </tr>
+    <tr>
+      <td><strong>Legacy</strong></td>
+      <td>Dood, geen consumers</td>
+      <td class="num">0</td>
+      <td>Al weggehaald in 4.2.f</td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- ============================================================ -->
+<h2><span class="nr">2</span>Whitelist-categorieën (mogen blijven)</h2>
+<p class="lead">Zeven categorieën waar hardcoded hex zinnig is omdat geen K5-token van toepassing is.</p>
+
+<div class="cat-card">
+  <h3>Universele kleuren</h3>
+  <p class="why">Wit en zwart zijn geen brandkit-keuze. Worden gebruikt voor knop-tekst op accent, badge-tekst, modal-bg, overlays.</p>
+  <div class="swatch-row">
+    <span class="swatch" style="background:#fff;"></span><code>#fff</code> · 31× in main.css
+    <span class="swatch" style="background:#000; margin-left:16px;"></span><code>#000</code> · vooral in rgba-overlays
+  </div>
+</div>
+
+<div class="cat-card">
+  <h3>Maintenance banners</h3>
+  <p class="why">Bootstrap-style "warning" alert-conventie. Externe kleur-set, geen K5-equivalent.</p>
+  <div class="swatch-row">
+    <span class="swatch" style="background:#fff3cd;"></span><code>#fff3cd</code> banner-bg
+    <span class="swatch" style="background:#ffc107; margin-left:16px;"></span><code>#ffc107</code> banner-border
+    <span class="swatch" style="background:#856404; margin-left:16px;"></span><code>#856404</code> banner-tekst
+  </div>
+</div>
+
+<div class="cat-card">
+  <h3>Status-badge tints</h3>
+  <p class="why">Specifieke kleur-tints per orderstatus. Subtle achtergronden voor processing/success/cancelled. Geen K5-token, eventueel later naar afgeleide tokens (<code>--red-light-bg</code>, <code>--green-light-bg</code>).</p>
+  <div class="swatch-row">
+    <span class="swatch" style="background:rgba(234,179,8,.12);"></span>processing-bg
+    <span class="swatch" style="background:#92400e; margin-left:16px;"></span><code>#92400e</code> processing-tekst (10×)
+    <span class="swatch" style="background:#fee2e2; margin-left:16px;"></span><code>#fee2e2</code> error-light (7×)
+    <span class="swatch" style="background:#fef3c7; margin-left:16px;"></span><code>#fef3c7</code> warning-light (5×)
+    <span class="swatch" style="background:#dcfce7; margin-left:16px;"></span><code>#dcfce7</code> success-light (5×)
+  </div>
+</div>
+
+<div class="cat-card">
+  <h3>Klantgespecificeerd: opm-tag</h3>
+  <p class="why">"Klant heeft opmerking" badge. Specifieke koper-kleur via CSS-var <code>--opm-color</code>. Niet uit K5 want geen functionele rol (geen status, geen accent).</p>
+  <div class="swatch-row">
+    <span class="swatch" style="background:#d07030;"></span><code>#d07030</code> opm-tag (7×)
+  </div>
+</div>
+
+<div class="cat-card">
+  <h3>Overlays en schaduwen</h3>
+  <p class="why">Halftransparant zwart voor dialog-overlay, toast-shadow, sidebar-overlay. Geen brandkit.</p>
+  <div class="swatch-row">
+    <span class="swatch" style="background:rgba(0,0,0,0.4);"></span>dialog-overlay (.4)
+    <span class="swatch" style="background:rgba(0,0,0,0.12); margin-left:16px;"></span>toast-shadow (.12)
+    <span class="swatch" style="background:rgba(0,0,0,0.7); margin-left:16px;"></span>sidebar-overlay-mobile (.7)
+  </div>
+</div>
+
+<div class="cat-card">
+  <h3>Role-colors (recepten)</h3>
+  <p class="why">Drie rollen in recipes-sheet: voorbereiding (groen), hoofddeeg (goud), afwerking (paars). Gedefinieerd als CSS-var in main.css <code>:root</code>. Raw hex alleen daar; gebruik via <code>var(--role-X-color)</code>.</p>
+  <div class="swatch-row">
+    <span class="swatch" style="background:#5a8a4a;"></span><code>#5a8a4a</code> prep
+    <span class="swatch" style="background:#b8860b; margin-left:16px;"></span><code>#b8860b</code> main
+    <span class="swatch" style="background:#7a6b8a; margin-left:16px;"></span><code>#7a6b8a</code> finish
+  </div>
+</div>
+
+<div class="cat-card">
+  <h3>Externe merken</h3>
+  <p class="why">Specifieke logo-kleuren van externe diensten. Niet aanpassen.</p>
+  <div class="swatch-row">
+    <span class="swatch" style="background:#25D366;"></span><code>#25D366</code> WhatsApp
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<h2><span class="nr">3</span>Migratie-codes (drift naar K5)</h2>
+<p class="lead">Onbedoelde drift: hardcoded hex die per ongeluk in main.css zijn beland in plaats van K5-tokens te gebruiken. 4.4 vervangt deze.</p>
+
+<table class="classify">
+  <thead>
+    <tr><th>Hex</th><th>Aantal</th><th>Doel-token</th><th>K5 default</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><span class="swatch" style="background:#dc3545;"></span><code>#dc3545</code></td>
+      <td class="num">2</td>
+      <td><code>var(--color-danger)</code> (M)</td>
+      <td><span class="swatch" style="background:#c17a6b;"></span></td>
+    </tr>
+    <tr>
+      <td><span class="swatch" style="background:#f5a623;"></span><code>#f5a623</code></td>
+      <td class="num">2</td>
+      <td><code>var(--color-warning)</code> (L)</td>
+      <td><span class="swatch" style="background:#d4a574;"></span></td>
+    </tr>
+    <tr>
+      <td><span class="swatch" style="background:#4b5563;"></span><code>#4b5563</code></td>
+      <td class="num">1</td>
+      <td><code>var(--color-text-light)</code> (H) of (G)</td>
+      <td><span class="swatch" style="background:#7a6f5f;"></span></td>
+    </tr>
+    <tr>
+      <td><span class="swatch" style="background:#f3f4f6;"></span><code>#f3f4f6</code></td>
+      <td class="num">1</td>
+      <td><code>var(--color-background-dark)</code> (E)</td>
+      <td><span class="swatch" style="background:#f5f1eb;"></span></td>
+    </tr>
+    <tr>
+      <td><span class="swatch" style="background:#fbd34d;"></span><code>#fbd34d</code></td>
+      <td class="num">1</td>
+      <td><code>var(--color-warning-light)</code></td>
+      <td><span class="swatch" style="background:#f59e0b;"></span></td>
+    </tr>
+    <tr>
+      <td><span class="swatch" style="background:#991b1b;"></span><code>#991b1b</code></td>
+      <td class="num">1</td>
+      <td><code>var(--color-danger)</code> donker variant</td>
+      <td><span class="swatch" style="background:#c17a6b;"></span></td>
+    </tr>
+    <tr>
+      <td><span class="swatch" style="background:#9a8d7e;"></span><code>#9a8d7e</code></td>
+      <td class="num">2</td>
+      <td><code>var(--color-neutral)</code> (al CSS-var)</td>
+      <td><span class="swatch" style="background:#9a8d7e;"></span></td>
+    </tr>
+    <tr>
+      <td><span class="swatch" style="background:#b86e2a;"></span><code>#b86e2a</code></td>
+      <td class="num">1</td>
+      <td><code>var(--color-temp)</code> (al CSS-var)</td>
+      <td><span class="swatch" style="background:#b86e2a;"></span></td>
+    </tr>
+    <tr>
+      <td><span class="swatch" style="background:#f59e0b;"></span><code>#f59e0b</code></td>
+      <td class="num">1</td>
+      <td><code>var(--color-warning-light)</code> (al CSS-var)</td>
+      <td><span class="swatch" style="background:#f59e0b;"></span></td>
+    </tr>
+    <tr>
+      <td><span class="swatch" style="background:#d8f5dd;"></span><code>#d8f5dd</code></td>
+      <td class="num">1</td>
+      <td><code>var(--green-light-bg)</code> afgeleide</td>
+      <td>via opacity-token</td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- ============================================================ -->
+<h2><span class="nr">4</span>De open vraag: <code>#2b7a9e</code> info-status</h2>
+<p class="lead">Een blauwe kleur die we gebruiken voor de "ready"-status (klaar voor afhalen). Cluster van 3 hex-codes (info-cluster).</p>
+
+<div class="swatch-row" style="margin-bottom:14px;">
+  <span class="swatch" style="background:#2b7a9e;"></span><code>#2b7a9e</code> info-blauw (1×)
+  <span class="swatch" style="background:#dbeafe; margin-left:16px;"></span><code>#dbeafe</code> info-bg-light (1×)
+  <span class="swatch" style="background:#d1ecf1; margin-left:16px;"></span><code>#d1ecf1</code> info-bg-pale (1×)
+</div>
+
+<div class="twoopt">
+  <div class="opt A">
+    <h3>Optie 1: nieuwe K5-rol toevoegen <span class="tag">brandkit-conform</span></h3>
+    <p class="small">Nieuwe token <code>--color-info</code> (default <code>#2b7a9e</code>) als rol Q. Bakker kan eigen "klaar"-blauw kiezen via brandkit.</p>
+    <div class="render">
+      <span class="info-pill" style="background:#2b7a9e;color:#fff;padding:2px 8px;border-radius:4px;font:700 10px sans-serif;text-transform:uppercase;">klaar</span>
+      <span class="info-pill" style="background:#dbeafe;color:#1e40af;padding:2px 8px;border-radius:4px;font:700 10px sans-serif;">info</span>
+    </div>
+    <p class="pros"><strong>Pro:</strong> doc-conform met overige K5-rollen. Bakker krijgt controle. Past bij STATUS_DOT_COLORS pattern (info heeft eigen kleur).</p>
+    <p class="cons"><strong>Contra:</strong> meer werk: <code>BrandKit.color_info</code> field + DB-migratie + DESIGN_SYSTEM update + <code>derive_palette()</code> uitbreiden. Buiten Tier 4 scope (alleen uitstraling) - dit is een nieuwe feature.</p>
+  </div>
+
+  <div class="opt">
+    <h3>Optie 2: mappen op bestaand K (success)</h3>
+    <p class="small">Niet uitbreiden, gewoon <code>var(--color-success)</code> gebruiken voor "ready".</p>
+    <div class="render">
+      <span style="background:#6b8e5a;color:#fff;padding:2px 8px;border-radius:4px;font:700 10px sans-serif;text-transform:uppercase;">klaar</span>
+    </div>
+    <p class="pros"><strong>Pro:</strong> blijft binnen Tier 4 scope. Geen DB-migratie. K5-tokens stabiel.</p>
+    <p class="cons"><strong>Contra:</strong> "klaar" wordt visueel groen, niet blauw. Anders dan vandaag.</p>
+  </div>
+</div>
+
+<div class="twoopt">
+  <div class="opt">
+    <h3>Optie 3: whitelist toevoegen</h3>
+    <p class="small">Behoud <code>#2b7a9e</code> als hardcoded uitzondering, motivatie: info-status heeft geen K5-rol en hoeft niet brand-mee-bewegend te zijn.</p>
+    <p class="pros"><strong>Pro:</strong> minste werk. Geen visuele wijziging. Geen K5-uitbreiding.</p>
+    <p class="cons"><strong>Contra:</strong> bij Bakker met andere brand-context blijft het hard-blauw. Minder consistent met "alles via brandkit".</p>
+  </div>
+  <div class="opt">
+    <h3>Eigen voorkeur?</h3>
+    <p class="small">Als geen van bovenstaande past, geef je eigen richting. Bijvoorbeeld: voor nu whitelisten, in latere release K5-rol toevoegen als blijkt dat bakkers het willen.</p>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<h2><span class="nr">5</span>Hoe gaat 4.4 dit doen</h2>
+<p class="lead">Per logisch blok een commit. Geen 200+ wijzigingen in een commit.</p>
+
+<table class="classify">
+  <thead>
+    <tr><th>Sub-commit</th><th>Wat</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>4.4.a</code></td><td>main.css role-colors single-source: hex alleen in <code>:root</code>, niet in losse rules</td></tr>
+    <tr><td><code>4.4.b</code></td><td>main.css drift-codes naar K5 (zie tabel hierboven)</td></tr>
+    <tr><td><code>4.4.c</code></td><td>Info-status (#2b7a9e cluster) volgens jouw keuze</td></tr>
+    <tr><td><code>4.4.d</code></td><td>recipe-sheet.css + recipe-wizard.css (33 + 36 hex)</td></tr>
+    <tr><td><code>4.4.e</code></td><td>production.css (5 hex, klein)</td></tr>
+    <tr><td><code>4.4.f</code></td><td>Templates style-attrs per app-cluster (orders, customers, recipes, ...)</td></tr>
+  </tbody>
+</table>
+
+<!-- ============================================================ -->
+<h2><span class="nr">6</span>Brandkit doorwerking demo (na 4.4)</h2>
+<p class="lead">Drie fictieve bakkers met verschillend accent. Knop, danger-pill en info-pill (= optie 1) bij elk.</p>
+
+<div class="bakkers">
+  <div class="bakker A">
+    <h4><span class="swatch" style="background:#c9a961;"></span>Bakker A - Korstgoud</h4>
+    <div class="demo">
+      <button class="accent-btn">Pakbon</button>
+      <span class="danger-pill">betaling</span>
+      <span class="info-pill">klaar</span>
+    </div>
+  </div>
+  <div class="bakker B">
+    <h4><span class="swatch" style="background:#5a8a4a;"></span>Bakker B - Mosgroen</h4>
+    <div class="demo">
+      <button class="accent-btn">Pakbon</button>
+      <span class="danger-pill">betaling</span>
+      <span class="info-pill">klaar</span>
+    </div>
+  </div>
+  <div class="bakker C">
+    <h4><span class="swatch" style="background:#b85c5c;"></span>Bakker C - Terracotta</h4>
+    <div class="demo">
+      <button class="accent-btn">Pakbon</button>
+      <span class="danger-pill">betaling</span>
+      <span class="info-pill">klaar</span>
+    </div>
+  </div>
+</div>
+<p class="lead" style="margin-top:8px;font-size:11px;">Accent-knop volgt de bakker (brandkit). Danger-pill is K5-M (default <code>#c17a6b</code>). Info-pill is hier hardcoded <code>#2b7a9e</code>; bij optie 1 wordt het ook brand-volgend.</p>
+
+<!-- ============================================================ -->
+<h2><span class="nr">7</span>Vraag aan jou</h2>
+
+<div class="qbox">
+  <h3>Welke optie voor <code>#2b7a9e</code> info-status?</h3>
+  <p>Optie 1 (nieuwe K5-rol, doc-conform maar groter werk), Optie 2 (mappen op K success, "klaar" wordt groen), of Optie 3 (whitelist, minste werk, blijft blauw)? Je keuze bepaalt sub-commit 4.4.c.</p>
+</div>
+
+<p style="font-size:12px;color:var(--text-muted);margin-top:24px;border-top:1px solid var(--border);padding-top:14px;">
+Bron: <code>docs/plans/baselines/tier-4-kleur-mapping.md</code> + <code>docs/reference/DESIGN_SYSTEM.md</code> sectie 2 + 2.4. Geen code-edits in deze sub-tier.
+</p>
+
+</div>
+</body>
+</html>

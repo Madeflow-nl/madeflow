@@ -1,0 +1,28 @@
+{% load i18n %}
+{% comment %}
+Melding als een dagwissel iets uit het mandje haalt (docs/features/uitverkocht-duidelijk.md, B).
+Gevoed door Alpine.store('mandjeGekort') uit static/js/webshop/mandje-gekort.js; staat
+in de mandje-zijbalk (desktop) en boven de mandbalk (mobiel), buiten de containers
+die zich bij een leeg mandje verbergen. Bouwt op .date-rechoose.
+{% endcomment %}
+<div class="date-rechoose mandje-gekort {{ extra_class }}"
+     role="status"
+     x-data
+     x-show="$store.mandjeGekort && $store.mandjeGekort.zinnen.length > 0"
+     x-cloak>
+    <template x-for="(regel, i) in ($store.mandjeGekort ? $store.mandjeGekort.zinnen : [])"
+              :key="i">
+        <p class="mandje-gekort-zin" x-text="regel"></p>
+    </template>
+    <div class="mandje-gekort-knoppen">
+        <button type="button"
+                class="mandje-gekort-terug"
+                x-show="$store.mandjeGekort && $store.mandjeGekort.terugTekst"
+                @click="$store.mandjeGekort.terug()"
+                x-text="$store.mandjeGekort ? $store.mandjeGekort.terugTekst : ''"></button>
+        <button type="button"
+                class="mandje-gekort-sluit"
+                @click="$store.mandjeGekort.sluit()"
+                aria-label="{% translate "Melding sluiten" %}">&times;</button>
+    </div>
+</div>

@@ -1,0 +1,23 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="nl">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="robots" content="noindex, nofollow">
+        <title>
+            {% block title %}Beheer{% endblock %}
+        </title>
+        {# Neutrale beheerschil: de pa-stijl zonder de zijbalk van de private beheerconsole. #}
+        <link rel="stylesheet" href="{% static 'css/beheer/beheer.css' %}">
+        <script defer src="{% static 'vendor/alpinejs-collapse-3.14.8.min.js' %}"></script>
+        <script defer src="{% static 'vendor/alpinejs-3.14.8.min.js' %}"></script>
+        {% block extra_head %}{% endblock %}
+    </head>
+    <body>
+        <main class="pa-content">
+            {% block content %}{% endblock %}
+        </main>
+        {% block extra_js %}{% endblock %}
+    </body>
+</html>

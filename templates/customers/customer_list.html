@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block title_prefix %}
+    {% translate "Klanten" %} -
+{% endblock %}
+{% block content %}
+    {% translate "Archiveren" as t_archiveren %}
+    {% translate "Dearchiveren" as t_dearchiveren %}
+    <link rel="stylesheet" href="{% static 'css/backoffice/orders-list.css' %}">
+    <link rel="stylesheet"
+          href="{% static 'css/backoffice/customers-list.css' %}">
+    <div class="bo-list-page"
+         x-data="customerList"
+         x-cloak
+         @keydown.window="handleKeydown($event)">
+        {% csrf_token %}
+        <div class="page-header">
+            <h1 class="page-title">{% translate "Klanten" %}</h1>
+            <div class="header-right">
+                {% if staff_level >= 20 %}
+                    <a href="{% url 'customers:create' %}" class="bo-btn bo-btn-primary">{% translate "+ Nieuwe klant" %}</a>
+                {% endif %}
+            </div>
+        </div>
+        <div class="table-card" :class="{ 'is-loading': loading }">
+            {% include "customers/_partials/customer_list_tabs.html" %}
+            <div class="list-context-bar"
+                 x-show="alleenAfwijkend || filterCategoryId"
+                 x-cloak>
+                <span class="list-context-pill">
+                    <span x-text="deepFilterLabel()"></span>
+                    <button type="button"
+                            class="list-context-x"
+                            @click="clearDeepFilter()"
+                            title="{% translate "Filter wissen" %}"
+                            aria-label="{% translate "Filter wissen" %}">&times;</button>
+                </span>
+            </div>
+            {% include "customers/_partials/customer_list_mobile.html" %}
+            {% include "customers/_partials/customer_list_desktop.html" %}
+            <div x-show="items.length === 0 && !loading" class="empty-state">
+                {% translate "Geen klanten gevonden" as t_leeg_titel %}
+                {% blocktranslate asvar t_leeg_zoek with zoekterm="%(zoekterm)s" %}Geen klanten gevonden voor ‘{{ zoekterm }}’{% endblocktranslate %}
+                {% translate "Klanten worden automatisch aangemaakt bij bestellingen." as t_leeg_fallback %}
+                {% include "backoffice/_components/_empty_state_weetje.html" with search_var="search" leeg_titel=t_leeg_titel leeg_zoek=t_leeg_zoek fallback_text=t_leeg_fallback %}
+            </div>
+            <div class="table-footer" x-show="items.length > 0">
+                <span x-text="itemCountText()"></span>
+                <button class="bo-btn bo-btn-secondary"
+                        x-show="hasMore"
+                        @click="loadMore()"
+                        :disabled="loading">{% translate "Meer laden" %}</button>
+            </div>
+        </div>
+        <div class="as-overlay"
+             :class="{ 'is-open': actionSheetOpen }"
+             @click="closeActionSheet()"></div>
+        <div class="as-panel" :class="{ 'is-open': actionSheetOpen }">
+            <template x-if="actionSheetItem">
+                <div class="as-content">
+                    <div class="as-title" x-text="actionSheetItem.name"></div>
+                    <a :href="'/orders/create/'" class="as-action as-action--primary">{% translate "Nieuwe bestelling" %}</a>
+                    <a :href="'/customers/' + actionSheetItem.id + '/?tab=bestellingen'"
+                       class="as-action">{% translate "Bestellingen bekijken" %}</a>
+                    <a :href="'/customers/' + actionSheetItem.id + '/?tab=overzicht&edit=klantgegevens'"
+                       class="as-action">{% translate "Gegevens bewerken" %}</a>
+                    <template x-for="cat in categories" :key="cat.id">
+                        <button class="as-action"
+                                :class="{ 'as-action--current': cat.id === actionSheetItem.price_category_id }"
+                                @click="cat.id !== actionSheetItem.price_category_id && setCategory(actionSheetItem.id, cat.id)"
+                                x-text="(cat.id === actionSheetItem.price_category_id ? '✓ ' : '') + cat.name">
+                        </button>
+                    </template>
+                    <button class="as-action"
+                            :class="actionSheetItem.is_archived ? '' : 'as-action--danger'"
+                            @click="archiveCustomer(actionSheetItem.id, actionSheetItem.name)"
+                            x-text="actionSheetItem.is_archived ? '{{ t_dearchiveren|escapejs }}' : '{{ t_archiveren|escapejs }}'">
+                    </button>
+                    <template x-if="actionSheetItem.order_count === 0">
+                        <button class="as-action as-action--danger"
+                                @click="deleteCustomer(actionSheetItem.id)">
+                            {% translate "Verwijderen" context "klant verwijderen" %}
+                        </button>
+                    </template>
+                    <button class="as-action as-action--cancel" @click="closeActionSheet()">{% translate "Sluiten" %}</button>
+                </div>
+            </template>
+        </div>
+        {% include "customers/_partials/customer_list_quickview.html" %}
+    </div>
+{% endblock %}
+{% block extra_js %}
+    <script src="{% static 'js/empty-state.js' %}"></script>
+    <script src="{% static 'js/customers-list.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,107 @@
+{% extends "emails/base_email.html" %}
+{% load i18n mail_taal %}
+{# Bestelling onderweg; vaste tekst in de mailtaal (76T001), de posttekst van de bakkerij of onze standaard niet. #}
+{% block preheader %}{{ preheader }}{% endblock %}
+{% block status_banner %}
+    {% mailtaal %}
+        {% translate "Onderweg naar jou" as t_banner %}
+    {% endmailtaal %}
+    {% include "emails/components/_status_banner.html" with banner_text=t_banner banner_color=success banner_tint=success_tint %}
+{% endblock %}
+{% block content %}
+    {% mailtaal %}
+        {% blocktranslate asvar t_foto with naam=bakkerij_naam %}Foto van {{ naam }}{% endblocktranslate %}
+        {% blocktranslate asvar t_hoi with naam=voornaam %}Hoi {{ naam }},{% endblocktranslate %}
+        {% blocktranslate asvar t_onderweg with nummer=order_number %}Je bestelling (#{{ nummer }}) is onderweg!{% endblocktranslate %}
+        {% translate "Track & trace:" as t_track %}
+        {% translate "Volg bij PostNL" as t_postnl %}
+    {% endmailtaal %}
+    {% if is_post %}
+        {# Post: de tekst van de bakkerij of onze standaard, al ge-escaped en ingevuld (verzendkoppeling.md). Anker: mockup verzendflow_een_scherm/mails_v2.html #}
+        {% if held_foto_url %}
+            <img src="{{ held_foto_url }}"
+                 alt="{{ t_foto }}"
+                 width="536"
+                 height="268"
+                 style="display: block;
+                        width: 100%;
+                        max-width: 536px;
+                        height: auto;
+                        margin: 0 0 20px 0;
+                        border: 0;
+                        border-radius: 12px">
+        {% endif %}
+        {% if aanhef %}
+            <h2 style="margin: 0 0 8px 0;
+                       font-family: {{ font_heading }};
+                       font-style: {{ font_heading_style }};
+                       font-size: 22px;
+                       color: {{ text_accent }}">{{ aanhef }}</h2>
+        {% endif %}
+        <div style="margin: 0 0 8px 0;
+                    font-family: {{ font_body }};
+                    font-size: 15px;
+                    line-height: 1.6;
+                    color: {{ text }}">{{ tekst_html }}</div>
+    {% else %}
+        <h2 style="margin: 0 0 8px 0;
+                   font-family: {{ font_heading }};
+                   font-style: {{ font_heading_style }};
+                   font-size: 22px;
+                   color: {{ text_accent }}">{{ t_hoi }}</h2>
+        <p style="margin: 0 0 24px 0;
+                  font-family: {{ font_body }};
+                  font-size: 14px;
+                  line-height: 1.6;
+                  color: {{ text }}">{{ t_onderweg }}</p>
+    {% endif %}
+    {% if is_post %}
+        {% include "emails/components/_verzend_stappen.html" %}
+    {% endif %}
+    {% if track_trace_code %}
+        <table role="presentation"
+               width="100%"
+               cellspacing="0"
+               cellpadding="0"
+               border="0"
+               style="margin-bottom: 24px;
+                      border: 1px solid {{ border_light }};
+                      border-radius: 8px">
+            <tr>
+                <td style="padding: 12px 20px;
+                           font-family: {{ font_body }};
+                           font-size: 14px;
+                           color: {{ text }}">
+                    <strong>{{ t_track }}</strong>
+                    {% if track_trace_url and not is_post %}
+                        <a href="{{ track_trace_url }}"
+                           style="color: {{ button }};
+                                  text-decoration: underline">{{ track_trace_code }}</a>
+                    {% else %}
+                        {{ track_trace_code }}
+                    {% endif %}
+                    {% if postnl_url %}
+                        <br>
+                        <a href="{{ postnl_url }}"
+                           style="font-size: 12px;
+                                  color: {{ text_light }};
+                                  text-decoration: underline">{{ t_postnl }}</a>
+                    {% endif %}
+                </td>
+            </tr>
+        </table>
+    {% endif %}
+{% endblock %}
+{% block cta %}
+    {% include "emails/components/_cta_button.html" with cta_url=cta_url cta_text=cta_text %}
+{% endblock %}
+{% block extra_content %}
+    {% if is_post %}
+        {% mailtaal %}
+            {% translate "Onderweg naar je toe" as t_doos %}
+        {% endmailtaal %}
+        {% include "emails/components/_dit_zit_erin.html" with titel=t_doos %}
+        {% include "emails/components/_verzend_groet.html" %}
+    {% endif %}
+    {% include "emails/components/_contact_block.html" %}
+{% endblock %}

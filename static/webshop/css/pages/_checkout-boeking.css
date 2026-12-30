@@ -1,0 +1,40 @@
+/* ============================================================
+   Checkout in boekmodus (docs/features/boeking-product.md)
+
+   Alleen geladen via templates/webshop/checkout.html. Gescoped op
+   .checkout-layout zodat de gedeelde _checkout.css ongemoeid blijft.
+   Kleuren en fonts blijven tenant-tokens. Safari 14 baseline.
+   ============================================================ */
+
+/* "Kies een zondag." onder de kalender */
+.checkout-layout .boeking-dagen-hint {
+    margin: 8px 0 0;
+    font-family: var(--font-ui);
+    font-size: 13px;
+    color: var(--color-text-light);
+}
+
+/* Prijsregels per boeking: het product en elke optie apart */
+.checkout-layout .boeking-regels {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 4px;
+}
+.checkout-layout .boeking-regel {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    font-family: var(--font-ui);
+    font-size: 13px;
+    color: var(--color-text);
+}
+
+/* Boeking die op geen enkele locatie kan */
+.checkout-layout .boeking-nergens {
+    margin: 0;
+    font-family: var(--font-ui);
+    font-size: 14px;
+    color: var(--color-text);
+}

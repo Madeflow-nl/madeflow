@@ -1,0 +1,42 @@
+{% load i18n %}
+{# Popup legitimatie of handtekening (CCV_10b; anker scherm 4). Sluit alleen met de knop: #}
+{# geen tik op de achtergrond en geen Escape, want de kassier moet hem gezien hebben. #}
+<template x-if="pinVraag">
+    <div class="k-modal-overlay">
+        <div class="k-modal" role="alertdialog" aria-modal="true">
+            <div class="k-modal-head">
+                <span class="k-modal-title"
+                      x-show="pinVraag.identification && !pinVraagHandtekening()">{% translate "Controleer de legitimatie" %}</span>
+                <span class="k-modal-title"
+                      x-show="!pinVraag.identification && pinVraagHandtekening()">{% translate "Laat de klant tekenen" %}</span>
+                <span class="k-modal-title"
+                      x-show="pinVraag.identification && pinVraagHandtekening()">{% translate "Legitimatie en handtekening" %}</span>
+            </div>
+            <div class="k-modal-body">
+                <div x-show="pinVraag.identification && !pinVraagHandtekening()">
+                    <p>{% translate "De pinautomaat vraagt je om de legitimatie van de klant te controleren." %}</p>
+                    <p class="k-pin-hint">
+                        {% translate "Vraag om een paspoort, identiteitskaart of rijbewijs en vergelijk de naam met de kaart." %}
+                    </p>
+                </div>
+                <p x-show="!pinVraag.identification && pinVraagHandtekening()">
+                    {% translate "De pinautomaat vraagt om een handtekening. Laat de klant tekenen op de winkelbon en bewaar die bon." %}
+                </p>
+                <div x-show="pinVraag.identification && pinVraagHandtekening()">
+                    <p>{% translate "De pinautomaat vraagt je om twee dingen:" %}</p>
+                    <ul>
+                        <li>{% translate "Controleer de legitimatie van de klant." %}</li>
+                        <li>{% translate "Laat de klant tekenen op de winkelbon en bewaar die bon." %}</li>
+                    </ul>
+                </div>
+                <button type="button"
+                        class="pos-btn pos-btn-primary k-pin-vraag-knop"
+                        x-ref="pinVraagKnop"
+                        @click="sluitPinVraag()">{% translate "Gezien, sluiten" %}</button>
+                <p class="k-pin-hint">
+                    {% translate "Deze melding blijft staan tot je hem sluit. De betaling loopt intussen door op de pinautomaat." %}
+                </p>
+            </div>
+        </div>
+    </div>
+</template>

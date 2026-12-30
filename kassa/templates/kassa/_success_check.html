@@ -1,0 +1,14 @@
+{% comment %}Gedeeld succes-vinkje: witte SVG-check in een goud afgerond vierkant.
+`check_class` kiest de badge-maat: k-paid-check (56px, kassa-shell) of
+k-thanks-check (64px, qr_thanks). De check is decoratief (de tekst draagt de
+betekenis), vandaar aria-hidden.{% endcomment %}
+<div class="{{ check_class|default:'k-paid-check' }}" aria-hidden="true">
+    <svg viewBox="0 0 24 24"
+         fill="none"
+         stroke="currentColor"
+         stroke-width="3"
+         stroke-linecap="round"
+         stroke-linejoin="round">
+        <polyline points="5 13 10 18 19 7" />
+    </svg>
+</div>

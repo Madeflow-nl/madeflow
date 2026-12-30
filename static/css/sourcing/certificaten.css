@@ -1,0 +1,131 @@
+/* Certificatenscherm (.cert-*) - tenant-backoffice, bio-keuring (vindbaarheid C2).
+ * Zelfde rustige stijl als de massabalans (.mb-*); status-tints semantisch vast. */
+
+.cert-wrap {
+    max-width: 980px;
+}
+
+.cert-header {
+    margin-bottom: 20px;
+}
+
+.cert-header h1 {
+    font-family: var(--font-heading);
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--color-text-accent);
+    margin: 0 0 6px;
+}
+
+.cert-subtitle {
+    font-size: 15px;
+    color: var(--color-text-light);
+    margin: 4px 0 6px;
+}
+
+.cert-meta,
+.cert-leeg {
+    font-size: 13px;
+    color: var(--color-neutral);
+    margin: 0;
+}
+
+.cert-tabel {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 24px;
+}
+
+.cert-tabel th,
+.cert-tabel td {
+    text-align: left;
+    padding: 10px 8px;
+    border-bottom: 1px solid var(--color-border);
+    font-size: 14px;
+}
+
+.cert-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    font-size: 12px;
+}
+
+.cert-badge-groen {
+    background: rgba(90, 138, 74, 0.12);
+    color: var(--color-success);
+    border-color: var(--color-success);
+}
+
+.cert-badge-oranje {
+    background: rgba(184, 110, 42, 0.12);
+    color: var(--color-temp);
+    border-color: var(--color-temp);
+}
+
+.cert-badge-rood {
+    background: rgba(176, 90, 74, 0.12);
+    color: var(--color-error);
+    border-color: var(--color-error);
+}
+
+.cert-kaart {
+    max-width: 760px;
+}
+
+.cert-kaart h2 {
+    font-size: 18px;
+    margin: 0 0 12px;
+}
+
+.cert-form input:not([type="checkbox"]),
+.cert-form select,
+.cert-form textarea {
+    width: 100%;
+}
+
+@media (max-width: 640px) {
+    .cert-tabel th:nth-child(4),
+    .cert-tabel td:nth-child(4) {
+        white-space: nowrap;
+    }
+}
+
+.cert-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+/* Eén feit per regel: Wat | Waarde | Bron | Volgorde | Weg; onder 640 px onder elkaar. */
+.cert-feit {
+    display: grid;
+    grid-template-columns: 2fr 1.5fr 2fr 70px auto;
+    gap: 8px;
+    align-items: end;
+    border: 0;
+    border-bottom: 1px solid var(--color-border);
+    padding: 0 0 10px;
+    margin: 0 0 10px;
+}
+
+.cert-feit-veld .form-label {
+    font-size: 12px;
+}
+
+.cert-feit-weg {
+    padding-bottom: 8px;
+}
+
+@media (max-width: 640px) {
+    .cert-feit {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+.cert-leeg {
+    margin: 0 0 24px;
+}

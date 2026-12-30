@@ -1,0 +1,102 @@
+/* Winkelpagina van een recept (docs/features/winkelpaginas.md, "Recepten"). Volgt de
+ * akkoord-mockup van 4 nov 2026, met de thema-tokens in plaats van vaste kleuren en de
+ * afrondingsladder van de UI-kit (4/6/8/10, geen pillen of cirkels). */
+
+.rc-eyebrow { display: block; font-size: .78rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--thema-warm-deep); }
+
+.rc-held { display: grid; gap: clamp(1.25rem, 4vw, 3rem); align-items: center; padding: 1rem 0 2.5rem; }
+@media (min-width: 860px) { .rc-held { grid-template-columns: 1.05fr 1fr; } }
+.rc-held__foto { aspect-ratio: 4 / 3.4; overflow: hidden; border-radius: 10px; background: var(--thema-surface); box-shadow: 0 18px 40px -24px var(--thema-shadow); display: flex; align-items: center; justify-content: center; }
+.rc-held__foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.rc-held h1 { font-family: var(--thema-font-display); font-weight: 500; font-size: clamp(2.4rem, 6vw, 4rem); line-height: 1.05; margin: 0 0 .5rem; }
+.rc-held__sub { font-size: 1.15rem; font-style: italic; color: var(--thema-ink-soft); margin: 0 0 1.5rem; }
+
+.rc-kenmerken { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); margin: 0 0 1.5rem; background: var(--thema-surface); border: 1px solid var(--thema-line); border-radius: var(--radius); }
+@media (min-width: 560px) { .rc-kenmerken { grid-template-columns: repeat(4, 1fr); } }
+.rc-kenmerken li { display: flex; flex-direction: column; align-items: center; text-align: center; padding: .85rem .6rem; border-left: 1px solid var(--thema-line); }
+.rc-kenmerken li:first-child { border-left: 0; }
+@media (max-width: 559px) { .rc-kenmerken li:nth-child(3) { border-left: 0; } .rc-kenmerken li:nth-child(n + 3) { border-top: 1px solid var(--thema-line); } }
+.rc-kenmerken__v { font-family: var(--thema-font-display); font-size: 1.85rem; line-height: 1; color: var(--thema-primary-deep); }
+.rc-kenmerken__v small { font-size: 1rem; margin-left: 1px; }
+.rc-kenmerken__l { font-weight: 600; font-size: .88rem; margin-top: .25rem; }
+.rc-kenmerken__t { font-size: .75rem; line-height: 1.35; color: var(--thema-ink-soft); }
+.rc-feiten { list-style: none; margin: -.5rem 0 1.25rem; padding: 0; display: flex; flex-wrap: wrap; gap: .35rem 1.25rem; font-size: .9rem; color: var(--thema-ink-soft); }
+.rc-feiten li::before { content: "·"; margin-right: .5rem; color: var(--thema-warm); }
+.rc-feiten li:first-child::before { content: none; }
+.rc-held .rc-eyebrow { margin-bottom: .35rem; }
+.rc-tijdlijn > li, .rc-genummerd li, .rc-verloop li, .rc-keuzes .rc-kaart, .rc-alinea { scroll-margin-top: 1.5rem; }
+.rc-knoppen { display: flex; flex-wrap: wrap; gap: .75rem; }
+
+.rc-band { background: var(--thema-surface); border-block: 1px solid var(--thema-line); padding: 2.5rem 0; }
+.rc-band h2 { font-family: var(--thema-font-display); font-weight: 500; font-size: 1.85rem; margin: 0; }
+.rc-band__uitleg { color: var(--thema-ink-soft); margin: .25rem 0 1.25rem; }
+.rc-prods { list-style: none; margin: 0; padding: 0 0 .5rem; display: grid; grid-auto-flow: column; grid-auto-columns: 62%; gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; }
+@media (min-width: 760px) { .rc-prods { grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); overflow: visible; } }
+.rc-prod { scroll-snap-align: start; display: flex; flex-direction: column; background: var(--thema-canvas); border-radius: var(--radius); overflow: hidden; }
+.rc-prod__link { display: flex; flex-direction: column; flex: 1; text-decoration: none; color: inherit; }
+.rc-prod__link img, .rc-prod__leeg { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: var(--thema-line); }
+.rc-prod__naam { font-weight: 600; font-size: .95rem; line-height: 1.3; padding: .65rem .75rem 0; }
+.rc-prod__bio { align-self: flex-start; margin: .35rem .75rem 0; padding: .05rem .45rem; font-size: .75rem; font-weight: 600; color: var(--thema-primary-deep); border: 1px solid var(--thema-line); border-radius: 999px; }
+.rc-prod__prijs { font-weight: 600; color: var(--thema-primary-deep); padding: .35rem .75rem 0; }
+.rc-prod__knop { margin: .75rem; padding: .45rem; text-align: center; font-size: .9rem; font-weight: 600; text-decoration: none; color: var(--thema-primary-deep); border: 1.5px solid var(--thema-primary-deep); border-radius: 8px; }
+
+.rc-recept { display: grid; gap: 3.5rem; padding: 3.5rem 0; }
+@media (min-width: 960px) { .rc-recept { grid-template-columns: 210px 1fr; } }
+.rc-inhoud { display: none; }
+@media (min-width: 960px) { .rc-inhoud { display: block; position: sticky; top: 1.5rem; align-self: start; font-size: .9rem; } }
+.rc-inhoud ol { list-style: none; margin: .6rem 0 0; padding: 0; border-left: 2px solid var(--thema-line); }
+.rc-inhoud a { display: block; padding: .35rem 0 .35rem .85rem; color: var(--thema-ink-soft); text-decoration: none; }
+.rc-inhoud a:hover { color: var(--thema-ink); }
+
+.rc-deel { margin-bottom: 4rem; scroll-margin-top: 1.5rem; }
+.rc-deel h2 { font-family: var(--thema-font-display); font-weight: 500; font-size: clamp(1.8rem, 4vw, 2.4rem); line-height: 1.15; margin: .35rem 0; }
+.rc-intro { font-size: 1.1rem; font-style: italic; color: var(--thema-ink-soft); margin: 0 0 1.5rem; max-width: 62ch; }
+.rc-kaart { background: var(--thema-surface); border: 1px solid var(--thema-line); border-radius: var(--radius); padding: 1.1rem 1.35rem; }
+.rc-kaart h3 { font-family: var(--thema-font-display); font-weight: 500; font-size: 1.35rem; margin: 0 0 .5rem; }
+.rc-kaart p { margin: .6rem 0 0; }
+
+.rc-tijdlijn { list-style: none; margin: 0; padding: 0; position: relative; }
+.rc-tijdlijn::before { content: ""; position: absolute; left: 6px; top: .5rem; bottom: .5rem; width: 2px; background: var(--thema-line); }
+.rc-tijdlijn > li { position: relative; padding-left: 1.75rem; margin-bottom: 1.1rem; }
+.rc-tijdlijn > li::before { content: ""; position: absolute; left: 1px; top: .45rem; width: 12px; height: 12px; border-radius: 4px; background: var(--thema-canvas); border: 2.5px solid var(--thema-warm); box-sizing: border-box; }
+.rc-tijdlijn__tijd { display: block; font-family: var(--thema-font-display); font-size: 1.1rem; color: var(--thema-warm-deep); margin-bottom: .25rem; }
+@media (min-width: 640px) {
+    .rc-tijdlijn::before { left: 58px; }
+    .rc-tijdlijn > li { display: grid; grid-template-columns: 72px 1fr; gap: 1.5rem; padding-left: 0; }
+    .rc-tijdlijn > li::before { left: 53px; top: 1.45rem; }
+    .rc-tijdlijn__tijd { padding-top: .95rem; margin: 0; }
+}
+
+.rc-ing { border-collapse: collapse; width: 100%; max-width: 26rem; }
+.rc-ing td { padding: .3rem 0; border-bottom: 1px dashed var(--thema-line); vertical-align: top; }
+.rc-ing tr:last-child td { border-bottom: 0; }
+.rc-ing td:first-child { width: 6rem; padding-right: .75rem; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--thema-primary-deep); }
+.rc-ing a { color: var(--thema-primary-deep); text-decoration-color: var(--thema-warm); text-underline-offset: 3px; }
+
+.rc-tip { background: var(--thema-surface); border-top: 1px solid var(--thema-line); border-right: 1px solid var(--thema-line); border-bottom: 1px solid var(--thema-line); border-left: 3px solid var(--thema-warm); border-radius: 0 var(--radius) var(--radius) 0; padding: .75rem 1rem; margin: .9rem 0 0; font-size: .95rem; }
+.rc-tip strong { color: var(--thema-primary-deep); margin-right: .25rem; }
+.rc-alinea { font-size: 1.05rem; max-width: 62ch; margin: 1rem 0; }
+
+.rc-verloop { list-style: none; counter-reset: v; margin: 1.5rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: .6rem; }
+.rc-verloop li { counter-increment: v; background: var(--thema-surface); border: 1px solid var(--thema-line); border-radius: var(--radius); padding: .75rem; }
+.rc-verloop li::before { content: counter(v); display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: var(--thema-primary-deep); color: var(--thema-canvas); font-size: .75rem; font-weight: 600; margin-bottom: .35rem; }
+.rc-verloop li.rc-verloop__rust { background: transparent; border-style: dashed; }
+.rc-verloop li.rc-verloop__rust::before { background: var(--thema-line); color: var(--thema-ink); }
+.rc-verloop strong { display: block; font-family: var(--thema-font-display); font-weight: 500; font-size: 1.1rem; }
+.rc-verloop span { display: block; font-size: .82rem; line-height: 1.35; color: var(--thema-ink-soft); }
+
+.rc-keuzes { display: grid; gap: 1rem; margin-top: 1rem; }
+@media (min-width: 640px) { .rc-keuzes { grid-template-columns: 1fr 1fr; } }
+
+.rc-genummerd { list-style: none; counter-reset: s; margin: 1rem 0 0; padding: 0; }
+.rc-genummerd li { counter-increment: s; position: relative; padding: 0 0 1.1rem 3.25rem; font-size: 1.05rem; min-height: 2.4rem; }
+.rc-genummerd li::before { content: counter(s); position: absolute; left: 0; top: -.15rem; width: 2.3rem; height: 2.3rem; border-radius: 8px; background: var(--thema-primary-deep); color: var(--thema-canvas); display: grid; place-items: center; font-family: var(--thema-font-display); font-size: 1.1rem; }
+
+.rc-slot { display: grid; gap: 1.25rem; align-items: center; background: var(--thema-primary-deep); color: var(--thema-on-dark); border-radius: 10px; padding: clamp(1.5rem, 4vw, 2.25rem); }
+@media (min-width: 640px) { .rc-slot { grid-template-columns: 1fr auto; } }
+.rc-slot h2 { font-family: var(--thema-font-display); font-weight: 500; font-size: 1.7rem; color: var(--thema-on-dark); margin: 0; }
+.rc-slot p { margin: .35rem 0 0; color: var(--thema-on-dark-soft); }
+.rc-slot .btn { background: var(--thema-canvas); color: var(--thema-primary-deep); }
+.rc-inhoud__reken { margin-top: 1.25rem; padding: .85rem; background: var(--thema-surface); border: 1px solid var(--thema-line); border-radius: var(--radius); font-size: .85rem; line-height: 1.45; }
+.rc-inhoud__reken strong { display: block; }
+.rc-inhoud .rc-inhoud__reken a { display: inline; padding: 0; color: var(--thema-primary-deep); }

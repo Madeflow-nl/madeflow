@@ -1,0 +1,27 @@
+{% comment %}
+Opnieuw koppelen terwijl SnelStart al gekoppeld is: nieuwe sleutel, zonder te ontkoppelen.
+Ontkoppelen zou wat nog wacht op "zelf boeken" zetten (accounting_disconnect.py).
+{% endcomment %}
+{% load i18n %}
+<details class="mb-md" {% if connection_error %}open{% endif %}>
+    <summary>{% translate "Komt er niets meer aan in SnelStart? Koppel opnieuw" %}</summary>
+    <p class="form-hint">
+        {% translate "Kies bij SnelStart dezelfde administratie. Dan blijven je inrichting en wat nog op boeken wacht staan. Ontkoppel niet eerst: dan boekt MadeFlow wat nog wacht niet meer." %}
+    </p>
+    <form method="post"
+          action="{% url 'orders:accounting_snelstart_activate' %}"
+          data-testid="snelstart-opnieuw"
+          x-data="{ akkoord: false }">
+        {% csrf_token %}
+        <label class="checkbox-label">
+            <input type="checkbox"
+                   class="form-checkbox"
+                   name="scopes_akkoord"
+                   x-model="akkoord">
+            {% translate "Ik geef MadeFlow deze toegang tot mijn SnelStart-administratie." %}
+        </label>
+        <button type="submit"
+                class="bo-btn bo-btn-secondary bo-btn-sm"
+                :disabled="!akkoord">{% translate "Opnieuw koppelen met SnelStart" %}</button>
+    </form>
+</details>

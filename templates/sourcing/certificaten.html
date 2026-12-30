@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block content %}
+    {% translate "Opslaan" as t_opslaan %}
+    <link rel="stylesheet" href="{% static 'css/sourcing/certificaten.css' %}">
+    <div class="bo-list-page cert-wrap">
+        <div class="cert-header">
+            <h1>{% translate "Certificaten" %}</h1>
+            <p class="cert-subtitle">{% translate "De bio-certificaten van je leveranciers en van je eigen bakkerij." %}</p>
+            <p class="cert-meta">
+                <a href="{% url 'sourcing:leveranciers_page' %}">{% translate "Leveranciers en hun profiel" %}</a>
+            </p>
+            <p class="cert-meta">
+                {% blocktranslate trimmed with dagen=waarschuw_dagen %}
+                    Een product toont alleen "biologisch" als de leverancier en jij allebei een geldig certificaat hebben.
+                    Je krijgt een melding {{ dagen }} dagen voordat een certificaat afloopt.
+                {% endblocktranslate %}
+            </p>
+        </div>
+        {% if rijen %}
+            <table class="cert-tabel">
+                <thead>
+                    <tr>
+                        <th scope="col">{% translate "Van wie" %}</th>
+                        <th scope="col">{% translate "Nummer" %}</th>
+                        <th scope="col">{% translate "Geldig tot" %}</th>
+                        <th scope="col">{% translate "Status" %}</th>
+                        <th scope="col">
+                            <span class="sr-only">{% translate "Wijzigen" %}</span>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rij in rijen %}
+                        <tr>
+                            <td>
+                                {% if rij.cert.supplier %}
+                                    {{ rij.cert.supplier.name }}
+                                {% else %}
+                                    {% translate "Mijn eigen bakkerij" %}
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if rij.cert.traces_url %}
+                                    <a href="{{ rij.cert.traces_url }}"
+                                       target="_blank"
+                                       rel="noopener noreferrer">{{ rij.cert.nummer }}</a>
+                                {% else %}
+                                    {{ rij.cert.nummer }}
+                                {% endif %}
+                            </td>
+                            <td>{{ rij.cert.geldig_tot|date:"d-m-Y" }}</td>
+                            <td>
+                                <span class="cert-badge {{ rij.klasse }}">{{ rij.status }}</span>
+                            </td>
+                            <td>
+                                <a href="{% url 'sourcing:certificaat_bewerken' rij.cert.pk %}">{% translate "Wijzigen" %}</a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p class="cert-leeg">{% translate "Er staan nog geen certificaten in. Voeg hieronder je eerste toe." %}</p>
+        {% endif %}
+        <section class="cert-kaart" aria-labelledby="cert-nieuw">
+            <h2 id="cert-nieuw">{% translate "Certificaat toevoegen" %}</h2>
+            {% include "sourcing/_certificaat_form.html" with knop=t_opslaan %}
+        </section>
+    </div>
+{% endblock %}

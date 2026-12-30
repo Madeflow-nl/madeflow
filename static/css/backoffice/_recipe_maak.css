@@ -1,0 +1,568 @@
+/* Receptscherm: het blok "Wat maak je per keer" (templates/recipes/detail/_maak.html, */
+/* recipe-detail/maak.js). Eigen bestand: _recipe_detail.css zit aan zijn regelgrens (ADR-0007). */
+/* == Batchinvoer en producttabel van het blok "Wat maak je per keer". Alleen tenant-tokens.
+   Eén raster (opmaakronde 6 dec 2026, mockup-blok-netjes-6-dec-2026.html in de vault): alles van
+   een stap staat in de inhoudskolom; getallen rechts in vaste kolommen; één vakmaat (36 hoog);
+   de knop heeft een eigen kolom; hulpteksten in één stijl (.rd-maak__noot). */
+.rd-batch__groot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rd-batch__in,
+.rd-batch__vast {
+  font: 600 15px var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+}
+.rd-batch__in {
+  width: 88px;
+  height: 36px;
+  text-align: right;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-background-light);
+  padding: 0 10px;
+}
+.rd-batch__in:focus {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+.rd-batch__eenheid {
+  font: 400 14px var(--font-ui);
+  color: var(--color-text);
+}
+.rd-batch__tabel {
+  width: 100%;
+  border-collapse: collapse;
+  font: 400 14px var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+}
+.rd-batch__tabel th {
+  padding: 0 0 8px;
+  border-bottom: 1px solid var(--color-border);
+  font: 600 11px var(--font-ui);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-light);
+  text-align: left;
+}
+.rd-batch__tabel td {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-border-light);
+  vertical-align: middle;
+}
+/* Vaste kolommen: elk getal 92 breed en rechts, de knop 104. */
+.rd-batch__tabel .rd-batch__num {
+  width: 92px;
+  text-align: right;
+  white-space: nowrap;
+}
+.rd-batch__tabel td.rd-batch__num {
+  font-weight: 600;
+  font-size: 15px;
+}
+/* Wat volgt uit wat de bakker vastlegt (afwegen, gebakken per batch) staat licht. */
+.rd-batch__tabel td.rd-maak__volgt {
+  font-weight: 400;
+  color: var(--color-text-light);
+}
+/* De knoppenkolom: rechts, met lucht tussen het laatste getal en de eerste knop. */
+.rd-batch__tabel .rd-maak__wijzig {
+  width: 1%;
+  padding-left: 20px;
+  text-align: right;
+  white-space: nowrap;
+}
+.rd-maak__knoppen {
+  display: inline-flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+/* De vraag "Wat klopt?" onder een product (klikproef 11 dec 2026, punt 4): een eigen class, want
+   .rd-maak__keuze is het grid van de keuzetegels en maakte van deze tabelrij een grid, zodat de
+   kolommen over de rand van de kaart schoven. De knoppen lopen door naar een volgende regel. */
+.rd-batch__tabel .rd-maak__keuzerij .rd-maak__knoppen {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+.rd-batch__tabel .rd-maak__keuzerij .bo-btn {
+  white-space: normal;
+  text-align: left;
+  line-height: 1.3;
+}
+@media (max-width: 640px) {
+  /* Telefoon: per product één blokje: de naam, de getallen met hun label, daaronder de knoppen. */
+  .rd-batch__tabel,
+  .rd-batch__tabel tbody {
+    display: block;
+  }
+  .rd-batch__tabel thead {
+    display: none;
+  }
+  .rd-batch__tabel tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px 8px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--color-border-light);
+  }
+  .rd-batch__tabel td {
+    padding: 0;
+    border-bottom: 0;
+  }
+  .rd-batch__tabel td.rd-batch__naam {
+    grid-column: 1 / -1;
+    font-weight: 600;
+  }
+  /* De knoppen onder de getallen, over de volle breedte en met de volle tekst: naast de naam
+     stonden ze onder elkaar en was niet te zien wat ze deden (klikproef productowner 6 dec 2026). */
+  .rd-batch__tabel td.rd-maak__wijzig {
+    grid-column: 1 / -1;
+    width: auto;
+    padding-left: 0;
+  }
+  .rd-maak__knoppen {
+    display: flex;
+  }
+  /* De vraag "Wat klopt?" over de volle breedte, de knoppen onder elkaar. */
+  .rd-batch__tabel .rd-maak__keuzerij td {
+    grid-column: 1 / -1;
+  }
+  .rd-batch__tabel .rd-maak__keuzerij .rd-maak__knoppen .bo-btn {
+    flex: 1 1 100%;
+  }
+  .rd-maak__knoppen .bo-btn {
+    flex: 1 1 0;
+    justify-content: center;
+  }
+  .rd-batch__tabel td.rd-batch__num {
+    width: auto;
+    text-align: left;
+    white-space: normal;
+  }
+  .rd-batch__tabel td.rd-batch__num[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font: 600 11px var(--font-ui);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--color-text-light);
+  }
+}
+/* == Blok "Wat maak je per keer" (PLAN_RECEPT_STUK_OF_BATCH deel B, 5 dec 2026) ==
+   Mockup v3 in de vault: één omlijnd kader, genummerde stappen onder elkaar, de vraag bovenaan.
+   Hergebruikt de invoer en de tabel van de batchkop (.rd-batch__in, .rd-batch__tabel). */
+.rd-maak {
+  margin: 0 0 16px;
+  padding: 16px;
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius-lg);
+  background: var(--color-accent-light-bg);
+}
+.rd-maak__stap {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: start;
+}
+.rd-maak__stap--los {
+  grid-template-columns: minmax(0, 1fr);
+}
+.rd-maak__stap + .rd-maak__stap {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border-light);
+}
+.rd-maak__nr {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: var(--color-background-light);
+  font: 700 12px/22px var(--font-ui);
+  text-align: center;
+}
+.rd-maak__inhoud {
+  min-width: 0;
+}
+.rd-maak__vraag {
+  display: block;
+  margin: 0 0 10px;
+  font: 600 14px/22px var(--font-ui);
+  color: var(--color-text);
+}
+.rd-maak__keuze {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.rd-maak__optie {
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-background-light);
+  color: var(--color-text);
+  font: 400 12px var(--font-ui);
+  text-align: left;
+  cursor: pointer;
+}
+.rd-maak__optie b {
+  display: block;
+  font-size: 14px;
+}
+.rd-maak__optie b small {
+  display: inline-block;
+  margin-left: 4px;
+  font: 600 10px var(--font-ui);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-text-accent);
+}
+.rd-maak__optie span {
+  display: block;
+  color: var(--color-text-light);
+}
+.rd-maak__optie.is-active {
+  padding: 8px 11px;
+  border: 2px solid var(--color-accent);
+  background: var(--color-accent-light);
+}
+.rd-maak__optie.is-active b::before {
+  content: '\25CF\00A0';
+  color: var(--color-text-accent);
+}
+/* Een tegel met een info-teken rechtsboven: het teken is een eigen knop boven op de tegel. */
+.rd-maak__tegel {
+  position: relative;
+  display: flex;
+}
+.rd-maak__tegel .rd-maak__optie {
+  flex: 1;
+}
+.rd-maak__optie--info {
+  padding-right: 44px;
+}
+.rd-maak__optie--info.is-active {
+  padding-right: 43px;
+}
+.rd-maak__info {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-background-light);
+  color: var(--color-text-accent);
+  font: italic 700 14px/1 Georgia, serif;
+  cursor: pointer;
+}
+.rd-maak__info[aria-expanded='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-light);
+}
+.rd-maak__info:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+/* De uitleg achter het info-teken: een wit blokje met een pijltje onder het teken, in de stijl
+   van de tooltips (components/tooltip.css), maar met tekst die omloopt en open op een klik. */
+.rd-maak__ballon {
+  position: absolute;
+  top: 44px;
+  right: 2px;
+  z-index: 10;
+  width: max-content;
+  max-width: min(340px, 100%);
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+  font: 400 13px/1.45 var(--font-ui);
+  color: var(--color-text);
+  text-align: left;
+}
+/* In het blokje: een kop, een regel per product, een slotregel. */
+.rd-maak__ballonkop {
+  margin: 0 0 6px;
+  font: 600 14px var(--font-ui);
+}
+.rd-maak__ballonlijst {
+  margin: 0;
+  padding-left: 18px;
+}
+.rd-maak__ballonlijst li {
+  margin: 0 0 2px;
+}
+.rd-maak__ballonslot {
+  margin: 8px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border-light);
+  color: var(--color-text-light);
+}
+.rd-maak__ballon .rd-maak__let {
+  margin: 8px 0 0;
+}
+.rd-maak__ballon::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  right: 15px;
+  width: 8px;
+  height: 8px;
+  border-top: 1px solid var(--color-border);
+  border-left: 1px solid var(--color-border);
+  background: var(--color-surface);
+  transform: rotate(45deg);
+}
+.rd-maak__optie:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+.rd-maak__noot {
+  margin: 0 0 8px;
+  font: 400 13px/1.45 var(--font-ui);
+  color: var(--color-text-light);
+}
+/* "was 42 in v1" onder een vak in een proef (stuks en gewicht gaan mee met de versie). */
+.rd-maak__was {
+  display: block;
+  font: 400 13px var(--font-ui);
+  color: var(--color-text-light);
+}
+/* De tabel staat op de achtergrond van het blok, met lucht: geen wit vlak strak tegen de */
+/* letters (klikproef productowner 6 dec 2026). */
+.rd-maak__tabel {
+  margin: 0;
+  background: transparent;
+}
+/* "Gaat in wanneer deze versie in gebruik gaat": een eigen regel onder de tabel. */
+.rd-maak__gaatin {
+  margin: 0 0 8px;
+}
+/* Het venster achter Wijzigen. */
+.rd-maak__gevolgen {
+  margin: 0 0 14px;
+  padding-left: 20px;
+  font: 400 14px var(--font-ui);
+  color: var(--color-text);
+}
+.rd-maak__gevolgen li + li { margin-top: 4px; }
+.rd-maak__vensterveld {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 4px;
+  font: 600 14px var(--font-ui);
+  color: var(--color-text);
+}
+/* "en/of" in een kadertje, midden op de scheidingslijn tussen twee gekoppelde producten. De
+   smalle rij ervoor heeft geen hoogte; het kadertje hangt op de onderlijn van het product erboven. */
+.rd-batch__tabel .rd-maak__scheiding td {
+  position: relative;
+  height: 0;
+  padding: 0;
+  border-bottom: 0;
+}
+.rd-maak__enof {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 1px 8px;
+  border: 1px dashed var(--color-accent);
+  border-radius: var(--radius-md);
+  background: var(--color-background-light);
+  font: 600 10px/1.5 var(--font-ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-accent);
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  /* Telefoon: de rijen zijn blokjes; de smalle rij blijft een lege regel met het kadertje erop. */
+  .rd-batch__tabel tr.rd-maak__scheiding {
+    display: block;
+    padding: 0;
+    border-bottom: 0;
+  }
+  .rd-batch__tabel tr.rd-maak__scheiding td {
+    display: block;
+  }
+}
+.rd-maak__klein {
+  color: var(--color-warning-text);
+  font-weight: 700;
+}
+.rd-maak__zin {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  background: var(--color-background-light);
+  font: 400 14px var(--font-ui);
+  color: var(--color-text);
+}
+@media (max-width: 600px) {
+  .rd-maak { padding: 12px; }
+  .rd-maak__keuze { grid-template-columns: 1fr; }
+}
+.rd-maak__stuksin {
+  width: 88px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-background-light);
+  color: var(--color-text);
+  font: 600 15px var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.rd-maak__stuksin::placeholder {
+  color: var(--color-text-light);
+  font-weight: 400;
+}
+.rd-maak__stuksin:focus {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+.rd-maak__let {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-left: 3px solid var(--color-warning);
+  background: var(--color-background-light);
+  font: 400 13px var(--font-ui);
+  color: var(--color-warning-text);
+}
+/* Per stuk: het eindgewicht van het recept boven de producttabel (3a). */
+/* Wizard, nieuw recept: het verlies (productie en bak) onder elkaar, labels even breed. */
+.rd-maak__verlies .rd-maak__rekenmaat label {
+  min-width: 120px;
+}
+
+.rd-maak__rekenmaat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  font: 400 14px var(--font-ui);
+  color: var(--color-text);
+}
+/* Bekijken: rustig overzicht zonder vraag of invoer (klikproef productowner 6 dec 2026). */
+.rd-maak--rustig {
+  padding: 10px 14px 12px;
+  border: 1px solid var(--color-border);
+  background: var(--color-background-light);
+}
+.rd-maak__kop {
+  margin: 0 0 4px;
+  font: 600 11px var(--font-ui);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+.rd-maak__regel {
+  margin: 0;
+  font: 400 15px var(--font-ui);
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+.rd-maak__regel + .rd-maak__regel { margin-top: 2px; }
+.rd-maak__soort {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 7px;
+  border-radius: var(--radius-sm, 6px);
+  background: var(--color-accent-light);
+  color: var(--color-text-accent);
+  font: 700 11px var(--font-ui);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  vertical-align: 1px;
+}
+.rd-maak--rustig .rd-maak__noot { margin: 6px 0 0; }
+/* Per stuk bij Bekijken: het label boven de producten, elk product een regel (.rd-feit). */
+.rd-maak__lijst { margin-top: 4px; }
+.rd-maak__lijst .rd-feit { font-size: 15px; }
+.rd-maak__lijst .rd-maak__soort { margin-bottom: 2px; }
+/* De hulpteksten onder de tabel: onder elkaar, zelfde marge als de vraag en de tabel. */
+.rd-maak__hulp {
+  margin: 10px 0 0;
+}
+.rd-maak__hulp .rd-maak__noot {
+  margin: 0 0 4px;
+}
+.rd-maak__hulp .rd-maak__noot:last-child {
+  margin-bottom: 0;
+}
+.rd-maak__koppel {
+  color: var(--color-text-accent);
+  font-weight: 600;
+}
+.rd-maak__hulp b {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+/* g of kg (eenheid.js, de productowner 6 dec 2026): standaard in de kolomkop en de wizard, knopje per regel. */
+.rd-eenheid {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.rd-eenheid__keuze {
+  display: inline-flex;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.rd-eenheid__knop {
+  min-width: 28px;
+  padding: 1px 6px;
+  border: 0;
+  background: transparent;
+  font: 500 11px var(--font-ui);
+  color: var(--color-text-light);
+  cursor: pointer;
+}
+
+.rd-eenheid__knop.is-active {
+  background: var(--color-accent);
+  color: var(--color-background-light);
+}
+
+.rd-eenheid__knop:disabled {
+  cursor: default;
+}
+
+.rd-eenheid__keuze--groot {
+  margin: 0 0 12px;
+}
+
+.rd-eenheid__keuze--groot .rd-eenheid__knop {
+  min-width: 72px;
+  min-height: 36px;
+  font-size: 14px;
+}
+
+.rd-num__u--knop {
+  width: auto;
+  min-width: 18px;
+  padding: 0 2px;
+  border: 0;
+  border-bottom: 1px dotted var(--color-text-light);
+  background: transparent;
+  cursor: pointer;
+}

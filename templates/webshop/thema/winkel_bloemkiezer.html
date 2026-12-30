@@ -1,0 +1,76 @@
+{% extends basis|default:"webshop/thema/base.html" %}
+{% load i18n static %}
+{% comment %}
+Bloemkiezer, overzicht (docs/features/winkelpaginas.md, "Bloemkiezer"). Zeven keuzes, elk een
+eigen vindbare pagina. Stijl volgens de backoffice UI-kit met thema-tokens.
+Taal (46T025, besluit 1a): bediening in de paginataal; intro, keuzes en kennislinks NL (eigen inhoud).
+{% endcomment %}
+{% block extra_head %}
+    <link rel="stylesheet"
+          href="{% static 'css/webshop/winkel.css' %}?v={{ static_version }}">
+    <link rel="stylesheet"
+          href="{% static 'css/webshop/bloemkiezer.css' %}?v={{ static_version }}">
+    <script type="application/ld+json">{{ jsonld|safe }}</script>
+{% endblock %}
+{% block content %}
+    {% get_current_language as paginataal %}
+    {% if basis %}
+        {# Webshopjasje (ADR-0016): zoekbalk, kruimel en het lichte paneel van het assortiment. #}
+        {% include "webshop/winkel/_zoekkop.html" %}
+    {% endif %}
+    <div class="wrap kennis bk{% if basis %} winkel{% endif %}">
+        {% if basis %}
+            <nav class="winkel-kruimel" aria-label="{% translate "Kruimelpad" %}">
+                <a class="winkel-kruimel__terug" href="{% url 'shop-winkel' %}"><span aria-hidden="true">&#8592;</span> {% translate "Alle producten" %}</a>
+                <span class="winkel-kruimel__scheid" aria-hidden="true">/</span>
+                <span class="winkel-kruimel__hier" aria-current="page">{% translate "Bloemkiezer" %}</span>
+            </nav>
+        {% else %}
+            <nav class="kruimel" aria-label="{% translate "Kruimelpad" %}">
+                <ol>
+                    <li>
+                        <a href="{% url 'shop-home' %}">{{ tenant_name }}</a>
+                    </li>
+                    <li>
+                        <a href="{% url 'shop-winkel' %}">{% translate "Winkel" %}</a>
+                    </li>
+                    <li aria-current="page">{% translate "Bloemkiezer" %}</li>
+                </ol>
+            </nav>
+        {% endif %}
+        <article {% if basis %}class="winkel-blok"{% endif %}>
+            <span class="bk-eyebrow">{% translate "Bloemkiezer" %}</span>
+            <h1 {% if basis %}class="winkel-titel"{% endif %}>{% translate "Welke bloem heb je nodig?" %}</h1>
+            <p class="kennis__intro" {% if paginataal != "nl" %}lang="nl"{% endif %}>
+                Zeg wat je wilt bakken. Wij zeggen welke bloem of welk meel we zelf zouden pakken, en waarom.
+            </p>
+            <ul class="bk-keuzes">
+                {% for advies in adviezen %}
+                    <li>
+                        <a class="bk-keuze"
+                           href="{% url 'shop-winkel-bloemkiezer-keuze' advies.keuze.slug %}">
+                            {% if advies.foto %}
+                                <img class="bk-keuze__foto"
+                                     src="{{ advies.foto }}"
+                                     alt=""
+                                     width="360"
+                                     height="200"
+                                     loading="lazy">
+                            {% else %}
+                                <span class="bk-keuze__foto" aria-hidden="true"></span>
+                            {% endif %}
+                            <span class="bk-keuze__naam"
+                                  {% if paginataal != "nl" %}lang="nl"{% endif %}>{{ advies.keuze.naam }}</span>
+                            <span class="bk-keuze__kort"
+                                  {% if paginataal != "nl" %}lang="nl"{% endif %}>{{ advies.keuze.kort }}</span>
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+            <p {% if paginataal != "nl" %}lang="nl"{% endif %}>
+                <a href="{% url 'shop-winkel-kennis-bloemtypen' %}">Alle bloemtypen vergeleken</a> · <a href="{% url 'shop-winkel-kennis-watertemperatuur' %}">Watertemperatuur uitrekenen</a>
+            </p>
+            {% include "webshop/thema/_kennis_artikelen.html" %}
+        </article>
+    </div>
+{% endblock content %}

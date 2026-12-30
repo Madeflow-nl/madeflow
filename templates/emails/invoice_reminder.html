@@ -1,0 +1,242 @@
+{% extends "emails/base_email.html" %}
+{# Zakelijke factuurmail: geen e-mailvoorkeuren-/afmeld-knop (footer-matrix). #}
+{# Eén template voor alle drie de treden (reminder_stage 1/2/3). De betaalgegevens #}
+{# en de kruisings-clausule staan zo op één plek; alleen de aanhef-alinea's #}
+{# verschillen per trede. Stage 3 = aanmaning, verstuurd door de eigenaar zelf. #}
+{# Alle treden in de mailtaal: trede 1 en 2 sinds 76T013, de aanmaning (trede 3) sinds 76T022 #}
+{# (juridische batch, besluit productowner 2026-11-18). #}
+{% block email_footer_actions %}{% endblock %}
+{% load i18n mail_taal %}
+{% block preheader %}
+    {% mailtaal %}
+        {% if reminder_stage == 3 %}
+            {% blocktranslate with nummer=invoice_number %}Aanmaning factuur {{ nummer }}{% endblocktranslate %}
+        {% elif reminder_stage == 2 %}
+            {% blocktranslate with nummer=invoice_number %}Tweede betalingsherinnering factuur {{ nummer }}{% endblocktranslate %}
+        {% else %}
+            {% blocktranslate with nummer=invoice_number %}Betalingsherinnering factuur {{ nummer }}{% endblocktranslate %}
+        {% endif %}
+    {% endmailtaal %}
+{% endblock %}
+{% block status_banner %}
+    {% if reminder_stage == 3 %}
+        {% mailtaal %}
+            {% translate "Aanmaning" as t_banner %}
+        {% endmailtaal %}
+        {% include "emails/components/_status_banner.html" with banner_text=t_banner banner_color=danger banner_tint=danger_tint %}
+    {% else %}
+        {% mailtaal %}
+            {% if reminder_stage == 2 %}
+                {% translate "Tweede betalingsherinnering" as t_banner %}
+            {% else %}
+                {% translate "Betalingsherinnering" as t_banner %}
+            {% endif %}
+        {% endmailtaal %}
+        {% include "emails/components/_status_banner.html" with banner_text=t_banner banner_color=warning banner_tint=warning_tint %}
+    {% endif %}
+{% endblock %}
+{% block content %}
+    {% mailtaal %}
+        {% if klant_zonder_naam %}
+            {% translate "Beste klant," as t_aanhef %}
+        {% else %}
+            {% blocktranslate asvar t_aanhef with naam=klantnaam %}Beste {{ naam }},{% endblocktranslate %}
+        {% endif %}
+        {% if reminder_stage == 2 %}
+            {% blocktranslate asvar t_eerste with datum=invoice_date nummer=invoice_number bedrag=total_incl_vat|mailgetal %}Op {{ datum }} stuurden wij je factuur {{ nummer }} ter hoogte van EUR {{ bedrag }}. Eerder stuurden wij je hierover al een herinnering.{% endblocktranslate %}
+            {% blocktranslate asvar t_tweede count dagen=days_overdue|default:0|add:0 with datum=due_date %}De vervaldatum ({{ datum }}) is inmiddels {{ dagen }} dag verstreken. Wij verzoeken je het bedrag zo spoedig mogelijk over te maken.{% plural %}De vervaldatum ({{ datum }}) is inmiddels {{ dagen }} dagen verstreken. Wij verzoeken je het bedrag zo spoedig mogelijk over te maken.{% endblocktranslate %}
+        {% elif reminder_stage == 3 %}
+            {% blocktranslate asvar t_eerste with nummer=invoice_number datum=invoice_date bedrag=total_incl_vat|mailgetal %}Ondanks onze eerdere herinneringen hebben wij factuur {{ nummer }} van {{ datum }}, ter hoogte van EUR {{ bedrag }}, nog niet betaald ontvangen.{% endblocktranslate %}
+            {% blocktranslate asvar t_tweede count dagen=days_overdue|default:0|add:0 with datum=due_date %}De vervaldatum ({{ datum }}) is inmiddels {{ dagen }} dag verstreken. Wij verzoeken je het openstaande bedrag binnen 14 dagen na dagtekening van deze aanmaning te voldoen.{% plural %}De vervaldatum ({{ datum }}) is inmiddels {{ dagen }} dagen verstreken. Wij verzoeken je het openstaande bedrag binnen 14 dagen na dagtekening van deze aanmaning te voldoen.{% endblocktranslate %}
+        {% else %}
+            {% blocktranslate asvar t_eerste with datum=invoice_date nummer=invoice_number bedrag=total_incl_vat|mailgetal %}Op {{ datum }} hebben wij je factuur {{ nummer }} gestuurd ter hoogte van EUR {{ bedrag }}.{% endblocktranslate %}
+            {% blocktranslate asvar t_tweede count dagen=days_overdue|default:0|add:0 with datum=due_date %}De vervaldatum ({{ datum }}) is {{ dagen }} dag geleden verstreken.{% plural %}De vervaldatum ({{ datum }}) is {{ dagen }} dagen geleden verstreken.{% endblocktranslate %}
+        {% endif %}
+    {% endmailtaal %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">{{ t_aanhef }}</h2>
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ t_eerste }}</p>
+    <p style="margin: 0 0 24px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ t_tweede }}</p>
+{% endblock %}
+{% block cta %}
+    {% if pay_button_url %}
+        {% mailtaal %}
+            {% translate "Betaal direct" as t_knop %}
+        {% endmailtaal %}
+        {% include "emails/components/_cta_button.html" with cta_url=pay_button_url cta_text=t_knop %}
+    {% endif %}
+{% endblock %}
+{% block extra_content %}
+    {% mailtaal %}
+        {% translate "Of maak het bedrag over:" as t_overmaken %}
+        {% translate "Betaalgegevens" as t_gegevens %}
+        {% translate "Factuurnummer" as t_nummer %}
+        {% translate "Bedrag" as t_bedrag %}
+        {% translate "T.n.v." as t_tnv %}
+        {% translate "Referentie" as t_referentie %}
+        {% if reminder_stage == 3 %}
+            {% translate "Heb je vragen over deze factuur, of wil je een betalingsregeling bespreken? Neem gerust contact met ons op." as t_vragen %}
+            {% translate "Heeft je betaling deze aanmaning gekruist? Dan kun je deze mail als niet verzonden beschouwen." as t_gekruist %}
+        {% else %}
+            {% translate "Heeft je betaling deze herinnering gekruist? Dan kun je deze mail als niet verzonden beschouwen." as t_gekruist %}
+        {% endif %}
+    {% endmailtaal %}
+    {% if pay_button_url and bank_iban %}
+        <p style="margin: 0 0 16px 0;
+                  font-family: {{ font_body }};
+                  font-size: 13px;
+                  line-height: 1.6;
+                  color: {{ text_light }};
+                  text-align: center">{{ t_overmaken }}</p>
+    {% endif %}
+    {% if bank_iban %}
+        <table role="presentation"
+               width="100%"
+               cellspacing="0"
+               cellpadding="0"
+               border="0"
+               style="margin: 0 0 24px 0;
+                      border: 1px solid {{ border_light }};
+                      border-radius: 8px;
+                      background-color: {{ bg }};
+                      overflow: hidden">
+            <tr>
+                <td style="padding: 10px 20px;
+                           background-color: {{ bg }};
+                           font-family: {{ font_body }};
+                           font-size: 11px;
+                           font-weight: 700;
+                           letter-spacing: 0.05em;
+                           text-transform: uppercase;
+                           color: {{ text_light }}">{{ t_gegevens }}</td>
+            </tr>
+            <tr>
+                <td style="padding: 4px 20px 16px 20px">
+                    <table role="presentation"
+                           width="100%"
+                           cellspacing="0"
+                           cellpadding="0"
+                           border="0">
+                        <tr>
+                            <td style="padding: 4px 0;
+                                       font-family: {{ font_body }};
+                                       font-size: 13px;
+                                       color: {{ text_light }};
+                                       width: 120px;
+                                       vertical-align: top">{{ t_nummer }}</td>
+                            <td style="padding: 4px 0;
+                                       font-family: {{ font_body }};
+                                       font-size: 14px;
+                                       font-weight: 600;
+                                       color: {{ text }}">{{ invoice_number }}</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 4px 0;
+                                       font-family: {{ font_body }};
+                                       font-size: 13px;
+                                       color: {{ text_light }};
+                                       width: 120px;
+                                       vertical-align: top">{{ t_bedrag }}</td>
+                            <td style="padding: 4px 0;
+                                       font-family: {{ font_body }};
+                                       font-size: 14px;
+                                       font-weight: 600;
+                                       color: {{ text }}">EUR {{ total_incl_vat|mailgetal }}</td>
+                        </tr>
+                        {% if te_betalen %}
+                            <tr>
+                                <td style="padding: 4px 0;
+                                           font-family: {{ font_body }};
+                                           font-size: 13px;
+                                           color: {{ text_light }};
+                                           width: 120px;
+                                           vertical-align: top">{% translate "Al betaald" %}</td>
+                                <td style="padding: 4px 0;
+                                           font-family: {{ font_body }};
+                                           font-size: 14px;
+                                           color: {{ text }}">EUR {{ al_betaald|mailgetal }}</td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 4px 0;
+                                           font-family: {{ font_body }};
+                                           font-size: 13px;
+                                           color: {{ text_light }};
+                                           width: 120px;
+                                           vertical-align: top">{% translate "Nog te betalen" %}</td>
+                                <td style="padding: 4px 0;
+                                           font-family: {{ font_body }};
+                                           font-size: 14px;
+                                           font-weight: 600;
+                                           color: {{ text }}">EUR {{ te_betalen|mailgetal }}</td>
+                            </tr>
+                        {% endif %}
+                        <tr>
+                            <td style="padding: 4px 0;
+                                       font-family: {{ font_body }};
+                                       font-size: 13px;
+                                       color: {{ text_light }};
+                                       width: 120px;
+                                       vertical-align: top">IBAN</td>
+                            <td style="padding: 4px 0;
+                                       font-family: {{ font_body }};
+                                       font-size: 14px;
+                                       font-weight: 600;
+                                       color: {{ text }}">{{ bank_iban }}</td>
+                        </tr>
+                        {% if bank_account_name %}
+                            <tr>
+                                <td style="padding: 4px 0;
+                                           font-family: {{ font_body }};
+                                           font-size: 13px;
+                                           color: {{ text_light }};
+                                           width: 120px;
+                                           vertical-align: top">{{ t_tnv }}</td>
+                                <td style="padding: 4px 0;
+                                           font-family: {{ font_body }};
+                                           font-size: 14px;
+                                           font-weight: 600;
+                                           color: {{ text }}">{{ bank_account_name }}</td>
+                            </tr>
+                        {% endif %}
+                        <tr>
+                            <td style="padding: 4px 0;
+                                       font-family: {{ font_body }};
+                                       font-size: 13px;
+                                       color: {{ text_light }};
+                                       width: 120px;
+                                       vertical-align: top">{{ t_referentie }}</td>
+                            <td style="padding: 4px 0;
+                                       font-family: {{ font_body }};
+                                       font-size: 14px;
+                                       font-weight: 600;
+                                       color: {{ text }}">{{ invoice_number }}</td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
+    {% endif %}
+    {% if reminder_stage == 3 %}
+        <p style="margin: 0 0 16px 0;
+                  font-family: {{ font_body }};
+                  font-size: 14px;
+                  line-height: 1.6;
+                  color: {{ text }}">{{ t_vragen }}</p>
+    {% endif %}
+    <p style="margin: 0 0 0 0;
+              font-family: {{ font_body }};
+              font-size: 13px;
+              line-height: 1.6;
+              color: {{ text_light }}">{{ t_gekruist }}</p>
+{% endblock %}

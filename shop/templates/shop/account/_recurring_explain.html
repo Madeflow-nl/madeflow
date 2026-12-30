@@ -1,0 +1,173 @@
+{% load i18n core_tags %}
+{% comment %}
+De vier regels die de klant overal identiek leest voor hij een vaste bestelling
+aanzet: wat er terugkomt, hoe vaak en vanaf wanneer, wat het per keer kost, en
+hoe hij stopt.
+
+Eén bron voor vier plekken: de modal in Mijn bestellingen, de wijzigpagina, de
+checkout en de bevestigingspagina. Loopt de belofte per plek uiteen, dan weet de
+klant niet meer waar hij ja tegen zei; dat is de kern van de opdracht en niet de
+knop eromheen.
+
+Verwacht in de context:
+  `explain`       - een `RecurringExplain` (recurring_orders/services/explain.py).
+  `items_x_text`  - optioneel. Alpine-expressie die regel 1 levert.
+  `ritme_x_text`  - optioneel. Naam van een Alpine-expressie die regel 2 levert,
+                    voor een scherm waar de klant het ritme en de startdatum ter
+                    plekke kiest. Leeg = de server rendert die regel zelf.
+  `amount_x_text`  - optioneel. Alpine-expressie die het bedrag levert; de zin eromheen
+                    ("Dat is <strong>... per keer</strong>.") komt uit de catalogus (61T003).
+  `amount_excl_vat` - optioneel. Waar = de zin met "excl. btw" achter het dynamische bedrag.
+  `betaling_x_text` - optioneel. Alpine-expressie met de gekozen betaalwijze van de
+                    vaste bestelling ('direct_debit' of leeg). Zet de regel "hoe betaal
+                    je": per maand via incasso (het incasso-pad zet het account altijd op
+                    maandelijks), of op rekening (zonder rekening is incasso de enige
+                    weg). Weg = de regel blijft weg.
+  `rekening_ritme` - optioneel. Factuurritme van het account ("1x per week", ...) uit
+                    `notifications.context.factuurritme`; leeg = zonder ritme.
+  (`betaling_x_text` mag ook 'niets' opleveren: dan "Je hoeft niets te betalen.", voor
+  de checkout, waar het bedrag pas in de browser vastligt.)
+  `niets_te_betalen` - optioneel. Klant met 100% korting: de betaalregel zegt dan
+                    vast "Je hoeft niets te betalen." (`self_start.klant_betaalt_niets`).
+
+Doet zelf geen enkele query: alles staat al in `explain`. Zonder regels rendert
+hij niets, want "komt terug" zonder te zeggen wát is een lege belofte.
+
+Zie `docs/features/vaste-bestelling-zelf-regelen.md` en het beeld in
+`docs/mockups/uitleg-vaste-bestelling-verplichting.html`.
+{% endcomment %}
+{% if explain.lines or items_x_text %}
+    <div class="recurring-explain">
+        <div class="recurring-explain-row">
+            <svg class="recurring-explain-icon"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="2"
+                 stroke-linecap="round"
+                 stroke-linejoin="round"
+                 aria-hidden="true">
+                <path d="M20 12v9H4v-9M2 7h20v5H2z" />
+                <path d="M12 22V7M12 7c0-3-2.5-5-5-5s-3 2-2 3.5S8 7 12 7zm0 0c0-3 2.5-5 5-5s3 2 2 3.5S16 7 12 7z" />
+            </svg>
+            {% if items_x_text %}
+                <p class="recurring-explain-text" x-text="{{ items_x_text }}"></p>
+            {% else %}
+                <p class="recurring-explain-text">
+                    {% for deel in explain.regels_delen %}<strong>{{ deel.tekst }}</strong>{{ deel.na }}{% endfor %}
+                </p>
+            {% endif %}
+        </div>
+        <div class="recurring-explain-row">
+            <svg class="recurring-explain-icon"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="2"
+                 stroke-linecap="round"
+                 stroke-linejoin="round"
+                 aria-hidden="true">
+                <rect x="3" y="4" width="18" height="18" rx="2" />
+                <line x1="16" y1="2" x2="16" y2="6" />
+                <line x1="8" y1="2" x2="8" y2="6" />
+                <line x1="3" y1="10" x2="21" y2="10" />
+            </svg>
+            {% if ritme_x_text %}
+                <p class="recurring-explain-text" x-text="{{ ritme_x_text }}"></p>
+            {% elif explain.eerste_datum_tekst %}
+                <p class="recurring-explain-text">
+                    {{ explain.ritme_label }}, voor het eerst op <strong>{{ explain.eerste_datum_tekst }}</strong>.
+                </p>
+            {% else %}
+                <p class="recurring-explain-text">{{ explain.ritme_label }}.</p>
+            {% endif %}
+        </div>
+        <div class="recurring-explain-row">
+            <svg class="recurring-explain-icon"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="2"
+                 stroke-linecap="round"
+                 stroke-linejoin="round"
+                 aria-hidden="true">
+                <path d="M18.5 5.5A8 8 0 0 0 6.5 12a8 8 0 0 0 12 6.5" />
+                <line x1="3" y1="10" x2="14" y2="10" />
+                <line x1="3" y1="14" x2="14" y2="14" />
+            </svg>
+            {% if amount_x_text %}
+                {% if amount_excl_vat %}
+                    {% blocktranslate asvar zin_bedrag with bedrag="__BEDRAG__" %}Dat is <strong>{{ bedrag }} per keer</strong> excl. btw.{% endblocktranslate %}
+                {% else %}
+                    {% blocktranslate asvar zin_bedrag with bedrag="__BEDRAG__" %}Dat is <strong>{{ bedrag }} per keer</strong>.{% endblocktranslate %}
+                {% endif %}
+                {% with delen=zin_bedrag|strong_delen %}
+                    <p class="recurring-explain-text">
+                        {{ delen.0 }}<strong x-text="'{{ delen.1|escapejs }}'.split('__BEDRAG__').join({{ amount_x_text }})"></strong>{{ delen.2 }}
+                    </p>
+                {% endwith %}
+            {% else %}
+                <p class="recurring-explain-text">
+                    {% if explain.incl_vat %}
+                        {% blocktranslate with bedrag=explain.totaal|bedrag %}Dat is <strong>{{ bedrag }} per keer</strong>.{% endblocktranslate %}
+                    {% else %}
+                        {% blocktranslate with bedrag=explain.totaal|bedrag %}Dat is <strong>{{ bedrag }} per keer</strong> excl. btw.{% endblocktranslate %}
+                    {% endif %}
+                </p>
+            {% endif %}
+        </div>
+        {% if niets_te_betalen %}
+            <div class="recurring-explain-row">
+                <svg class="recurring-explain-icon"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+                    <rect x="2" y="5" width="20" height="14" rx="2" />
+                    <line x1="2" y1="10" x2="22" y2="10" />
+                </svg>
+                <p class="recurring-explain-text">{% translate "Je hoeft niets te betalen." %}</p>
+            </div>
+        {% elif betaling_x_text %}
+            <div class="recurring-explain-row">
+                <svg class="recurring-explain-icon"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+                    <rect x="2" y="5" width="20" height="14" rx="2" />
+                    <line x1="2" y1="10" x2="22" y2="10" />
+                </svg>
+                {% translate "Je betaalt 1x per maand via automatische incasso." as zin_incasso %}
+                {% translate "Je betaalt op rekening." as zin_rekening %}
+                {% translate "Je hoeft niets te betalen." as zin_niets %}
+                <p class="recurring-explain-text"
+                   x-text="({{ betaling_x_text }}) === 'direct_debit' ? '{{ zin_incasso|escapejs }}' : ({{ betaling_x_text }}) === 'niets' ? '{{ zin_niets|escapejs }}' : '{% if rekening_ritme %}Je betaalt {{ rekening_ritme|escapejs }} op rekening.{% else %}{{ zin_rekening|escapejs }}{% endif %}'">
+                </p>
+            </div>
+        {% endif %}
+        <div class="recurring-explain-row">
+            <svg class="recurring-explain-icon"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="2"
+                 stroke-linecap="round"
+                 stroke-linejoin="round"
+                 aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="15" y1="9" x2="9" y2="15" />
+                <line x1="9" y1="9" x2="15" y2="15" />
+            </svg>
+            <p class="recurring-explain-text stop-text">
+                {% translate "Aanpassen, toevoegen, pauzeren of stoppen kan altijd via je account." %}
+            </p>
+        </div>
+    </div>
+{% endif %}

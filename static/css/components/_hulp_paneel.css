@@ -1,0 +1,408 @@
+/* ?-knop en hulppaneel per backoffice-scherm (templates/includes/_hulp_scherm.html).
+   Rechts op de computer, van onderen op de telefoon. Kleuren uit de tenant-variabelen (branding/views.py). */
+
+/* [hidden] moet winnen van de display-regels hieronder (paneel flex, steun flex, bo-btn), anders blijft
+   een dicht paneel of een kanaal zonder Support-menu zichtbaar. De knop zelf is verborgen tot de film
+   op madeflow.nl bereikbaar is (static/js/hulp-paneel.js). */
+.hulp-knop[hidden],
+.hulp-achter[hidden],
+.hulp-paneel[hidden],
+.hulp-paneel [hidden] {
+    display: none !important;
+}
+
+.hulp-knop {
+    width: 32px;
+    height: 32px;
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 1.5px solid var(--color-border);
+    background: var(--color-surface);
+    color: var(--color-accent);
+    font: 700 16px/1 var(--font-ui, var(--font-family));
+    cursor: pointer;
+    transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.hulp-knop:hover,
+.hulp-knop[aria-expanded="true"] {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    color: var(--color-text-button);
+}
+
+.hulp-knop:focus-visible {
+    outline: 3px solid var(--color-accent-border, var(--color-accent));
+    outline-offset: 2px;
+}
+
+.hulp-achter {
+    position: fixed;
+    inset: 0;
+    z-index: 1090;
+    background: rgba(29, 33, 28, 0.28);
+    opacity: 0;
+    transition: opacity var(--transition-slow);
+}
+
+.hulp-achter.is-open { opacity: 1; }
+
+.hulp-paneel {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1091;
+    width: 440px;
+    max-width: 100%;
+    display: flex;
+    flex-direction: column;
+    background: var(--color-background);
+    color: var(--color-text);
+    box-shadow: -24px 0 48px -24px rgba(29, 33, 28, 0.45);
+    transform: translateX(102%);
+    transition: transform 320ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.hulp-paneel.is-open { transform: none; }
+
+.hulp-paneel__kop {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: var(--space-sm);
+    padding: 18px 18px 12px;
+    border-bottom: 1px solid var(--color-border-light);
+    background: var(--color-surface);
+}
+
+.hulp-paneel__bovenregel {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-accent);
+}
+
+.hulp-paneel__titel {
+    margin: 2px 0 0;
+    font: 500 21px/1.2 var(--font-heading);
+    color: var(--color-text);
+}
+
+.hulp-paneel__dicht {
+    width: 36px;
+    height: 36px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+}
+
+.hulp-paneel__dicht:hover { background: var(--color-hover-tint); }
+
+.hulp-paneel__dicht svg {
+    width: 20px;
+    height: 20px;
+    fill: var(--color-text-light);
+}
+
+.hulp-paneel__lijf {
+    flex: 1;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 14px 16px 24px;
+}
+
+.hulp-paneel__kopje {
+    margin: 6px 2px 8px;
+    font: 600 12px var(--font-ui, var(--font-family));
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-text-light);
+}
+
+/* fragmentspeler (static/js/film-fragment.js) */
+.hulp-paneel .mf-fragment { padding-bottom: 12px; }
+
+.mf-fragment__beeld {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--color-text);
+}
+
+.mf-fragment__beeld video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.mf-fragment__onder {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 12px;
+    margin-top: 8px;
+    font-size: 13px;
+    color: var(--color-text-light);
+}
+
+.mf-fragment__onder a {
+    font-weight: 600;
+    color: var(--color-accent);
+    text-decoration: none;
+}
+
+.mf-fragment__onder a:hover { text-decoration: underline; }
+
+/* een stap */
+.hulp-stap {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    gap: 12px;
+    width: 100%;
+    margin-bottom: 8px;
+    padding: 8px;
+    text-align: left;
+    font: inherit;
+    color: inherit;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-light);
+    border-radius: 14px;
+    cursor: pointer;
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.hulp-stap:hover {
+    border-color: var(--color-accent-border, var(--color-accent));
+    box-shadow: var(--shadow-sm);
+}
+
+.hulp-stap.is-speelt {
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 2px var(--color-accent-light-bg, rgba(0, 0, 0, 0.06));
+}
+
+.hulp-stap__beeld {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: 9px;
+    background: var(--color-text);
+}
+
+.hulp-stap__beeld img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.hulp-stap__speel {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(180deg, rgba(29, 33, 28, 0) 40%, rgba(29, 33, 28, 0.5));
+}
+
+.hulp-stap__speel svg {
+    width: 30px;
+    height: 30px;
+    padding: 8px 6px 8px 10px;
+    border-radius: 50%;
+    background: rgba(246, 243, 236, 0.95);
+    fill: var(--color-text);
+}
+
+.hulp-stap__tekst b {
+    display: block;
+    margin-top: 1px;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.hulp-stap__tekst small {
+    display: block;
+    margin-top: 3px;
+    font-size: 13px;
+    line-height: 1.35;
+    color: var(--color-text-light);
+}
+
+.hulp-stap__tijd {
+    display: block;
+    margin-top: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-accent);
+}
+
+.hulp-paneel__meer {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 2px 2px 8px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: 600 14px var(--font-ui, var(--font-family));
+    color: var(--color-accent);
+    cursor: pointer;
+}
+
+.hulp-paneel__meer svg {
+    width: 18px;
+    height: 18px;
+    fill: currentColor;
+    transition: transform var(--transition-base);
+}
+
+.hulp-paneel__meer[aria-expanded="true"] svg { transform: rotate(180deg); }
+
+.hulp-paneel__naar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 14px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: var(--color-text);
+    color: var(--color-surface);
+    text-decoration: none;
+}
+
+.hulp-paneel__naar:hover { opacity: 0.9; }
+
+.hulp-paneel__naar b {
+    display: block;
+    font: 500 17px var(--font-heading);
+}
+
+.hulp-paneel__naar small {
+    font-size: 13px;
+    opacity: 0.75;
+}
+
+.hulp-paneel__naar svg {
+    width: 22px;
+    height: 22px;
+    flex: none;
+    fill: var(--color-accent-light);
+}
+
+.hulp-paneel__zoek {
+    position: relative;
+    margin-top: 10px;
+}
+
+.hulp-paneel__zoek svg {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    width: 18px;
+    height: 18px;
+    transform: translateY(-50%);
+    fill: var(--color-text-light);
+    pointer-events: none;
+}
+
+.hulp-paneel__zoek input {
+    width: 100%;
+    height: 44px;
+    padding: 0 14px 0 40px;
+    border: 1.5px solid var(--color-border);
+    border-radius: 999px;
+    background: var(--color-surface);
+    font: 400 15px var(--font-ui, var(--font-family));
+    color: var(--color-text);
+}
+
+.hulp-paneel__zoek input:focus {
+    outline: none;
+    border-color: var(--color-accent);
+}
+
+.hulp-paneel__straks {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 12px;
+    padding: 10px 14px;
+    border: 1.5px dashed var(--color-border);
+    border-radius: 14px;
+    font-size: 13px;
+    color: var(--color-text-light);
+}
+
+.hulp-paneel__label {
+    flex: none;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: var(--color-background-dark);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.hulp-paneel__steun {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--color-border-light);
+    font-size: 14px;
+    color: var(--color-text-light);
+}
+
+@media (max-width: 700px) {
+    .hulp-paneel {
+        top: auto;
+        left: 0;
+        width: 100%;
+        height: 88vh;
+        height: 88dvh;
+        border-radius: 20px 20px 0 0;
+        transform: translateY(102%);
+        box-shadow: 0 -24px 48px -24px rgba(29, 33, 28, 0.5);
+    }
+
+    .hulp-paneel__kop {
+        position: relative;
+        padding-top: 22px;
+        border-radius: 20px 20px 0 0;
+    }
+
+    .hulp-paneel__kop::before {
+        content: "";
+        position: absolute;
+        top: 8px;
+        left: 50%;
+        width: 40px;
+        height: 4px;
+        border-radius: 2px;
+        background: var(--color-border);
+        transform: translateX(-50%);
+    }
+
+    .hulp-stap { grid-template-columns: 96px minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hulp-paneel,
+    .hulp-achter { transition: none; }
+}

@@ -1,0 +1,32 @@
+{% load i18n static bloemkiezer %}
+{# Bloemkiezer-knopje met venster (docs/features/winkelpaginas.md, "Bloemkiezer"). Alleen als de winkelpagina's aan staan; de inhoud komt pas bij de eerste klik. #}
+{% if tenant.winkelpaginas_aan %}
+    <button type="button"
+            class="bk-knop"
+            data-bk-knop
+            data-bk-url="{% url 'shop-bloemkiezer-venster' %}"
+            aria-haspopup="dialog">
+        {% bloemkiezer_knopfoto as knopfoto %}
+        {% if knopfoto %}
+            <img class="bk-knop__foto"
+                 src="{{ knopfoto }}"
+                 alt=""
+                 width="46"
+                 height="46">
+        {% endif %}
+        <span class="bk-knop__tekst">
+            <span class="bk-knop__label">{% translate "Bloemkiezer" %}</span>
+            <span class="bk-knop__vraag">{% translate "Welke bloem voor jouw brood?" %}</span>
+        </span>
+    </button>
+    <div class="bk-venster" data-bk-venster hidden>
+        <div class="bk-venster__kaart"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="bk-titel"
+             data-bk-inhoud
+             tabindex="-1"></div>
+    </div>
+    <script src="{% static 'js/webshop/bloemkiezer.js' %}?v={{ static_version }}"
+            defer></script>
+{% endif %}

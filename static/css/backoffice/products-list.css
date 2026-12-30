@@ -1,0 +1,516 @@
+/* ========================================
+   Backoffice products-list (kleine icon-helpers)
+   ======================================== */
+
+.stale-icon {
+    color: var(--color-warning);
+    font-size: 14px;
+    margin-left: 4px;
+    cursor: help;
+}
+.featured-star {
+    color: var(--color-warning);
+    font-size: 14px;
+    margin-left: 4px;
+    cursor: help;
+}
+
+/* Cap-icoontje naast de status-stip: verkooplimiet ingesteld
+   (dag/week/periode/matrix-override); detail via [data-tooltip]. */
+.cap-icon {
+    color: var(--color-text-light);
+    font-size: 14px;
+    margin-right: 6px;
+    /* Klikbaar sinds de limieten-modal (was cursor: help voor de tooltip). */
+    cursor: pointer;
+}
+
+/* Mobiel: compacte limiet-tag onder de beschikbaarheids-tag; een regel
+   met ellipsis, het volledige overzicht staat in de quick view. */
+.p-cap-tag {
+    display: inline-block;
+    font-size: 11px;
+    color: var(--color-text-light);
+    margin-top: 2px;
+    max-width: 230px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   CATEGORY TABLE (product categories inline CRUD)
+   ═══════════════════════════════════════════════════════════════ */
+
+.cat-content { overflow-x: auto; }
+
+.cat-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.cat-table th {
+    text-align: left;
+    padding: 8px 12px;
+    font: 600 11px var(--font-ui);
+    color: var(--color-text-light);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    border-bottom: 1px solid var(--color-border-light);
+}
+
+.cat-table td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--color-border-light);
+    vertical-align: middle;
+}
+
+.cat-th-drag, .cat-td-drag { width: 36px; text-align: center; }
+.cat-th-ledger, .cat-td-ledger { width: 130px; }
+.cat-th-active, .cat-td-active { width: 72px; text-align: center; }
+.cat-th-actions, .cat-td-actions { width: 124px; text-align: right; white-space: nowrap; }
+
+/* Drag handle */
+.cat-drag-handle {
+    cursor: grab;
+    color: var(--color-text-light);
+    font-size: 14px;
+    user-select: none;
+    opacity: 0.4;
+    letter-spacing: 2px;
+    touch-action: none;
+}
+
+.cat-drag-handle:hover { opacity: 1; }
+.cat-row.is-dragging .cat-drag-handle { cursor: grabbing; }
+
+/* Drag states */
+.cat-row.is-dragging { opacity: 0.35; }
+.cat-row.is-dragover { box-shadow: 0 -2px 0 var(--color-accent) inset; background: var(--color-accent-light, rgba(139,115,85,0.06)); }
+.cat-row--new td { background: var(--color-background-light); }
+
+/* Editable text */
+.cat-editable {
+    cursor: pointer;
+    padding: 4px 6px;
+    border-radius: var(--radius-sm, 4px);
+    display: inline-block;
+    min-width: 48px;
+    font: 400 14px var(--font-ui);
+    color: var(--color-text);
+}
+
+.cat-editable:hover { background: var(--color-hover-tint); }
+.cat-editable--dim { color: var(--color-text-light); }
+
+/* Inline input */
+.cat-inline-input {
+    width: 100%;
+    padding: 4px 6px;
+    border: 1px solid var(--color-accent);
+    border-radius: var(--radius-sm, 4px);
+    font: 400 14px var(--font-ui);
+    color: var(--color-text);
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(139,115,85,0.15);
+    background: var(--color-background);
+}
+
+/* Toggle switch */
+.cat-toggle {
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+    background: none;
+    border: none;
+    padding: 2px;
+}
+
+.cat-toggle-track {
+    display: block;
+    width: 32px;
+    height: 18px;
+    background: var(--color-background-dark);
+    border-radius: 4px;
+    position: relative;
+    transition: background 0.15s;
+}
+
+.cat-toggle.is-on .cat-toggle-track { background: var(--color-accent); }
+
+.cat-toggle-thumb {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    background: #fff;
+    border-radius: 4px;
+    transition: left 0.15s;
+}
+
+.cat-toggle.is-on .cat-toggle-thumb { left: 16px; }
+
+/* Delete button */
+.cat-delete-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--color-text-light);
+    padding: 4px;
+    border-radius: var(--radius-sm, 4px);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.cat-delete-btn:hover:not(:disabled) { color: var(--color-error); background: var(--color-hover-tint); }
+.cat-delete-btn:disabled { opacity: 0.25; cursor: not-allowed; }
+
+/* Footer */
+.cat-footer {
+    padding: 12px 16px;
+    border-top: 1px solid var(--color-border-light);
+}
+
+.cat-add-btn {
+    background: none;
+    border: none;
+    color: var(--color-accent);
+    cursor: pointer;
+    font: 500 14px var(--font-ui);
+    padding: 4px 0;
+}
+
+.cat-add-btn:hover { text-decoration: underline; }
+
+/* Loading */
+.cat-loading {
+    padding: 32px;
+    text-align: center;
+    color: var(--color-text-light);
+    font: 400 14px var(--font-ui);
+}
+
+/* Mobile: make category table scroll horizontally */
+@media (max-width: 767px) {
+    .cat-table { min-width: 520px; }
+    .cat-th-ledger, .cat-td-ledger { width: 100px; }
+}
+
+/* ── "Sorteer producten"-actie op de categorie-rij ─────────── */
+.cat-sort-btn {
+    background: var(--color-accent-light, rgba(139, 115, 85, 0.08));
+    border: 1px solid transparent;
+    color: var(--color-accent);
+    cursor: pointer;
+    font: 600 12.5px var(--font-ui);
+    padding: 5px 10px;
+    border-radius: var(--radius-sm, 4px);
+    margin-right: 6px;
+    vertical-align: middle;
+}
+
+.cat-sort-btn:hover { border-color: var(--color-accent); }
+
+/* ── "Alle producten"-meta-rij (variant C): bijschrift + em-dashes + uitlijning ── */
+.all-name {
+    font: 600 14px var(--font-ui);
+    color: var(--color-text-accent);
+    padding: 4px 6px;
+    display: inline-block;
+}
+
+.all-sub {
+    display: block;
+    font: 400 11.5px var(--font-ui);
+    color: var(--color-text-light);
+    padding: 0 6px;
+    margin-top: 1px;
+}
+
+.na-dash {
+    color: var(--color-text-light);
+    font: 400 14px var(--font-ui);
+    display: inline-block;
+    padding: 4px 6px;
+}
+
+/* Scheidingslijn onder de meta-rij, iets zwaarder dan de gewone rij-grens. */
+.cat-row--divider td { border-bottom: 2px solid var(--color-border-light); }
+
+/* Gereserveerde lege prullenbak-breedte (svg 14px + 2x4px padding = 22px), zodat
+   de Sorteer-knop op de meta-rij exact onder die van de categorie-rijen valt. */
+.cat-delete-placeholder {
+    display: inline-block;
+    width: 22px;
+    height: 22px;
+    vertical-align: middle;
+}
+
+/* ── Sorteer-paneel: drawer (mobiel) / slide-over (desktop) ── */
+.sort-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.3);
+    z-index: 300;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms;
+}
+
+.sort-overlay.is-open { opacity: 1; pointer-events: auto; }
+
+.sort-panel {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--color-background-light);
+    border-radius: 10px 10px 0 0;
+    z-index: 301;
+    transform: translateY(100%);
+    transition: transform 300ms cubic-bezier(0.4, 0, 0.2, 1);
+    height: 80vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.sort-panel.is-open { transform: translateY(0); }
+
+.sort-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 14px 16px 12px;
+    border-bottom: 1px solid var(--color-border-light);
+    flex-shrink: 0;
+}
+
+.sort-head-left { display: flex; flex-direction: column; gap: 2px; }
+
+.sort-head h3 {
+    font-family: var(--font-heading);
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--color-text-accent);
+    margin: 0;
+}
+
+.sort-head-cat { font: 600 12px var(--font-ui); color: var(--color-accent); }
+
+.sort-close {
+    background: none;
+    border: none;
+    color: var(--color-text-light);
+    cursor: pointer;
+    font-size: 24px;
+    line-height: 1;
+    padding: 0 4px;
+}
+
+.sort-close:hover { color: var(--color-text); }
+
+.sort-hint {
+    font: 400 11.5px var(--font-ui);
+    color: var(--color-text-light);
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--color-border-light);
+    flex-shrink: 0;
+}
+
+.sort-loading, .sort-empty, .sort-note {
+    color: var(--color-text-light);
+    font: 400 13px var(--font-ui);
+    text-align: center;
+    padding: 24px 16px;
+}
+
+.sort-note { padding: 12px 16px; }
+
+.sort-list { padding: 10px 14px; overflow-y: auto; flex: 1; }
+
+.sort-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    border: 1px solid var(--color-border-light);
+    border-radius: 9px;
+    margin-bottom: 8px;
+    background: var(--color-background);
+    min-height: 46px;
+}
+
+/* Het "gat": de opgepakte rij dimt en schuift als placeholder mee. */
+.sort-row.is-dragging {
+    opacity: 0.45;
+    background: var(--color-accent-light, rgba(139, 115, 85, 0.08));
+    border-style: dashed;
+    border-color: var(--color-accent);
+}
+.sort-row { transition: transform 120ms ease; }
+
+.sort-grip {
+    color: var(--color-text-light);
+    font-size: 16px;
+    letter-spacing: -3px;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    padding: 6px 2px;
+}
+
+.sort-row.is-dragging .sort-grip { cursor: grabbing; }
+
+.sort-thumb {
+    width: 36px;
+    height: 36px;
+    border-radius: 7px;
+    flex-shrink: 0;
+    background-size: cover;
+    background-position: center;
+}
+
+.sort-thumb.is-placeholder { background: var(--color-background-dark); }
+
+.sort-name { flex: 1; font: 500 13px var(--font-ui); color: var(--color-text); }
+
+.sort-price {
+    font: 400 12.5px var(--font-ui);
+    color: var(--color-text-light);
+    font-variant-numeric: tabular-nums;
+}
+
+.sort-foot {
+    padding: 10px 16px;
+    border-top: 1px solid var(--color-border-light);
+    min-height: 42px;
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.sort-saved {
+    font: 500 12.5px var(--font-ui);
+    color: var(--color-success);
+    opacity: 0;
+    transition: opacity 200ms;
+}
+
+.sort-saved.is-shown { opacity: 1; }
+
+/* Floating clone tijdens het slepen */
+.sort-clone {
+    position: fixed;
+    z-index: 400;
+    pointer-events: none;
+    margin: 0;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+    border-color: var(--color-accent);
+    background: var(--color-background);
+    transform: scale(1.02);
+}
+
+/* Desktop: rechter slide-over i.p.v. bottom-drawer */
+@media (min-width: 768px) {
+    .sort-panel {
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: auto;
+        width: 380px;
+        max-width: 90%;
+        height: 100vh;
+        border-radius: 0;
+        border-left: 1px solid var(--color-border-light);
+        box-shadow: -8px 0 24px rgba(0, 0, 0, 0.1);
+        transform: translateX(102%);
+    }
+
+    .sort-panel.is-open { transform: translateX(0); }
+}
+
+/* Producten: opmaak die eerst inline stond (knop in de lege staat). */
+a.bo-btn.pl-empty-cta { margin-top: 12px }
+
+/* Actiebalk bij aangevinkte producten: ligt over de kopregel van de tabel in plaats van
+   erboven, zodat de regels niet verspringen als hij verschijnt. Het vakje "alles
+   selecteren" blijft links vrij. De kopregel krijgt een vaste hoogte, de balk dezelfde. */
+.pl-lijst {
+    position: relative;
+    --pl-kopregel: 39px;
+    --pl-vinkkolom: 52px;
+}
+
+.pl-lijst .bulk-bar .bo-btn { font-weight: 600; }
+
+@media (min-width: 768px) {
+    .pl-lijst .desktop-table thead th {
+        height: var(--pl-kopregel);
+        box-sizing: border-box;
+        padding-top: 0;
+        padding-bottom: 0;
+    }
+
+    .pl-lijst .desktop-table thead th.dt-check {
+        width: var(--pl-vinkkolom);
+        padding-left: 14px;
+        padding-right: 14px;
+    }
+
+    .pl-lijst .bulk-bar {
+        position: absolute;
+        top: 0;
+        left: var(--pl-vinkkolom);
+        right: 0;
+        z-index: 2;
+        box-sizing: border-box;
+        min-height: var(--pl-kopregel);
+        padding: 0 16px 0 14px;
+        gap: 12px;
+    }
+
+    .pl-lijst .bulk-bar > span { white-space: nowrap; }
+    .pl-lijst .bulk-bar-actions { justify-content: flex-end; }
+}
+
+/* Telefoon: geen kopregel. De balk staat vast onderaan het scherm en de knoppen zijn 44 hoog. */
+@media (max-width: 767px) {
+    .pl-lijst .bulk-bar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 50;
+        flex-wrap: wrap;
+        gap: 8px;
+        border-top: 1px solid var(--color-border-light);
+    }
+
+    .pl-lijst .bulk-bar .bo-btn { min-height: 44px; }
+    /* De keuzelijst klapt omhoog: onder de balk is geen scherm meer. */
+    .pl-lijst .bulk-category-dropdown { top: auto; bottom: calc(100% + 4px); }
+}
+
+/* Keuzelijsten: naam links, meerprijs rechts op dezelfde regel. De prijs breekt nooit af
+   ("+€ 1.128,55" blijft heel); een lange naam loopt door op de volgende regel. */
+.kl-keuze {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    /* Ruimte voor een gewone naam met prijs op één regel; op de telefoon schuift de tabel zijwaarts. */
+    min-width: 210px;
+}
+
+.kl-keuze-naam {
+    min-width: 0;
+    overflow-wrap: break-word;
+}
+
+.kl-keuze-prijs {
+    flex-shrink: 0;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}

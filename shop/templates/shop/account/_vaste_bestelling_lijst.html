@@ -1,0 +1,445 @@
+{% comment %}
+Kaarten van de vaste bestelling(en) (PLAN_HERHAALBESTELLING_BEGRIJPELIJK COMMIT_20/21). Alleen
+includen als er `schedules` zijn; hoort binnen een Alpine-root `recurringList()` (die de `rec-*`
+events opvangt).
+{% endcomment %}
+{% load i18n core_tags %}
+{% if schedules %}
+    <ul class="recurring-list">
+        {{ tenant_locations|json_script:"rec-locations" }}
+        {% for schedule in schedules %}
+            {{ schedule.edit_initial_lines|json_script:schedule.edit_init_id }}
+            {{ schedule.klaarstaande_afhalen|json_script:schedule.klaarstaande_afhalen_id }}
+            <li class="recurring-card"
+                :class="{ 'recurring-card--editing': editMode }"
+                data-schedule-id="{{ schedule.id }}"
+                x-data="recurringEdit({{ schedule.id }}, JSON.parse(document.getElementById('{{ schedule.edit_init_id }}').textContent), false, { currentNextRunDate: '{{ schedule.volgende_levering|date:'Y-m-d' }}', currentLocationId: {{ schedule.template.pickup_location_id|default:'null' }}, locations: JSON.parse(document.getElementById('rec-locations').textContent), currentFrequency: '{{ schedule.frequency }}', currentWeekdayMask: {{ schedule.edit_weekday_mask_json|safe }}, currentIntervalDays: {{ schedule.interval_days|default:'null' }}, pendingRuns: JSON.parse(document.getElementById('{{ schedule.klaarstaande_afhalen_id }}').textContent), leveringMelding: {% if schedule.kaart_state == 'B' or schedule.kaart_state == 'C' %}true{% else %}false{% endif %}, leveringOrder: '{{ schedule.wijzig_doel_order_number|escapejs }}' })"
+                x-init="initEdit()">
+                {# ============ VIEW MODE ============ #}
+                <template x-if="!editMode">
+                    <div>
+                        <div class="recurring-card-head">
+                            <span class="recurring-card-title">
+                                {% if schedule.frequency == "weekly" %}
+                                    {% translate "Wekelijks" %}
+                                {% elif schedule.frequency == "biweekly" %}
+                                    {% translate "Tweewekelijks" %}
+                                {% elif schedule.frequency == "monthly" %}
+                                    {% translate "Maandelijks" %}
+                                {% elif schedule.frequency == "specific_weekdays" %}
+                                    {% translate "Op specifieke weekdagen" %}
+                                {% elif schedule.frequency == "custom_interval" %}
+                                    {% blocktranslate trimmed count aantal=schedule.interval_days %}
+                                        Elke dag
+                                    {% plural %}
+                                        Elke {{ aantal }} dagen
+                                    {% endblocktranslate %}
+                                {% endif %}
+                            </span>
+                            {# Rust is de norm: een lopende afspraak krijgt geen chip. #}
+                            {% if schedule.status_label %}<span class="recurring-card-badge">{{ schedule.status_label }}</span>{% endif %}
+                        </div>
+                        <div class="recurring-card-body">
+                            <p class="recurring-card-next">
+                                {% blocktranslate trimmed with datum=schedule.volgende_datum|default:schedule.next_run_date|taaldatum:"l d F Y" %}
+                                    Volgende: <strong>{{ datum }}</strong>
+                                {% endblocktranslate %}
+                            </p>
+                            {% if schedule.kaart_state == "B" %}
+                                <p class="rec-levering-note">
+                                    {% blocktranslate trimmed with datum=schedule.volgende_datum|taaldatum:"l d F" nummer=schedule.levering_order_number %}
+                                        Je bestelling van {{ datum }} staat klaar ({{ nummer }}).
+                                    {% endblocktranslate %}
+                                    {% if schedule.wijzigen_tot %}
+                                        {% blocktranslate trimmed with moment=schedule.wijzigen_tot|taaldatum:"l d F, H:i" %}
+                                            Iets erbij of eraf kan tot {{ moment }}.
+                                        {% endblocktranslate %}
+                                    {% endif %}
+                                </p>
+                            {% endif %}
+                            {% if schedule.is_bezorging %}
+                                <p class="recurring-card-loc">
+                                    {% blocktranslate trimmed with adres=schedule.bezorgadres_regel %}
+                                        Bezorgadres: {{ adres }}
+                                    {% endblocktranslate %}
+                                </p>
+                            {% else %}
+                                <p class="recurring-card-loc">
+                                    {% firstof schedule.volgende_locatie schedule.template.pickup_location.name as locatie %}
+                                    {% blocktranslate trimmed %}
+                                        Locatie: {{ locatie }}
+                                    {% endblocktranslate %}
+                                </p>
+                            {% endif %}
+                            {% if schedule.template.payment_method == "direct_debit" %}
+                                {# Alleen tonen, geen beheer: omzetten regelt de bakkerij (v1). #}
+                                <p class="recurring-card-loc">{% translate "Betaling: automatische incasso" %}</p>
+                            {% endif %}
+                            {% if schedule.template %}
+                                {% with lines=schedule.kaart_regels %}
+                                    {% if lines %}
+                                        <div class="confirmation-items recurring-card-products">
+                                            {% for line in lines %}
+                                                <div class="confirmation-item">
+                                                    {% if line.product.image %}
+                                                        <img src="{{ line.product.image_small_url }}"
+                                                             alt=""
+                                                             class="ci-img mf-fade"
+                                                             width="40"
+                                                             height="40"
+                                                             loading="lazy"
+                                                             decoding="async">
+                                                    {% else %}
+                                                        <div class="ci-img ci-img-placeholder"></div>
+                                                    {% endif %}
+                                                    <span class="ci-qty">{{ line.quantity }}&times;</span>
+                                                    <span class="ci-name">
+                                                        {{ line.product.name }}
+                                                        {% if line.product.variant_name %}&ndash; {{ line.product.variant_name }}{% endif %}
+                                                        {% if line.kaart_extra %}<span class="rec-edit-extra">{{ line.kaart_extra }}</span>{% endif %}
+                                                    </span>
+                                                    <span class="ci-price">
+                                                        {% if line.regel_totaal is not None %}
+                                                            {{ line.regel_totaal|bedrag }}
+                                                        {% else %}
+                                                            {% translate "Prijs op aanvraag" %}
+                                                        {% endif %}
+                                                    </span>
+                                                </div>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                {% endwith %}
+                                {% for zin in schedule.dag_sets %}<p class="recurring-card-loc">{{ zin }}</p>{% endfor %}
+                            {% else %}
+                                <p class="recurring-card-warning">
+                                    {% translate "Deze vaste bestelling kan niet worden geladen, neem contact met ons op." %}
+                                </p>
+                            {% endif %}
+                        </div>
+                        {% if schedule.wacht_op_bevestiging %}
+                            <p class="recurring-card-warning">
+                                {% blocktranslate trimmed %}
+                                    Je vaste bestelling wacht nog op jouw bevestiging.
+                                    Je hebt een mail gekregen met de vraag om hem te
+                                    bevestigen; zodra je de eerste bestelling via iDEAL
+                                    hebt betaald gaat hij lopen. Geen mail gekregen? Laat
+                                    het ons weten, dan sturen we hem opnieuw.
+                                {% endblocktranslate %}
+                            </p>
+                        {% endif %}
+                        <div x-data="recurringExtra({{ schedule.id }})">
+                            {% include "shop/account/_recurring_extra_block.html" %}
+                            {% if schedule.wacht_op_bevestiging %}
+                                <p class="rec-extra-note">
+                                    {% translate "Eenmalig iets toevoegen kan zodra je deze vaste bestelling hebt bevestigd." %}
+                                </p>
+                            {% endif %}
+                            <div class="recurring-card-actions">
+                                {% if schedule.template and not schedule.wacht_op_bevestiging %}
+                                    <button type="button"
+                                            class="btn-tertiary btn-tertiary--accent"
+                                            @click="enterEditMode()">{% translate "Wijzig" %}</button>
+                                {% endif %}
+                                {% if not schedule.wacht_op_bevestiging %}
+                                    <button type="button"
+                                            class="btn-tertiary"
+                                            @click="$dispatch('rec-skip', {{ schedule.id }})">
+                                        {% translate "Sla over" %}
+                                    </button>
+                                    {% if schedule.gepauzeerd %}
+                                        <button type="button"
+                                                class="btn-tertiary btn-tertiary--accent"
+                                                @click="$dispatch('rec-resume', { id: {{ schedule.id }}, datum: '{{ schedule.hervat_tekst|escapejs }}' })">
+                                            {% translate "Hervat" %}
+                                        </button>
+                                    {% else %}
+                                        <button type="button"
+                                                class="btn-tertiary"
+                                                @click="$dispatch('rec-pause', {{ schedule.id }})">
+                                            {% translate "Pauzeer" %}
+                                        </button>
+                                    {% endif %}
+                                    {% if schedule.template %}
+                                        <button type="button" class="btn-tertiary" @click="openExtraPicker()">{% translate "Eenmalig toevoegen" %}</button>
+                                    {% endif %}
+                                {% endif %}
+                                <button type="button"
+                                        class="btn-tertiary"
+                                        @click="$dispatch('{% if schedule.wacht_op_bevestiging %}rec-intrekken{% else %}rec-stop{% endif %}', {{ schedule.id }})">
+                                    {% if schedule.wacht_op_bevestiging %}
+                                        {% translate "Aanvraag intrekken" %}
+                                    {% else %}
+                                        {% translate "Stoppen" %}
+                                    {% endif %}
+                                </button>
+                            </div>
+                            <p class="rec-extra-error"
+                               x-show="extraError"
+                               x-cloak
+                               x-text="extraError"></p>
+                            {% with dag=schedule.nieuwe_extra_datum|taaldatum:"l d F" %}
+                                {% blocktranslate asvar titel %}Eenmalig erbij voor {{ dag }}{% endblocktranslate %}
+                                {% blocktranslate asvar intro %}Kies een product; het komt in je bestelling van {{ dag }}. Je vaste bestelling blijft zoals hij is.{% endblocktranslate %}
+                                {% translate "Sluiten" as sluiten %}
+                                {% include "webshop/_add_product_modal.html" with add_modal_title=titel add_modal_hide_trigger=True add_modal_intro=intro add_modal_close_label=sluiten %}
+                            {% endwith %}
+                        </div>
+                    </div>
+                </template>
+                {# ============ EDIT MODE ============ #}
+                <template x-if="editMode">
+                    <div>
+                        <div class="rec-edit-header">
+                            <span class="rec-edit-header-label">{% translate "Bewerken" %}</span>
+                        </div>
+                        {# Frequency-veld (COMMIT_22) #}
+                        <div class="rec-field">
+                            <span class="rec-field-label">{% translate "Frequentie" %}</span>
+                            <select class="rec-field-select oe-select"
+                                    :class="{ 'is-dirty': frequencyDirty() }"
+                                    x-model="selectedFrequency">
+                                <option value="weekly">{% translate "Wekelijks" %}</option>
+                                <option value="biweekly">{% translate "Tweewekelijks" %}</option>
+                                <option value="monthly">{% translate "Maandelijks" %}</option>
+                                <option value="specific_weekdays">{% translate "Specifieke weekdagen" %}</option>
+                                <option value="custom_interval">{% translate "Eigen interval" %}</option>
+                            </select>
+                        </div>
+                        {# Sub-control: weekday-chips voor specific_weekdays #}
+                        <div class="rec-field rec-field--sub"
+                             x-show="selectedFrequency === 'specific_weekdays'"
+                             x-cloak>
+                            <span class="rec-field-label"></span>
+                            <div class="rec-weekday-chips">
+                                {% translate "Ma" context "weekdag kort" as ma %}
+                                {% translate "Di" context "weekdag kort" as di %}
+                                {% translate "Wo" context "weekdag kort" as wo %}
+                                {% translate "Do" context "weekdag kort" as do %}
+                                {% translate "Vr" context "weekdag kort" as vr %}
+                                {% translate "Za" context "weekdag kort" as za %}
+                                {% translate "Zo" context "weekdag kort" as zo %}
+                                {% translate "Locatie gesloten op deze dag" as gesloten %}
+                                <template x-for="(label, di) in ['{{ ma|lower|escapejs }}','{{ di|lower|escapejs }}','{{ wo|lower|escapejs }}','{{ do|lower|escapejs }}','{{ vr|lower|escapejs }}','{{ za|lower|escapejs }}','{{ zo|lower|escapejs }}']"
+                                          :key="di">
+                                    <button type="button"
+                                            class="rec-weekday-chip"
+                                            :class="{ active: isWeekdaySelected(di), disabled: !isWeekdayAvailableOnLocation(di) }"
+                                            :disabled="!isWeekdayAvailableOnLocation(di)"
+                                            :title="!isWeekdayAvailableOnLocation(di) ? '{{ gesloten|escapejs }}' : ''"
+                                            @click="toggleWeekday(di)"
+                                            x-text="label"></button>
+                                </template>
+                            </div>
+                        </div>
+                        {# Sub-control: interval-input voor custom_interval #}
+                        <div class="rec-field rec-field--sub"
+                             x-show="selectedFrequency === 'custom_interval'"
+                             x-cloak>
+                            <span class="rec-field-label"></span>
+                            {% blocktranslate trimmed asvar interval_zin with invoer="" %}
+                                Elke <strong>{{ invoer }}</strong> dagen
+                            {% endblocktranslate %}
+                            {% with delen=interval_zin|strong_delen %}
+                                <span class="rec-interval-wrap">
+                                    {{ delen.0 }}
+                                    <input type="number"
+                                           class="rec-interval-input"
+                                           x-model.number="selectedIntervalDays"
+                                           min="1"
+                                           max="365">
+                                    {{ delen.2 }}
+                                </span>
+                            {% endwith %}
+                        </div>
+                        {# Datum-veld met overlay-calendar #}
+                        <div class="rec-field">
+                            <span class="rec-field-label">{% translate "Vaste dag vanaf" %}</span>
+                            <div class="rec-field-control">
+                                <button type="button"
+                                        class="rec-field-trigger"
+                                        :class="{ 'is-dirty': dateDirty() && selectedDate, 'is-open': showCalendar }"
+                                        @click="toggleCalendar()">
+                                    {% translate "Kies een dag" as kies_dag %}
+                                    <span x-text="selectedDate ? selectedDateLabel() : '{{ kies_dag|escapejs }}'"></span>
+                                    <span class="rec-field-caret">&#x25BE;</span>
+                                </button>
+                                <div x-show="showCalendar"
+                                     x-cloak
+                                     @click.outside="closeCalendar()"
+                                     class="rec-cal-overlay">
+                                    <div class="calendar">
+                                        <div class="cal-header">
+                                            <button type="button" class="cal-nav" @click.stop="prevMonth()">&lsaquo;</button>
+                                            <span class="cal-month" x-text="calendarTitle()"></span>
+                                            <button type="button" class="cal-nav" @click.stop="nextMonth()">&rsaquo;</button>
+                                        </div>
+                                        <div class="cal-weekdays">
+                                            <span class="cal-weekday">{{ ma }}</span>
+                                            <span class="cal-weekday">{{ di }}</span>
+                                            <span class="cal-weekday">{{ wo }}</span>
+                                            <span class="cal-weekday">{{ do }}</span>
+                                            <span class="cal-weekday">{{ vr }}</span>
+                                            <span class="cal-weekday">{{ za }}</span>
+                                            <span class="cal-weekday">{{ zo }}</span>
+                                        </div>
+                                        <div class="cal-grid">
+                                            <template x-for="(cell, i) in calendarDays()" :key="i">
+                                                <button type="button"
+                                                        class="cal-day"
+                                                        :class="{ 'available': cell.isAvailable, 'selected': cell.isSelected, 'today': cell.isToday, 'closed': cell.isClosed, 'other-month': cell.empty, 'is-current': cell.dateStr === currentNextRunDate }"
+                                                        :disabled="!cell.isAvailable"
+                                                        :title="cell.isClosed ? cell.closedReason : null"
+                                                        @click.stop="cell.isAvailable && selectDate(cell.dateStr)">
+                                                    <span class="cal-day-num" x-text="cell.day"></span>
+                                                    <span class="cal-day-label" x-show="cell.isToday" x-cloak>{% translate "vandaag" context "kalenderdag" %}</span>
+                                                </button>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% comment %}
+                        Locatie-veld als dropdown, alleen bij afhalen. Een
+                        bezorgafspraak heeft geen afhaalpunt te kiezen; het adres
+                        leeft op de gegevens-pagina.
+                        {% endcomment %}
+                        {% if schedule.is_bezorging %}
+                            <div class="rec-field">
+                                <span class="rec-field-label">{% translate "Bezorgadres" %}</span>
+                                <p class="rec-field-static">{{ schedule.bezorgadres_regel }}</p>
+                                <p class="rec-field-hint">
+                                    {% translate "Een ander adres? Pas het aan op je gegevens-pagina, dan gaat de volgende bezorging er meteen heen." %}
+                                </p>
+                            </div>
+                        {% else %}
+                            <div class="rec-field">
+                                <span class="rec-field-label">{% translate "Locatie" %}</span>
+                                <select class="rec-field-select oe-select"
+                                        :class="{ 'is-dirty': locationDirty() }"
+                                        x-model="selectedLocationId">
+                                    {% comment %}
+                                :selected is nodig naast x-model: x-model zet de waarde
+                                voordat x-for de opties heeft gerenderd, dus de browser
+                                kan hem nergens kwijt en toont optie 1. Het model klopt
+                                dan wel, het scherm niet.
+                                    {% endcomment %}
+                                    <template x-for="loc in locations" :key="loc.id">
+                                        <option :value="loc.id"
+                                                :selected="parseInt(selectedLocationId, 10) === loc.id"
+                                                x-text="loc.name"></option>
+                                    </template>
+                                </select>
+                            </div>
+                        {% endif %}
+                        {# Producten-sectie met inline-stappers #}
+                        <div class="rec-field rec-field--products">
+                            <span class="rec-field-label">{% translate "Producten" %}</span>
+                            {% if schedule.dagsets_hint %}
+                                <p class="rec-edit-hint">{{ schedule.dagsets_hint }}</p>
+                            {% endif %}
+                            <div class="rec-edit-lines" :class="{ 'is-dirty': linesDirty() }">
+                                <template x-for="(line, idx) in lines" :key="line.product_id">
+                                    <div class="rec-edit-line">
+                                        <template x-if="line.image_url">
+                                            <img :src="line.image_url"
+                                                 alt=""
+                                                 class="rec-edit-img mf-fade"
+                                                 width="36"
+                                                 height="36"
+                                                 loading="lazy"
+                                                 decoding="async">
+                                        </template>
+                                        <template x-if="!line.image_url">
+                                            <div class="rec-edit-img rec-edit-img-placeholder"></div>
+                                        </template>
+                                        <span class="rec-edit-name">
+                                            <span x-text="line.name"></span>
+                                            <span class="rec-edit-extra"
+                                                  x-show="line.extra"
+                                                  x-cloak
+                                                  x-text="line.extra"></span>
+                                        </span>
+                                        <div class="rec-edit-stepper">
+                                            <button type="button"
+                                                    class="rec-step-btn"
+                                                    @click="decQty(idx)"
+                                                    :disabled="line.quantity <= 1">&minus;</button>
+                                            <span class="rec-step-qty" x-text="line.quantity"></span>
+                                            <button type="button" class="rec-step-btn" @click="incQty(idx)">+</button>
+                                        </div>
+                                        <span class="rec-edit-price"
+                                              x-text="euro(parseFloat(line.unit_price_eur) * line.quantity)"></span>
+                                        <button type="button"
+                                                class="rec-edit-remove"
+                                                @click="removeLine(idx)"
+                                                aria-label="{% translate "Verwijder regel" %}">×</button>
+                                    </div>
+                                </template>
+                                <p x-show="lines.length === 0" x-cloak class="rec-edit-empty">
+                                    {% translate "Geen producten. Voeg er minstens 1 toe of annuleer." %}
+                                </p>
+                                {% include "webshop/_add_product_modal.html" %}
+                            </div>
+                        </div>
+                        {# Welke bestelling de wijziging raakt (beslissing 8, 29 sep 2026). #}
+                        {% if schedule.kaart_state == "B" and schedule.levering_aan_te_vullen %}
+                            <div class="rec-wijzig-note"
+                                 x-show="linesDirty() || locationDirty()"
+                                 x-cloak>
+                                {% blocktranslate trimmed with datum=schedule.volgende_datum|taaldatum:"l d F" nummer=schedule.levering_order_number %}
+                                    Dit geldt ook voor je bestelling van <strong>{{ datum }}</strong> ({{ nummer }}), die al klaarstaat.
+                                {% endblocktranslate %}
+                                {% if schedule.wijzigen_tot %}
+                                    {% blocktranslate trimmed with moment=schedule.wijzigen_tot|taaldatum:"l d F, H:i" %}
+                                        Aanpassen kan nog tot {{ moment }}.
+                                    {% endblocktranslate %}
+                                {% endif %}
+                            </div>
+                        {% elif schedule.kaart_state == "B" %}
+                            <div class="rec-extra-callout"
+                                 x-show="linesDirty() || locationDirty()"
+                                 x-cloak
+                                 role="status">
+                                {% blocktranslate trimmed with datum=schedule.volgende_datum|taaldatum:"l d F" vanaf=schedule.wijziging_vanaf|taaldatum:"l d F" %}
+                                    Je bestelling van <strong>{{ datum }}</strong> betaal je online en blijft daarom zoals hij was. Dit geldt vanaf <strong>{{ vanaf }}</strong>.
+                                {% endblocktranslate %}
+                            </div>
+                        {% elif schedule.kaart_state == "C" %}
+                            <div class="rec-extra-callout"
+                                 x-show="linesDirty() || locationDirty()"
+                                 x-cloak
+                                 role="status">
+                                {% blocktranslate trimmed with datum=schedule.volgende_datum|taaldatum:"l d F" vanaf=schedule.wijziging_vanaf|taaldatum:"l d F" %}
+                                    Je bestelling van <strong>{{ datum }}</strong> ligt al vast en blijft zoals hij was. Dit geldt vanaf <strong>{{ vanaf }}</strong>.
+                                {% endblocktranslate %}
+                            </div>
+                        {% endif %}
+                        {# Footer: status + actie-knoppen #}
+                        <div class="rec-edit-footer">
+                            <span class="rec-edit-footer-info"
+                                  x-text="dateHint()"
+                                  :class="{ 'is-dirty': dateDirty() && selectedDate }"></span>
+                            <div class="rec-edit-footer-btns">
+                                <button type="button"
+                                        class="oe-btn oe-btn-tertiary"
+                                        @click="cancelEditMode()"
+                                        :disabled="saving">{% translate "Annuleren" %}</button>
+                                <button type="button"
+                                        class="oe-btn oe-btn-primary"
+                                        @click="saveAll()"
+                                        :disabled="!canSave()">
+                                    <span x-show="!saving">{% translate "Opslaan" %}</span>
+                                    <span x-show="saving" x-cloak>{% translate "Bezig..." %}</span>
+                                </button>
+                            </div>
+                        </div>
+                        <p x-show="error" x-text="error" x-cloak class="rec-edit-error"></p>
+                        <p x-show="toast" x-text="toast" x-cloak class="rec-edit-toast"></p>
+                    </div>
+                </template>
+            </li>
+        {% endfor %}
+    </ul>
+{% endif %}

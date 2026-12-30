@@ -1,0 +1,845 @@
+/* ========================================
+   Reports page styling (Rapportage: chart, BTW tables, filter bar)
+
+   Moved from static/css/main.css (regels 3443-3562) als onderdeel van
+   PLAN_FRONTEND_GODFILES COMMIT_7c.
+
+   Gebruikt door: templates/orders/reports.html (alleen, eigen prefix .rp-*).
+
+   reports.html laadt ook orders-list.css (toolbar/date-filter) en
+   production.css (page-title-sub, date-nav). Drie CSS-files voor één
+   page is acceptabel zolang de scheiding zinvol blijft.
+   ======================================== */
+
+/* ========================================
+   Rapportage: Chart, BTW, Filter bar
+   ======================================== */
+
+/* Vaste MadeFlow-merk-tokens voor deze pagina (bron: landing.css --green),
+   geen tenant-branding. Op .page-container zodat zowel de grafiek (datalijn)
+   als de KPI-trend-chips ze erven. --mf-green-dark + --chip-red-text geven
+   donkere chip-/labeltekst met >=4.5:1 contrast op de lichte success/error-tints
+   (de tenant-basiskleuren zelf zijn te licht voor kleine tekst). */
+.page-container {
+  --mf-green: #526D48;
+  --mf-green-dark: #445C3C;
+  --chip-red-text: #A25A33;
+  /* Tweede reeks (brutowinst) naast --mf-green; samen gevalideerd op kleurenblindheid. */
+  --mf-profit: #C27A2E;
+}
+
+.rp-chart-card {
+  background: var(--color-background-light);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-md);
+  margin-bottom: var(--space-lg);
+}
+
+.rp-chart-title {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+/* Vloeiende SVG-lijngrafiek (vervangt de oude staafjes) */
+.rp-line-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.rp-line-grid {
+  fill: none;
+  stroke: var(--color-border-light);
+  stroke-width: 1;
+}
+
+.rp-line-area {
+  fill: var(--mf-green);
+  fill-opacity: 0.1;
+  stroke: none;
+}
+
+.rp-line {
+  fill: none;
+  stroke: var(--mf-green);
+  stroke-width: 2.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rp-line-dot {
+  fill: var(--color-background-light);
+  stroke: var(--mf-green);
+  stroke-width: 2.25;
+}
+
+.rp-line-ylabel text,
+.rp-line-xlabel text {
+  font-size: 11px;
+  fill: var(--color-text-light);
+}
+
+.rp-line-msg {
+  padding: var(--space-lg);
+  text-align: center;
+  color: var(--color-text-light);
+  font-size: 0.85rem;
+}
+
+/* Inzicht-zin in gewone taal boven de grafiek (rustig, leesbaar).
+   Het %-segment kleurt semantisch (success/error), niet mf-green. */
+.rp-insight {
+  margin: 0 0 var(--space-md);
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--color-text);
+}
+
+.rp-insight-delta {
+  font-weight: 600;
+}
+
+.rp-insight-delta.is-up {
+  color: var(--color-success);
+}
+
+.rp-insight-delta.is-down {
+  color: var(--color-error);
+}
+
+/* Piekmarkering op de lijn: groter gevuld groen bolletje + label */
+.rp-line-peak {
+  fill: var(--mf-green);
+  stroke: var(--color-background-light);
+  stroke-width: 2.5;
+}
+
+.rp-line-peak-label {
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--mf-green-dark);
+}
+
+/* KPI-trend-chip: afgerond gekleurd pilletje (groen omhoog / rood omlaag).
+   Donkere tekst op een lichte tint, contrast >= 4.5:1. */
+.trend-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: var(--radius-xl);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+.trend-chip--up {
+  background: var(--color-success-light-bg);
+  color: var(--mf-green-dark);
+}
+
+.trend-chip--down {
+  background: var(--color-error-light-bg);
+  color: var(--chip-red-text);
+}
+
+/* Kop-rij van de grafiek-kaart: titel links, metric-schakelaar rechts */
+.rp-chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-sm);
+}
+
+/* Legenda als knoppen: aan = gevuld kleurstaal + donkere tekst, uit = hol staal + lichte tekst.
+   Identiteit nooit alleen met kleur: elke reeks heeft ook zijn naam op de knop. */
+.rp-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rp-legend__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border-light);
+  background: var(--color-background-light);
+  border-radius: var(--radius-xl);
+  color: var(--color-text-light);
+  font: 600 13px var(--font-ui);
+  cursor: pointer;
+}
+
+.rp-legend__btn:hover { color: var(--color-text) }
+.rp-legend__btn.is-on { color: var(--color-text); border-color: var(--color-border) }
+.rp-legend__btn--prev { margin-left: 6px }
+
+.rp-legend__btn:focus-visible {
+  outline: 2px solid var(--mf-green);
+  outline-offset: 1px;
+}
+
+.rp-legend__swatch {
+  width: 14px;
+  height: 4px;
+  border-radius: 2px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+
+.rp-swatch--revenue,
+.rp-swatch--orders { color: var(--mf-green) }
+.rp-swatch--profit { color: var(--mf-profit) }
+.rp-legend__btn.is-on .rp-swatch--revenue,
+.rp-legend__btn.is-on .rp-swatch--orders { background: var(--mf-green) }
+.rp-legend__btn.is-on .rp-swatch--profit { background: var(--mf-profit) }
+
+/* Vorige periode: gestippeld staal in de tekstkleur */
+.rp-swatch--prev {
+  box-shadow: none;
+  background: repeating-linear-gradient(90deg, currentColor 0 4px, transparent 4px 7px);
+  opacity: 0.6;
+}
+
+/* Reekskleuren: omzet en bestellingen groen, brutowinst amber (gevalideerd: CVD dE 10.5) */
+.rp-line.rp-series--revenue,
+.rp-line.rp-series--orders,
+.rp-line-dot.rp-series--revenue,
+.rp-line-dot.rp-series--orders { stroke: var(--mf-green) }
+.rp-line-peak.rp-series--revenue,
+.rp-line-peak.rp-series--orders { fill: var(--mf-green) }
+.rp-line.rp-series--profit { stroke: var(--mf-profit) }
+.rp-line-dot.rp-series--profit { stroke: var(--mf-profit) }
+.rp-line-peak.rp-series--profit { fill: var(--mf-profit) }
+.rp-line-area.rp-area--profit { fill: var(--mf-profit) }
+
+/* Prognose: al besteld voor de rest van de periode, fijn gestippeld in het omzetgroen */
+.rp-line.rp-line--plan {
+  stroke: var(--mf-green);
+  stroke-width: 2.25;
+  stroke-dasharray: 1.5 5;
+}
+
+.rp-legend__note {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 4px;
+  color: var(--color-text-light);
+  font: 600 13px var(--font-ui);
+}
+
+.rp-swatch--plan {
+  box-shadow: none;
+  color: var(--mf-green);
+  background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 5px);
+}
+
+.rp-line--prev {
+  stroke-width: 2;
+  stroke-dasharray: 5 5;
+  opacity: 0.55;
+}
+
+.rp-tooltip__row--prev {
+  margin-top: 3px;
+  padding-top: 3px;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+/* Tooltip-positionering: relatief omhulsel rond de SVG (geen layout-shift) */
+.rp-chart-wrap {
+  position: relative;
+}
+
+.rp-line-lead {
+  stroke: var(--mf-green);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.rp-line-hit {
+  cursor: crosshair;
+}
+
+.rp-tooltip {
+  position: absolute;
+  transform: translate(-50%, -115%);
+  background: var(--color-text);
+  color: var(--color-background-light);
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 0.75rem;
+  line-height: 1.35;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: var(--shadow-md);
+  z-index: 5;
+}
+
+.rp-tooltip__day {
+  font-weight: 600;
+  opacity: 0.85;
+  margin-bottom: 3px;
+}
+
+.rp-tooltip__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.rp-tooltip__k {
+  opacity: 0.7;
+}
+
+.rp-tooltip__v {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Filter bar above table */
+.rp-filter-bar {
+  display: flex;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.rp-filter-bar select {
+  font-size: 0.8rem;
+  padding: 4px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-background);
+  color: var(--color-text);
+}
+
+
+/* Responsive: de grafiek past zich aan */
+@media (max-width: 640px) {
+  .rp-filter-bar {
+    flex-wrap: wrap;
+  }
+  /* Kop-rij stapelt: titel boven, schakelaar eronder vol-breed (geen gedrang) */
+  .rp-chart-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-sm);
+  }
+  .rp-legend { width: 100% }
+  .rp-legend__btn--prev { margin-left: 0 }
+  /* SVG-tekst staat in viewBox-eenheden en krimpt mee met de smalle schaal;
+     op mobiel groter zodat as-/piek-labels leesbaar blijven (~9px gerenderd). */
+  .rp-line-ylabel text,
+  .rp-line-xlabel text {
+    font-size: 25px;
+  }
+  .rp-line-peak-label {
+    font-size: 24px;
+  }
+  .rp-line { stroke-width: 4 }
+  .rp-line-dot { stroke-width: 3 }
+}
+
+/* ========================================
+   Rapportage, rustige opbouw (dec 2026): werkbalk, vier gelijke kerncijfers,
+   melding openstaand, één tabel die op mobiel kolommen inklapt, btw en
+   toelichting onderaan.
+   ======================================== */
+
+/* --- Werkbalk: periode | navigatie | filters --- */
+.rp-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm) var(--space-md);
+  margin-bottom: var(--space-md);
+}
+
+.rp-period {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--color-background-dark);
+  border-radius: var(--radius-md);
+}
+
+.rp-period__btn {
+  min-height: 32px;
+  padding: 0 14px;
+  border: none;
+  background: transparent;
+  color: var(--color-text-light);
+  font: 600 13px var(--font-ui);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.rp-period__btn:hover { color: var(--color-text) }
+
+.rp-period__btn.is-active {
+  background: var(--color-background-light);
+  color: var(--mf-green-dark);
+  box-shadow: var(--shadow-sm);
+}
+
+.rp-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rp-nav__btn {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--color-border-light);
+  background: var(--color-background-light);
+  border-radius: var(--radius-sm);
+  font-size: 18px;
+  line-height: 1;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.rp-nav__btn:disabled { opacity: 0.35; cursor: default }
+
+.rp-nav__label {
+  min-width: 13ch;
+  text-align: center;
+  font: 600 14px var(--font-ui);
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.rp-nav__today,
+.rp-filter-reset {
+  border: none;
+  background: none;
+  color: var(--mf-green-dark);
+  font: 600 13px var(--font-ui);
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+.rp-filter-toggle {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border-light);
+  background: var(--color-background-light);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-light);
+  font: 600 13px var(--font-ui);
+  cursor: pointer;
+}
+
+.rp-filter-toggle.is-active { color: var(--mf-green-dark); border-color: var(--mf-green) }
+
+.rp-filter-count {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--mf-green);
+  color: #fff;
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+}
+
+.rp-filters {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.rp-filters select {
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-background-light);
+  color: var(--color-text);
+  font-size: 13px;
+}
+
+/* --- Wat telt: één vaste regel boven de cijfers, met de dagkeuze --- */
+.rp-counts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm) var(--space-md);
+  margin: -4px 0 var(--space-md);
+}
+
+.rp-counts__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--color-text-light);
+}
+
+.rp-counts__switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--color-background-dark);
+  border-radius: var(--radius-md);
+}
+
+.rp-counts__btn {
+  min-height: 28px;
+  padding: 0 10px;
+  border: none;
+  background: transparent;
+  color: var(--color-text-light);
+  font: 600 12px var(--font-ui);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.rp-counts__btn.is-active {
+  background: var(--color-background-light);
+  color: var(--mf-green-dark);
+  box-shadow: var(--shadow-sm);
+}
+
+/* --- Vier kerncijfers: gelijk van vorm, geen kleurvlakken --- */
+.rp-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-md);
+  margin-bottom: var(--space-md);
+}
+
+.rp-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: var(--space-md);
+  background: var(--color-background-light);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.rp-kpi__label {
+  font: 600 11px var(--font-ui);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--color-text-light);
+}
+
+.rp-kpi__value {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--color-text-accent);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rp-kpi__margin {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--mf-green-dark);
+  background: var(--color-success-light-bg);
+  padding: 1px 7px;
+  border-radius: var(--radius-xl);
+}
+
+.rp-kpi__sub {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  font-size: 12px;
+  color: var(--color-text-light);
+}
+
+.rp-kpi__sub .trend-chip { font-size: 11px; padding: 1px 7px }
+
+/* Extra regels onder de omzet: prognose (al besteld) en nog niet betaald */
+.rp-kpi__extra {
+  font-size: 12px;
+  color: var(--color-text-light);
+}
+
+.rp-kpi__extra--plan { color: var(--mf-green-dark); font-weight: 600 }
+
+/* --- Openstaand: een smalle regel, geen tegel --- */
+.rp-due {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-bottom: var(--space-md);
+  padding: 10px 14px;
+  border: 1px solid var(--color-border-light);
+  background: var(--color-background-light);
+  border-radius: var(--radius-md);
+  font: 500 13px var(--font-ui);
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.rp-due__dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-text-light);
+}
+
+.rp-due.is-overdue { border-color: var(--color-error); background: var(--color-error-light-bg) }
+.rp-due.is-overdue .rp-due__dot { background: var(--color-error) }
+.rp-due__text { flex: 1; min-width: 0 }
+.rp-due__link { color: var(--mf-green-dark); font-weight: 600; white-space: nowrap }
+
+/* --- Grafiekkaart: kop en schakelaar compacter --- */
+.rp-chart-card { margin-bottom: var(--space-md) }
+
+/* --- Tabel (product, groep, debiteuren) --- */
+.rp-table-card { overflow: hidden; border-radius: var(--radius-lg) }
+
+.rp-table-note {
+  margin: 0;
+  padding: 10px 14px 0;
+  font-size: 12px;
+  color: var(--color-text-light);
+}
+
+.rp-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+}
+
+.rp-table thead th {
+  font: 600 11px var(--font-ui);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--color-text-light);
+  text-align: left;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--color-border-light);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.rp-table thead th.text-right { text-align: right }
+.rp-table thead th.sortable-th { cursor: pointer }
+.rp-table thead th.sortable-th:hover { color: var(--color-text) }
+.rp-table thead th.is-sorted { color: var(--mf-green-dark) }
+
+.rp-table .sort-tri {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  vertical-align: middle;
+  margin-left: 4px;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid currentColor;
+  opacity: 0;
+}
+
+.rp-table thead th:hover .sort-tri { opacity: 0.4 }
+.rp-table thead th.is-sorted .sort-tri { opacity: 1 }
+.rp-table thead th.is-sorted.sort-asc .sort-tri { border-top: none; border-bottom: 5px solid currentColor }
+/* Het pijltje hangt in de rechterpadding, zodat de kop boven zijn getallen blijft staan. */
+.rp-table thead th.text-right .sort-tri { margin-right: -12px }
+
+.rp-table tbody tr { border-bottom: 1px solid var(--color-border-light) }
+.rp-table tbody tr:hover { background: rgba(90, 138, 74, 0.04) }
+
+.rp-table td {
+  padding: 10px 14px;
+  font-size: 13px;
+  vertical-align: middle;
+}
+
+.rp-table tfoot tr { border-top: 2px solid var(--color-border) }
+.rp-table tfoot td { padding: 12px 14px; font-weight: 600 }
+
+.rp-num { font-variant-numeric: tabular-nums; white-space: nowrap }
+.rp-strong { font-weight: 600 }
+.rp-late { color: var(--color-error); font-weight: 600 }
+
+.rp-cell-name { min-width: 0 }
+.rp-name { display: block; font-weight: 500; color: var(--color-text) }
+.rp-link { color: var(--mf-green-dark); text-decoration: none }
+.rp-link:hover { text-decoration: underline }
+.rp-name-sub { display: none; font-size: 12px; color: var(--color-text-light) }
+
+.rp-margin {
+  display: inline-block;
+  min-width: 42px;
+  padding: 1px 7px;
+  border-radius: var(--radius-xl);
+  background: var(--color-success-light-bg);
+  color: var(--mf-green-dark);
+  font-weight: 600;
+  text-align: center;
+}
+
+.rp-margin.is-low { background: var(--color-error-light-bg); color: var(--chip-red-text) }
+.rp-margin.is-none { background: none; color: var(--color-text-light); font-weight: 400 }
+
+.rp-share {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  width: 100%;
+}
+
+/* Balkje als <meter>: de breedte volgt de waarde, zonder inline style. */
+.rp-share__bar {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 64px;
+  height: 6px;
+  border: none;
+  border-radius: 3px;
+  background: var(--color-background-dark);
+  overflow: hidden;
+}
+
+.rp-share__bar::-webkit-meter-bar {
+  height: 6px;
+  border: none;
+  border-radius: 3px;
+  background: var(--color-background-dark);
+}
+
+.rp-share__bar::-webkit-meter-optimum-value {
+  background: var(--mf-green);
+  opacity: 0.55;
+  border-radius: 3px;
+}
+
+.rp-share__bar::-moz-meter-bar {
+  background: var(--mf-green);
+  opacity: 0.55;
+  border-radius: 3px;
+}
+
+.rp-share__pct {
+  min-width: 40px;
+  color: var(--color-text-light);
+  font-variant-numeric: tabular-nums;
+}
+
+.rp-more {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-top: 1px solid var(--color-border-light);
+  background: none;
+  color: var(--mf-green-dark);
+  font: 600 13px var(--font-ui);
+  cursor: pointer;
+}
+
+.rp-more:hover { background: rgba(90, 138, 74, 0.05) }
+
+/* Keuzelijst-rapport gebruikt .desktop-table; die moet ook op mobiel zichtbaar zijn. */
+.rp-keuzelijst .desktop-table { display: table; width: 100%; border-collapse: collapse }
+.rp-keuzelijst .desktop-table th,
+.rp-keuzelijst .desktop-table td { padding: 10px 14px; font-size: 13px }
+
+/* --- Onderaan: btw en toelichting --- */
+.rp-foot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin-top: var(--space-md);
+  padding: 0 2px;
+}
+
+.rp-vat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px var(--space-lg);
+  font-size: 13px;
+  color: var(--color-text);
+}
+
+.rp-vat__title {
+  font: 600 11px var(--font-ui);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--color-text-light);
+}
+
+.rp-vat__row { display: inline-flex; gap: 6px; align-items: baseline }
+.rp-vat__row strong { font-variant-numeric: tabular-nums }
+.rp-vat__base { font-size: 12px; color: var(--color-text-light) }
+
+.rp-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-text-light);
+}
+
+/* --- Tablet: kerncijfers 2 x 2 --- */
+@media (max-width: 1100px) {
+  .rp-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .rp-col-share { display: none }
+}
+
+/* --- Mobiel --- */
+@media (max-width: 640px) {
+  .rp-toolbar { gap: var(--space-sm) }
+  .rp-period { display: flex; width: 100% }
+  .rp-period__btn { flex: 1; padding: 0 4px; min-height: 36px }
+  .rp-nav { flex: 1; justify-content: space-between }
+  .rp-nav__btn { width: 36px; height: 36px }
+  .rp-nav__label { flex: 1; min-width: 0; font-size: 13px }
+  .rp-filter-toggle { margin-left: 0; min-height: 36px }
+  .rp-filters select { flex: 1 1 140px; height: 36px }
+
+  .rp-kpis { gap: var(--space-sm) }
+  /* Omzet (met prognose) en brutowinst elk een volle rij; de andere twee naast elkaar */
+  .rp-kpis > .rp-kpi:nth-child(-n+2) { grid-column: 1 / -1 }
+  .rp-line.rp-line--plan { stroke-width: 4 }
+  .rp-line--prev { stroke-width: 3.5 }
+  .rp-kpi { padding: 12px }
+  .rp-kpi__value { font-size: 1.2rem }
+  .rp-kpi__margin { font-size: 0.75rem }
+
+  /* Tabel: alleen naam, omzet en marge; aantal en winst onder de naam */
+  .rp-col-qty,
+  .rp-col-profit { display: none }
+  .rp-name-sub { display: block }
+  .rp-table td,
+  .rp-table thead th,
+  .rp-table tfoot td { padding-left: 10px; padding-right: 10px }
+  .rp-name { overflow-wrap: anywhere }
+}

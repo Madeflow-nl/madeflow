@@ -1,0 +1,73 @@
+{% comment %}
+Read-only preview van wat er elke keer in een vaste bestelling zit, uit dezelfde
+bron als de generator (schedule.template via build_schedule_overview), niet uit
+de oude template_order waaruit de afspraak ooit ontstond. Hergebruikt de
+qv-products-card stijl uit de order-quickview.
+
+Verwacht in context:
+    vast      - MandateOverview (recurring_orders.services.mandate_overview)
+    schedule  - OrderSchedule (voor de opmerking op schedule.template)
+{% endcomment %}
+{% load i18n core_tags %}
+<div class="qv-products-card schedule-lines-preview">
+    {% if vast.lines %}
+        <div class="qv-products-head">
+            {% blocktranslate with ritme=vast.ritme_zin %}Vaste inhoud, {{ ritme }}{% endblocktranslate %}
+        </div>
+        <div class="qv-products-scroll">
+            {% for line in vast.lines %}
+                <div class="qv-product">
+                    {% if line.product.image %}
+                        <img class="qv-product-thumb"
+                             src="{{ line.product.image.url }}"
+                             alt="{{ line.product_name }}"
+                             loading="lazy">
+                    {% elif line.product.parent.image %}
+                        <img class="qv-product-thumb"
+                             src="{{ line.product.parent.image.url }}"
+                             alt="{{ line.product_name }}"
+                             loading="lazy">
+                    {% else %}
+                        <span class="qv-product-thumb qv-product-thumb-placeholder">{{ line.product_name|make_list|first }}</span>
+                    {% endif %}
+                    <div class="qv-product-text">
+                        <div class="qv-product-row-top">
+                            <span class="qv-product-name">{{ line.product_name }}</span>
+                            {% if line.product.variant_name %}<span class="qv-product-variant">{{ line.product.variant_name }}</span>{% endif %}
+                            {% for optie in line.opties %}<span class="qv-product-option">{{ optie }}</span>{% endfor %}
+                        </div>
+                        <div class="qv-product-row-bottom">
+                            <span class="qv-product-qty">{{ line.quantity }}&times;</span>
+                            <span class="qv-product-price">
+                                {% if line.amount is not None %}
+                                    {{ line.amount|bedrag }}
+                                {% else %}
+                                    {% translate "geen prijs" %}
+                                {% endif %}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+        <div class="qv-total-row">
+            <span>
+                {{ vast.period_label }}
+                {% if not vast.incl_vat %}
+                    {% translate "(excl. btw)" %}
+                {% endif %}
+            </span>
+            <span>{{ vast.total|bedrag }}</span>
+        </div>
+        {% if schedule.template.notes %}
+            <div class="qv-remark-card">
+                <div class="qv-remark-head">{% translate "Opmerking" %}</div>
+                <div class="qv-remark-body">{{ schedule.template.notes|linebreaksbr }}</div>
+            </div>
+        {% endif %}
+    {% else %}
+        <p class="qv-products-head qv-products-empty">
+            {% translate "Deze vaste bestelling heeft geen producten meer. Er wordt niets gemaakt tot er weer producten in staan." %}
+        </p>
+    {% endif %}
+</div>

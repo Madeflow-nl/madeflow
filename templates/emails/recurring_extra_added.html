@@ -1,0 +1,58 @@
+{% extends "emails/base_email.html" %}
+{% load i18n mail_taal %}
+{# Eenmalig iets extra's bij de vaste bestelling, in de mailtaal (78T010); context: voornaam, afhaaldag_display, extra_quantity, extra_product_name, extra_bedrag, extra_ritme, bezorgadres_regel, pickup_location_name, kaart, manage_url. #}
+{% block preheader %}{{ preheader }}{% endblock %}
+{% block status_banner %}
+    {% mailtaal %}
+        {% translate "Eenmalig toegevoegd" as t_banner %}
+    {% endmailtaal %}
+    {% include "emails/components/_status_banner.html" with banner_text=t_banner banner_color=success banner_tint=success_tint %}
+{% endblock %}
+{% block content %}
+    {% mailtaal %}
+        {% blocktranslate asvar t_hoi with naam=voornaam %}Hoi {{ naam }},{% endblocktranslate %}
+        {% if extra_prijs_bekend %}
+            {% blocktranslate asvar t_extra with dag=afhaaldag_display aantal=extra_quantity product=extra_product_name bedrag=extra_bedrag|mailbedrag:"euro_spatie" %}Dit verandert er, en alleen voor {{ dag }}: {{ aantal }}x {{ product }} erbij, {{ bedrag }} extra.{% endblocktranslate %}
+        {% else %}
+            {% blocktranslate asvar t_extra with dag=afhaaldag_display aantal=extra_quantity product=extra_product_name %}Dit verandert er, en alleen voor {{ dag }}: {{ aantal }}x {{ product }} erbij.{% endblocktranslate %}
+        {% endif %}
+        {% if fulfilment_type == "delivery" %}
+            {% blocktranslate asvar t_verder with ritme=extra_ritme adres=bezorgadres_regel %}Verder blijft je vaste bestelling precies zoals hij was: {{ ritme }} bezorgd op {{ adres }}.{% endblocktranslate %}
+        {% else %}
+            {% blocktranslate asvar t_verder with ritme=extra_ritme locatie=pickup_location_name %}Verder blijft je vaste bestelling precies zoals hij was: {{ ritme }} bij {{ locatie }}.{% endblocktranslate %}
+        {% endif %}
+        {% translate "Weghalen kan tot de bestelling gemaakt wordt, via je account." as t_weghalen %}
+    {% endmailtaal %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">{{ t_hoi }}</h2>
+    <p style="margin: 0 0 24px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ t_extra }}</p>
+    <p style="margin: 0 0 24px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ t_verder }}</p>
+    {% include "emails/components/_recurring_card.html" %}
+    <p style="margin: 24px 0 0 0;
+              font-family: {{ font_body }};
+              font-size: 13px;
+              line-height: 1.6;
+              color: {{ text_light }}">{{ t_weghalen }}</p>
+{% endblock %}
+{% block cta %}
+    {% if manage_url %}
+        {% mailtaal %}
+            {% translate "Bekijk je vaste bestelling" as t_bekijk %}
+        {% endmailtaal %}
+        {% include "emails/components/_cta_button.html" with cta_url=manage_url cta_text=t_bekijk %}
+    {% endif %}
+{% endblock %}
+{% block extra_content %}
+    {% include "emails/components/_contact_block.html" %}
+{% endblock %}

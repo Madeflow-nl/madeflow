@@ -1,0 +1,36 @@
+/* Handheld: elke knop reageert in het eerste frame na het aanraken (PLAN_KASSA_HANDHELD COMMIT_16a;
+ * De productowner 14 dec: "als ik tik op een knop voelt het net alsof er nog een kleine vertraging op zit").
+ * Chrome op Android zet :active pas na ruim 100 ms; tik.js zet is-ingedrukt al bij pointerdown en haalt
+ * hem 120 ms na het loslaten weg. Alleen transform en opacity, zonder overgang: geen layout en geen
+ * extra laag. Tegels en keuzes hebben hun eigen ingedrukt-stand (tegels.css). Daaronder de pop van het
+ * aantal-blokje (C16c).
+ */
+
+@media (max-width: 640px) {
+    /* Geen "omlaag trekken om te verversen" van Chrome (productowner 14 dec: snel naar beneden vegen laadde de hele
+     * kassa opnieuw). Op het document zelf: daar kijkt Chrome naar; vegen in de lijsten werkt gewoon. */
+    html { overscroll-behavior-y: none; }
+
+    /* Vegen tussen categorieën (C16, kassa/vegen.js): de browser neemt alleen het scrollen omhoog en omlaag,
+     * een zijwaartse veeg blijft van de kassa. */
+    body.kassa [data-panel="verkoop"] .pos-product-grid { touch-action: pan-y; }
+
+    body.kassa button.is-ingedrukt:not(.k-blad-chip),
+    body.kassa a.is-ingedrukt,
+    body.kassa [role="button"].is-ingedrukt:not(.k-ptegel) {
+        transform: scale(0.96);
+        opacity: 0.8;
+        transition: none;
+    }
+
+    /* Het aantal-blokje bij een tik (C16c, tik.js zet is-pop 180 ms): groter en in het goud van de bon. Een
+     * vaste transform zonder overgang of animatie: geen nieuwe laag per tik. */
+    body.kassa .k-ptegel .pos-tile-qty-badge.is-pop {
+        border-color: var(--k-bon-goud-rand);
+        background: var(--k-bon-goud);
+        transform: scale(1.35);
+        /* Groeien vanuit de rechterbovenhoek: vanuit het midden viel de rand rechts in de rechterkolom
+         * buiten beeld (productowner 14 dec). */
+        transform-origin: 100% 0;
+    }
+}

@@ -1,0 +1,70 @@
+{% extends "settings/wizard/wizard.html" %}
+{% load i18n static %}
+{% block step_title %}
+    {% translate "Met welk boekhoudpakket werk je?" %}
+{% endblock %}
+{% block step_body %}
+    <p class="sw-lead">
+        {% translate "MadeFlow zet je dagomzet, facturen en betalingen er elke nacht in. Je kunt later wisselen; de startdatum bewaakt dat niets dubbel staat." %}
+    </p>
+    <form method="post"
+          action="{% url 'orders:setup_wizard' %}"
+          class="sw-form">
+        {% csrf_token %}
+        <fieldset class="sw-choices"
+                  {% if form.package.errors %}aria-describedby="sw-package-error"{% endif %}>
+            <legend class="sr-only">{% translate "Boekhoudpakket" %}</legend>
+            {% for name, info in packages %}
+                <label class="sw-choice" for="sw-package-{{ name }}">
+                    <input type="radio"
+                           name="package"
+                           id="sw-package-{{ name }}"
+                           value="{{ name }}"
+                           {% if form.package.value == name %}checked{% endif %}>
+                    <span class="sw-choice-title">{{ info.title }}</span>
+                    <span class="sw-choice-text">{{ info.intro }}</span>
+                    {% if info.logo %}
+                        <img class="sw-logo"
+                             src="{% static info.logo %}"
+                             alt=""
+                             width="40"
+                             height="40">
+                    {% endif %}
+                </label>
+            {% endfor %}
+        </fieldset>
+        {% if form.package.errors %}<p class="sw-error" id="sw-package-error">{{ form.package.errors.0 }}</p>{% endif %}
+        <fieldset class="sw-choices">
+            <legend class="sw-title sw-question">{% translate "Wie vult de boekhouding in?" %}</legend>
+            <label class="sw-choice" for="sw-route-accountant">
+                <input type="radio"
+                       name="route"
+                       id="sw-route-accountant"
+                       value="accountant"
+                       {% if form.route.value == "accountant" %}checked{% endif %}>
+                <span class="sw-choice-title">{% translate "Mijn boekhouder" %}</span>
+                <span class="sw-choice-text">{% translate "Je boekhouder kiest de rekeningen en stuurt het terug. Bij Exact kan je boekhouder ook zelf koppelen. Jij kijkt het na en start." %}</span>
+            </label>
+            <label class="sw-choice" for="sw-route-self">
+                <input type="radio"
+                       name="route"
+                       id="sw-route-self"
+                       value="self"
+                       {% if form.route.value != "accountant" %}checked{% endif %}>
+                <span class="sw-choice-title">{% translate "Ik doe het zelf" %}</span>
+                <span class="sw-choice-text">{% translate "Jij koppelt je pakket en kiest zelf de startdatum, btw en rekeningen. MadeFlow doet voorstellen." %}</span>
+            </label>
+        </fieldset>
+        <div class="sw-note">
+            <p>
+                <strong>{% translate "Werkt je administratie met het standaard rekeningschema?" %}</strong>
+                {% translate "Dan vult MadeFlow bij elke stap een voorstel in. Jij kijkt het na en bevestigt; niets wordt bewaard voordat je op Opslaan klikt." %}
+            </p>
+        </div>
+        <div class="sw-actions">
+            <a class="bo-btn bo-btn-ghost"
+               href="{% url 'core:settings_tab' tab='boekhouding' %}">{% translate "Geen koppeling of later inrichten" %}</a>
+            <button type="submit" class="bo-btn bo-btn-primary">{% translate "Volgende: koppelen" %}</button>
+        </div>
+    </form>
+{% endblock %}

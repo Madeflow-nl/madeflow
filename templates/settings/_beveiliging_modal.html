@@ -1,0 +1,15 @@
+{% load i18n %}
+{% translate "Sluiten" as t_sluiten %}
+{% comment %}
+Herbruikbare "?"-modal voor de Beveiliging-tab (checkbox-hack, overlay, geen
+layout-shift). Parameters: mid (checkbox-id), titel, tekst.
+{% endcomment %}
+<input type="checkbox" id="{{ mid }}" class="why-toggle">
+<div class="why-modal">
+    <label class="why-backdrop" for="{{ mid }}" aria-label="{{ t_sluiten }}"></label>
+    <div class="why-dialog" role="dialog" aria-modal="true">
+        <label class="why-close" for="{{ mid }}" aria-label="{{ t_sluiten }}">&times;</label>
+        <h4 class="why-dialog-title">{{ titel }}</h4>
+        <p class="why-dialog-text">{{ tekst }}</p>
+    </div>
+</div>

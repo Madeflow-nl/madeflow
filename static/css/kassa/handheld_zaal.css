@@ -1,0 +1,300 @@
+/* Handheld: categorielijst, zaal en tafel (PLAN_KASSA_HANDHELD COMMIT_14). Dezelfde afspraken als het
+ * verkoopscherm (handheld_verkoop.css, C13): papier en inkt, bonlettertype, één lijn op 10 px, rij 52,
+ * sluitknoppen en aantallen als bon-blokje, kleur alleen voor actie. Het keuzeblad: handheld_blad.css.
+ * Alleen op een smal scherm; geen eigen kleuren (de --k-* tokens) en geen gedrag.
+ */
+
+@media (max-width: 640px) {
+    /* ── Alle categorieën (achter de categorieknop) ─────────────────────────────────── */
+
+    /* Een blad onderaan het scherm, boven de voet en binnen bereik van de duim (zoals het menu na
+     * lang indrukken); in de picker zelf viel de lijst onder de voet. */
+    body.kassa .pos-cat-layer { z-index: var(--k-z-mandje, 92); }
+
+    body.kassa .pos-cat-backdrop {
+        position: fixed;
+        background: color-mix(in srgb, var(--k-bon-inkt) 28%, transparent);
+    }
+
+    body.kassa .pos-cat-dropdown {
+        position: fixed;
+        top: auto;
+        right: 10px;
+        bottom: 10px;
+        left: 10px;
+        width: auto;
+        max-width: none;
+        max-height: calc(100dvh - 20px);
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--hh-gat);
+        padding: var(--hh-gat);
+        border: 2px solid var(--k-bon-rand);
+        border-radius: var(--hh-r-paneel);
+        background: var(--k-bon-papier);
+        box-shadow: none;
+    }
+
+    body.kassa .pos-cat-dropdown-head {
+        padding: 0 0 0 6px;
+        color: var(--k-bon-zacht);
+        letter-spacing: 0.04em;
+    }
+
+    body.kassa .pos-cat-dropdown-close {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border: 2px solid var(--k-bon-rand);
+        border-radius: var(--hh-r-tegel);
+        background: var(--k-bon-papier);
+        color: var(--k-bon-inkt);
+        font-size: 20px;
+    }
+
+    body.kassa .pos-cat-dropdown .pos-category-tab {
+        min-height: var(--hh-rij);
+        padding: 0 14px;
+        border: 1.5px solid var(--k-bon-regel);
+        border-radius: var(--hh-r-tegel);
+        background: var(--k-card);
+        color: var(--k-bon-inkt);
+        font-size: 15px;
+        font-weight: 700;
+    }
+
+    /* Gekozen categorie in inkt, zoals de gekozen tab in het keuzeblad. */
+    body.kassa .pos-cat-dropdown .pos-category-tab.is-active {
+        border-color: var(--k-bon-inkt);
+        background: var(--k-bon-inkt);
+        color: var(--k-bon-papier);
+    }
+
+    /* ── Zaal ───────────────────────────────────────────────────────────────────────── */
+
+    /* De kop zegt al "Zaal"; titel en uitleg kosten op de handheld een kwart scherm. */
+    body.kassa .k-zaal-sheet {
+        padding: 0;
+        background: transparent;
+    }
+
+    body.kassa .k-zaal-titel,
+    body.kassa .k-zaal-bar > .k-zaal-hint { display: none; }
+
+    /* Zonder bewerken staat er dan niets meer in de balk: ook het gat eronder weg (geen :has(), dat
+     * kost bij elke DOM-wijziging stijlwerk; bij bewerken sluit de balk zo direct op de vloer aan). */
+    body.kassa .k-zaal-bar { margin-bottom: calc(-1 * var(--hh-gat)); }
+
+    body.kassa .k-zaal-vloer {
+        border: 1.5px solid var(--k-bon-regel);
+        border-radius: var(--hh-r-paneel);
+        background-color: var(--k-bon-papier);
+        background-image: radial-gradient(var(--k-bon-regel) 1px, transparent 1.3px);
+        box-shadow: none;
+    }
+
+    /* Tafel als bon-blokje: papier, één rand, geen schaduw; bezet in inkt. */
+    body.kassa .k-zaal-tafel {
+        border: 1.5px solid var(--k-bon-rand);
+        background: var(--k-card);
+        box-shadow: none;
+    }
+
+    body.kassa .k-zaal-tafel::before,
+    body.kassa .k-zaal-tafel::after { background: var(--k-bon-regel); }
+
+    body.kassa .k-zaal-tafel.is-bezet {
+        border-color: var(--k-bon-inkt);
+        background: var(--k-bon-inkt);
+        box-shadow: none;
+    }
+
+    body.kassa .k-zaal-tafel.is-lang-stil { box-shadow: 0 0 0 3px var(--k-warn); }
+
+    body.kassa .k-zaal-tafel.is-geselecteerd {
+        border: 2px solid var(--k-bon-inkt);
+        box-shadow: 0 0 0 3px var(--k-bon-rand);
+    }
+
+    /* Naam in het bonlettertype past niet op één regel in een kleine tafel: hij mag breken. */
+    body.kassa .k-zaal-kern {
+        width: 100%;
+        color: var(--k-bon-inkt);
+    }
+
+    body.kassa .k-zaal-naam {
+        color: var(--k-bon-inkt);
+        font: 700 11px/1.1 var(--k-font-bon);
+        white-space: normal;
+    }
+
+    /* Vrij zie je aan het papier; het woord past er niet meer bij. */
+    body.kassa .k-zaal-tafel:not(.is-bezet) .k-zaal-meta { display: none; }
+
+    body.kassa .k-zaal-bedrag,
+    body.kassa .k-zaal-meta {
+        color: var(--k-bon-zacht);
+        font: 700 10px/1.2 var(--k-font-bon);
+    }
+
+    body.kassa .k-zaal-tafel.is-bezet .k-zaal-naam,
+    body.kassa .k-zaal-tafel.is-bezet .k-zaal-bedrag,
+    body.kassa .k-zaal-tafel.is-bezet .k-zaal-meta { color: var(--k-bon-papier); }
+
+    body.kassa .k-zaal-voet {
+        padding: 0 2px var(--hh-gat);
+        color: var(--k-bon-zacht);
+    }
+
+    /* Open tafels onder de vloer: bonregels van 52 in plaats van pillen. */
+    body.kassa .k-zaal-kolom .k-opentafels {
+        padding: 0;
+        border: 0;
+        background: transparent;
+    }
+
+    body.kassa .k-zaal-kolom .k-opentafels .k-tegel {
+        min-height: var(--hh-rij);
+        padding: 0 14px;
+        border: 1.5px solid var(--k-bon-rand);
+        border-radius: var(--hh-r-tegel);
+        background: var(--k-card);
+        box-shadow: none;
+        color: var(--k-bon-inkt);
+    }
+
+    body.kassa .k-zaal-kolom .k-opentafels .k-tegel.is-lang-stil { border-color: var(--k-warn); }
+
+    body.kassa .k-zaal-kolom .k-opentafels .k-tegel-stil { color: var(--k-bon-zacht); }
+
+    body.kassa .k-zaal-kolom .k-opentafels .k-tegel.is-lang-stil .k-tegel-stil { color: var(--k-warn); }
+
+    body.kassa .k-zaal-kolom .k-opentafels .k-tegel-naam,
+    body.kassa .k-zaal-kolom .k-opentafels .k-tegel-bedrag {
+        color: var(--k-bon-inkt);
+        font: 700 15px var(--k-font-bon);
+    }
+
+    /* ── Tafel: de rekening over het hele scherm, zoals het mandje ──────────────────── */
+    /* Kop en voet blijven staan, alleen de regels scrollen (ook bij een lange rekening). */
+    body.kassa .k-zaal-kolom > .k-tafelpaneel {
+        position: fixed;
+        inset: 0;
+        z-index: var(--k-z-mandje, 92);
+        height: 100vh;
+        height: 100dvh;
+        max-height: none;
+        border-left: 0;
+        border-radius: 0;
+        background: var(--k-bon-papier);
+        color: var(--k-bon-inkt);
+    }
+
+    body.kassa .k-tafelpaneel-kop {
+        gap: var(--hh-gat);
+        min-height: 0;
+        padding: 10px;
+        border-bottom: 1.5px dashed var(--k-bon-lijn);
+        background: var(--k-bon-papier);
+        color: var(--k-bon-inkt);
+    }
+
+    body.kassa .k-tafelpaneel-titel h2 {
+        color: var(--k-bon-inkt);
+        font: 700 20px/1.15 var(--k-font-bon);
+    }
+
+    body.kassa .k-tafelpaneel-meta {
+        color: var(--k-bon-zacht);
+        font-size: 13px;
+        opacity: 1;
+    }
+
+    /* Op de Zaal-tab doet "Bijbestellen" in de kop niets (het mandje is daar niet open); de knop
+     * "Bijbestellen, naar de Kassa-tab" onder de regels blijft. */
+    body.kassa .k-zaal-kolom .k-tafelpaneel-kop .k-tafelpaneel-bijbestel-mobiel { display: none; }
+
+    /* Sluiten als bon-blokje met alleen het kruis; "Sluiten" blijft voor de schermlezer. */
+    body.kassa .k-tafelpaneel-kop .k-tafelpaneel-sluit {
+        flex: none;
+        width: 44px;
+        height: 44px;
+        min-height: 0;
+        padding: 0;
+        border: 2px solid var(--k-bon-rand);
+        border-radius: var(--hh-r-tegel);
+        background: var(--k-bon-papier);
+        color: var(--k-bon-inkt);
+        font-size: 20px;
+    }
+
+    body.kassa .k-tafelpaneel-sluit > span + span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    body.kassa .k-tafelpaneel-kop .k-tafelpaneel-bijbestel-mobiel {
+        min-height: 44px;
+        border: 2px solid var(--k-bon-rand);
+        border-radius: var(--hh-r-tegel);
+        background: var(--k-bon-papier);
+        color: var(--k-bon-inkt);
+    }
+
+    body.kassa .k-zaal-kolom > .k-tafelpaneel .k-tafelpaneel-regels {
+        padding: 10px;
+        background: var(--k-bon-papier);
+    }
+
+    body.kassa .k-tafelpaneel .k-betaald {
+        margin: var(--hh-gat) 10px 0;
+        border: 1.5px solid var(--k-bon-regel);
+        border-radius: var(--hh-r-tegel);
+        background: var(--k-card);
+        color: var(--k-bon-inkt);
+    }
+
+    body.kassa .k-tafelpaneel-bijbestel {
+        min-height: var(--hh-rij);
+        border: 1.5px dashed var(--k-bon-lijn);
+        border-radius: var(--hh-r-tegel);
+        background: transparent;
+        color: var(--k-bon-inkt);
+    }
+
+    body.kassa .k-tafelpaneel-voet {
+        gap: var(--hh-gat);
+        padding: 10px;
+        border-top: 1.5px dashed var(--k-bon-lijn);
+        background: var(--k-bon-papier);
+    }
+
+    body.kassa .k-tafelpaneel-totaal-sub,
+    body.kassa .k-tafelpaneel-label { color: var(--k-bon-zacht); }
+
+    body.kassa .k-tafelpaneel-open {
+        color: var(--k-bon-inkt);
+        font: 700 30px/1 var(--k-font-bon);
+    }
+
+    body.kassa .k-tafelpaneel-afrekenen {
+        min-height: 64px;
+        border-radius: var(--hh-r-paneel);
+        font-size: 19px;
+    }
+
+    body.kassa .k-tafelpaneel-knoppen { gap: var(--hh-gat); }
+
+    body.kassa .k-tafelpaneel-mini {
+        min-height: var(--hh-rij);
+        border: 2px solid var(--k-bon-regel);
+        border-radius: var(--hh-r-blok);
+        background: var(--k-card);
+        color: var(--k-bon-inkt);
+    }
+}

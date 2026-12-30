@@ -1,0 +1,152 @@
+{% load i18n %}
+<!-- Card 1: Basisgegevens -->
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">{% translate "Basisgegevens" %}</h2>
+    </div>
+    <div class="card-body">
+        <div class="form-group" data-error-field="name">
+            <label class="form-label" for="pf-name">{% translate "Naam *" %}</label>
+            <input type="text"
+                   id="pf-name"
+                   class="form-input"
+                   :class="{ 'is-error': errors.name }"
+                   x-model="product.name"
+                   placeholder="{% translate "Productnaam" %}"
+                   autofocus>
+            <span class="form-error" x-show="errors.name" x-text="errorText('name')"></span>
+        </div>
+        <div class="form-group" data-error-field="sku">
+            <label class="form-label" for="pf-sku">SKU</label>
+            <input type="text"
+                   id="pf-sku"
+                   class="form-input"
+                   :class="{ 'is-error': errors.sku }"
+                   x-model="product.sku"
+                   placeholder="{% translate "Laat leeg voor automatisch" %}">
+            <span class="form-error" x-show="errors.sku" x-text="errorText('sku')"></span>
+            <span class="form-hint">{% translate "Wordt automatisch gegenereerd als je dit leeg laat." %}</span>
+        </div>
+        <div class="form-group" x-show="product.slug">
+            <span class="form-label">{% translate "Adres van de productpagina" %}</span>
+            <code x-text="product.slug"></code>
+            <span class="form-hint">{% translate "Volgt de naam tot de pagina gepubliceerd is; daarna verandert het adres niet meer." %}</span>
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="pf-short-desc">{% translate "Korte beschrijving (tile)" %}</label>
+            <textarea id="pf-short-desc"
+                      class="form-textarea"
+                      x-model="product.short_description"
+                      maxlength="160"
+                      rows="3"
+                      aria-describedby="pf-short-desc-counter pf-short-desc-hint"
+                      placeholder="{% translate "Optionele korte tekst voor in het assortimentsoverzicht" %}"></textarea>
+            <div class="bo-textarea-counter-row">
+                <span id="pf-short-desc-hint" class="form-hint">{% translate "Leeg = automatisch eerste 160 tekens van de uitgebreide beschrijving." %}</span>
+                <span>
+                    <span id="pf-short-desc-counter"
+                          class="bo-textarea-counter-val"
+                          :class="{ 'is-max': (product.short_description||'').length >= 160 }"
+                          x-text="(product.short_description||'').length"></span>
+                    / 160
+                </span>
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="pf-long-desc">{% translate "Uitgebreide beschrijving (detailpagina)" %}</label>
+            <textarea id="pf-long-desc"
+                      class="form-textarea"
+                      x-model="product.description"
+                      rows="6"
+                      placeholder="{% translate "Optionele uitgebreide beschrijving zichtbaar in het detail-panel" %}"></textarea>
+            <span class="form-hint">{% translate "Leeg = korte beschrijving wordt ook hier gebruikt." %}</span>
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="pf-tip">{% translate "Tip van de bakker" %}</label>
+            <textarea id="pf-tip"
+                      class="form-textarea"
+                      x-model="product.tip"
+                      maxlength="280"
+                      rows="3"
+                      aria-describedby="pf-tip-counter pf-tip-hint"
+                      placeholder="{% translate "Bijv. 'Spelt neemt minder water op dan tarwe. Begin met iets minder water.'" %}"></textarea>
+            <div class="bo-textarea-counter-row">
+                <span id="pf-tip-hint" class="form-hint">{% translate "Verschijnt als ballonnetje met je portret in het productvenster, als de tip aan staat (Instellingen, Teksten)." %}</span>
+                <span>
+                    <span id="pf-tip-counter"
+                          class="bo-textarea-counter-val"
+                          :class="{ 'is-max': (product.tip||'').length >= 280 }"
+                          x-text="(product.tip||'').length"></span>
+                    / 280
+                </span>
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="pf-herkomst">{% translate "Herkomst" %}</label>
+            <input type="text"
+                   id="pf-herkomst"
+                   class="form-input"
+                   x-model="product.herkomst"
+                   maxlength="120"
+                   placeholder="{% translate "Bijv. Spelt uit de Noordoostpolder" %}">
+        </div>
+        <div class="form-group" data-error-field="supplier">
+            <label class="form-label" for="pf-supplier">{% translate "Van welke leverancier?" %}</label>
+            <select id="pf-supplier"
+                    class="form-input"
+                    :class="{ 'is-error': errors.supplier }"
+                    x-model.number="product.supplier">
+                <option value="">{% translate "Geen of eigen product" %}</option>
+                {% for leverancier in leveranciers %}<option value="{{ leverancier.id }}">{{ leverancier.name }}</option>{% endfor %}
+            </select>
+            <span class="form-error"
+                  x-show="errors.supplier"
+                  x-text="errorText('supplier')"></span>
+            <span class="form-hint">{% translate "Toont wie het teelt of maakt op de productpagina. Nodig voor de bio-claim." %}</span>
+        </div>
+        <div class="form-group" data-error-field="bio_landbouw">
+            <label class="pf-check-label">
+                <input type="checkbox" x-model="product.biologisch">
+                {% translate "Biologisch gecertificeerd" %}
+            </label>
+            <span class="form-hint">
+                {% blocktranslate trimmed with procent="95%" %}
+                    Toont het EU-biologo bij dit product in de webshop. Alleen voor voeding met minstens {{ procent }} biologische ingrediënten, niet voor gereedschap.
+                {% endblocktranslate %}
+            </span>
+            <template x-if="product.biologisch">
+                <div>
+                    <label class="form-label" for="pf-bio-landbouw">{% translate "Waar is het geteeld?" %}</label>
+                    <select id="pf-bio-landbouw"
+                            class="form-input"
+                            :class="{ 'is-error': errors.bio_landbouw }"
+                            x-model="product.bio_landbouw">
+                        <option value="">{% translate "Kies…" %}</option>
+                        {% for waarde, label in bio_landbouw_choices %}<option value="{{ waarde }}">{{ label }}</option>{% endfor %}
+                    </select>
+                    <span class="form-error"
+                          x-show="errors.bio_landbouw"
+                          x-text="errorText('bio_landbouw')"></span>
+                </div>
+            </template>
+        </div>
+        <div class="form-group" data-error-field="meer_info_url">
+            <label class="form-label" for="pf-meer-info">{% translate "Link naar meer info" %}</label>
+            <input type="text"
+                   id="pf-meer-info"
+                   class="form-input"
+                   :class="{ 'is-error': errors.meer_info_url }"
+                   x-model="product.meer_info_url"
+                   maxlength="300"
+                   placeholder="{% translate "Bijv. /workshop/" %}">
+            <span class="form-error"
+                  x-show="errors.meer_info_url"
+                  x-text="errorText('meer_info_url')"></span>
+            <span class="form-hint">
+                {% blocktranslate trimmed %}
+                    Staat als "Meer over dit product" in het productvenster van de webshop.
+                {% endblocktranslate %}
+            </span>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,449 @@
+{% extends "base.html" %}
+{% load i18n static navigatie_tags %}
+{% block content %}
+    {% translate "Andere pakbon kiezen" as t_andere %}
+    {% translate "Pakbon fotograferen of kiezen" as t_foto %}
+    {% translate "Onbekende leverancier" as t_onbekend %}
+    {% translate "bio" context "chip biologisch" as t_bio %}
+    {% translate "bio?" context "chip biologisch" as t_bio_vraag %}
+    {% translate "st" context "eenheid kort" as t_st %}
+    {% translate "Ander ingredient zoeken..." as t_ander_zoeken %}
+    {% translate "Zoek ingredient..." as t_zoeken %}
+    {% translate "Ja" as t_ja %}
+    {% translate "Nee" as t_nee %}
+    {% blocktranslate asvar t_gekoppeld with naam="%(naam)s" %}Gekoppeld aan {{ naam }}{% endblocktranslate %}
+    {% blocktranslate asvar t_overnemen with naam="%(naam)s" %}Voorstel: {{ naam }} overnemen{% endblocktranslate %}
+    {% blocktranslate asvar t_te_koppelen with aantal="%(aantal)s" %}{{ aantal }} te koppelen{% endblocktranslate %}
+    {% blocktranslate asvar t_besteldatum with datum="%(datum)s" %}De datum op deze bon lijkt een besteldatum. De factuurdatum is {{ datum }}. Geldt dat altijd voor deze leverancier, zet hem dan op factuurdatum en lees de bon opnieuw.{% endblocktranslate %}
+    <link rel="stylesheet" href="{% static 'css/sourcing/pakbon_review.css' %}">
+    <link rel="stylesheet" href="{% static 'css/sourcing/vragen.css' %}">
+    <link rel="stylesheet" href="{% static 'css/backoffice/bo-modal.css' %}">
+    <div class="bo-list-page">
+        <div class="page-header">
+            <h1 class="page-title">{% translate "Leveringen controleren" %}</h1>
+        </div>
+        {% subnav "leveringen" %}
+        <form style="display:none">
+            {% csrf_token %}
+        </form>
+        <div class="pb-wrap"
+             x-data="pakbonWachtrij('{% url 'sourcing:pakbon_wachtrij' %}', '{% url 'recipes:api_ingredient_autocomplete' %}', '{% url 'sourcing:pakbon_upload' %}')"
+             x-init="init()">
+            {# Upload-voordeur: pakbon fotograferen/kiezen -> bestaand upload-endpoint. #}
+            <div class="pb-upload">
+                <label class="pb-upload-btn">
+                    <input type="file"
+                           class="pb-upload-input"
+                           accept="image/*,application/pdf"
+                           capture="environment"
+                           @change="kies($event)">
+                    <span class="pb-upload-icon" aria-hidden="true">&#128247;</span>
+                    <span x-text="selectedFile ? '{{ t_andere|escapejs }}' : '{{ t_foto|escapejs }}'"></span>
+                </label>
+                <div class="pb-upload-staged" x-show="selectedFile" x-cloak>
+                    <img class="pb-upload-preview"
+                         x-show="previewUrl"
+                         :src="previewUrl"
+                         alt="{% translate "Voorbeeld van de pakbon" %}">
+                    <span class="pb-upload-name" x-show="!previewUrl" x-text="selectedName"></span>
+                    <div class="pb-upload-actions">
+                        <button type="button"
+                                class="bo-btn bo-btn-primary"
+                                :disabled="uploadBusy"
+                                @click="verstuur()">
+                            <span x-show="!uploadBusy">{% translate "Verstuur" %}</span>
+                            <span x-show="uploadBusy">{% translate "Versturen..." %}</span>
+                        </button>
+                        <button type="button" class="pb-link-btn" @click="annuleerUpload()">{% translate "Annuleer" %}</button>
+                    </div>
+                </div>
+                <p class="pb-upload-msg" x-show="uploadDone" x-cloak x-text="uploadDone"></p>
+                <p class="pb-upload-error"
+                   x-show="uploadError"
+                   x-cloak
+                   x-text="uploadError"></p>
+            </div>
+            {# Laden / fout / leeg #}
+            <div x-show="state === 'laden'" x-cloak class="pb-center">
+                <span class="pb-spinner" role="status" aria-label="{% translate "Laden" %}"></span>
+                <p class="pb-msg">{% translate "Wachtrij laden..." %}</p>
+            </div>
+            <div x-show="state === 'fout'" x-cloak class="pb-center">
+                <p class="pb-msg pb-msg-error" x-text="errorMsg"></p>
+            </div>
+            <div x-show="state === 'leeg'" x-cloak class="pb-center">
+                <p class="pb-msg">{% translate "Geen leveringen om te controleren - alles is bevestigd." %}</p>
+            </div>
+            {# Lijst #}
+            <div x-show="state === 'lijst'" x-cloak>
+                <p class="pb-intro">{% translate "Controleer elke regel en bevestig. Klopt iets niet? Eén keer Wijzig." %}</p>
+                <template x-for="lev in leveringen" :key="lev.id">
+                    <div class="pb-card">
+                        <div class="pb-card-head">
+                            <div>
+                                <strong class="pb-supplier"
+                                        x-text="lev.leverancier || '{{ t_onbekend|escapejs }}'"></strong>
+                                <span class="pb-date" x-text="fmtDate(lev.leveringsdatum)"></span>
+                            </div>
+                            <span class="pb-flag"
+                                  x-show="!isReading(lev) && openRegels(lev) > 0"
+                                  x-text="'{{ t_te_koppelen|escapejs }}'.split('%(aantal)s').join(openRegels(lev))"></span>
+                        </div>
+                        <div class="vr-melding" x-show="openVragen(lev) > 0" x-cloak>
+                            <span class="vr-teller" x-text="openVragen(lev)"></span>
+                            <span x-text="openVragen(lev) === 1 ? 'Eén ding klopt misschien niet' : 'Deze dingen kloppen misschien niet'"></span>
+                        </div>
+                        <p class="pb-datum-hint"
+                           x-show="lev.besteldatum_hint"
+                           x-cloak
+                           x-text="'{{ t_besteldatum|escapejs }}'.split('%(datum)s').join(fmtDate(lev.besteldatum_hint))">
+                        </p>
+                        {# Nog geen regels: de leesworker is bezig (of mislukt) #}
+                        <div class="pb-reading" x-show="isReading(lev)" x-cloak>
+                            <div class="pb-reading-busy" x-show="!pollExhausted">
+                                <span class="pb-spinner"
+                                      role="status"
+                                      aria-label="{% translate "Wordt gelezen" %}"></span>
+                                <span class="pb-reading-text">{% translate "Wordt gelezen... de pakbon vult zich vanzelf zodra dit klaar is." %}</span>
+                            </div>
+                            <p class="pb-reading-fail" x-show="pollExhausted">
+                                {% translate "Het lezen duurt langer dan verwacht. Ververs de pagina over een minuut; blijft de levering leeg, upload de foto opnieuw." %}
+                            </p>
+                        </div>
+                        {# Bon-tabel: compacte leesregels; 1 tbody per regel (uitklap eronder). #}
+                        <table class="pb-tabel" x-show="!isReading(lev)">
+                            <thead>
+                                <tr>
+                                    <th>{% translate "Product" %}</th>
+                                    <th>{% translate "Geleverd" %}</th>
+                                    <th class="pb-th-r">{% translate "Netto" %}</th>
+                                    <th>{% translate "Bio" %}</th>
+                                    <th>{% translate "Ingredient" %}</th>
+                                    <th class="pb-th-actie"></th>
+                                </tr>
+                            </thead>
+                            <template x-for="regel in lev.regels" :key="regel.id">
+                                <tbody :class="{ 'pb-tb-todo': !regel.gekoppeld }">
+                                    <tr class="pb-tr" @click="regel._open ? sluitEdit(regel) : wijzig(regel)">
+                                        <td class="pb-td-nm" x-text="regel.ruwe_naam"></td>
+                                        <td class="pb-td-gel" x-text="geleverdLabel(regel)"></td>
+                                        <td class="pb-td-net">
+                                            <span x-show="nettoKg(regel)" x-text="nettoKg(regel)"></span>
+                                            <span x-show="!nettoKg(regel)"
+                                                  class="pb-net-q"
+                                                  x-text="(regel.hoeveelheid || '?') + ' ' + (regel.eenheid || '{{ t_st|escapejs }}') + ' ?'"></span>
+                                        </td>
+                                        <td>
+                                            {# Bio aan/uit: tikbare chip (groen = bio, grijs-gestippeld = bio?) #}
+                                            <button type="button"
+                                                    class="pb-bio"
+                                                    :class="{ 'pb-bio-uit': !regel.is_organic }"
+                                                    :disabled="regel._biobusy"
+                                                    @click.stop="toggleBio(regel)"
+                                                    x-text="regel.is_organic ? '{{ t_bio|escapejs }}' : '{{ t_bio_vraag|escapejs }}'">
+                                            </button>
+                                        </td>
+                                        <td class="pb-td-ing">
+                                            {# Gekoppeld: groene naam #}
+                                            <span class="pb-ing-ok" x-show="regel.gekoppeld">
+                                                &#10003; <span x-text="regel.ingredient_naam"></span>
+                                            </span>
+                                            {# Te koppelen + AI-voorstel: een-tik overnemen #}
+                                            <button type="button"
+                                                    class="pb-voorstel"
+                                                    x-show="!regel.gekoppeld && regel.suggestie_naam"
+                                                    :disabled="regel._busy"
+                                                    @click.stop="accepteerSuggestie(regel)">
+                                                <span class="pb-v-label">{% translate "Voorstel:" %}</span>
+                                                <span x-text="regel.suggestie_naam"></span>
+                                                <span class="pb-v-check">&#10003;</span>
+                                            </button>
+                                            {# Te koppelen, geen voorstel #}
+                                            <span class="pb-ing-todo"
+                                                  x-show="!regel.gekoppeld && !regel.suggestie_naam">{% translate "Nog koppelen" %}</span>
+                                        </td>
+                                        {# Wijzig: vast helemaal rechts. Eén potlood opent het ene paneel. #}
+                                        <td class="pb-td-actie">
+                                            <button type="button"
+                                                    class="pb-pen"
+                                                    @click.stop="regel._open ? sluitEdit(regel) : wijzig(regel)"
+                                                    title="Wijzig">&#9998;</button>
+                                        </td>
+                                    </tr>
+                                    {# Het ene Wijzig-paneel: koppelen + velden + bio samen #}
+                                    {# Slimme controle: alleen bij een onlogische prijs of gewicht. #}
+                                    <template x-for="vraag in vragenBij(lev, regel)" :key="vraag.sleutel">
+                                        <tr class="vr-rij">
+                                            <td colspan="6">
+                                                <div class="vr-vraag" :class="{ 'vr-klaar': antwoordOp(lev, vraag) }">
+                                                    <strong class="vr-titel" x-text="vraag.titel"></strong>
+                                                    <p class="vr-uitleg" x-text="vraag.uitleg"></p>
+                                                    <div class="vr-knoppen">
+                                                        <template x-for="optie in vraag.opties" :key="optie.waarde">
+                                                            <button type="button"
+                                                                    class="bo-btn"
+                                                                    :class="antwoordOp(lev, vraag) === optie.waarde ? 'bo-btn-primary' : 'bo-btn-secondary'"
+                                                                    :aria-pressed="antwoordOp(lev, vraag) === optie.waarde"
+                                                                    @click="antwoord(lev, vraag, optie.waarde)"
+                                                                    x-text="optie.label"></button>
+                                                        </template>
+                                                        <button type="button" class="bo-btn bo-btn-secondary" @click="wijzig(regel)">Wijzig</button>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                    <tr class="pb-expand" x-show="regel._open" x-cloak>
+                                        <td colspan="6">
+                                            <div class="pb-edit">
+                                                <div class="pb-edit-koppel">
+                                                    <span class="pb-edit-label">{% translate "Ingredient" %}</span>
+                                                    <p class="pb-edit-current" x-show="regel.gekoppeld">
+                                                        <span x-text="'{{ t_gekoppeld|escapejs }}'.split('%(naam)s')[0]"></span><strong x-text="regel.ingredient_naam"></strong><span x-text="'{{ t_gekoppeld|escapejs }}'.split('%(naam)s')[1]"></span>
+                                                    </p>
+                                                    <button type="button"
+                                                            class="pb-suggestie"
+                                                            x-show="regel.suggestie_naam && !regel.gekoppeld && nieuwFor !== regel.id"
+                                                            @click="accepteerSuggestie(regel)">
+                                                        <span x-text="'{{ t_overnemen|escapejs }}'.split('%(naam)s')[0]"></span><strong x-text="regel.suggestie_naam"></strong><span x-text="'{{ t_overnemen|escapejs }}'.split('%(naam)s')[1]"></span>
+                                                    </button>
+                                                    <div class="pb-picker-box" x-show="nieuwFor !== regel.id">
+                                                        <input type="text"
+                                                               class="pb-picker-input"
+                                                               :placeholder="regel.gekoppeld ? '{{ t_ander_zoeken|escapejs }}' : '{{ t_zoeken|escapejs }}'"
+                                                               x-model="pickerQuery"
+                                                               @input.debounce.250ms="searchIngredients()">
+                                                        <ul class="pb-picker-results" x-show="pickerResults.length">
+                                                            <template x-for="res in pickerResults" :key="res.id">
+                                                                <li>
+                                                                    <button type="button" @click="koppel(regel, res.id)" x-text="res.name"></button>
+                                                                </li>
+                                                            </template>
+                                                        </ul>
+                                                        <p class="pb-picker-hint"
+                                                           x-show="pickerQuery.length >= 2 && !pickerResults.length">
+                                                            {% translate "Geen ingredient gevonden." %}
+                                                        </p>
+                                                        <button type="button"
+                                                                class="pb-link-btn pb-nieuw-link"
+                                                                @click="toggleNieuw(regel)">
+                                                            {% translate "+ Nieuw ingredient maken" %}
+                                                        </button>
+                                                    </div>
+                                                    <div class="pb-nieuw-box" x-show="nieuwFor === regel.id" x-cloak>
+                                                        <label class="pb-nieuw-veld">
+                                                            <span>{% translate "Naam" %}</span>
+                                                            <input type="text"
+                                                                   class="pb-picker-input"
+                                                                   x-model="nieuwNaam"
+                                                                   aria-label="{% translate "Naam nieuw ingredient" %}">
+                                                        </label>
+                                                        <label class="pb-nieuw-bio">
+                                                            <input type="checkbox" x-model="nieuwBio">
+                                                            {% translate "Biologisch" %}
+                                                        </label>
+                                                        <label class="pb-nieuw-veld">
+                                                            <span>{% translate "Gewicht per stuk in gram (optioneel, voor stuks zoals eieren)" %}</span>
+                                                            <input type="text"
+                                                                   inputmode="decimal"
+                                                                   class="pb-picker-input"
+                                                                   placeholder="{% translate "bv. 60" %}"
+                                                                   x-model="nieuwGewicht"
+                                                                   aria-label="{% translate "Gewicht per stuk in gram" %}">
+                                                        </label>
+                                                        <p class="pb-nieuw-fout" x-show="nieuwFout" x-cloak x-text="nieuwFout"></p>
+                                                        <div class="pb-nieuw-acties">
+                                                            <button type="button" class="pb-link-btn" @click="toggleNieuw(regel)">{% translate "Annuleer" %}</button>
+                                                            <button type="button"
+                                                                    class="bo-btn bo-btn-primary"
+                                                                    :disabled="regel._busy"
+                                                                    @click="maakIngredient(regel)">
+                                                                <span x-show="!regel._busy">{% translate "Maak en koppel" %}</span>
+                                                                <span x-show="regel._busy">{% translate "Bezig..." %}</span>
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="pb-edit-velden">
+                                                    <span class="pb-edit-label">{% translate "Klopt wat er op de bon staat?" %}</span>
+                                                    <div class="pb-form-row">
+                                                        <span class="pb-lbl">{% translate "Naam" %}</span>
+                                                        <span class="pb-fields">
+                                                            <input type="text"
+                                                                   class="pb-edit-name"
+                                                                   aria-label="{% translate "Naam op pakbon" %}"
+                                                                   x-model="regel.ruwe_naam">
+                                                        </span>
+                                                    </div>
+                                                    <div class="pb-form-row">
+                                                        <span class="pb-lbl">{% translate "Geleverd" %}</span>
+                                                        <span class="pb-fields">
+                                                            <input type="text"
+                                                                   inputmode="decimal"
+                                                                   class="pb-edit-input"
+                                                                   aria-label="{% translate "Aantal op pakbon" %}"
+                                                                   x-model="regel.hoeveelheid">
+                                                            <input type="text"
+                                                                   class="pb-edit-eh"
+                                                                   aria-label="{% translate "Eenheid op pakbon" %}"
+                                                                   x-model="regel.eenheid">
+                                                            <template x-if="!regel.eenheid_is_massa">
+                                                                <span class="pb-calc">
+                                                                    <span aria-hidden="true">&times;</span>
+                                                                    {# Het middelste niveau van "6x1 ltr": zonder dit veld wiste opslaan de 6. #}
+                                                                    <input type="text"
+                                                                           inputmode="decimal"
+                                                                           class="pb-edit-input"
+                                                                           placeholder="1"
+                                                                           title="{% translate "Stuks per doos of colli (de 6 in 6x1 ltr)" %}"
+                                                                           aria-label="{% translate "Stuks per colli" %}"
+                                                                           x-model="regel.stuks_per_colli">
+                                                                    <span aria-hidden="true">&times;</span>
+                                                                    <input type="text"
+                                                                           inputmode="decimal"
+                                                                           class="pb-edit-input"
+                                                                           placeholder="?"
+                                                                           aria-label="{% translate "Inhoud per stuk" %}"
+                                                                           x-model="regel.inhoud_per_stuk">
+                                                                    <select class="pb-edit-sel"
+                                                                            aria-label="{% translate "Eenheid inhoud" %}"
+                                                                            x-model="regel.inhoud_eenheid">
+                                                                        <option value="">{% translate "stuks" context "eenheid" %}</option>
+                                                                        <option value="kg">kg</option>
+                                                                        <option value="g">g</option>
+                                                                        <option value="l">l</option>
+                                                                        <option value="ml">ml</option>
+                                                                    </select>
+                                                                    <span aria-hidden="true">=</span>
+                                                                    <span class="pb-edit-tot" x-text="liveNettoKg(regel)"></span>
+                                                                </span>
+                                                            </template>
+                                                            <span class="pb-edit-massa" x-show="regel.eenheid_is_massa">{% translate "telt direct mee" %}</span>
+                                                        </span>
+                                                    </div>
+                                                    <div class="pb-form-row"
+                                                         x-show="regel._prijsrij || !regel.eenheid_is_massa">
+                                                        <span class="pb-lbl">{% translate "Prijs" %}</span>
+                                                        <span class="pb-fields">
+                                                            <input type="text"
+                                                                   inputmode="decimal"
+                                                                   class="pb-edit-input"
+                                                                   placeholder="--"
+                                                                   aria-label="{% translate "Inkoopprijs" %}"
+                                                                   x-model="regel.inkoopprijs">
+                                                            <select class="pb-edit-sel"
+                                                                    aria-label="{% translate "Prijssoort" %}"
+                                                                    x-model="regel.prijs_soort">
+                                                                <option value="">--</option>
+                                                                <option value="per_stuk">{% translate "per stuk" %}</option>
+                                                                <option value="per_kg">{% translate "per kg" %}</option>
+                                                                <option value="regel_totaal">{% translate "regeltotaal" %}</option>
+                                                            </select>
+                                                            <select class="pb-edit-sel"
+                                                                    aria-label="{% translate "Prijs incl of excl btw" %}"
+                                                                    x-model="regel.prijs_incl_btw">
+                                                                <option :value="false">{% translate "excl. btw" %}</option>
+                                                                <option :value="true">{% translate "incl. btw" %}</option>
+                                                            </select>
+                                                        </span>
+                                                    </div>
+                                                    <div class="pb-form-row">
+                                                        <span class="pb-lbl">{% translate "Bio" %}</span>
+                                                        <span class="pb-fields">
+                                                            <button type="button"
+                                                                    class="pb-bio"
+                                                                    :class="{ 'pb-bio-uit': !regel.is_organic }"
+                                                                    :disabled="regel._biobusy"
+                                                                    @click="toggleBio(regel)"
+                                                                    x-text="regel.is_organic ? '{{ t_ja|escapejs }}' : '{{ t_nee|escapejs }}'">
+                                                            </button>
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                                <div class="pb-edit-foot">
+                                                    <button type="button"
+                                                            class="pb-link-btn pb-link-danger"
+                                                            @click="verwijderRegel(lev, regel)">
+                                                        {% translate "Verwijderen" context "regel wissen" %}
+                                                    </button>
+                                                    <button type="button"
+                                                            class="bo-btn bo-btn-primary pb-edit-opslaan"
+                                                            :disabled="regel._busy"
+                                                            @click="slaCorrectieOp(regel)">
+                                                        <span x-show="!regel._busy">{% translate "Opslaan" %}</span>
+                                                        <span x-show="regel._busy">{% translate "Bezig..." %}</span>
+                                                    </button>
+                                                </div>
+                                                <p class="pb-reken-fout"
+                                                   x-show="regel._fout"
+                                                   x-cloak
+                                                   x-text="regel._fout"></p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </template>
+                        </table>
+                        <div class="pb-card-foot" x-show="!isReading(lev)">
+                            <p class="pb-foot-hint" x-show="openVragen(lev) > 0">Beantwoord eerst wat hierboven gevraagd wordt.</p>
+                            <p class="pb-foot-hint"
+                               x-show="openRegels(lev) > 0 && openVragen(lev) === 0">
+                                {% translate "Nog niet alles gekoppeld - je kunt toch bevestigen." %}
+                            </p>
+                            <button type="button"
+                                    class="bo-btn bo-btn-primary"
+                                    :disabled="busyId === lev.id || openVragen(lev) > 0"
+                                    @click="bevestig(lev)">
+                                <span x-show="busyId !== lev.id">{% translate "Klopt - bevestig levering" %}</span>
+                                <span x-show="busyId === lev.id">{% translate "Bezig..." %}</span>
+                            </button>
+                        </div>
+                    </div>
+                </template>
+            </div>
+            {# Toch bevestigen (besluit 3a): de server weigerde met 409; redenen + verplichte reden. #}
+            <div class="bo-modal-overlay"
+                 x-show="toch.open"
+                 x-cloak
+                 @click.self="sluitToch()"
+                 @keydown.escape.window="if (toch.open) sluitToch()">
+                <div class="bo-modal-card"
+                     role="dialog"
+                     aria-modal="true"
+                     aria-labelledby="pbTochTitel">
+                    <h2 class="bo-modal-title" id="pbTochTitel">Deze levering klopt nog niet</h2>
+                    <ul class="pb-toch-redenen">
+                        <template x-for="r in toch.redenen" :key="r">
+                            <li x-text="r"></li>
+                        </template>
+                    </ul>
+                    <p>Weet je dat het toch klopt, bijvoorbeeld omdat je hebt nagewogen? Schrijf op waarom; dat komt in het logboek.</p>
+                    <label class="pb-toch-label" for="pbTochReden">Waarom toch?</label>
+                    <textarea id="pbTochReden"
+                              class="form-input"
+                              rows="3"
+                              maxlength="500"
+                              placeholder="Minstens 10 tekens"
+                              x-model="toch.reden"></textarea>
+                    <p class="pb-msg pb-msg-error"
+                       x-show="toch.fout"
+                       x-cloak
+                       x-text="toch.fout"></p>
+                    <div class="bo-modal-actions">
+                        <button type="button" class="bo-btn bo-btn-secondary" @click="sluitToch()">Annuleren</button>
+                        <button type="button"
+                                class="bo-btn bo-btn-primary"
+                                :disabled="!tochKan()"
+                                @click="tochBevestig()">
+                            <span x-show="!toch.busy">Toch bevestigen</span>
+                            <span x-show="toch.busy">Bezig...</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+{% block extra_js %}
+    <script src="{% static 'js/sourcing/pakbon_review.js' %}"></script>
+{% endblock %}

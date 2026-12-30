@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title_prefix %}Niet-verzonden mail -{% endblock %}
+{% block header_title %}Niet-verzonden mail{% endblock %}
+{% block content %}
+    <link rel="stylesheet"
+          href="{% static 'css/backoffice/dead-letter-list.css' %}">
+    <div class="dlm-page">
+        <div class="dlm-head">
+            <h1 class="dlm-title">Niet-verzonden mail</h1>
+            <span class="dlm-count">{{ page.paginator.count }} open</span>
+        </div>
+        <div class="card dlm-card">
+            {% if rows %}
+                <ul class="dlm-list">
+                    {% for row in rows %}
+                        <li class="dlm-row" data-dead-letter-id="{{ row.failed.pk }}">
+                            <span class="badge badge--danger dlm-status">Niet verzonden</span>
+                            <div class="dlm-info">
+                                <span class="dlm-who">
+                                    {% if row.order and row.order.customer %}
+                                        {{ row.order.customer.name }}
+                                    {% else %}
+                                        {{ row.failed.recipient }}
+                                    {% endif %}
+                                </span>
+                                <span class="dlm-meta">
+                                    {{ row.failed.mail_type }} &middot; {{ row.failed.recipient }}
+                                    {% if row.order %}
+                                        &middot; <a href="{% url 'orders:detail' row.order.pk %}">#{{ row.order.order_number|default:row.order.pk }}</a>
+                                    {% endif %}
+                                </span>
+                                {% if row.failed.failure_reason %}<span class="dlm-reason">{{ row.failed.failure_reason }}</span>{% endif %}
+                            </div>
+                            <span class="dlm-time">{{ row.failed.created_at|date:"j M H:i" }}</span>
+                            <button type="button"
+                                    class="bo-btn bo-btn-secondary dlm-resend"
+                                    data-action="resend-dead-letter"
+                                    data-failed-id="{{ row.failed.pk }}">Opnieuw versturen</button>
+                        </li>
+                    {% endfor %}
+                </ul>
+                {% if page.has_other_pages %}
+                    <div class="dlm-pager">
+                        {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">&larr; Vorige</a>{% endif %}
+                        <span class="dlm-pager-pos">{{ page.number }} / {{ page.paginator.num_pages }}</span>
+                        {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Volgende &rarr;</a>{% endif %}
+                    </div>
+                {% endif %}
+            {% else %}
+                <div class="dlm-empty">Alle mail is verstuurd.</div>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}
+{% block extra_js %}
+    <script src="{% static 'js/mail-actions.js' %}"></script>
+{% endblock %}

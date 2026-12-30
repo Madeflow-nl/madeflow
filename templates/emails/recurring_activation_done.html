@@ -1,0 +1,55 @@
+{% extends "emails/base_email.html" %}
+{% load i18n mail_taal %}
+{# Vaste bestelling als gast staat aan, in de mailtaal (78T006); context: subject, voornaam, activation_ritme, kaart, activation_factuurritme, herhalingen_url, bakkerij_naam. #}
+{% block preheader %}{{ preheader }}{% endblock %}
+{% block status_banner %}
+    {% include "emails/components/_status_banner.html" with banner_text=subject banner_color=success banner_tint=success_tint %}
+{% endblock %}
+{% block content %}
+    {% mailtaal %}
+        {% blocktranslate asvar t_hoi with naam=voornaam %}Hoi {{ naam }},{% endblocktranslate %}
+        {% blocktranslate asvar t_aan with ritme=activation_ritme %}Je vaste bestelling staat aan. {{ ritme }}.{% endblocktranslate %}
+        {% blocktranslate asvar t_incasso with ritme=activation_factuurritme %}Je betaalt {{ ritme }} via automatische incasso.{% endblocktranslate %}
+    {% endmailtaal %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">{{ t_hoi }}</h2>
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ t_aan }}</p>
+    {% include "emails/components/_recurring_card.html" %}
+    {% if activation_factuurritme %}
+        <p style="margin: 0 0 16px 0;
+                  font-family: {{ font_body }};
+                  font-size: 14px;
+                  line-height: 1.6;
+                  color: {{ text }}">{{ t_incasso }}</p>
+    {% endif %}
+{% endblock %}
+{% block cta %}
+    {% mailtaal %}
+        {% translate "Naar je vaste bestelling" as t_naar %}
+        {% translate "Aanpassen, toevoegen, pauzeren of stoppen kan altijd via je account." as t_aanpassen %}
+    {% endmailtaal %}
+    {% include "emails/components/_cta_button.html" with cta_url=herhalingen_url cta_text=t_naar %}
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 13px;
+              line-height: 1.6;
+              text-align: center;
+              color: {{ text_light }}">{{ t_aanpassen }}</p>
+{% endblock %}
+{% block extra_content %}
+    {% include "emails/components/_contact_block.html" %}
+{% endblock %}
+{% block email_footer_reason %}
+    {% mailtaal %}
+        {% blocktranslate trimmed with naam=bakkerij_naam %}
+            Je ontvangt deze e-mail omdat je je vaste bestelling bij {{ naam }} hebt bevestigd.
+        {% endblocktranslate %}
+    {% endmailtaal %}
+{% endblock %}

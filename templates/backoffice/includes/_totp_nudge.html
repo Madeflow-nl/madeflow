@@ -1,0 +1,72 @@
+{% comment %}
+Renewal-nudge banner: rustige vooraankondiging dat het vertrouwde apparaat (30d)
+bijna verloopt. Gevoed door de totp_renewal_nudge context processor; alleen
+gerenderd als `totp_nudge` is gezet. UI-anker: docs/mockups/2fa-renewal-nudge.html.
+{% endcomment %}
+{% load i18n static %}
+<link rel="stylesheet" href="{% static 'css/backoffice/totp-nudge.css' %}">
+<div class="totp-nudge {% if totp_nudge.tone == 'today' %}totp-nudge--today{% elif totp_nudge.tone == 'warm' %}totp-nudge--warm{% else %}totp-nudge--calm{% endif %}"
+     data-totp-nudge
+     hidden>
+    <span class="totp-nudge-ico" aria-hidden="true">&#128274;</span>
+    <div class="totp-nudge-body">
+        <div class="totp-nudge-title-row">
+            <p class="totp-nudge-title">{{ totp_nudge.title }}</p>
+            <label class="totp-nudge-help"
+                   for="totp-nudge-help"
+                   title="{% translate "Waarom vragen we dit opnieuw?" %}"
+                   aria-label="{% translate "Waarom vragen we dit opnieuw?" %}">?</label>
+        </div>
+        <p class="totp-nudge-text">{{ totp_nudge.text }}</p>
+    </div>
+    <a href="{% url 'totp-verify' %}"
+       class="bo-btn bo-btn-primary bo-btn-sm">{% translate "Nu vernieuwen" %}</a>
+    <button type="button"
+            class="totp-nudge-close"
+            data-totp-nudge-close
+            aria-label="{% translate "Wegklikken" %}">&times;</button>
+</div>
+{# "?"-modal (checkbox-hack overlay, geen layout-shift) #}
+<input type="checkbox" id="totp-nudge-help" class="totp-nudge-modal-toggle">
+<div class="totp-nudge-modal-overlay">
+    <label class="totp-nudge-modal-backdrop"
+           for="totp-nudge-help"
+           aria-label="{% translate "Sluiten" %}"></label>
+    <div class="totp-nudge-modal"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="totp-nudge-modal-title">
+        <label class="totp-nudge-modal-x"
+               for="totp-nudge-help"
+               aria-label="{% translate "Sluiten" %}">&times;</label>
+        <h2 class="totp-nudge-modal-title" id="totp-nudge-modal-title">{% translate "Waarom vragen we dit opnieuw?" %}</h2>
+        <p>
+            {% translate "Je hebt dit apparaat 30 dagen als vertrouwd gemarkeerd, zodat je niet bij elke keer inloggen je tweestapsverificatie hoeft te doen. Na 30 dagen vervalt dat vertrouwen. Dat is een bewuste veiligheidsgrens: zo kan een verloren of overgenomen apparaat niet eindeloos zonder extra controle binnen." %}
+        </p>
+        <p>
+            {% translate "We waarschuwen je een paar dagen van tevoren, zodat je het op een rustig moment doet in plaats van verrast te worden tijdens de drukte. Een keer je code invoeren en het vertrouwen staat weer op 30 dagen." %}
+        </p>
+        <div class="totp-nudge-modal-actions">
+            <label class="bo-btn bo-btn-secondary bo-btn-sm" for="totp-nudge-help">{% translate "Sluiten" %}</label>
+            <a href="{% url 'totp-verify' %}"
+               class="bo-btn bo-btn-primary bo-btn-sm">{% translate "Nu vernieuwen" %}</a>
+        </div>
+    </div>
+</div>
+<script>
+    // Wegklikken geldt voor deze sessie (per tab): verberg nu + bij volgende paginas.
+    (function () {
+        var banner = document.querySelector('[data-totp-nudge]');
+        if (!banner) return;
+        var KEY = 'totpNudgeDismissed';
+        if (sessionStorage.getItem(KEY) === '1') return;  // blijft verborgen (hidden)
+        banner.hidden = false;
+        var close = banner.querySelector('[data-totp-nudge-close]');
+        if (close) {
+            close.addEventListener('click', function () {
+                sessionStorage.setItem(KEY, '1');
+                banner.hidden = true;
+            });
+        }
+    })();
+</script>

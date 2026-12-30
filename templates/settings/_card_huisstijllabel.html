@@ -1,0 +1,88 @@
+{# Kaart "Huisstijllabel" (docs/features/verzendkoppeling.md). Anker: docs/plans/PLAN_HUISSTIJLLABEL_MOCKUP.html. #}
+{# Alleen zichtbaar met een vervoerder-koppeling. Opslaan via HuisstijllabelForm -> sla_huisstijl_op. #}
+{% load i18n static %}
+{% translate "Geen bestand gekozen" as t_geen_bestand %}
+<link rel="stylesheet"
+      href="{% static 'css/backoffice/huisstijllabel.css' %}">
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">{% translate "Huisstijllabel" %}</h2>
+        {% if huisstijl.aan %}
+            <span class="badge--success">{% translate "Aan" %}</span>
+        {% else %}
+            <span class="badge--neutral">{% translate "Uit" %}</span>
+        {% endif %}
+    </div>
+    <div class="card-body">
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <input type="hidden" name="huisstijllabel" value="1">
+            {% if huisstijl.aan %}
+                <p class="form-hint mb-md">
+                    {% translate "Je labels komen elk midden op een A5-vel, met je logo en naam erbij. Wil je er een eigen versiering omheen, zoals een tak vanaf de papierrand? Upload die hieronder. Het PostNL-deel (adres, barcode, Franco) blijft altijd leeg en scanbaar." %}
+                </p>
+            {% else %}
+                <p class="form-hint mb-md">{% translate "Je labels worden het gewone PostNL-label, 4 per A4-vel." %}</p>
+            {% endif %}
+            <label class="toggle mb-md {% if huisstijl.aan %}on{% endif %}">
+                <input type="checkbox" name="aan" {% if huisstijl.aan %}checked{% endif %}>
+                <span class="toggle-knob"></span>
+                <span class="toggle-label">{% translate "Huisstijllabel gebruiken" %}</span>
+            </label>
+            {% if huisstijl.aan %}
+                <div class="hsl-rij">
+                    <div class="hsl-velden">
+                        <div class="form-group">
+                            <label class="form-label" for="hsl_versiering">{% translate "Versiering (optioneel)" %}</label>
+                            {% if huisstijl.versiering %}
+                                <p class="form-hint hsl-huidig">{% translate "Je hebt een versiering geüpload." %}</p>
+                                <label class="toggle mb-md">
+                                    <input type="checkbox" name="versiering_verwijderen">
+                                    <span class="toggle-knob"></span>
+                                    <span class="toggle-label">{% translate "Versiering verwijderen" %}</span>
+                                </label>
+                            {% endif %}
+                            <label class="bo-file-input" x-data="{filename:''}">
+                                <input type="file"
+                                       id="hsl_versiering"
+                                       name="versiering"
+                                       accept="image/png"
+                                       @change="filename=$event.target.files[0]?.name||''">
+                                <span class="bo-file-input__btn">{% translate "Bestand kiezen" %}</span>
+                                <span class="bo-file-input__name"
+                                      x-text="filename || '{{ t_geen_bestand|escapejs }}'"></span>
+                            </label>
+                            <span class="form-hint">{% translate "PNG, staand A5, transparante achtergrond. Download het sjabloon om te zien waar het PostNL-deel zit." %}</span>
+                        </div>
+                        <div class="location-actions">
+                            <a class="bo-btn bo-btn-secondary bo-btn-sm"
+                               href="?huisstijl_sjabloon=1">{% translate "Sjabloon downloaden" %}</a>
+                            <button type="submit" class="bo-btn bo-btn-primary">{% translate "Opslaan" %}</button>
+                        </div>
+                    </div>
+                    {% if huisstijl.voorbeeld %}
+                        <div class="hsl-voorbeeld">
+                            <span class="form-label">{% translate "Voorbeeld" %}</span>
+                            <img src="{{ huisstijl.voorbeeld.url }}"
+                                 alt="{% translate "Voorbeeld van het A5-vel met je label" %}">
+                            <p class="form-hint">
+                                {% if huisstijl.versiering %}
+                                    {% translate "Met je versiering. Zo komt elk pakket uit de printer." %}
+                                {% else %}
+                                    {% translate "Nog zonder versiering. Zo komt elk pakket uit de printer." %}
+                                {% endif %}
+                            </p>
+                        </div>
+                    {% endif %}
+                </div>
+            {% else %}
+                <p class="form-hint">
+                    {% translate "Zet je dit aan, dan komt elk label midden op een A5-vel met je logo en naam, en eventueel een eigen versiering." %}
+                </p>
+                <div class="location-actions">
+                    <button type="submit" class="bo-btn bo-btn-primary">{% translate "Opslaan" %}</button>
+                </div>
+            {% endif %}
+        </form>
+    </div>
+</div>

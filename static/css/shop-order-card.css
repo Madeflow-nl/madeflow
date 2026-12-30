@@ -1,0 +1,38 @@
+/* Orderkaart uit Mijn bestellingen (shop/account/_order_card.html).
+   Eigen bestand zodat de bevestigingen in Mijn herhalingen (Sla over, Pauzeer,
+   Stoppen) dezelfde kaart tonen zonder shop-bestellingen.css te laden
+   (PLAN_EENMALIG_IN_KLAARSTAANDE_BESTELLING, beslissing 4). Verhuisd, niet gewijzigd.
+   Mijn bestellingen laadt dit bestand vóór shop-bestellingen.css, zodat de
+   mobiele overrides daar blijven winnen. */
+.account-order-card { background: var(--color-surface); border: 1px solid #d4c0a0; border-radius: 10px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.06); display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; align-items: start; }
+.aoc-head { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.aoc-id { font-size: 15px; font-weight: 700; color: var(--color-accent); text-decoration: none; }
+a.aoc-id:hover { text-decoration: underline; }
+.aoc-date { font-size: 13px; color: var(--color-text-light); }
+.aoc-amount { font-size: 18px; font-weight: 700; color: var(--color-text); text-align: right; white-space: nowrap; }
+.aoc-meta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.aoc-status-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.aoc-payment { font-size: 13px; color: var(--color-text-light); }
+.aoc-payment::before { content: "\2022"; margin-right: 6px; color: var(--color-text-light); opacity: .5; }
+.aoc-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.aoc-recurring-trigger { display: inline-block; }
+.order-status { display: inline-block; padding: 2px 10px; border-radius: 4px; font-size: 12px; font-weight: 600; }
+.order-status-pending { background: #fef3c7; color: #92400e; }
+.order-status-processing { background: #dbeafe; color: #1e40af; }
+.order-status-ready { background: #d1fae5; color: #065f46; }
+.order-status-completed { background: #f3f4f6; color: #6b7280; }
+.order-status-cancelled { background: #fee2e2; color: #991b1b; }
+.reorder-btn { background: none; border: 1px solid var(--color-accent); color: var(--color-accent); border-radius: 8px; padding: 6px 14px; font-size: 13px; line-height: 1.4; font-family: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; }
+.reorder-btn:hover { background: var(--color-button); color: var(--color-text-button); }
+.reorder-btn--primary { background: var(--color-button); color: var(--color-text-button); }
+.reorder-btn--primary:hover { opacity: .9; background: var(--color-button); }
+.reorder-btn--ghost { border-color: var(--color-border, #e5e7eb); color: var(--color-text-light); }
+.reorder-btn--ghost:hover { background: var(--color-surface); color: var(--color-text); border-color: var(--color-text-light); }
+.order-recurring-label { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 4px; background: var(--color-button); color: var(--color-text-button); font-size: 11px; font-weight: 600; }
+.oc-head-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.oc-date-strong { font-family: var(--font-heading); font-size: 16px; font-weight: 600; color: var(--color-text); }
+.oc-relative { display: inline-flex; align-items: center; vertical-align: middle; font-family: inherit; font-size: 11px; font-weight: 600; line-height: 1; background: var(--color-accent-light, #f0f9ff); color: var(--color-text-accent, var(--color-accent)); border: 1px solid var(--color-accent); border-radius: 999px; padding: 4px 10px; margin-left: 8px; white-space: nowrap; }
+.oc-location { display: block; font-size: 12.5px; color: var(--color-text); margin-top: 2px; }
+.oc-location strong { font-weight: 600; }
+.oc-sub { display: block; font-size: 12px; color: var(--color-text-light); margin-top: 2px; }
+.oc-meta-line { display: block; font-size: 11.5px; color: var(--color-text-light); margin-top: 4px; }

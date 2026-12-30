@@ -1,0 +1,61 @@
+{% extends "webshop/base.html" %}
+{% load i18n static %}
+{% block title %}
+    {% translate "Reserveer direct" %} - {{ tenant_name }}
+{% endblock %}
+{% block page_sidebar %}{% endblock %}
+{% comment %}
+    Terug van Mollie (frames C en D van de mockup). Komt de webhook later dan de klant,
+    dan staat er 'We checken je betaling' en vraagt reserveer.js de uitkomst op tot die
+    bekend is; de pagina laadt dan opnieuw. Geen gegevens in de status-URL.
+{% endcomment %}
+{% block content %}
+    <link rel="stylesheet"
+          href="{% static 'webshop/css/pages/_reserveer.css' %}?v={{ static_version }}">
+    <div class="status-page rsv"
+         id="rsv-terug"
+         data-uitkomst="{{ uitkomst }}"
+         data-status-url="{{ status_url }}">
+        {% if uitkomst == "betaald" %}
+            <div class="status-icon success">
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2.5"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+                    <polyline points="5 12 10 17 19 7" />
+                </svg>
+            </div>
+            <h1 class="status-title">{% translate "Je brood ligt klaar" %}</h1>
+            <div class="rsv-samenvatting">
+                {% for regel in order.lines.all %}
+                    <div class="rsv-regel">
+                        <span>{{ regel.quantity }} × {{ regel.line_description|default:regel.product.name }}</span>
+                    </div>
+                {% endfor %}
+                <p class="rsv-wanneer">{% translate "Ophalen vandaag in de winkel" %} · {{ order.pickup_date|date:"l j F" }}</p>
+            </div>
+            <p class="status-subtitle">
+                {% translate "Fijn dat je komt! We leggen je brood voor je klaar. Noem in de winkel even je naam, dan pakken we het erbij. De bevestiging staat ook in je mail." %}
+            </p>
+        {% elif uitkomst == "terugbetaald" %}
+            <h1 class="status-title">{% translate "Je geld komt terug" %}</h1>
+            <p class="status-subtitle">
+                {% translate "Het brood ging net de deur uit terwijl je betaalde. We storten je geld automatisch terug; je krijgt een mail." %}
+            </p>
+        {% elif uitkomst == "mislukt" %}
+            <h1 class="status-title">{% translate "Betaling niet gelukt" %}</h1>
+            <p class="status-subtitle">
+                {% translate "Er is niets afgeschreven en het brood is weer vrij. Je kunt het opnieuw proberen." %}
+            </p>
+            <a href="{% url 'shop-products' %}" class="btn btn-primary">{% translate "Opnieuw reserveren" %}</a>
+        {% else %}
+            <h1 class="status-title">{% translate "We checken je betaling…" %}</h1>
+            <p class="status-subtitle">{% translate "Dit duurt meestal een paar seconden. Je hoeft niets te doen." %}</p>
+            <script src="{% static 'js/webshop/reserveer.js' %}?v={{ static_version }}"
+                    defer></script>
+        {% endif %}
+    </div>
+{% endblock %}

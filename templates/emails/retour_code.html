@@ -1,0 +1,49 @@
+{% extends "emails/base_email.html" %}
+{% load i18n mail_taal %}
+{# Gratis retourcode; vaste tekst in de mailtaal (76T002), het bericht van de bakker niet. #}
+{% block preheader %}
+    {% mailtaal %}
+        {% translate "Je kunt je bestelling gratis terugsturen." %}
+    {% endmailtaal %}
+{% endblock %}
+{% block status_banner %}
+    {% mailtaal %}
+        {% translate "Gratis retour" as t_banner %}
+    {% endmailtaal %}
+    {% include "emails/components/_status_banner.html" with banner_text=t_banner banner_color=success banner_tint=success_tint %}
+{% endblock %}
+{% block content %}
+    {% mailtaal %}
+        {% blocktranslate asvar t_hoi with naam=voornaam %}Hoi {{ naam }},{% endblocktranslate %}
+        {% blocktranslate asvar t_code with nummer=order_number count dagen=geldig_dagen %}Met deze code stuur je bestelling #{{ nummer }} gratis terug. Hij werkt één keer en is {{ dagen }} dag geldig.{% plural %}Met deze code stuur je bestelling #{{ nummer }} gratis terug. Hij werkt één keer en is {{ dagen }} dagen geldig.{% endblocktranslate %}
+    {% endmailtaal %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">{{ t_hoi }}</h2>
+    {% if bericht %}
+        <p style="margin: 0 0 16px 0;
+                  font-family: {{ font_body }};
+                  font-size: 14px;
+                  line-height: 1.6;
+                  color: {{ text }}">{{ bericht|linebreaksbr }}</p>
+    {% endif %}
+    <p style="margin: 0 0 8px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ t_code }}</p>
+    <p style="margin: 0 0 24px 0;
+              font-family: {{ font_body }};
+              font-size: 26px;
+              font-weight: 700;
+              letter-spacing: 2px;
+              color: {{ text_accent }}">{{ code }}</p>
+{% endblock %}
+{% block cta %}
+    {% include "emails/components/_cta_button.html" with cta_url=cta_url cta_text=cta_text %}
+{% endblock %}
+{% block extra_content %}
+    {% include "emails/components/_contact_block.html" %}
+{% endblock %}

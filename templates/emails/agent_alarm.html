@@ -1,0 +1,42 @@
+{% extends "emails/base_email.html" %}
+{# Alarm van de agent-ingang (ADR-0019). Geen klanttekst, geheimen of mailadressen. Geen afmeldknop. #}
+{% block email_footer_actions %}{% endblock %}
+{% block preheader %}{{ preheader }}{% endblock %}
+{% block content %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">{{ titel }}</h2>
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">
+        Op {{ wanneer|date:"j F Y \o\m H:i" }}
+        {% if sleutel_label %}, sleutel <strong>{{ sleutel_label }}</strong>{% endif %}
+        .
+    </p>
+    {% if details %}
+        <p style="margin: 0 0 16px 0;
+                  font-family: {{ font_body }};
+                  font-size: 14px;
+                  line-height: 1.6;
+                  color: {{ text }}">
+            {% for naam, waarde in details %}
+                {{ naam }}: {{ waarde }}
+                <br>
+            {% endfor %}
+        </p>
+    {% endif %}
+{% endblock %}
+{% block extra_content %}
+    <p style="margin: 0;
+              font-family: {{ font_body }};
+              font-size: 13px;
+              line-height: 1.5;
+              color: {{ text_light }}">
+        Bekijk wat er gebeurde via Instellingen, Koppelingen, "Bekijk wat de AI-assistenten deden".
+        Herken je dit niet? Trek de sleutel in en wijzig je wachtwoord.
+    </p>
+{% endblock %}

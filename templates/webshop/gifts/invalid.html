@@ -1,0 +1,21 @@
+{% extends "webshop/base.html" %}
+{% load static i18n %}
+{% comment %}Ongeldige of verlopen persoonlijke cadeaulink (bestel- of doorgeeflink).{% endcomment %}
+{% block title %}
+    {% translate "Deze cadeaulink werkt niet meer" %}
+{% endblock %}
+{% block meta_tags %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet"
+          href="{% static 'webshop/css/pages/_gift-share.css' %}?v={{ static_version }}">
+{% endblock %}
+{% block content %}
+    <section class="gift-share" aria-labelledby="gift-invalid-title">
+        <h1 id="gift-invalid-title" class="gift-share-title">{% translate "Deze cadeaulink werkt niet meer" %}</h1>
+        <p class="gift-share-text">
+            {% translate "De link is ongeldig of verlopen. Gebruik de knop uit je eigen cadeaumail, of vul je cadeaucode in bij het afrekenen." %}
+        </p>
+        <a class="btn-pay gift-share-submit"
+           href="{% url 'shop-order-landing' %}">{% translate "Naar de webshop" %}</a>
+    </section>
+{% endblock %}

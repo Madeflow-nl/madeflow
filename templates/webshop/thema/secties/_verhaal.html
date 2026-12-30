@@ -1,0 +1,27 @@
+{% comment %}
+Tekst naast foto in de winkelopmaak: één paneel, foto links en de tekst rechts. Een laatste
+alinea met alleen een cursieve naam wordt de ondertekening (thema.css, .verhaal).
+{% endcomment %}
+<section class="section section--tight">
+    <div class="wrap">
+        <div class="verhaal">
+            {% if sectie.image %}
+                <img class="verhaal__foto"
+                     src="{{ sectie.image.url }}"
+                     alt="{{ sectie.image_alt }}"
+                     loading="lazy">
+            {% endif %}
+            <div class="verhaal__tekst">
+                {% if sectie.kicker %}<span class="kicker">{{ sectie.kicker }}</span>{% endif %}
+                {% if sectie.heading %}<h2>{{ sectie.heading }}</h2>{% endif %}
+                <span class="lijn" aria-hidden="true"></span>
+                {{ sectie.body|safe }}
+                {% if sectie.link_url %}
+                    <p>
+                        <a href="{{ sectie.link_url }}">{{ sectie.link_text|default:"Lees meer" }}</a>
+                    </p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>

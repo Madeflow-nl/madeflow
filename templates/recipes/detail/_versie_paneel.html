@@ -1,0 +1,135 @@
+{# Receptversies (ADR-0023, B10): quickview per versie of proef. #}
+{# Paneel = dezelfde quickview-shell en -klassen als de bestelling (base.html, _quickview-panel.css, #}
+{# _quickview-content.css); JS in static/js/sheets/recipe-detail/versie-paneel.js. In gebruik nemen #}
+{# opent _versie_datum.html. #}
+{% load i18n %}
+<div class="quickview-overlay"
+     :class="{ 'open': qvId !== null }"
+     @click="sluitQv()"></div>
+<div class="quickview-panel rd-qv"
+     :class="{ 'open': qvId !== null }"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="rd-qv-titel"
+     :aria-hidden="qvId === null ? 'true' : 'false'"
+     @keydown.escape.window="if (qvId !== null && !datumVenster) sluitQv()"
+     @keydown.right.window="if (qvId !== null) qvStap(1)"
+     @keydown.left.window="if (qvId !== null) qvStap(-1)">
+    <div class="quickview-header">
+        <div class="quickview-header-left">
+            <h3 id="rd-qv-titel" x-text="qvTitel(qvVersie())"></h3>
+            <span :class="'badge--' + qvBadge(qvVersie()).klasse"
+                  x-text="qvBadge(qvVersie()).tekst"></span>
+        </div>
+        <div class="quickview-header-right">
+            <button type="button"
+                    class="qv-nav-btn quickview-prev"
+                    aria-label="{% translate "Vorige" %}"
+                    :disabled="qvPositie() <= 0"
+                    @click="qvStap(-1)">
+                <svg width="14"
+                     height="14"
+                     viewBox="0 0 16 16"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2"
+                     stroke-linecap="round">
+                    <polyline points="10,3 5,8 10,13" />
+                </svg>
+            </button>
+            <span class="qv-counter quickview-position"
+                  x-text="qvLijst().length > 1 ? (qvPositie() + 1) + ' / ' + qvLijst().length : ''"></span>
+            <button type="button"
+                    class="qv-nav-btn quickview-next"
+                    aria-label="{% translate "Volgende" %}"
+                    :disabled="qvPositie() >= qvLijst().length - 1"
+                    @click="qvStap(1)">
+                <svg width="14"
+                     height="14"
+                     viewBox="0 0 16 16"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2"
+                     stroke-linecap="round">
+                    <polyline points="6,3 11,8 6,13" />
+                </svg>
+            </button>
+            <button type="button"
+                    class="quickview-close qv-close"
+                    aria-label="{% translate "Sluiten" %}"
+                    @click="sluitQv()">
+                <svg width="20"
+                     height="20"
+                     viewBox="0 0 16 16"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2"
+                     stroke-linecap="round">
+                    <line x1="4" y1="4" x2="12" y2="12" />
+                    <line x1="12" y1="4" x2="4" y2="12" />
+                </svg>
+            </button>
+        </div>
+    </div>
+    <template x-if="qvVersie()">
+        <div class="quickview-body">
+            <div class="qv-body">
+                <div class="qv-info">
+                    <template x-for="(vak, i) in qvVakjes(qvVersie())" :key="i">
+                        <div class="qv-info-item">
+                            <div class="qv-info-label" x-text="vak[0]"></div>
+                            <div class="qv-info-value" x-text="vak[1]"></div>
+                        </div>
+                    </template>
+                </div>
+                <div class="qv-email-log">
+                    <div class="qv-email-log-label">{% translate "Wijzigingen" %}</div>
+                    <div class="vt-changes rd-qv-changes">
+                        <template x-for="(z, i) in qvZinnen(qvVersie())" :key="i">
+                            <span class="vt-change" x-text="z"></span>
+                        </template>
+                        <span class="vt-change vt-change--leeg"
+                              x-show="!qvZinnen(qvVersie()).length">{% translate "Geen wijzigingen tegenover de basis" %}</span>
+                    </div>
+                </div>
+                <div class="qv-action-grid">
+                    <template x-if="qvVersie().status === 'proef'">
+                        <button type="button"
+                                class="qv-action-btn qv-action-btn--tile"
+                                @click="openDatumVenster(qvVersie())">{% translate "In gebruik nemen" %}</button>
+                    </template>
+                    <template x-if="!qvVersie().isOpen && qvVersie().status !== 'eerder'">
+                        <button type="button"
+                                class="qv-action-btn qv-action-btn--tile"
+                                @click="qvOpenen(qvVersie())">{% translate "Openen" %}</button>
+                    </template>
+                    <template x-if="qvVersie().status === 'eerder'">
+                        <button type="button"
+                                class="qv-action-btn qv-action-btn--tile"
+                                @click="qvZetTerug(qvVersie())">{% translate "Zet terug" %}</button>
+                    </template>
+                    <template x-if="vergelijkId !== qvVersie().id">
+                        <button type="button"
+                                class="qv-action-btn qv-action-btn--tile"
+                                @click="qvVergelijk(qvVersie())">{% translate "Vergelijk" %}</button>
+                    </template>
+                    <template x-if="vergelijkId === qvVersie().id">
+                        <button type="button"
+                                class="qv-action-btn qv-action-btn--tile"
+                                @click="stopVergelijk()">{% translate "Niet meer vergelijken" %}</button>
+                    </template>
+                    <template x-if="qvVersie().status === 'proef'">
+                        <button type="button"
+                                class="qv-action-btn qv-action-btn--danger"
+                                @click="qvWeggooien(qvVersie())">{% translate "Weggooien" %}</button>
+                    </template>
+                </div>
+                <div class="qv-action-detail">
+                    <button type="button"
+                            class="qv-action-btn qv-action-btn--outline"
+                            @click="sluitQv()">{% translate "Sluiten" %}</button>
+                </div>
+            </div>
+        </div>
+    </template>
+</div>

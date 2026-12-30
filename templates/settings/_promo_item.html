@@ -1,0 +1,103 @@
+{% load i18n %}
+{% translate "Actiecode verwijderen?" as t_actiecode_verwijderen %}
+{% with promo=row.promo %}
+    <div class="location-card" id="promo-{{ promo.pk }}">
+        <div class="location-view">
+            <div class="location-header">
+                <h3 class="location-name">{{ promo.code }}</h3>
+                {% if promo.is_active %}
+                    <span class="badge badge-success">{% translate "Aan" %}</span>
+                {% else %}
+                    <span class="badge badge-muted">{% translate "Uit" %}</span>
+                {% endif %}
+            </div>
+            <p class="location-address">
+                {{ row.reward_label }}
+                ·
+                {% blocktranslate trimmed with bedrag=promo.min_amount_incl|floatformat:"-2" %}
+                    Vanaf € {{ bedrag }}
+                {% endblocktranslate %}
+                ·
+                {% blocktranslate trimmed with van=row.starts_on|date:"j M Y" tot=row.ends_on|date:"j M Y" %}
+                    {{ van }} t/m {{ tot }}
+                {% endblocktranslate %}
+                ·
+                {% blocktranslate trimmed with aantal=row.used_label %}
+                    Gebruikt: {{ aantal }}
+                {% endblocktranslate %}
+                {% if not promo.allows_post %}
+                    · {% translate "Alleen afhalen" %}
+                {% endif %}
+            </p>
+            {% comment %}Deeplink alleen bij een cadeaucode; een kortingscode tikt de klant zelf in.{% endcomment %}
+            {% if promo_link_base and not promo.is_discount %}
+                <div class="form-group">
+                    <label class="form-label" for="promo-link-{{ promo.pk }}">{% translate "Link om te delen" %}</label>
+                    <input type="text"
+                           id="promo-link-{{ promo.pk }}"
+                           class="form-input"
+                           readonly
+                           value="{{ promo_link_base }}{{ promo.code }}">
+                    {% if promo.min_amount_incl %}
+                        <span class="form-hint">{% translate "Wie op de link klikt, heeft de code al ingevuld." %}</span>
+                    {% else %}
+                        <span class="form-hint">{% translate "Wie op de link klikt, heeft de code al ingevuld en het cadeau in het mandje." %}</span>
+                    {% endif %}
+                </div>
+                <div class="form-actions">
+                    <button type="button"
+                            class="bo-btn bo-btn-secondary bo-btn-sm"
+                            data-kopieer="#promo-link-{{ promo.pk }}">{% translate "Kopieer link" %}</button>
+                </div>
+            {% endif %}
+            <div class="location-actions">
+                <button type="button"
+                        class="bo-btn bo-btn-secondary bo-btn-sm"
+                        onclick="document.getElementById('promo-edit-{{ promo.pk }}').classList.toggle('hidden')">
+                    {% translate "Wijzigen" %}
+                </button>
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="toggle">
+                    <input type="hidden" name="item_id" value="{{ promo.pk }}">
+                    <button type="submit" class="bo-btn bo-btn-secondary bo-btn-sm">
+                        {% if promo.is_active %}
+                            {% translate "Uitzetten" %}
+                        {% else %}
+                            {% translate "Aanzetten" %}
+                        {% endif %}
+                    </button>
+                </form>
+                {% if row.deletable %}
+                    <form method="post"
+                          onsubmit="return confirm('{{ t_actiecode_verwijderen|escapejs }}');">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="delete">
+                        <input type="hidden" name="item_id" value="{{ promo.pk }}">
+                        <button type="submit" class="bo-btn bo-btn-danger bo-btn-sm">
+                            {% translate "Verwijderen" context "definitief verwijderen" %}
+                        </button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+        <form method="post" class="card hidden" id="promo-edit-{{ promo.pk }}">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="update">
+            <input type="hidden" name="item_id" value="{{ promo.pk }}">
+            <div class="card-body">
+                {% with prefix="edit_"|add:promo.pk|stringformat:"s" %}
+                    {% include "settings/_promo_fields.html" with row=row prefix=prefix %}
+                {% endwith %}
+            </div>
+            <div class="card-footer">
+                <button type="submit" class="bo-btn bo-btn-primary bo-btn-sm">{% translate "Opslaan" %}</button>
+                <button type="button"
+                        class="bo-btn bo-btn-secondary bo-btn-sm"
+                        onclick="document.getElementById('promo-edit-{{ promo.pk }}').classList.add('hidden')">
+                    {% translate "Annuleren" %}
+                </button>
+            </div>
+        </form>
+    </div>
+{% endwith %}

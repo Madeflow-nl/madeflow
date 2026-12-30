@@ -1,0 +1,135 @@
+/* Pakbon-leveringenoverzicht (.po-*): rustige backoffice-lijst. */
+
+.po-page {
+    max-width: 980px;
+}
+
+.po-list {
+    display: grid;
+    gap: 10px;
+}
+
+.po-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 16px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-background);
+}
+
+.po-main,
+.po-facts,
+.po-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.po-main {
+    min-width: 0;
+    flex-wrap: wrap;
+}
+
+.po-title {
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+.po-meta,
+.po-count {
+    font-size: 13px;
+    color: var(--color-text-light);
+}
+
+.po-error {
+    flex-basis: 100%;
+    font-size: 13px;
+    color: var(--color-error);
+}
+
+.po-status {
+    min-width: 86px;
+    padding: 4px 10px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+    color: var(--color-text);
+    background: var(--color-background);
+}
+
+.po-status-bevestigd {
+    border-color: var(--color-success);
+    color: var(--color-success);
+}
+
+.po-status-mislukt {
+    border-color: var(--color-error);
+    color: var(--color-error);
+}
+
+.po-status-annuleerd {
+    color: var(--color-text-light);
+}
+
+.po-actions {
+    justify-content: flex-end;
+}
+
+.po-empty {
+    margin: 0;
+    padding: 24px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-background);
+    color: var(--color-text-light);
+}
+
+/* Gevaarlijke actie (annuleren): visueel secundair, alleen de tekst signaleert. */
+.po-btn-gevaar {
+    color: var(--color-error);
+    border-color: var(--color-error);
+}
+
+@media (max-width: 720px) {
+    .po-row {
+        grid-template-columns: minmax(0, 1fr);
+        align-items: stretch;
+    }
+
+    .po-facts,
+    .po-actions {
+        justify-content: flex-start;
+        flex-wrap: wrap;
+    }
+}
+
+/* Twee knoppen naast elkaar in de paginakop (invoeren + controleren). */
+.po-header-acties {
+  display: flex;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+}
+
+/* Herkomst van de levering: gescand papier, eigen invoer, of uit een factuur.
+   Bij een SKAL-controle moet zichtbaar zijn waar een regel vandaan komt. */
+.po-bron {
+  display: inline-block;
+  padding: 3px 9px;
+  border: 1px solid var(--color-border-light);
+  border-radius: 999px;
+  background: var(--color-background-dark);
+  color: var(--color-text-light);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+}
+
+.po-bron-hand {
+  border-color: var(--color-accent-border);
+  background: var(--color-accent-light-bg);
+  color: var(--color-text-accent);
+}

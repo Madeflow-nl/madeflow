@@ -1,0 +1,45 @@
+{# Receptversies (ADR-0023, B11): proef in gebruik nemen met datumkeuze en gevolgen. #}
+{# Frame = gedeeld bo-modal-component; JS in static/js/sheets/recipe-detail/versie-datum.js. #}
+{% load i18n %}
+{% blocktranslate asvar t_datum_titel with naam="%(naam)s" %}Proef “{{ naam }}” in gebruik nemen{% endblocktranslate %}
+<template x-if="datumVenster">
+    <div class="bo-modal-overlay"
+         @click.self="sluitDatumVenster()"
+         @keydown.escape.window="sluitDatumVenster()">
+        <div class="bo-modal-card"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="rd-datum-titel">
+            <h2 class="bo-modal-title"
+                id="rd-datum-titel"
+                x-text="'{{ t_datum_titel|escapejs }}'.replace('%(naam)s', datumVenster.proef.naam)"></h2>
+            <label class="rd-datum-label" for="rd-datum-keuze">{% translate "Vanaf welke bakdag?" %}</label>
+            <select id="rd-datum-keuze"
+                    class="rd-variant-search"
+                    x-model="datumVenster.datum"
+                    x-init="$nextTick(() => $el.focus())">
+                <template x-for="o in datumVenster.opties" :key="o.waarde">
+                    <option :value="o.waarde" x-text="o.tekst"></option>
+                </template>
+            </select>
+            <p class="rd-variant-desc" x-text="datumZin()"></p>
+            <ul class="rd-gevolgen" x-show="datumGevolgen().length">
+                <template x-for="(r, i) in datumGevolgen()" :key="i">
+                    <li :class="{ 'rd-gevolgen__let-op': r.waarschuwing }" x-text="r.tekst"></li>
+                </template>
+            </ul>
+            <p class="rd-variant-desc">
+                {% translate "Productie, allergenen en webshop rekenen vanaf die dag met deze versie. Al geplande bakdagen ervoor blijven de huidige versie." %}
+            </p>
+            <div class="bo-modal-actions">
+                <button type="button"
+                        class="bo-btn bo-btn-secondary bo-btn-sm"
+                        @click="sluitDatumVenster()">{% translate "Annuleren" %}</button>
+                <button type="button"
+                        class="bo-btn bo-btn-primary bo-btn-sm"
+                        :disabled="isSaving"
+                        @click="bevestigDatum()">{% translate "In gebruik nemen" %}</button>
+            </div>
+        </div>
+    </div>
+</template>

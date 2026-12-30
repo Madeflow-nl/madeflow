@@ -1,0 +1,92 @@
+{% comment %} Klantgroep: huidige PriceCategory + readonly preview van de defaults
+   die gebruikt worden zolang er geen override is. Wijzigen gebeurt via de
+   inline edit-mode op Klantgegevens (Overzicht-tab); geen aparte
+   "Wijzigen"-link hier zodat je niet onbedoeld van tab wisselt. Hint
+   onderin het blok wijst naar de juiste plek.
+{% endcomment %}
+{# Context-keys: customer. #}
+{% load i18n core_tags %}
+<div class="card">
+    <div class="card-header">{% translate "Klantgroep" %}</div>
+    <div class="card-body">
+        {% if customer.price_category %}
+            <div class="kg-group-name">{{ customer.price_category.name }}</div>
+            <div class="kg-defaults-title">{% translate "Defaults voor deze klantgroep" %}</div>
+            <div class="kg-defaults-grid">
+                <div class="kg-def-item">
+                    <span class="kg-def-lbl">{% translate "Bezorgmodus" %}</span>
+                    <span class="kg-def-val">
+                        {% if customer.price_category.fulfilment_mode == "pickup_only" %}
+                            {% translate "Alleen afhalen" %}
+                        {% elif customer.price_category.fulfilment_mode == "delivery_only" %}
+                            {% translate "Alleen bezorgen" %}
+                        {% elif customer.price_category.fulfilment_mode == "pickup_and_delivery" %}
+                            {% translate "Afhalen en bezorgen" %}
+                        {% else %}
+                            &mdash;
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="kg-def-item">
+                    <span class="kg-def-lbl">{% translate "Gratis verzending vanaf" %}</span>
+                    <span class="kg-def-val">
+                        {% if customer.price_category.free_shipping_threshold %}
+                            {{ customer.price_category.free_shipping_threshold|bedrag }}
+                        {% else %}
+                            &mdash;
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="kg-def-item">
+                    <span class="kg-def-lbl">{% translate "Minimaal bestelbedrag" %}</span>
+                    <span class="kg-def-val">
+                        {% if customer.price_category.minimum_order_amount %}
+                            {{ customer.price_category.minimum_order_amount|bedrag }}
+                        {% else %}
+                            &mdash;
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="kg-def-item">
+                    <span class="kg-def-lbl">{% translate "Besteltijd (cutoff)" %}</span>
+                    <span class="kg-def-val">
+                        {% if customer.price_category.cutoff_time %}
+                            {{ customer.price_category.cutoff_time|time:'H:i' }}
+                        {% else %}
+                            &mdash;
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="kg-def-item">
+                    <span class="kg-def-lbl">{% translate "Besteltijd (dagen vooraf)" %}</span>
+                    <span class="kg-def-val">
+                        {% if customer.price_category.order_cutoff_days != None %}
+                            {% blocktranslate count dagen=customer.price_category.order_cutoff_days %}{{ dagen }} dagen{% plural %}{{ dagen }} dagen{% endblocktranslate %}
+                        {% else %}
+                            &mdash;
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="kg-def-item">
+                    <span class="kg-def-lbl">{% translate "Prijzen incl. BTW" %}</span>
+                    <span class="kg-def-val">
+                        {% if customer.price_category.display_incl_vat %}
+                            {% translate "Ja" %}
+                        {% else %}
+                            {% translate "Nee" %}
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+            <p class="kg-hint">
+                {% url 'customers:detail' customer.id as detail_url %}
+                {% blocktranslate trimmed with url=detail_url %}
+                    Klantgroep wijzig je via <a href="{{ url }}?tab=overzicht&amp;edit=klantgegevens"
+    class="btn-link">Klantgegevens</a> op de Overzicht-tab.
+                {% endblocktranslate %}
+            </p>
+        {% else %}
+            <p class="cd-tekst-licht">{% translate "Geen klantgroep ingesteld." %}</p>
+        {% endif %}
+    </div>
+</div>

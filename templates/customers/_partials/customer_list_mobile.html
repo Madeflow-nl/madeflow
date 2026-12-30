@@ -1,0 +1,74 @@
+{# Mobile-rows voor klantenlijst (verhuisd uit customer_list.html in COMMIT_6). #}
+{% load i18n %}
+<div class="mobile-rows">
+    <template x-if="loading && items.length === 0">
+        <div class="cl-laadregel">{% translate "Laden..." %}</div>
+    </template>
+    <template x-for="(item, index) in items" :key="item.id">
+        <div class="row"
+             @click="openQuickView(index)"
+             :class="{ 'row-deviating': item.has_override }">
+            <span class="r-body">
+                <span class="c-info">
+                    <span class="r-name"
+                          :class="{ 'is-recent': item.is_recent }"
+                          x-text="item.name"></span>
+                    <template x-if="item.email_invalid">
+                        <span class="badge--danger">{% translate "Email ongeldig" %}</span>
+                    </template>
+                    <span class="badge--neutral"
+                          :class="badgeClass(item.price_category_slug)"
+                          x-text="item.price_category_name"></span>
+                    <template x-if="item.has_account">
+                        <span class="c-flag"
+                              :class="accountBadgeClass(item)"
+                              :data-tooltip="accountTooltip(item)"
+                              :aria-label="accountTooltip(item)">
+                            <svg viewBox="0 0 24 24"
+                                 width="13"
+                                 height="13"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="2.2"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round">
+                                <circle cx="12" cy="8" r="3.5" />
+                                <path d="M5 20a7 7 0 0 1 14 0" />
+                            </svg>
+                        </span>
+                    </template>
+                    <template x-if="item.has_override">
+                        <span class="c-flag c-flag--override"
+                              :data-tooltip="overrideTooltip(item)"
+                              :aria-label="overrideTooltip(item)">&ne;</span>
+                    </template>
+                    <template x-if="item.company">
+                        <span class="c-company" x-text="item.company"></span>
+                    </template>
+                </span>
+            </span>
+            <span class="c-mobile-right">
+                <template x-if="parseFloat(item.outstanding_amount) > 0">
+                    <span class="c-outstanding-badge"
+                          :class="item.overdue_invoice_count > 0 ? 'is-overdue' : ''"
+                          x-text="formatOutstanding(item.outstanding_amount)"></span>
+                </template>
+                <template x-if="item.order_count > 0 && parseFloat(item.outstanding_amount) <= 0">
+                    <span class="c-badge" x-text="item.order_count"></span>
+                </template>
+                <span class="c-mobile-total" x-text="formatTotalSpent(item.total_spent)"></span>
+            </span>
+            <span class="r-kebab" @click.stop>
+                <button class="kebab-btn"
+                        @click="openActionSheet(index)"
+                        title="{% translate "Acties" %}">
+                    <svg viewBox="0 0 16 16" width="16" height="16">
+                        <circle cx="8" cy="3" r="1.5" fill="currentColor" />
+                        <circle cx="8" cy="8" r="1.5" fill="currentColor" />
+                        <circle cx="8" cy="13" r="1.5" fill="currentColor" />
+                    </svg>
+                </button>
+            </span>
+        </div>
+    </template>
+</div>

@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block title_prefix %}
+    {% translate "Nieuwe klant" %} -
+{% endblock %}
+{% block breadcrumbs %}
+    <nav class="breadcrumbs" aria-label="{% translate "Kruimelpad" %}">
+        <a href="{% url 'customers:list' %}">{% translate "Klanten" %}</a>
+        <span class="sep" aria-hidden="true">›</span>
+        <span aria-current="page">{% translate "Nieuwe klant" %}</span>
+    </nav>
+{% endblock %}
+{% block content %}
+    {% translate "Bedoel je deze klant?" as t_dup_een %}
+    {% translate "Bedoel je een van deze klanten?" as t_dup_meer %}
+    <link rel="stylesheet"
+          href="{% static 'css/backoffice/customer-detail.css' %}">
+    <link rel="stylesheet" href="{% static 'css/backoffice/bo-modal.css' %}">
+    <div class="page-header">
+        <h1 class="page-title">{% translate "Nieuwe klant" %}</h1>
+        <p class="page-subtitle">{% translate "Vul de gegevens in. Een account kun je nu of later aanmaken." %}</p>
+    </div>
+    <form method="post" action="{% url 'customers:create' %}" x-data="{ sameAsBilling:
+        {% if addresses.shipping %}
+            false
+        {% else %}
+            true
+        {% endif %}
+        }">
+        {% csrf_token %}
+        {% if errors %}
+            <div class="kg-error-banner">
+                {% for field, msg in errors.items %}<div>{{ msg }}</div>{% endfor %}
+            </div>
+        {% endif %}
+        <div class="card"
+             x-data="dubbeleKlant"
+             @input.debounce.300ms="$event.target.name === 'email' && check($event.target.value)">
+            <div class="card-header">{% translate "Klantgegevens" %}</div>
+            <div class="card-body">
+                {% include "customers/_partials/_kg_form_fields.html" %}
+                <!-- "Bedoel je deze klant?": live tijdens typen of na een geweigerde POST -->
+                <div class="kg-dup" x-show="matches.length" x-cloak>
+                    <div class="kg-dup-head"
+                         x-text="matches.length === 1 ? '{{ t_dup_een|escapejs }}' : '{{ t_dup_meer|escapejs }}'">
+                    </div>
+                    <template x-for="m in matches" :key="m.id">
+                        <div class="kg-dup-card">
+                            <div class="kg-dup-info">
+                                <strong x-text="m.name"></strong>
+                                <span x-show="m.email" x-text="m.email"></span>
+                                <span x-show="m.phone" x-text="m.phone"></span>
+                            </div>
+                            <a class="bo-btn bo-btn-primary bo-btn-sm" :href="detailUrl(m)">{% translate "Open deze klant" %}</a>
+                        </div>
+                    </template>
+                </div>
+                <div class="kg-note-block">
+                    <label class="kg-form-lbl" for="edit-note">{% translate "Opmerking" %}</label>
+                    <textarea id="edit-note"
+                              name="note"
+                              class="form-textarea"
+                              rows="2"
+                              placeholder="{% translate "Interne notitie (optioneel)" %}">{{ customer.note|default:'' }}</textarea>
+                </div>
+            </div>
+        </div>
+        <div class="card"
+             x-data="{ createAccount: {{ customer.create_account|yesno:'true,false' }}, onAccount: {{ customer.allows_on_account|yesno:'true,false' }} }">
+            <div class="card-header">
+                {% translate "Account" %} <span class="kg-header-hint">{% translate "(optioneel)" %}</span>
+            </div>
+            <div class="card-body">
+                <label class="kg-checkbox-label">
+                    <input type="checkbox" name="create_account" x-model="createAccount">
+                    <span>{% translate "Direct een account voor de webshop aanmaken" %}</span>
+                </label>
+                <div x-show="createAccount" x-cloak class="kg-account-reveal">
+                    <p class="kg-hint">{% translate "Zorg dat hierboven een e-mailadres is ingevuld bij Klantgegevens." %}</p>
+                    <label class="kg-checkbox-label">
+                        <input type="checkbox" name="allows_on_account" x-model="onAccount">
+                        <span>{% translate "Mag op rekening bestellen" %}</span>
+                    </label>
+                    <div x-show="onAccount" x-cloak class="kg-form-row cd-aanmaak-termijn">
+                        <label class="kg-form-lbl" for="edit-payment-term">{% translate "Betaaltermijn" %}</label>
+                        <div class="cd-aanmaak-invoer">
+                            <input id="edit-payment-term"
+                                   type="number"
+                                   name="payment_term_days"
+                                   class="form-input cd-aanmaak-dagen"
+                                   value="{{ customer.payment_term_days|default:30 }}"
+                                   min="1">
+                            <span class="kg-hint cd-aanmaak-eenheid">{% translate "dagen" %}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <div class="edit-actions cd-aanmaak-acties">
+                    <a href="{% url 'customers:list' %}" class="bo-btn bo-btn-secondary">{% translate "Annuleren" %}</a>
+                    <button type="submit" class="bo-btn bo-btn-primary">{% translate "Klant aanmaken" %}</button>
+                </div>
+            </div>
+        </div>
+    </form>
+{% endblock %}
+{% block extra_js %}
+    {% if bestaande_klant %}{{ bestaande_klant|json_script:"bestaande-klant" }}{% endif %}
+    <script src="{% static 'js/customer-create.js' %}"></script>
+{% endblock %}

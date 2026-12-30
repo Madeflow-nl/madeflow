@@ -1,0 +1,42 @@
+{% extends basis|default:"webshop/thema/base.html" %}
+{% load static i18n %}
+{% comment %}Winkeloverzicht /winkel/ (docs/features/winkelpaginas.md): per categorie de eerste producten.{% endcomment %}
+{% block extra_head %}
+    <link rel="stylesheet"
+          href="{% static 'css/webshop/winkel.css' %}?v={{ static_version }}">
+    <script type="application/ld+json">{{ jsonld|safe }}</script>
+{% endblock %}
+{% block content %}
+    <div class="wrap">
+        <nav class="kruimel" aria-label="{% translate "Kruimelpad" %}">
+            <ol>
+                <li>
+                    <a href="{% url 'shop-home' %}">{{ tenant_name }}</a>
+                </li>
+                <li aria-current="page">{% translate "Winkel" %}</li>
+            </ol>
+        </nav>
+        <header class="cat-kop">
+            <h1>{% translate "Winkel" %}</h1>
+        </header>
+        {% for categorie, kaarten in rijen %}
+            <section class="wk-plank" aria-labelledby="cat-{{ categorie.slug }}">
+                <div class="wk-plank__kop">
+                    <h2 id="cat-{{ categorie.slug }}">{{ categorie.name }}</h2>
+                    <a href="{% url 'shop-winkel-product' categorie.slug %}">
+                        {% blocktranslate with categorie=categorie.name trimmed %}
+                            Alles in {{ categorie }}
+                        {% endblocktranslate %}
+                    </a>
+                </div>
+                <div class="wk-raster">
+                    {% for kaart in kaarten %}
+                        {% include "webshop/thema/_winkel_kaart.html" %}
+                    {% endfor %}
+                </div>
+            </section>
+        {% empty %}
+            <p class="cat-leeg">{% translate "Hier staat nu niets." %}</p>
+        {% endfor %}
+    </div>
+{% endblock content %}

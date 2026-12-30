@@ -1,0 +1,69 @@
+{% load i18n %}
+{% translate "Agenda-item verwijderen?" as t_agenda_verwijderen %}
+<div class="location-card" id="agenda-{{ item.pk }}">
+    <div class="location-view" id="agenda-view-{{ item.pk }}">
+        <div class="location-header">
+            <h3 class="location-name">{{ item.title }}</h3>
+            {% if item.is_published %}
+                <span class="badge badge-success">{% translate "Gepubliceerd" %}</span>
+            {% else %}
+                <span class="badge badge-muted">{% translate "Verborgen" %}</span>
+            {% endif %}
+        </div>
+        <p class="location-address">
+            {{ item.date|date:"l j F Y" }}
+            {% if item.time_text %}· {{ item.time_text }}{% endif %}
+            · {{ item.price_text|default:_("Gratis") }}
+            {% if item.organizer %}· {{ item.organizer }}{% endif %}
+        </p>
+        <div class="location-actions">
+            <button type="button"
+                    class="bo-btn bo-btn-secondary bo-btn-sm"
+                    onclick="document.getElementById('agenda-edit-{{ item.pk }}').classList.toggle('hidden')">
+                {% translate "Bewerken" %}
+            </button>
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="toggle">
+                <input type="hidden" name="item_id" value="{{ item.pk }}">
+                <button type="submit" class="bo-btn bo-btn-secondary bo-btn-sm">
+                    {% if item.is_published %}
+                        {% translate "Verbergen" %}
+                    {% else %}
+                        {% translate "Publiceren" %}
+                    {% endif %}
+                </button>
+            </form>
+            <form method="post"
+                  onsubmit="return confirm('{{ t_agenda_verwijderen|escapejs }}');">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="delete">
+                <input type="hidden" name="item_id" value="{{ item.pk }}">
+                <button type="submit" class="bo-btn bo-btn-danger bo-btn-sm">
+                    {% translate "Verwijderen" context "definitief verwijderen" %}
+                </button>
+            </form>
+        </div>
+    </div>
+    <form method="post"
+          enctype="multipart/form-data"
+          class="card hidden"
+          id="agenda-edit-{{ item.pk }}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="update">
+        <input type="hidden" name="item_id" value="{{ item.pk }}">
+        <div class="card-body">
+            {% with prefix="edit_"|add:item.pk|stringformat:"s" %}
+                {% include "settings/_agenda_fields.html" with item=item prefix=prefix %}
+            {% endwith %}
+        </div>
+        <div class="card-footer">
+            <button type="submit" class="bo-btn bo-btn-primary bo-btn-sm">{% translate "Opslaan" %}</button>
+            <button type="button"
+                    class="bo-btn bo-btn-secondary bo-btn-sm"
+                    onclick="document.getElementById('agenda-edit-{{ item.pk }}').classList.add('hidden')">
+                {% translate "Annuleren" %}
+            </button>
+        </div>
+    </form>
+</div>

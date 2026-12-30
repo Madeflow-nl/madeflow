@@ -1,0 +1,21 @@
+<!-- Prijsopbouw (spec 6.5) -->
+<div class="card">
+    <div class="card-header">Prijsopbouw</div>
+    <div class="card-body">
+        <div class="price-breakdown">
+            <div class="price-line">
+                <span class="price-line-label">Subtotaal producten</span>
+                <span class="price-line-value" x-text="'€' + orderTotalExcl">€{{ order.total_excl_vat|floatformat:2 }}</span>
+            </div>
+            <div class="price-line price-line-sub">
+                <span class="price-line-label">Waarvan BTW</span>
+                <span class="price-line-value" x-text="'€' + orderTotalTax">€{{ order.vat_amount|floatformat:2 }}</span>
+            </div>
+            <hr class="price-divider-bold">
+            <div class="price-line price-total">
+                <span class="price-line-label">Totaal (incl. BTW)</span>
+                <span class="price-line-value" x-text="'€' + orderTotal">€{{ order.total_incl_vat|floatformat:2 }}</span>
+            </div>
+        </div>
+    </div>
+</div>

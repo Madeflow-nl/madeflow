@@ -1,0 +1,96 @@
+{% extends "emails/base_email.html" %}
+{% load i18n mail_taal %}
+{% comment %}
+Bonmail (docs/features/kassa-cadeaubon.md), in de stijl van de orderbevestiging: statusbanner,
+"Hoi <naam>," en per cadeaubon een kaart met bedrag en code. De code is het geld: hij staat
+alleen in deze mail aan de koper. Alleen tabellen en inline stijlen voor Outlook en Gmail.
+{% endcomment %}
+{% block preheader %}
+    {% mailtaal %}
+        {% translate "Hier is de code van je cadeaubon. Bewaar deze mail goed." %}
+    {% endmailtaal %}
+{% endblock %}
+{% block status_banner %}
+    {% mailtaal %}
+        {% translate "Je cadeaubon staat klaar!" as t_banner %}
+    {% endmailtaal %}
+    {% include "emails/components/_status_banner.html" with banner_text=t_banner banner_color=success banner_tint=success_tint %}
+{% endblock %}
+{% block content %}
+    {% mailtaal %}
+        {% if voornaam %}
+            {% blocktranslate asvar t_hoi with naam=voornaam %}Hoi {{ naam }},{% endblocktranslate %}
+        {% else %}
+            {% translate "Hoi," as t_hoi %}
+        {% endif %}
+        {% translate "Bedankt voor je bestelling. Hieronder staat de code van je cadeaubon. Geef hem door aan wie je de bon cadeau doet, of print deze mail." as t_intro %}
+        {% translate "Cadeaubon" as t_kop %}
+        {% translate "Laat de code zien of noem hem bij het afrekenen. In delen opmaken mag: de rest blijft op de bon staan." as t_gebruik %}
+        {% translate "De code is het geld. Stuur hem alleen door naar wie de bon krijgt." as t_let_op %}
+    {% endmailtaal %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">{{ t_hoi }}</h2>
+    <p style="margin: 0 0 24px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ t_intro }}</p>
+    {% for bon in cadeaubonnen %}
+        <table role="presentation"
+               width="100%"
+               cellspacing="0"
+               cellpadding="0"
+               border="0"
+               style="margin: 16px 0;
+                      border: 1px solid {{ border_light }};
+                      border-radius: 8px;
+                      background-color: {{ card_bg }};
+                      overflow: hidden">
+            <tr>
+                <td style="padding: 10px 20px;
+                           background-color: {{ bg }};
+                           font-family: {{ font_body }};
+                           font-size: 11px;
+                           font-weight: 700;
+                           letter-spacing: 0.05em;
+                           text-transform: uppercase;
+                           color: {{ text_light }}">{{ t_kop }} &euro; {{ bon.bedrag }}</td>
+            </tr>
+            <tr>
+                <td style="padding: 20px; text-align: center">
+                    <p style="margin: 0 0 8px 0;
+                              font-family: Menlo, Consolas, monospace;
+                              font-size: 24px;
+                              font-weight: 700;
+                              letter-spacing: 1px;
+                              color: {{ text_accent }}">{{ bon.code }}</p>
+                    {% if bon.geldig_tot %}
+                        {% mailtaal %}
+                            {% blocktranslate asvar t_geldig with datum=bon.geldig_tot|date:"j F Y" %}Geldig tot en met {{ datum }}.{% endblocktranslate %}
+                        {% endmailtaal %}
+                        <p style="margin: 0;
+                                  font-family: {{ font_body }};
+                                  font-size: 13px;
+                                  color: {{ text_light }}">{{ t_geldig }}</p>
+                    {% endif %}
+                </td>
+            </tr>
+        </table>
+    {% endfor %}
+    <p style="margin: 16px 0 0 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ t_gebruik }}</p>
+    <p style="margin: 8px 0 0 0;
+              font-family: {{ font_body }};
+              font-size: 13px;
+              line-height: 1.6;
+              color: {{ text_light }}">{{ t_let_op }}</p>
+{% endblock %}
+{% block extra_content %}
+    {% include "emails/components/_contact_block.html" %}
+{% endblock %}

@@ -1,0 +1,44 @@
+{% load i18n %}
+{% if faq_items %}
+    <section class="home-faq-section" id="faq">
+        <div class="home-section-wrap">
+            <div class="home-section-header">
+                <h2 class="home-section-title">{% translate "Veelgestelde vragen" %}</h2>
+                <div class="home-section-line"></div>
+            </div>
+            <div class="home-faq-list" x-data="{ openItem: null }">
+                {% for item in faq_items %}
+                    <div class="home-faq-card"
+                         {% if "question" in item.nl_terugval %}lang="nl"{% endif %}
+                         :class="{ 'home-faq-card--open': openItem === {{ item.id }} }">
+                        <button class="home-faq-question"
+                                @click="openItem = openItem === {{ item.id }} ? null : {{ item.id }}"
+                                :aria-expanded="openItem === {{ item.id }}"
+                                aria-controls="home-faq-{{ item.id }}">
+                            <span>{{ item.question }}</span>
+                            <svg class="home-faq-chevron"
+                                 :class="{ 'home-faq-chevron--open': openItem === {{ item.id }} }"
+                                 width="20"
+                                 height="20"
+                                 viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="2"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round"
+                                 aria-hidden="true">
+                                <polyline points="6 9 12 15 18 9"></polyline>
+                            </svg>
+                        </button>
+                        <div id="home-faq-{{ item.id }}"
+                             class="home-faq-answer"
+                             x-show="openItem === {{ item.id }}"
+                             x-cloak>
+                            <div class="home-faq-answer-body">{{ item.answer|safe }}</div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+{% endif %}

@@ -1,0 +1,174 @@
+/* ============================================================
+   Checkout-indeling (PLAN_WEBSHOP_ZONDAGLABEL_CHECKOUT)
+
+   Alleen geladen via templates/webshop/checkout.html {% block extra_css %}.
+   Alles is gescoped op .checkout-layout (formulier + samenvatting) of
+   .checkout-bar (onderbalk, drawer en betaalkeuze uit _sticky_bar.html), zodat
+   de catalogus en de gedeelde _checkout.css ongemoeid blijven.
+
+   Breekpunt: één kolom t/m 1000 px, twee kolommen vanaf 1001 px. De oude
+   1440-grens in _checkout.css gebruikt enkelvoudige selectors; de dubbele
+   selectors hier winnen daarvan zonder !important.
+
+   Typografie: koppen 500, labels en totalen maximaal 600. Font-families en
+   kleuren blijven tenant-tokens. Safari 14 baseline (geen :has, geen gap-hacks).
+   ============================================================ */
+
+/* ---------- Genummerde blokken ---------- */
+.checkout-layout .checkout-step {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 28px 0 12px;
+    font-family: var(--font-heading);
+    font-size: 24px;
+    font-weight: 500;
+    line-height: 1.15;
+    color: var(--color-text);
+}
+.checkout-layout .checkout-step--first {
+    margin-top: 4px;
+}
+.checkout-layout .checkout-step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    background: var(--color-accent-light-bg);
+    color: var(--color-accent);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+/* ---------- Rustige gewichten ---------- */
+.checkout-layout .section-label,
+.checkout-layout .sidebar-title {
+    font-weight: 600;
+}
+.checkout-layout .field-label,
+.checkout-layout .item-name,
+.checkout-layout .fulfilment-name,
+.checkout-layout .location-name,
+.checkout-layout .cal-month,
+.checkout-layout .slot-chip.sel,
+.checkout-layout .payment-method-name,
+.checkout-bar .payment-method-name {
+    font-weight: 500;
+}
+.checkout-layout .total-row.grand,
+.checkout-layout .btn-pay,
+.checkout-bar .btn-pay,
+.checkout-bar .mobile-pay-total,
+.checkout-bar .payment-sheet-total {
+    font-weight: 600;
+}
+.checkout-bar .payment-sheet-head h3 {
+    font-weight: 500;
+}
+
+/* ---------- Blok 3: betalen ---------- */
+.checkout-layout .checkout-pay-context {
+    margin: 0 0 14px;
+    font-family: var(--font-ui);
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--color-text-light);
+}
+.checkout-layout .checkout-pay-context p + p {
+    margin-top: 4px;
+}
+.checkout-layout .checkout-pay-context-lead {
+    font-weight: 500;
+    color: var(--color-text);
+}
+.checkout-layout #betalen-section .minimum-order-warning {
+    margin: 0 0 14px;
+}
+
+/* ---------- Betaalkeuze (sheet t/m 1000 px, dialoog vanaf 1001 px) ---------- */
+.checkout-bar .payment-method-option {
+    width: 100%;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    min-height: 48px;
+}
+.checkout-bar .payment-method-option:focus-visible,
+.checkout-layout .checkout-choose-pay:focus-visible,
+.checkout-bar .payment-sheet-cta:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+}
+
+/* ---------- Samenvatting ---------- */
+.checkout-layout .checkout-summary {
+    display: none;
+}
+
+@media (min-width: 1001px) {
+    .checkout-page.checkout-layout {
+        grid-template-columns: minmax(0, 1fr) 320px;
+        max-width: 1040px;
+        gap: 28px;
+        padding-bottom: 80px;
+    }
+    .checkout-page.checkout-layout::before {
+        display: none;
+    }
+    .checkout-layout .checkout-summary {
+        display: block;
+        align-self: start;
+        position: sticky;
+        top: 80px;
+    }
+    /* Vanaf hier staat de foutmelding onder het mandje; niet dubbel in het betaalblok. */
+    .checkout-layout .checkout-error-box--pay {
+        display: none;
+    }
+    .checkout-bar .payment-sheet-backdrop {
+        display: block;
+    }
+    .checkout-bar .payment-sheet {
+        display: block;
+        top: 50%;
+        right: auto;
+        bottom: auto;
+        left: 50%;
+        width: 460px;
+        max-width: calc(100vw - 48px);
+        max-height: calc(100vh - 80px);
+        padding: 8px 24px 24px;
+        border-radius: 12px;
+        box-shadow: 0 12px 48px var(--shadow-color);
+        opacity: 0;
+        visibility: hidden;
+        transform: translate(-50%, -46%);
+        transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s;
+    }
+    .checkout-bar .payment-sheet.open {
+        opacity: 1;
+        visibility: visible;
+        transform: translate(-50%, -50%);
+    }
+    .checkout-bar .payment-sheet-handle {
+        visibility: hidden;
+        margin-bottom: 4px;
+    }
+    .checkout-bar .mobile-pay-bar,
+    .checkout-bar .mobile-minimum-warning,
+    .checkout-bar .cart-drawer,
+    .checkout-bar .cart-drawer-backdrop {
+        display: none;
+    }
+}
+
+@media (max-width: 600px) {
+    .checkout-layout .checkout-step {
+        font-size: 22px;
+        margin-top: 24px;
+    }
+}

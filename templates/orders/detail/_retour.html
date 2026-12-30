@@ -1,0 +1,141 @@
+{% load i18n %}
+{# Retouren per post bij deze bestelling (docs/features/retour.md). Context: retouren, retourcode_mogelijk. #}
+{% if retourcode_mogelijk and staff_level >= 40 %}
+    <div class="card">
+        <div class="card-header">{% translate "Gratis retour sturen" %}</div>
+        <div class="card-body">
+            <p class="form-hint">
+                {% translate "De klant krijgt een mail met een code. Daarmee meldt de klant de retour aan zonder te betalen; het label komt op jouw rekening. De code werkt één keer en is 30 dagen geldig." %}
+            </p>
+            <form method="post" action="{% url 'orders:retourcode_sturen' order.pk %}">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label class="form-label" for="retourcode-bericht">{% translate "Bericht (komt in de mail)" %}</label>
+                    <textarea id="retourcode-bericht"
+                              class="form-input"
+                              name="bericht"
+                              rows="3"
+                              maxlength="1000"
+                              required
+                              placeholder="{% translate "Bijvoorbeeld: sorry, we hebben je de verkeerde maling gestuurd." %}"></textarea>
+                </div>
+                <div class="location-actions">
+                    <button type="submit" class="bo-btn bo-btn-secondary bo-btn-sm">{% translate "Gratis retour sturen" %}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+{% endif %}
+{% for item in retouren %}
+    <div class="card">
+        <div class="card-header">{% translate "Retour" %}</div>
+        <div class="card-body">
+            <p class="form-hint">
+                <strong>{{ item.retour.get_status_display }}</strong>
+                ·
+                {% blocktranslate trimmed with datum=item.retour.aangemeld_op|date:"j F" %}
+                    aangemeld {{ datum }}
+                {% endblocktranslate %}
+                {% if item.retour.gratis %}
+                    · {% translate "gratis retour" %}
+                {% endif %}
+            </p>
+            {% if item.retour.zending and item.retour.zending.status == "fout" %}
+                <div class="message message-error mb-md" role="alert">
+                    {% blocktranslate trimmed with fout=item.retour.zending.fout_melding|default:_("onbekende fout") %}
+                        Retourlabel mislukt: {{ fout }}
+                    {% endblocktranslate %}
+                </div>
+            {% endif %}
+            {% if item.label_opnieuw and staff_level >= 20 %}
+                <form method="post"
+                      action="{% url 'orders:retourlabel_opnieuw' order.pk item.retour.pk %}">
+                    {% csrf_token %}
+                    <div class="location-actions">
+                        <button type="submit" class="bo-btn bo-btn-secondary bo-btn-sm">{% translate "Label opnieuw aanvragen" %}</button>
+                    </div>
+                </form>
+            {% endif %}
+            {% if item.retour.reden %}
+                <p class="form-hint">
+                    {% blocktranslate trimmed with tekst=item.retour.reden %}
+                        Opmerking klant: "{{ tekst }}"
+                    {% endblocktranslate %}
+                </p>
+            {% endif %}
+            {% if item.retour.status == "aangemeld" and not item.retour.gratis and staff_level >= 40 %}
+                <form method="post"
+                      action="{% url 'orders:retour_gratis_maken' order.pk item.retour.pk %}">
+                    {% csrf_token %}
+                    <p class="form-hint">
+                        {% translate "De klant moet het retourlabel nog betalen. Was het jullie fout? Dan maak je de retour hier gratis; het label komt dan op jouw rekening." %}
+                    </p>
+                    <div class="location-actions">
+                        <button type="submit" class="bo-btn bo-btn-secondary bo-btn-sm">{% translate "Maak deze retour gratis" %}</button>
+                    </div>
+                </form>
+            {% endif %}
+            {% if item.form %}
+                <form method="post"
+                      action="{% url 'orders:retour_ontvangen' order.pk item.retour.pk %}">
+                    {% csrf_token %}
+                    {% for regel in item.form.regels %}
+                        <div class="retour-ontvang-rij">
+                            <span class="retour-ontvang-naam">{{ regel.aantal }}x {{ regel.orderregel.product.name }}</span>
+                            <label class="form-label-sm">
+                                {% translate "Binnen" %}
+                                <input type="number"
+                                       class="form-input form-input-sm retour-ontvang-aantal"
+                                       name="ontvangen_{{ regel.pk }}"
+                                       value="{{ regel.aantal }}"
+                                       min="0"
+                                       max="{{ regel.aantal }}">
+                            </label>
+                            <label class="retour-ontvang-vink">
+                                <input type="checkbox" name="terug_{{ regel.pk }}" value="on">
+                                {% translate "Terug in de verkoop" %}
+                            </label>
+                        </div>
+                    {% endfor %}
+                    <p class="form-hint">{% translate "Vink alleen aan wat je weer kunt verkopen; dat telt terug in je voorraad." %}</p>
+                    {% if staff_level >= 40 %}
+                        <div class="location-actions">
+                            <button type="submit" class="bo-btn bo-btn-primary bo-btn-sm">
+                                {% translate "Retour ontvangen en terugbetalen" %}
+                            </button>
+                        </div>
+                    {% endif %}
+                </form>
+            {% else %}
+                {% if item.retour.creditfactuur %}
+                    <p class="form-hint">
+                        {% translate "Terugbetaling:" %}
+                        <a href="{% url 'orders:invoice_detail' item.retour.creditfactuur.pk %}">{{ item.retour.creditfactuur.invoice_number }}</a>
+                    </p>
+                {% elif item.retour.status == "ontvangen" and staff_level >= 40 %}
+                    <form method="post"
+                          action="{% url 'orders:retour_ontvangen' order.pk item.retour.pk %}">
+                        {% csrf_token %}
+                        <div class="location-actions">
+                            <button type="submit" class="bo-btn bo-btn-primary bo-btn-sm">{% translate "Terugbetalen" %}</button>
+                        </div>
+                    </form>
+                {% endif %}
+                {% for regel in item.retour.regels.all %}
+                    <p class="form-hint">
+                        {{ regel.aantal }}x {{ regel.orderregel.product.name }}
+                        {% if regel.ontvangen_aantal is not None %}
+                            ·
+                            {% blocktranslate trimmed with aantal=regel.ontvangen_aantal %}
+                                {{ aantal }} binnen
+                            {% endblocktranslate %}
+                            {% if regel.terug_in_verkoop %}
+                                · {% translate "terug in de verkoop" %}
+                            {% endif %}
+                        {% endif %}
+                    </p>
+                {% endfor %}
+            {% endif %}
+        </div>
+    </div>
+{% endfor %}

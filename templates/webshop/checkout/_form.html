@@ -1,0 +1,582 @@
+{% load static i18n %}
+{% translate "Verwijderen" as t_verwijderen %}
+{% translate "Gratis afhalen" as t_gratis_afhalen %}
+{% translate "Gratis verzending" as t_gratis_verzending %}
+{% translate "Verzendkosten" as t_verzendkosten %}
+{% translate "Volgt" as t_volgt %}
+{% blocktranslate asvar t_per_stuk_extra with prijs="%(prijs)s" %}+{{ prijs }} per stuk{% endblocktranslate %}
+{% blocktranslate asvar t_per_stuk with prijs="%(prijs)s" %}{{ prijs }}/stuk{% endblocktranslate %}
+{% blocktranslate asvar t_nog_tot_gratis with bedrag="%(bedrag)s" %}Nog {{ bedrag }} tot gratis verzending{% endblocktranslate %}
+{% blocktranslate asvar t_minimum with bedrag="%(bedrag)s" %}Het minimale bestelbedrag is {{ bedrag }}.{% endblocktranslate %}
+<!-- Checkout form -->
+<template x-if="!orderResult">
+    <div class="checkout-page checkout-layout">
+        <div class="checkout-main">
+            <!-- Sticky topbar with back link and progress -->
+            <div class="checkout-topbar">
+                <a href="{% url 'shop-products' %}" class="checkout-back-link">
+                    <svg width="16"
+                         height="16"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="2"
+                         stroke-linecap="round"
+                         stroke-linejoin="round">
+                        <polyline points="15 18 9 12 15 6"></polyline>
+                    </svg>
+                    {% translate "Verder winkelen" %}
+                </a>
+            </div>
+            {% include "webshop/checkout/_open_order_kaart.html" %}
+            <div class="checkout-form-error"
+                 x-show="formError"
+                 x-transition
+                 x-text="formError"></div>
+            {# Alleen recepten: geen cadeau of actiecode (orders/services/digitaal.py). #}
+            <div x-show="!alleenRecepten">{% include "webshop/checkout/_gift.html" %}</div>
+            <h2 class="checkout-step checkout-step--first" x-show="!alleenRecepten">
+                <span class="checkout-step-num" aria-hidden="true">1</span>
+                <span x-text="stepOneLabel">
+                    {% if fulfilment_mode == "delivery_only" or bezorgen_eerst %}
+                        {% translate "Bezorgen" %}
+                    {% else %}
+                        {% translate "Afhalen" %}
+                    {% endif %}
+                </span>
+            </h2>
+            {% include "webshop/checkout/_boeking_personen.html" %}
+            <!-- Preselected summary -->
+            <div class="preselect-summary"
+                 x-show="(preselected || dateLocked) && !alleenRecepten"
+                 x-transition
+                 x-cloak>
+                <span class="preselect-dot"></span>
+                <span class="preselect-text"
+                      x-text="(() => { const loc = pickupLocations.find(l => l.id === selectedLocationId); const locName = loc ? loc.name : ''; if (!selectedDate) return locName; return CalendarUtils.formatDateLabelTaal(selectedDate) + (locName ? ' \u2014 ' + locName : ''); })()"></span>
+                <button type="button"
+                        class="preselect-edit"
+                        @click="preselected = false; dateLocked = false">{% translate "Wijzig" %}</button>
+            </div>
+            <!-- Fulfilment toggle -->
+            {% if fulfilment_mode == "pickup_and_delivery" %}
+                <div class="section"
+                     x-show="!preselected && !isBoeking && !(giftActive && !promoLinkPost) && !promoPickupOnly && !alleenRecepten">
+                    <p class="section-label">
+                        {% if bezorgen_eerst %}
+                            {% translate "Bezorgen of afhalen" %}
+                        {% else %}
+                            {% translate "Afhalen of bezorgen" %}
+                        {% endif %}
+                    </p>
+                    <div class="fulfilment-toggle">
+                        {% if bezorgen_eerst %}
+                            {% include "webshop/checkout/_tegel_bezorgen.html" %}
+                            {% include "webshop/checkout/_tegel_afhalen.html" %}
+                        {% else %}
+                            {% include "webshop/checkout/_tegel_afhalen.html" %}
+                            {% include "webshop/checkout/_tegel_bezorgen.html" %}
+                        {% endif %}
+                    </div>
+                </div>
+            {% endif %}
+            {% include "webshop/checkout/_gegevens_digitaal.html" %}
+            <!-- PICKUP FLOW -->
+            <template x-if="fulfilmentType === 'pickup'">
+                <div>
+                    <!-- Location tiles -->
+                    <div class="section checkout-scroll-section"
+                         id="pickup-location-section"
+                         x-show="!preselected"
+                         :class="{ 'has-error': fieldError('selectedLocationId') }">
+                        <p class="section-label" x-text="locationLabel">{% translate "Afhaallocatie" %}</p>
+                        <p class="boeking-nergens" x-show="boekingNergens" x-cloak>
+                            {% translate "Deze boeking kan nu op geen enkele locatie. Neem contact met ons op, dan zoeken we samen een datum." %}
+                        </p>
+                        <!-- Tiles for 1-3 locations -->
+                        <div class="location-tiles" x-show="pickupLocations.length <= 3">
+                            <template x-for="loc in pickupLocations" :key="loc.id">
+                                <div class="location-tile"
+                                     :class="{ 'selected': selectedLocationId === loc.id }"
+                                     @click="selectLocation(loc.id)">
+                                    <p class="location-name" x-text="loc.name"></p>
+                                    <div class="location-meta">
+                                        <template x-if="loc.address">
+                                            <p class="location-address" x-text="loc.address"></p>
+                                        </template>
+                                        <template x-if="loc.phone">
+                                            <p class="location-phone" x-text="loc.phone"></p>
+                                        </template>
+                                        <template x-if="loc.opening_hours">
+                                            <p class="location-hours" x-text="loc.opening_hours"></p>
+                                        </template>
+                                    </div>
+                                    <template x-if="loc.open_days && loc.open_days.length > 0">
+                                        <div class="location-days">
+                                            <template x-for="label in loc.open_day_labels" :key="label">
+                                                <span class="location-day" x-text="label"></span>
+                                            </template>
+                                        </div>
+                                    </template>
+                                </div>
+                            </template>
+                        </div>
+                        <!-- Dropdown for 4+ locations -->
+                        <div class="location-select-wrap" x-show="pickupLocations.length > 3">
+                            <select class="field-input location-select"
+                                    @change="if ($event.target.value) selectLocation(parseInt($event.target.value))"
+                                    :value="selectedLocationId || ''">
+                                <option value="" disabled selected>{% translate "Kies een afhaallocatie" %}</option>
+                                <template x-for="loc in pickupLocations" :key="loc.id">
+                                    <option :value="loc.id"
+                                            :selected="selectedLocationId === loc.id"
+                                            x-text="loc.name + (loc.address ? ' — ' + loc.address : '')"></option>
+                                </template>
+                            </select>
+                            <!-- Show selected location details below dropdown -->
+                            <template x-if="selectedLocationId && pickupLocations.length > 3">
+                                <div class="location-selected-detail">
+                                    <template x-for="loc in pickupLocations.filter(l => l.id === selectedLocationId)"
+                                              :key="loc.id">
+                                        <div>
+                                            <div class="location-meta">
+                                                <template x-if="loc.address">
+                                                    <p class="location-address" x-text="loc.address"></p>
+                                                </template>
+                                                <template x-if="loc.phone">
+                                                    <p class="location-phone" x-text="loc.phone"></p>
+                                                </template>
+                                                <template x-if="loc.opening_hours">
+                                                    <p class="location-hours" x-text="loc.opening_hours"></p>
+                                                </template>
+                                            </div>
+                                            <template x-if="loc.open_days && loc.open_days.length > 0">
+                                                <div class="location-days">
+                                                    <template x-for="label in loc.open_day_labels" :key="label">
+                                                        <span class="location-day" x-text="label"></span>
+                                                    </template>
+                                                </div>
+                                            </template>
+                                        </div>
+                                    </template>
+                                </div>
+                            </template>
+                        </div>
+                        <p class="field-error"
+                           :class="{ 'show': fieldError('selectedLocationId') }"
+                           x-text="fieldError('selectedLocationId')"></p>
+                    </div>
+                    <!-- Calendar -->
+                    <div class="section checkout-scroll-section"
+                         id="date-section"
+                         x-show="selectedLocationId && !preselected && !dateLocked"
+                         x-transition
+                         :class="{ 'has-error': fieldError('selectedDate') }">
+                        <p class="section-label" x-text="dateLabel">{% translate "Afhaaldatum" %}</p>
+                        {% include "webshop/checkout/_calendar.html" %}
+                        <p class="boeking-dagen-hint"
+                           x-show="boekingDagenHint"
+                           x-cloak
+                           x-text="boekingDagenHint"></p>
+                        <p class="field-error"
+                           :class="{ 'show': fieldError('selectedDate') }"
+                           x-text="fieldError('selectedDate')"></p>
+                    </div>
+                    <!-- Tijdsblok (afhaal, alleen als de locatie blokken aanbiedt) -->
+                    <div class="section checkout-scroll-section"
+                         id="slot-section"
+                         x-show="selectedLocationId && selectedDate && availableSlots.length > 0"
+                         x-transition
+                         :class="{ 'has-error': fieldError('selectedSlot') }">
+                        <p class="section-label">{% translate "Afhaaltijd" %}</p>
+                        <p class="slot-sublabel">{% translate "Kies een tijdsblok" %}</p>
+                        <div class="slot-row">
+                            <template x-for="slot in availableSlots" :key="slot.start">
+                                <button type="button"
+                                        class="slot-chip"
+                                        :class="{ 'sel': selectedSlot === slot.start, 'dim': slot.is_full }"
+                                        :disabled="slot.is_full"
+                                        @click="!slot.is_full && selectSlot(slot.start)">
+                                    <span x-text="slot.start + ' - ' + slot.end"></span>
+                                    <span class="slot-chip-full" x-show="slot.is_full">{% translate "vol" context "kalenderdag" %}</span>
+                                </button>
+                            </template>
+                        </div>
+                        <p class="field-error"
+                           :class="{ 'show': fieldError('selectedSlot') }"
+                           x-text="fieldError('selectedSlot')"></p>
+                    </div>
+                    <!-- Contact details (pickup) -->
+                    <h2 class="checkout-step">
+                        <span class="checkout-step-num" aria-hidden="true">2</span>
+                        {% translate "Jouw gegevens" %}
+                    </h2>
+                    <div class="section checkout-scroll-section" id="gegevens-section">
+                        <div class="field" :class="{ 'has-error': fieldError('customerName') }">
+                            <label class="field-label">{% translate "Naam *" %}</label>
+                            <div class="field-wrap">
+                                <input type="text"
+                                       class="field-input"
+                                       :class="{ 'valid': fieldValid('customerName'), 'invalid': fieldError('customerName') }"
+                                       autocomplete="name"
+                                       x-model="customerName"
+                                       @blur="touched.customerName = true; validateField('customerName')"
+                                       @input="if (touched.customerName) validateField('customerName')">
+                                <span class="field-check" x-show="fieldValid('customerName')">✓</span>
+                            </div>
+                            <p class="field-error"
+                               :class="{ 'show': fieldError('customerName') }"
+                               x-text="fieldError('customerName')"></p>
+                        </div>
+                        <div class="field" :class="{ 'has-error': fieldError('customerPhone') }">
+                            <label class="field-label">{% translate "Telefoonnummer *" %}</label>
+                            <div class="field-wrap">
+                                <input type="tel"
+                                       class="field-input"
+                                       :class="{ 'valid': fieldValid('customerPhone'), 'invalid': fieldError('customerPhone') }"
+                                       autocomplete="tel"
+                                       inputmode="tel"
+                                       x-model="customerPhone"
+                                       @blur="touched.customerPhone = true; validateField('customerPhone')"
+                                       @input="if (touched.customerPhone) validateField('customerPhone')">
+                                <span class="field-check" x-show="fieldValid('customerPhone')">✓</span>
+                            </div>
+                            <p class="field-error"
+                               :class="{ 'show': fieldError('customerPhone') }"
+                               x-text="fieldError('customerPhone')"></p>
+                        </div>
+                        <div class="field" :class="{ 'has-error': fieldError('customerEmail') }">
+                            <label class="field-label">{% translate "E-mailadres *" %}</label>
+                            <div class="field-wrap">
+                                <input type="email"
+                                       class="field-input"
+                                       :class="{ 'valid': fieldValid('customerEmail'), 'invalid': fieldError('customerEmail') }"
+                                       autocomplete="email"
+                                       inputmode="email"
+                                       x-model="customerEmail"
+                                       @blur="touched.customerEmail = true; validateField('customerEmail')"
+                                       @input="if (touched.customerEmail) validateField('customerEmail')">
+                                <span class="field-check" x-show="fieldValid('customerEmail')">✓</span>
+                            </div>
+                            <p class="field-error"
+                               :class="{ 'show': fieldError('customerEmail') }"
+                               x-text="fieldError('customerEmail')"></p>
+                        </div>
+                        <div class="field">
+                            <label class="field-label">
+                                {% translate "Bedrijfsnaam" %} <span class="field-optional">{% translate "(optioneel)" %}</span>
+                            </label>
+                            <input type="text"
+                                   class="field-input"
+                                   autocomplete="organization"
+                                   x-model="companyName">
+                        </div>
+                        <div class="field">
+                            <label class="field-label">
+                                {% translate "Opmerkingen" %} <span class="field-optional">{% translate "(optioneel)" %}</span>
+                            </label>
+                            <textarea class="field-input" x-model="notes" rows="3"></textarea>
+                        </div>
+                        <!-- Invoice checkbox -->
+                        <div class="checkbox-row"
+                             :class="{ 'checked': wantInvoice }"
+                             @click="wantInvoice = !wantInvoice; if (wantInvoice && !billingName) { billingName = customerName; billingCompany = companyName; } updatePaymentMethods();">
+                            <div class="checkbox-box">
+                                <svg class="checkbox-check"
+                                     viewBox="0 0 12 12"
+                                     fill="none"
+                                     stroke="currentColor"
+                                     stroke-width="2"
+                                     stroke-linecap="round"
+                                     stroke-linejoin="round">
+                                    <path d="M2 6l3 3 5-5"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="checkbox-label">{% translate "Ik wil graag een factuur ontvangen" %}</p>
+                                <p class="checkbox-sublabel">{% translate "Op een apart factuuradres" %}</p>
+                            </div>
+                        </div>
+                        <!-- Billing fields (pickup) -->
+                        {% include "webshop/checkout/_billing_fields.html" with visible_expr="wantInvoice" %}
+                        <template x-if="!isBoeking && !giftActive">
+                            <div>{% include "webshop/checkout/_recurring_option.html" %}</div>
+                        </template>
+                    </div>
+                </div>
+            </template>
+            <!-- DELIVERY FLOW -->
+            <template x-if="fulfilmentType === 'delivery'">
+                <div>
+                    {% include "webshop/checkout/_verzenden.html" %}
+                    <h2 class="checkout-step">
+                        <span class="checkout-step-num" aria-hidden="true">2</span>
+                        {% translate "Jouw gegevens" %}
+                    </h2>
+                    <div class="section checkout-scroll-section" id="delivery-section">
+                        <p class="section-label">{% translate "Bezorggegevens" %}</p>
+                        <div class="field" :class="{ 'has-error': fieldError('shippingName') }">
+                            <label class="field-label">{% translate "Naam *" %}</label>
+                            <div class="field-wrap">
+                                <input type="text"
+                                       class="field-input"
+                                       :class="{ 'valid': fieldValid('shippingName'), 'invalid': fieldError('shippingName') }"
+                                       autocomplete="shipping name"
+                                       x-model="shippingName"
+                                       @blur="touched.shippingName = true; validateField('shippingName')"
+                                       @input="if (touched.shippingName) validateField('shippingName')">
+                                <span class="field-check" x-show="fieldValid('shippingName')">✓</span>
+                            </div>
+                            <p class="field-error"
+                               :class="{ 'show': fieldError('shippingName') }"
+                               x-text="fieldError('shippingName')"></p>
+                        </div>
+                        <div class="field" :class="{ 'has-error': fieldError('customerPhone') }">
+                            <label class="field-label">{% translate "Telefoonnummer *" %}</label>
+                            <div class="field-wrap">
+                                <input type="tel"
+                                       class="field-input"
+                                       :class="{ 'valid': fieldValid('customerPhone'), 'invalid': fieldError('customerPhone') }"
+                                       autocomplete="tel"
+                                       inputmode="tel"
+                                       x-model="customerPhone"
+                                       @blur="touched.customerPhone = true; validateField('customerPhone')"
+                                       @input="if (touched.customerPhone) validateField('customerPhone')">
+                                <span class="field-check" x-show="fieldValid('customerPhone')">✓</span>
+                            </div>
+                            <p class="field-error"
+                               :class="{ 'show': fieldError('customerPhone') }"
+                               x-text="fieldError('customerPhone')"></p>
+                        </div>
+                        <div class="field" :class="{ 'has-error': fieldError('customerEmail') }">
+                            <label class="field-label">{% translate "E-mailadres *" %}</label>
+                            <div class="field-wrap">
+                                <input type="email"
+                                       class="field-input"
+                                       :class="{ 'valid': fieldValid('customerEmail'), 'invalid': fieldError('customerEmail') }"
+                                       autocomplete="email"
+                                       inputmode="email"
+                                       x-model="customerEmail"
+                                       @blur="touched.customerEmail = true; validateField('customerEmail')"
+                                       @input="if (touched.customerEmail) validateField('customerEmail')">
+                                <span class="field-check" x-show="fieldValid('customerEmail')">✓</span>
+                            </div>
+                            <p class="field-error"
+                               :class="{ 'show': fieldError('customerEmail') }"
+                               x-text="fieldError('customerEmail')"></p>
+                        </div>
+                        <div class="field">
+                            <label class="field-label">
+                                {% translate "Bedrijfsnaam" %} <span class="field-optional">{% translate "(optioneel)" %}</span>
+                            </label>
+                            <input type="text"
+                                   class="field-input"
+                                   autocomplete="shipping organization"
+                                   x-model="shippingCompany">
+                        </div>
+                        <template x-if="verzendtZonderDag">
+                            {% include "webshop/checkout/_adres_post.html" %}
+                        </template>
+                        <template x-if="!verzendtZonderDag">
+                            {% include "webshop/checkout/_adres_bezorgen.html" %}
+                        </template>
+                        <div class="field">
+                            <label class="field-label">
+                                {% translate "Opmerkingen" %} <span class="field-optional">{% translate "(optioneel)" %}</span>
+                            </label>
+                            <textarea class="field-input" x-model="notes" rows="3"></textarea>
+                        </div>
+                        <!-- Different billing checkbox -->
+                        <div class="checkbox-row"
+                             :class="{ 'checked': differentBilling }"
+                             @click="differentBilling = !differentBilling; if (differentBilling && !billingName) { billingName = shippingName || customerName; billingCompany = shippingCompany; }">
+                            <div class="checkbox-box">
+                                <svg class="checkbox-check"
+                                     viewBox="0 0 12 12"
+                                     fill="none"
+                                     stroke="currentColor"
+                                     stroke-width="2"
+                                     stroke-linecap="round"
+                                     stroke-linejoin="round">
+                                    <path d="M2 6l3 3 5-5"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="checkbox-label">{% translate "Ander factuuradres" %}</p>
+                                <p class="checkbox-sublabel">{% translate "Factuur op een ander adres ontvangen" %}</p>
+                            </div>
+                        </div>
+                        <!-- Billing fields (delivery) -->
+                        {% include "webshop/checkout/_billing_fields.html" with visible_expr="differentBilling" %}
+                    </div>
+                </div>
+            </template>
+            {% include "webshop/checkout/_pay_section.html" %}
+        </div>
+        <!-- Samenvatting (eigen class: de oude .checkout-sidebar verbergt _checkout.css t/m 1440 px) -->
+        <div class="checkout-summary">
+            <div class="sidebar-card">
+                <div class="sidebar-header">
+                    <p class="sidebar-title" x-text="summaryTitle">{% translate "Je bestelling" %}</p>
+                </div>
+                <div class="sidebar-items">
+                    {% include "webshop/checkout/_gift.html" with part="line" item_class="sidebar-item" %}
+                    <template x-for="item in items" :key="item.cart_key || item.product_id">
+                        <div class="sidebar-item">
+                            <div class="item-row-top">
+                                <template x-if="item.image">
+                                    <img class="item-thumb" :src="item.image" :alt="item.name">
+                                </template>
+                                <template x-if="!item.image">
+                                    <span class="item-thumb item-thumb-placeholder"
+                                          x-text="item.name.charAt(0)"></span>
+                                </template>
+                                <p class="item-name" x-text="item.name"></p>
+                                <button class="item-remove"
+                                        @click="removeItem(item.cart_key || String(item.product_id))"
+                                        title="{{ t_verwijderen }}">×</button>
+                            </div>
+                            <template x-if="!isBoeking && item.options_display && item.options_display.length > 0">
+                                <div class="item-options">
+                                    <template x-for="opt in item.options_display" :key="opt.name">
+                                        <span class="item-opt" x-text="opt.name"></span>
+                                    </template>
+                                </div>
+                            </template>
+                            <template x-if="item.custom_text">
+                                <div class="item-custom-text">
+                                    <span class="item-custom-text-label">{% translate "Tekst:" %}</span>
+                                    <span class="item-custom-text-value" x-text="item.custom_text"></span>
+                                    <template x-if="parseFloat(item.custom_text_fee) > 0">
+                                        <span class="item-custom-text-fee"
+                                              x-text="'{{ t_per_stuk_extra|escapejs }}'.split('%(prijs)s').join(formatPrice(item.custom_text_fee))"></span>
+                                    </template>
+                                </div>
+                            </template>
+                            <template x-if="isBoeking">
+                                <div class="boeking-regels">
+                                    <template x-for="(regel, r) in boekingRegels(item)" :key="r">
+                                        <div class="boeking-regel">
+                                            <span x-text="regel.name"></span>
+                                            <span x-text="formatPrice(regel.amount)"></span>
+                                        </div>
+                                    </template>
+                                </div>
+                            </template>
+                            {# Recept per mail: geen aantal, geen bedrag (docs/features/digitale-download.md). #}
+                            <p class="item-unit-price" x-show="item.is_digitaal">{% translate "Gratis, per mail" %}</p>
+                            <div class="item-row-bottom" x-show="!isBoeking && !item.is_digitaal">
+                                <span class="item-unit-price"
+                                      x-text="'{{ t_per_stuk|escapejs }}'.split('%(prijs)s').join(formatPrice((parseFloat(item.price) || 0) + (parseFloat(item.options_total) || 0) + (parseFloat(item.custom_text_fee) || 0)))"></span>
+                                <div class="item-qty">
+                                    <button @click="updateQuantity(item.cart_key || String(item.product_id), -1)">−</button>
+                                    <span class="item-qty-num" x-text="item.quantity"></span>
+                                    <button @click="updateQuantity(item.cart_key || String(item.product_id), 1)">+</button>
+                                </div>
+                                <span class="item-line-total" x-text="formatPrice(lineTotal(item))"></span>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+                <!-- Upsell section (fixed, between items and totals) -->
+                {% include "webshop/includes/_checkout_upsell.html" %}
+                {% if promo_field_visible %}
+                    <div x-show="!alleenRecepten">{% include "webshop/checkout/_promo.html" with scope="sidebar" %}</div>
+                {% endif %}
+                <div class="sidebar-totals">
+                    <!-- Fulfilment summary -->
+                    <div class="sidebar-fulfilment-summary"
+                         x-show="fulfilmentType === 'pickup' && selectedDate && selectedLocationId"
+                         x-transition>
+                        <p class="fulfilment-summary-label" x-text="fulfilmentSummaryLabel">{% translate "Afhalen" %}</p>
+                        <p class="fulfilment-summary-detail"
+                           x-text="(() => { const loc = pickupLocations.find(l => l.id === selectedLocationId); const locName = loc ? loc.name : ''; if (!selectedDate) return locName; return CalendarUtils.formatKortLabelTaal(selectedDate) + ' - ' + locName; })()">
+                        </p>
+                    </div>
+                    <div class="sidebar-fulfilment-summary"
+                         x-show="fulfilmentType === 'delivery'"
+                         x-transition>
+                        <p class="fulfilment-summary-label">{% translate "Bezorgen" %}</p>
+                        <p class="fulfilment-summary-detail"
+                           x-show="shippingCity"
+                           x-text="[adresRegel, shippingPostcode, shippingCity].filter(Boolean).join(', ')"></p>
+                    </div>
+                    <!-- Free shipping progress bar -->
+                    <template x-if="fulfilmentType === 'delivery' && freeShippingThreshold !== null && !allowsOnAccount">
+                        <div class="shipping-progress" :class="{ 'achieved': freeShipping }">
+                            <div class="shipping-msg">
+                                <span x-show="freeShipping">✓ {% translate "Gratis verzending!" %}</span>
+                                <span x-show="!freeShipping"
+                                      x-text="'{{ t_nog_tot_gratis|escapejs }}'.split('%(bedrag)s').join(formatPrice(freeShippingThreshold - subtotal))"></span>
+                            </div>
+                            <div class="shipping-bar">
+                                <div class="shipping-bar-fill"
+                                     :style="'width:' + Math.min(100, (subtotal / freeShippingThreshold) * 100) + '%'">
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                    <div class="total-row" x-show="!isBoeking">
+                        <span>{% translate "Subtotaal" %}</span>
+                        <span x-text="formatPrice(subtotal)"></span>
+                    </div>
+                    <div class="total-row"
+                         x-show="!isBoeking"
+                         :class="{ 'free': fulfilmentType === 'pickup' || freeShipping }">
+                        <span x-text="fulfilmentType === 'pickup' ? '{{ t_gratis_afhalen|escapejs }}' : (freeShipping ? '{{ t_gratis_verzending|escapejs }}' : '{{ t_verzendkosten|escapejs }}')"></span>
+                        <span x-text="fulfilmentType === 'pickup' || freeShipping ? ((window.WinkelBedrag && WinkelBedrag.vreemd(0)) || '€ 0,00') : (verzendkostenOnbekend ? '{{ t_volgt|escapejs }}' : formatPrice(shippingCost))"></span>
+                    </div>
+                    {# Toeslag kleine bestelling (checkout-toeslag.js); de server rekent hem zelf. #}
+                    <div class="total-row" x-show="toeslag > 0" x-cloak>
+                        <span>{% translate "Toeslag kleine bestelling" %}</span>
+                        <span x-text="formatPrice(toeslag)"></span>
+                    </div>
+                    <div class="total-row minor" x-show="toeslag > 0" x-cloak>
+                        <span x-text="toeslagHint"></span>
+                    </div>
+                    <div class="total-row minor" x-show="items.length > 0">
+                        <span>{% translate "Waarvan btw (indicatie)" %}</span>
+                        <span x-text="formatPrice(vatAmount)"></span>
+                    </div>
+                    <div class="total-row grand"
+                         x-data="{ pulse: false }"
+                         x-effect="totalAmount; pulse = true"
+                         :class="{ 'total-pulse': pulse }"
+                         @animationend="pulse = false">
+                        <span>{% translate "Totaal" %}</span>
+                        <span x-text="formatPrice(totalAmount)"></span>
+                    </div>
+                </div>
+                <div class="minimum-order-warning" x-show="belowMinimum" x-cloak>
+                    <p x-text="'{{ t_minimum|escapejs }}'.split('%(bedrag)s').join(formatPrice(minimumOrderAmount))"></p>
+                </div>
+                <!-- 1B-blokkade (#19): onmogelijke kar -> afrekenen hard geblokkeerd. -->
+                <div class="minimum-order-warning"
+                     id="cart-conflict-help"
+                     x-show="cartConflict"
+                     x-cloak
+                     role="alert">
+                    <p>
+                        {% translate "Deze producten kunnen niet op dezelfde dag worden afgehaald. Los eerst je mandje op om af te rekenen." %}
+                    </p>
+                </div>
+                <div class="sidebar-pay">
+                    <button type="button"
+                            class="btn-pay checkout-choose-pay"
+                            :class="{ 'loading': submitting }"
+                            :disabled="submitting || belowMinimum || cartConflict || noPaymentMethods || giftBusy"
+                            :aria-describedby="cartConflict ? 'cart-conflict-help' : null"
+                            @click="requestPayment()">
+                        <span x-show="!submitting" x-text="payButtonLabel"></span>
+                        <span x-show="submitting">{% translate "Even geduld..." %}</span>
+                    </button>
+                    {# Onder het mandje, waar de klant net op bestellen drukte; het mandje blijft in beeld (sticky). #}
+                    <div class="checkout-error-box" x-show="error" role="alert">
+                        <p class="checkout-error-msg" x-text="error"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</template>

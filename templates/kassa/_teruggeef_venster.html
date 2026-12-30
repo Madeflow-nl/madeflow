@@ -1,0 +1,44 @@
+{% comment %}
+Balierekening niet afgemaakt: het betaalde deel contant teruggeven (splitsen.js, balierekening.py).
+Zelfde vorm als "Tafel annuleren".
+{% endcomment %}
+{% load i18n %}
+{% blocktranslate asvar t_terug_titel with naam="%(naam)s" %}{{ naam }} niet afmaken?{% endblocktranslate %}
+{% blocktranslate asvar t_terug_uitleg with bedrag="%(bedrag)s" %}Geef {{ bedrag }} contant terug uit de kassalade. De verkoop vervalt.{% endblocktranslate %}
+{% blocktranslate asvar t_terug_bon with bedrag="%(bedrag)s" %}{{ bedrag }} gaat terug op de cadeaubon.{% endblocktranslate %}
+<template x-if="teruggeefOpen && zaalActief">
+    <div class="k-modal-overlay"
+         @click.self="teruggeefOpen = false"
+         @keydown.escape.window="teruggeefOpen = false">
+        <div class="k-modal k-annuleer-modal"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="k-teruggeef-titel">
+            <div class="k-modal-head">
+                <span id="k-teruggeef-titel"
+                      class="k-modal-title"
+                      x-text="'{{ t_terug_titel|escapejs }}'.split('%(naam)s').join(zaalActief.naam)"></span>
+            </div>
+            <div class="k-modal-body">
+                <p class="k-annuleer-uitleg"
+                   x-show="deelBetaald(zaalActief) && terugContant(zaalActief) > 0"
+                   x-text="'{{ t_terug_uitleg|escapejs }}'.split('%(bedrag)s').join(zaalBedrag(terugContant(zaalActief).toFixed(2)))">
+                </p>
+                <p class="k-annuleer-uitleg"
+                   x-show="terugOpBon(zaalActief) > 0"
+                   x-text="'{{ t_terug_bon|escapejs }}'.split('%(bedrag)s').join(zaalBedrag(terugOpBon(zaalActief).toFixed(2)))">
+                </p>
+                <p class="k-annuleer-uitleg" x-show="!deelBetaald(zaalActief)">
+                    {% translate "Er is nog niets betaald. De verkoop vervalt." %}
+                </p>
+            </div>
+            <div class="k-modal-foot">
+                <button type="button" class="k-annuleer-terug" @click="teruggeefOpen = false">{% translate "Terug" %}</button>
+                <button type="button"
+                        class="k-annuleer-bevestig"
+                        :disabled="zaalBezig"
+                        @click="geefTerug()">{% translate "Laten vervallen" %}</button>
+            </div>
+        </div>
+    </div>
+</template>

@@ -1,0 +1,27 @@
+{
+  "_bron": "Rijksoverheid adviesdata schoolvakanties (rijksoverheid.nl/themas/onderwijs/schoolvakanties). Schooljaar 2024-2025 is door Rijksoverheid gearchiveerd en kruisgeverifieerd via medilexonderwijs.nl en schoolvakanties-nederland.nl (2 onafhankelijke bronnen, identiek). Peildatum: 2026-07-04.",
+  "_conventie": "Periodes zijn inclusief [startdatum, einddatum], ISO-datums (YYYY-MM-DD). Regio-indeling Noord/Midden/Zuid volgens Rijksoverheid. Adviesdata: scholen mogen afwijken; voor de forecast is het advies-signaal voldoende (de multiplier wordt per tenant empirisch geleerd).",
+  "schooljaren": {
+    "2024-2025": [
+      {"type": "herfst", "noord": ["2024-10-26", "2024-11-03"], "midden": ["2024-10-26", "2024-11-03"], "zuid": ["2024-10-19", "2024-10-27"]},
+      {"type": "kerst", "noord": ["2024-12-21", "2025-01-05"], "midden": ["2024-12-21", "2025-01-05"], "zuid": ["2024-12-21", "2025-01-05"]},
+      {"type": "voorjaar", "noord": ["2025-02-15", "2025-02-23"], "midden": ["2025-02-22", "2025-03-02"], "zuid": ["2025-02-22", "2025-03-02"]},
+      {"type": "mei", "noord": ["2025-04-26", "2025-05-04"], "midden": ["2025-04-26", "2025-05-04"], "zuid": ["2025-04-26", "2025-05-04"]},
+      {"type": "zomer", "noord": ["2025-07-12", "2025-08-24"], "midden": ["2025-07-19", "2025-08-31"], "zuid": ["2025-07-05", "2025-08-17"]}
+    ],
+    "2025-2026": [
+      {"type": "herfst", "noord": ["2025-10-18", "2025-10-26"], "midden": ["2025-10-18", "2025-10-26"], "zuid": ["2025-10-11", "2025-10-19"]},
+      {"type": "kerst", "noord": ["2025-12-20", "2026-01-04"], "midden": ["2025-12-20", "2026-01-04"], "zuid": ["2025-12-20", "2026-01-04"]},
+      {"type": "voorjaar", "noord": ["2026-02-21", "2026-03-01"], "midden": ["2026-02-14", "2026-02-22"], "zuid": ["2026-02-14", "2026-02-22"]},
+      {"type": "mei", "noord": ["2026-04-25", "2026-05-03"], "midden": ["2026-04-25", "2026-05-03"], "zuid": ["2026-04-25", "2026-05-03"]},
+      {"type": "zomer", "noord": ["2026-07-04", "2026-08-16"], "midden": ["2026-07-18", "2026-08-30"], "zuid": ["2026-07-11", "2026-08-23"]}
+    ],
+    "2026-2027": [
+      {"type": "herfst", "noord": ["2026-10-10", "2026-10-18"], "midden": ["2026-10-17", "2026-10-25"], "zuid": ["2026-10-17", "2026-10-25"]},
+      {"type": "kerst", "noord": ["2026-12-19", "2027-01-03"], "midden": ["2026-12-19", "2027-01-03"], "zuid": ["2026-12-19", "2027-01-03"]},
+      {"type": "voorjaar", "noord": ["2027-02-20", "2027-02-28"], "midden": ["2027-02-20", "2027-02-28"], "zuid": ["2027-02-13", "2027-02-21"]},
+      {"type": "mei", "noord": ["2027-04-24", "2027-05-02"], "midden": ["2027-04-24", "2027-05-02"], "zuid": ["2027-04-24", "2027-05-02"]},
+      {"type": "zomer", "noord": ["2027-07-10", "2027-08-22"], "midden": ["2027-07-17", "2027-08-29"], "zuid": ["2027-07-24", "2027-09-05"]}
+    ]
+  }
+}

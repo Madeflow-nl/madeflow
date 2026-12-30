@@ -1,0 +1,105 @@
+{% extends "emails/base_email.html" %}
+{% load i18n mail_taal %}
+{# Ontvangstbevestiging herroeping (docs/features/herroeping.md, Mails). Opmaak zoals de verzendmails (order_ingepakt.html). Context: notifications/context/herroeping_mail.py. Vaste tekst in de mailtaal (76T007). #}
+{% block preheader %}{{ preheader }}{% endblock %}
+{% block status_banner %}
+    {% mailtaal %}
+        {% translate "Je herroeping is ontvangen" as t_banner %}
+    {% endmailtaal %}
+    {% include "emails/components/_status_banner.html" with banner_text=t_banner banner_color=success banner_tint=success_tint %}
+{% endblock %}
+{% block content %}
+    {% mailtaal %}
+        {% blocktranslate asvar t_foto with naam=bakkerij_naam %}Foto van {{ naam }}{% endblocktranslate %}
+        {% blocktranslate asvar t_hoi with naam=voornaam %}Hoi {{ naam }},{% endblocktranslate %}
+        {% blocktranslate asvar t_ontvangen with nummer=order_number %}We hebben je herroeping van bestelling {{ nummer }} goed ontvangen. Je hoeft niets uit te leggen; hieronder staat wat er nu gebeurt.{% endblocktranslate %}
+        {% translate "Ontvangen op" as t_ontvangen_op %}
+        {% translate "Dit herroep je" as t_doos %}
+        {% blocktranslate asvar t_toelichting with tekst=toelichting %}Je schreef erbij: "{{ tekst }}"{% endblocktranslate %}
+        {% if situatie == "voor" and not geld_binnen %}
+            {% translate "Je bestelling was nog niet verzonden. We sturen niet wat je herroepen hebt, en je hoeft daar niets voor te betalen." as t_verder %}
+        {% elif situatie == "voor" and hele_bestelling %}
+            {% translate "Je bestelling was nog niet verzonden. We sturen niets en betalen je terug." as t_verder %}
+        {% elif situatie == "voor" %}
+            {% translate "Je bestelling was nog niet verzonden. We sturen deze producten niet mee en betalen je die terug." as t_verder %}
+        {% elif situatie == "retour" %}
+            {% translate "Betaal het label via de knop hieronder, dan krijg je het meteen in je mail. Je krijgt het aankoopbedrag terug zodra je pakket bij ons is." as t_verder %}
+        {% else %}
+            {% translate "We nemen contact met je op over het terugsturen. Je krijgt het aankoopbedrag terug zodra je pakket bij ons is." as t_verder %}
+        {% endif %}
+        {% translate "Bewaar deze mail: hij is je bewijs van de herroeping." as t_bewaar %}
+    {% endmailtaal %}
+    {% if held_foto_url %}
+        <img src="{{ held_foto_url }}"
+             alt="{{ t_foto }}"
+             width="536"
+             height="268"
+             style="display: block;
+                    width: 100%;
+                    max-width: 536px;
+                    height: auto;
+                    margin: 0 0 20px 0;
+                    border: 0;
+                    border-radius: 12px">
+    {% endif %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">{{ t_hoi }}</h2>
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 15px;
+              line-height: 1.6;
+              color: {{ text }}">{{ t_ontvangen }}</p>
+    <table role="presentation"
+           width="100%"
+           cellspacing="0"
+           cellpadding="0"
+           border="0"
+           style="margin: 0 0 20px 0">
+        <tr>
+            <td style="padding: 12px 14px;
+                       background-color: {{ success_tint }};
+                       border-radius: 8px;
+                       font-family: {{ font_body }};
+                       font-size: 13px;
+                       color: {{ text_light }}">
+                {{ t_ontvangen_op }}
+                <br>
+                <strong style="font-size: 15px; color: {{ text }}">{{ ontvangen_op }}</strong>
+            </td>
+        </tr>
+    </table>
+    {% include "emails/components/_verzend_stappen.html" %}
+    {% include "emails/components/_dit_zit_erin.html" with titel=t_doos %}
+    {% if toelichting %}
+        <p style="margin: 0 0 16px 0;
+                  font-family: {{ font_body }};
+                  font-size: 15px;
+                  line-height: 1.6;
+                  color: {{ text }}">{{ t_toelichting }}</p>
+    {% endif %}
+    <p style="margin: 0 0 20px 0;
+              font-family: {{ font_body }};
+              font-size: 15px;
+              line-height: 1.6;
+              color: {{ text }}">
+        {% if situatie == "retour" %}{{ label_zin }}{% endif %}
+        {{ t_verder }}
+    </p>
+    <p style="margin: 0 0 20px 0;
+              font-family: {{ font_body }};
+              font-size: 13px;
+              line-height: 1.6;
+              color: {{ text_light }}">{{ t_bewaar }}</p>
+    {% include "emails/components/_verzend_groet.html" %}
+{% endblock %}
+{% block cta %}
+    {% if cta_url %}
+        {% include "emails/components/_cta_button.html" with cta_url=cta_url cta_text=cta_text %}
+    {% endif %}
+{% endblock %}
+{% block extra_content %}
+    {% include "emails/components/_contact_block.html" %}
+{% endblock %}

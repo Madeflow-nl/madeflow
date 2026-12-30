@@ -1,0 +1,46 @@
+{% extends "settings/wizard/boekhouder/_base.html" %}
+{% load i18n %}
+{% comment %}
+    Vast adres voor de boekhouder (keuze eigenaar 2 dec 2026): de code uit de mail invullen.
+    Geen inloggen; de code gaat in de POST, niet in het adres.
+{% endcomment %}
+{% block page_title %}
+    {% translate "Boekhouding inrichten" %}
+{% endblock %}
+{% block page_body %}
+    <p class="sw-lead">
+        {% blocktranslate with naam=tenant.name %}Vul de code in uit de mail van {{ naam }}. Bij MadeFlow hoef je niet in te loggen.{% endblocktranslate %}
+    </p>
+    {% if wrong %}
+        <p class="sw-error" role="alert">
+            {% blocktranslate with naam=tenant.name %}Deze code werkt niet. Kijk hem na, of vraag {{ naam }} om een nieuwe.{% endblocktranslate %}
+        </p>
+    {% endif %}
+    <form method="post" class="sw-form">
+        {% csrf_token %}
+        <section class="card sw-panel" aria-labelledby="sw-code-title">
+            <div class="card-header">
+                <h2 class="card-title" id="sw-code-title">{% translate "Code uit de mail" %}</h2>
+            </div>
+            <div class="card-body">
+                <div class="form-group">
+                    <label class="form-label" for="sw-code">{% translate "Code" %}</label>
+                    <input type="text"
+                           class="form-input sw-code-input"
+                           name="code"
+                           id="sw-code"
+                           maxlength="30"
+                           autocomplete="one-time-code"
+                           autocapitalize="characters"
+                           spellcheck="false"
+                           placeholder="ABCD-EFGH-JKMN"
+                           required
+                           autofocus>
+                </div>
+            </div>
+        </section>
+        <div class="sw-actions sw-actions-end">
+            <button type="submit" class="bo-btn bo-btn-primary">{% translate "Verder" %}</button>
+        </div>
+    </form>
+{% endblock %}

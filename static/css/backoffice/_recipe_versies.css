@@ -1,0 +1,842 @@
+/*
+ * Receptversies op het receptscherm (ADR-0023, PLAN_RECEPT_VERSIES B9).
+ *
+ * De versielijst is de status-track van een bestelling. De basisregels hieronder zijn een
+ * afgebakende kopie (onder .rd-versies) van .status-track* in _order_detail_layout.css: dat
+ * bestand in zijn geheel laden zou ook .info-row e.d. op de ingrediënt-quickview zetten. Houd
+ * de waarden gelijk. De vt-*-regels komen uit de goedgekeurde mockup
+ * (docs/mockups/recept_versies_en_rekenen_recon.html, v9): elk kader ligt over de lijn en het
+ * bolletje zit in het kader op de lijn-as.
+ */
+
+/* ---- Status-track (kopie van _order_detail_layout.css, afgebakend) ---- */
+.rd-versies .status-track {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  --status-track-dot-size: 18px;
+  --status-track-step-pad-y: 8px;
+  --status-track-line-w: 2px;
+}
+
+.rd-versies .status-track__step {
+  position: relative;
+  margin: 0;
+}
+
+.rd-versies .status-track__dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--color-background-dark);
+  border: 2px solid var(--color-border);
+  z-index: 1;
+}
+
+.rd-versies .status-track__step--done .status-track__dot {
+  background: var(--color-success);
+  border-color: var(--color-success);
+}
+
+.rd-versies .status-track__step--current .status-track__dot {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 4px rgba(201, 169, 97, 0.18);
+}
+
+.rd-versies .status-track__step--upcoming .status-track__dot {
+  background: #fff;
+  border-color: var(--color-accent);
+}
+
+.rd-versies .status-track__label {
+  font: 600 13px var(--font-ui);
+  color: var(--color-text);
+}
+
+.rd-versies .status-track__step--done .status-track__label {
+  color: var(--color-text-light);
+  font-weight: 500;
+}
+
+.rd-versies .status-track__step--current .status-track__label {
+  color: var(--color-text-accent);
+}
+
+.rd-versies .status-track__time {
+  font: 400 11px var(--font-ui);
+  color: var(--color-text-light);
+  white-space: nowrap;
+}
+
+.rd-versies .status-track__step--upcoming .status-track__time {
+  color: var(--color-text-accent);
+  font-weight: 500;
+}
+
+/* ---- Versiekaarten (mockup v9) ---- */
+/* Elke kaart ligt over de lijn; tussen de kaarten tekent ::after de lijn in de 12px tussenruimte. */
+.rd-versies .vt-step {
+  display: block;
+  padding: 0 0 12px;
+}
+
+.rd-versies .vt-step:last-child {
+  padding-bottom: 0;
+}
+
+/* top: auto en geen ::before: een globale .status-track__step-regel (bestelling) zet de lijn
+   anders vanaf het bolletje, en dan valt hij onder het kader (mockup v7). */
+.rd-versies .vt-step::before {
+  display: none;
+}
+
+.rd-versies .vt-step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: calc((var(--status-track-dot-size) - var(--status-track-line-w)) / 2);
+  top: auto;
+  bottom: 0;
+  height: 12px;
+  width: var(--status-track-line-w);
+  background: var(--color-border-light);
+  z-index: 0;
+}
+
+/* Nieuwste boven: de groene lijn loopt vanaf de versie in gebruik naar beneden. */
+.rd-versies .status-track__step--current:not(:last-child)::after,
+.rd-versies .status-track__step--done:not(:last-child)::after {
+  background: var(--color-success);
+}
+
+/* Tussen proeven en geplande versie: lichte streepjeslijn, zoals naar upcoming bij een bestelling. */
+.rd-versies .status-track__step--upcoming:not(:last-child)::after {
+  background: repeating-linear-gradient(to bottom, var(--color-border) 0 4px, transparent 4px 8px);
+}
+
+/* Kader en lijn zijn één geheel: 2px rand; -8px marge + 2px rand + 6px padding = bolletje op de as. */
+.rd-versies .vt-box {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  column-gap: 10px;
+  align-items: start;
+  width: calc(100% + 8px);
+  margin-left: -8px;
+  padding: 9px 11px 11px 6px;
+  background: var(--color-background-light);
+  border: 2px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  box-shadow: 0 1px 2px var(--color-shadow);
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+
+.rd-versies .vt-box:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.rd-versies .vt-box > .status-track__dot {
+  margin-top: -1px;
+}
+
+.rd-versies .vt-box__body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+/* Eerder in gebruik: groen; in gebruik: goud, de kleur van zijn bolletje. */
+.rd-versies .status-track__step--done > .vt-box {
+  border-color: var(--color-success);
+}
+
+.rd-versies .status-track__step--current > .vt-box {
+  border-color: var(--color-accent);
+}
+
+/* Nog open (proeven, gepland): streepjes 4 aan 4 uit in de kleur van --color-border; een SVG tekent
+   de rand, want een CSS-dashed rand kiest zelf zijn streepjeslengte. */
+.rd-versies .status-track__step--upcoming > .vt-box {
+  border-color: transparent;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect x='1' y='1' rx='7' ry='7' style='width:calc(100%25 - 2px);height:calc(100%25 - 2px)' fill='none' stroke='%23d4c5b0' stroke-width='2' stroke-dasharray='4 4'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat border-box,
+    var(--color-background-light) padding-box;
+}
+
+/* De proef die open staat: dezelfde streepjes in de accentkleur. */
+.rd-versies .status-track__step--upcoming > .vt-box.is-open {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect x='1' y='1' rx='7' ry='7' style='width:calc(100%25 - 2px);height:calc(100%25 - 2px)' fill='none' stroke='%23c9a961' stroke-width='2' stroke-dasharray='4 4'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat border-box,
+    var(--color-background-light) padding-box;
+}
+
+.rd-versies .vt-step--gepland .status-track__dot {
+  border-style: dashed;
+}
+
+.rd-versies .vt-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.rd-versies .vt-head .badge {
+  margin-left: 4px;
+  vertical-align: 1px;
+}
+
+.rd-versies .vt-by,
+.rd-versies .vt-meta {
+  font: 400 11px var(--font-ui);
+  color: var(--color-text-light);
+}
+
+.rd-versies .vt-meta {
+  font-weight: 500;
+  color: var(--color-text-accent);
+}
+
+/* Wijzigingen per versie: elk in een eigen kader. */
+.rd-versies .vt-changes,
+.rd-qv .vt-changes {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 2px 0 4px;
+}
+
+.rd-versies .vt-change,
+.rd-qv .vt-change {
+  display: inline-block;
+  max-width: 100%;
+  font: 500 12px var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+  background: var(--color-background-light);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 3px 8px;
+}
+
+.rd-versies .vt-change--leeg,
+.rd-qv .vt-change--leeg {
+  color: var(--color-text-light);
+  border-style: dashed;
+  font-weight: 400;
+}
+
+/* ---- Quickview per versie (B10): shell en inhoud komen uit _quickview-panel/-content.css ---- */
+.rd-versies .vt-box.is-qv {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.rd-qv-changes {
+  margin: 0;
+}
+
+/* ---- Venster in gebruik nemen (B11) ---- */
+.rd-datum-label {
+  display: block;
+  margin: 0 0 4px;
+  font: 600 12px var(--font-ui);
+  color: var(--color-text);
+}
+
+.rd-gevolgen {
+  margin: 8px 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+
+.rd-gevolgen__let-op {
+  color: var(--color-danger-dark);
+  font-weight: 600;
+}
+
+/* ---- Vergelijkkolom (B8c): grijs, vóór de eigen grammen ---- */
+.rd-vgl-balk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+  color: var(--color-text-light);
+  background: var(--color-background-dark);
+  border-radius: var(--radius-sm);
+}
+
+.rd-vgl {
+  display: none;
+}
+
+.rd-tree--vgl .rd-cols,
+.rd-tree--vgl .rd-r {
+  grid-template-columns: minmax(0, 1fr) 96px 110px 80px 36px;
+}
+
+.rd-tree--vgl .rd-vgl {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.rd-vgl__g {
+  color: var(--color-text-light);
+}
+
+.rd-vgl__pil {
+  font: 600 11px var(--font-ui);
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--color-accent-light);
+  color: var(--color-text);
+}
+
+.rd-vgl__label {
+  font-size: 10px;
+  color: var(--color-text-light);
+}
+
+@media (max-width: 768px) {
+  .rd-tree--vgl .rd-cols,
+  .rd-tree--vgl .rd-r {
+    grid-template-columns: minmax(0, 1fr) 72px 96px 36px;
+  }
+}
+
+/* ---- Binnenkomst en bekijkstand (commitplan recept_versies R2, besluit productowner 27 nov 2026) ---- */
+/* Mockup: docs/mockups/recept_scherm_zo_wordt_het.html (venster bij openen). */
+.rd-keuze {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--color-border-light);
+  background: var(--color-background);
+  border-radius: var(--radius-lg);
+  padding: 11px 13px;
+  margin: 0 0 8px;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+
+.rd-keuze:hover,
+.rd-keuze:focus-visible {
+  border-color: var(--color-accent);
+  outline: none;
+}
+
+.rd-keuze--voorop {
+  border-color: var(--color-accent);
+}
+
+.rd-keuze--open {
+  cursor: default;
+}
+
+.rd-keuze__titel {
+  display: block;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--color-text);
+}
+
+.rd-keuze__uitleg {
+  display: block;
+  font-size: 12px;
+  color: var(--color-text-light);
+  margin-top: 2px;
+}
+
+.rd-keuze__naam {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.rd-keuze__naam .rd-variant-search {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.rd-toets {
+  float: right;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--color-text-light);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  padding: 0 5px;
+}
+
+/* De velden-fieldset is alleen een schakelaar (disabled), geen kader; de kaarten erin houden
+   de kolomafstand van .rd-grid__side (gap 10px). */
+.rd-velden {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Het slot om de ingrediënten in de structuurkaart: een fieldset zonder eigen opmaak. Het
+   batchgewicht erboven valt erbuiten en blijft ook zonder proef open. */
+.rd-slot {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+/* Bekijkstand: getallen als tekst, geen bewerkknoppen. */
+.rd-lezen .rd-velden input:disabled,
+.rd-lezen .rd-velden textarea:disabled,
+.rd-lezen .rd-velden select:disabled {
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-text);
+  -webkit-text-fill-color: var(--color-text);
+  opacity: 1;
+  resize: none;
+  cursor: default;
+}
+
+.rd-lezen .rd-drag,
+.rd-lezen .rd-del,
+.rd-lezen .rd-add,
+.rd-lezen .rd-r--tools,
+.rd-lezen .rd-step-add,
+.rd-lezen .rd-edit-hint,
+.rd-lezen .rd-bediening {
+  display: none;
+}
+
+/* ---- Strakke kop (R3): kopzin, statuspil, knoppen rechts ---- */
+.rd-kop {
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px 16px;
+}
+
+.rd-kop .rd-toolbar {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* Telefoon: de knoppen onder de titel, links uitgelijnd; geen knop buiten beeld. */
+@media (max-width: 640px) {
+  .rd-kop .rd-toolbar {
+    justify-content: flex-start;
+  }
+}
+
+.rd-kop .page-subtitle {
+  margin-bottom: 6px;
+}
+
+.rd-status-rij {
+  margin: 0;
+}
+
+.rd-status {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 3px 10px 3px 8px;
+  border-radius: 999px;
+  background: var(--color-background-dark);
+  font-size: 12px;
+  color: var(--color-text-light);
+}
+
+.rd-status b {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.rd-status--proef {
+  background: var(--color-accent-light);
+  color: var(--color-text);
+}
+
+.rd-status__sep {
+  color: var(--color-border);
+}
+
+.rd-status__dot {
+  flex: none;
+  align-self: center;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+.rd-status__dot--proef {
+  width: 9px;
+  height: 9px;
+  background: transparent;
+  border: 1.5px dashed var(--color-accent);
+}
+
+.rd-toolbar .bo-btn[disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Eén bedieningsrij boven de ingrediënten: per stuk/per batch + wat een wijziging doet. */
+.rd-bediening {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px 20px;
+  margin: 0 0 4px;
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.rd-bediening__groep {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.rd-bediening__label {
+  font-size: 12px;
+  color: var(--color-text-light);
+}
+
+.rd-bediening .connected-btn-group__btn {
+  font-size: 12px;
+  padding: 4px 10px;
+}
+
+/* Over dit recept: feiten zonder invoer (bekijkstand). */
+.rd-feit {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--color-border-light);
+  font-size: 13px;
+}
+
+.rd-feit:last-child {
+  border-bottom: 0;
+}
+
+.rd-feit span:first-child {
+  color: var(--color-text-light);
+}
+
+.rd-feit span:last-child {
+  font-weight: 600;
+  text-align: right;
+}
+
+/* ---- Terug (R4): Stap terug / Alles terug in de kaartkop, "was ... g ↺" per regel ---- */
+.rd-card-kop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.rd-terug {
+  display: inline-flex;
+  gap: 14px;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.rd-terug .rd-link-btn {
+  text-decoration: none;
+}
+
+.rd-terug .rd-link-btn[disabled] {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.rd-r .rd-num {
+  flex-wrap: wrap;
+}
+
+.rd-was {
+  flex-basis: 100%;
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.2;
+  text-align: right;
+  white-space: nowrap;
+  color: var(--color-text-light);
+}
+
+.rd-was__knop {
+  padding: 0 0 0 3px;
+  border: 0;
+  background: none;
+  font-size: 13px;
+  line-height: 1;
+  color: var(--color-accent);
+  cursor: pointer;
+}
+
+/* ---- Meel en gevolg (R5) ---- */
+.rd-meel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 4px 6px;
+  padding: 10px 0 0;
+  font-size: 13px;
+  color: var(--color-text-light);
+}
+
+.rd-meel b {
+  font-weight: 600;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.rd-meel__uitleg {
+  flex-basis: 100%;
+  text-align: right;
+  font-size: 11px;
+}
+
+.rd-cols__num--pct {
+  white-space: nowrap;
+}
+
+.rd-gevolg {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border-light);
+  border-radius: 8px;
+  background: var(--color-background-light);
+  font-size: 13px;
+}
+
+.rd-gevolg--vast {
+  position: sticky;
+  bottom: 8px;
+  z-index: 3;
+  background: var(--color-background);
+  box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.08);
+}
+
+.rd-gevolg__titel {
+  margin-bottom: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.rd-gevolg__leeg {
+  margin: 0;
+  color: var(--color-text-light);
+}
+
+.rd-gevolg ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.rd-gevolg__let-op {
+  margin-top: 6px;
+  padding: 5px 8px;
+  border-radius: 4px;
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+  font-size: 12px;
+}
+
+/* ---- Proefkader (wens productowner 5 dec 2026) ---- */
+/* Werk je in een proef, dan staat het hele recept (kop en kolommen) in een groot kader met de
+   naam van de proef erin. Taal van de proef: streepjes in de accentkleur, zoals de open proef in
+   de versielijst en het bolletje in de statuspil. Alleen variabelen: volgt elke huisstijl. */
+.rd-proefkader.is-aan {
+  position: relative;
+  margin: 4px 0 0;
+  padding: 0 16px 16px;
+  border: 3px dashed var(--color-accent);
+  border-radius: var(--radius-lg);
+  background: var(--color-accent-light-bg, var(--color-background));
+}
+
+.rd-proefkader__titel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 0 -16px 14px;
+  padding: 10px 16px;
+  background: var(--color-accent-light);
+  border-bottom: 1px solid var(--color-accent);
+  border-radius: calc(var(--radius-lg) - 3px) calc(var(--radius-lg) - 3px) 0 0;
+}
+
+.rd-proefkader__naam {
+  font: 700 18px var(--font-heading);
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.rd-proefkader__stand {
+  font: 500 13px var(--font-ui);
+  color: var(--color-text);
+}
+
+/* In het kader zegt de titel al in welke proef je zit: de statuspil daarvoor valt weg. */
+.rd-proefkader.is-aan .rd-status--proef {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .rd-proefkader.is-aan {
+    padding: 0 8px 10px;
+    border-width: 2px;
+  }
+
+  .rd-proefkader__titel {
+    margin: 0 -8px 12px;
+    padding: 8px 10px;
+  }
+
+  .rd-proefkader__naam {
+    font-size: 16px;
+  }
+}
+
+/* ---- Versiekaart: titel opent de quickview, de rest klapt (wens productowner 5 dec 2026) ---- */
+/* De titelknop dekt met ::after de hele kaart: één klik opent, zoals toen de kaart één knop was.
+   De wissel van de wijzigingen ligt erboven. */
+.rd-versies .vt-open {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rd-versies .vt-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: var(--radius-md);
+}
+
+.rd-versies .vt-open:focus-visible {
+  outline: none;
+}
+
+.rd-versies .vt-open:focus-visible::after {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Dicht = één regel: naam, korte samenvatting en datum; niets eronder. */
+.rd-versies .vt-box.is-dicht {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.rd-versies .vt-box.is-dicht .vt-head {
+  flex-wrap: nowrap;
+}
+
+.rd-versies .vt-box.is-dicht .status-track__label {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.rd-versies .vt-kort {
+  margin-left: 6px;
+  font: 400 12px var(--font-ui);
+  color: var(--color-text-light);
+}
+
+.rd-versies .vt-uit {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+/* Details opent de quickview; ligt boven de kaartknop (::after). */
+.rd-versies .vt-details {
+  position: relative;
+  z-index: 2;
+  align-self: flex-start;
+  min-height: 32px;
+  margin: 2px 0 0 -6px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  font: 600 12px var(--font-ui);
+  color: var(--color-text-accent);
+  cursor: pointer;
+}
+
+.rd-versies .vt-details:hover {
+  background: var(--color-background-dark);
+}
+
+.rd-versies .vt-details:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+@media (max-width: 768px) {
+  .rd-versies .vt-details {
+    min-height: 44px;
+  }
+}
+
+.rd-versies .vt-niet-opgeslagen {
+  align-self: flex-start;
+  font: 600 11px var(--font-ui);
+  color: var(--color-text);
+  background: var(--color-accent-light);
+  border-radius: var(--radius-xs);
+  padding: 1px 6px;
+}
+
+/* Nog niet opgeslagen: geen quickview om te openen. */
+.rd-versies .vt-box--nieuw {
+  cursor: default;
+}

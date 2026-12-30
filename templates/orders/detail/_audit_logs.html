@@ -1,0 +1,39 @@
+{% load i18n order_tags %}
+{% comment %}
+Wijzigingshistorie (AuditLog) in de Logs-tab: afhaaldatum/-locatie/-tijdsblok en
+regel-mutaties. `order_audit_logs` wordt in order_detail_query.py opgehaald
+(newest-first, select_related actor_user) zodat er geen N+1 ontstaat. Per entry:
+tijd, omschrijving (audit_description-filter), en wie (medewerker of actor-type).
+{% endcomment %}
+<div class="card order-detail-statuslog-card">
+    <div class="card-header">{% translate "Wijzigingshistorie" %}</div>
+    <div class="card-body">
+        {% if order_audit_logs %}
+            <ol class="order-detail-statuslog">
+                {% for log in order_audit_logs %}
+                    <li class="order-detail-statuslog__row">
+                        <span class="order-detail-statuslog__time">{{ log.timestamp|date:"j M Y H:i" }}</span>
+                        <span class="order-detail-statuslog__change">{{ log|audit_description }}</span>
+                        <span class="order-detail-statuslog__by">
+                            {% if log.actor_user %}
+                                {{ log.actor_user.get_full_name|default:log.actor_user.username }}
+                            {% else %}
+                                {% if log.actor_type == "customer" %}
+                                    {% translate "Klant" %}
+                                {% elif log.actor_type == "staff" %}
+                                    {% translate "Medewerker" %}
+                                {% elif log.actor_type == "system" %}
+                                    {% translate "Systeem" %}
+                                {% else %}
+                                    {{ log.get_actor_type_display }}
+                                {% endif %}
+                            {% endif %}
+                        </span>
+                    </li>
+                {% endfor %}
+            </ol>
+        {% else %}
+            <p class="order-detail-statuslog__empty">{% translate "Nog geen wijzigingen." %}</p>
+        {% endif %}
+    </div>
+</div>

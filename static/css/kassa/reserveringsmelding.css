@@ -1,0 +1,92 @@
+/* Kassamelding reserveer direct: over het hele scherm, leesbaar vanaf twee meter.
+   Eigen bestand zodat pos.css niet groeit (conventie). Markup in reserveringsmelding.js. */
+
+.rm-overlay[hidden] { display: none; }
+
+.rm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--k-z-melding);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(46, 42, 37, 0.6);
+}
+
+.rm-kaart {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: 560px;
+  padding: 32px;
+  border-radius: var(--radius-lg, 16px);
+  background: var(--color-background-light);
+  box-shadow: var(--shadow-lg);
+}
+
+.rm-label {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--color-success);
+}
+
+.rm-kaart--op .rm-label { color: var(--color-error); }
+
+.rm-titel {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 30px;
+  line-height: 1.15;
+  color: var(--color-text-accent);
+}
+
+.rm-regels { display: flex; flex-direction: column; gap: 4px; }
+
+.rm-regel {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.rm-info {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--color-text-light);
+}
+
+.rm-knop {
+  min-height: 64px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-accent);
+  color: var(--color-text-button);
+  font-size: 20px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rm-knop:disabled { opacity: 0.6; }
+
+.rm-knop:focus-visible {
+  outline: 3px solid var(--color-text-accent);
+  outline-offset: 3px;
+}
+
+/* 'Toch verkopen?' aan de toonbank (vast_online.js). */
+.rm-knoppen {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.rm-knop--nee {
+  border: 2px solid var(--color-text-accent);
+  background: var(--color-background-light);
+  color: var(--color-text-accent);
+}

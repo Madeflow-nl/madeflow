@@ -1,0 +1,357 @@
+{% extends "auth/_auth_base.html" %}
+{% load i18n static %}
+{% comment %}TOTP-enrollment: reden en drie stappen direct in beeld; smal scherm: app-link bovenaan en QR onderaan, breed scherm (760+): kaart van 700 met de QR naast de stappen. Volgorde alleen met css. Card + basis-CSS uit _auth_base.html.{% endcomment %}
+{% block auth_title %}
+    {% blocktranslate with titel=brandkit_app_title %}Tweestapsverificatie instellen - {{ titel }}{% endblocktranslate %}
+{% endblock %}
+{% block auth_tagline %}
+    <p class="login-tagline">{% translate "Beveilig je account" %}</p>
+{% endblock %}
+{% block auth_extra_css %}
+    <style>
+        .totp-qr {
+            display: block;
+            width: 180px;
+            height: 180px;
+            margin: 0 auto;
+            border: 1px solid var(--color-border-light, #e7ddcf);
+            border-radius: 12px;
+            padding: 0.5rem;
+            background-color: #fff;
+        }
+
+        .totp-help {
+            margin-top: 1.4rem;
+            border-top: 1px solid var(--color-border-light, #e7ddcf);
+        }
+
+        .totp-help > summary {
+            list-style: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 44px;
+            padding: 0.6rem 0;
+            font-size: 0.86rem;
+            font-weight: 600;
+            color: var(--color-accent, #b8743f);
+        }
+
+        .totp-help > summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .totp-help-body {
+            padding: 0 0 0.9rem;
+        }
+
+        .totp-steps {
+            list-style: none;
+            margin: 0 0 1.4rem;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 0.7rem;
+            counter-reset: stap;
+        }
+
+        .totp-steps li {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.7rem;
+            font-size: 0.86rem;
+            line-height: 1.4;
+            color: var(--color-text, #3a2e24);
+        }
+
+        .totp-steps li::before {
+            counter-increment: stap;
+            content: counter(stap);
+            flex: 0 0 auto;
+            width: 1.5rem;
+            height: 1.5rem;
+            border-radius: 50%;
+            background-color: var(--color-accent, #b8743f);
+            color: var(--color-text-button, #fff);
+            font-size: 0.78rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 0.05rem;
+        }
+
+        .totp-steps li > span {
+            flex: 1;
+        }
+
+        .totp-sub {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--color-text-light, #7a6a58);
+            margin-bottom: 0.5rem;
+        }
+
+        .totp-apps {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+            color: var(--color-text, #3a2e24);
+        }
+
+        .totp-apps a {
+            color: var(--color-accent, #b8743f);
+            text-decoration: none;
+        }
+
+        .totp-key {
+            display: inline-block;
+            margin-top: 0.4rem;
+            padding: 0.45rem 0.7rem;
+            border-radius: 8px;
+            background-color: var(--color-surface, #fffdf8);
+            border: 1px solid var(--color-border-light, #e7ddcf);
+            font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+            font-size: 0.9rem;
+            letter-spacing: 0.08em;
+            color: var(--color-text, #3a2e24);
+            word-break: break-all;
+        }
+
+        .totp-why {
+            text-align: center;
+            font-size: 0.92rem;
+            line-height: 1.45;
+            color: var(--color-text, #3a2e24);
+            margin: -0.9rem 0 1.5rem;
+        }
+
+        .totp-setup {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .totp-direct {
+            text-align: center;
+        }
+
+        .totp-direct-vraag {
+            display: none;
+        }
+
+        .totp-direct-link {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 48px;
+            padding: 0.7rem 1rem;
+            margin-bottom: 0.5rem;
+            border: 1px solid var(--color-accent, #b8743f);
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--color-accent, #b8743f);
+            text-decoration: none;
+        }
+
+        .totp-direct-link:hover {
+            text-decoration: underline;
+        }
+
+        .totp-direct-uitleg {
+            font-size: 0.8rem;
+            line-height: 1.4;
+            color: var(--color-text-light, #7a6a58);
+            margin-bottom: 1.4rem;
+        }
+
+        .totp-setup-main .error-list {
+            margin-bottom: 1rem;
+        }
+
+        .totp-scan {
+            margin-top: 1.6rem;
+            padding-top: 1.3rem;
+            border-top: 1px solid var(--color-border-light, #e7ddcf);
+            text-align: center;
+        }
+
+        .totp-scan .totp-sub {
+            margin-bottom: 0.9rem;
+        }
+
+        .totp-help + .totp-help {
+            margin-top: 0;
+        }
+
+        /* Breed scherm: bredere kaart, stappen en codeveld links, QR-code rechts. */
+        @media (min-width: 760px) {
+            .login-container {
+                max-width: 700px;
+            }
+
+            .login-header {
+                margin-bottom: 1.6rem;
+            }
+
+            .totp-why {
+                margin-top: -0.6rem;
+            }
+
+            .totp-setup {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) 200px;
+                grid-template-rows: auto 1fr;
+                column-gap: 2.25rem;
+                align-items: start;
+            }
+
+            .totp-setup-main {
+                grid-column: 1;
+                grid-row: 1 / span 2;
+            }
+
+            .totp-scan {
+                grid-column: 2;
+                grid-row: 1;
+                margin-top: 0;
+                padding-top: 0;
+                border-top: 0;
+            }
+
+            .totp-scan .totp-sub,
+            .totp-direct-uitleg {
+                display: none;
+            }
+
+            .totp-direct {
+                grid-column: 2;
+                grid-row: 2;
+                margin-top: 0.7rem;
+                font-size: 0.8rem;
+                line-height: 1.45;
+                color: var(--color-text-light, #7a6a58);
+            }
+
+            .totp-direct-vraag {
+                display: block;
+            }
+
+            .totp-direct-link {
+                display: block;
+                min-height: 0;
+                padding: 0;
+                margin-bottom: 0;
+                border: 0;
+                border-radius: 0;
+                font-size: inherit;
+                font-weight: 600;
+            }
+        }
+    </style>
+    <script src="{% static 'js/code-vakjes.js' %}" defer></script>
+{% endblock %}
+{% block auth_body %}
+    <p class="totp-why">{% translate "Met een tweede stap kan niemand inloggen met alleen je wachtwoord." %}</p>
+    <div class="totp-setup">
+        <div class="totp-direct">
+            <p class="totp-direct-vraag">{% translate "Staat de app op dit apparaat?" %}</p>
+            <a class="totp-direct-link" href="{{ provisioning_uri }}">{% translate "Open je app direct" %}</a>
+            <p class="totp-direct-uitleg">{% translate "Je app opent en zet dit account erin. Scannen hoeft dan niet." %}</p>
+        </div>
+        <div class="totp-setup-main">
+            <ol class="totp-steps">
+                <li>
+                    <span>{% translate "Open een Authenticator-app op je telefoon." %}</span>
+                </li>
+                <li>
+                    <span>
+                        {% blocktranslate trimmed %}
+                            Kies <strong>"code toevoegen"</strong> en scan de QR-code, of tik op "Open je app direct".
+                        {% endblocktranslate %}
+                    </span>
+                </li>
+                <li>
+                    <span>
+                        {% blocktranslate trimmed %}
+                            Tik de <strong>code van 6 cijfers</strong> in die de app toont.
+                        {% endblocktranslate %}
+                    </span>
+                </li>
+            </ol>
+            {% if form.non_field_errors %}
+                <div class="error-list">
+                    <ul>
+                        {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+            <form method="post" class="login-form">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label for="id_code" class="form-label">{% translate "Code van 6 cijfers" %}</label>
+                    <input type="text"
+                           name="code"
+                           id="id_code"
+                           class="form-input"
+                           inputmode="numeric"
+                           autocomplete="one-time-code"
+                           pattern="[0-9]*"
+                           maxlength="6"
+                           data-code-vakjes
+                           required
+                           autofocus>
+                    {% if form.code.errors %}
+                        <div class="error-list">
+                            <ul>
+                                {% for error in form.code.errors %}<li>{{ error }}</li>{% endfor %}
+                            </ul>
+                        </div>
+                    {% endif %}
+                </div>
+                <button type="submit" class="login-button">{% translate "Inschakelen" %}</button>
+            </form>
+        </div>
+        <div class="totp-scan">
+            <p class="totp-sub">{% translate "Zit je achter een computer? Scan dan deze code." %}</p>
+            <img src="{{ qr_data_uri }}"
+                 alt="{% translate "QR-code voor je Authenticator-app" %}"
+                 class="totp-qr">
+        </div>
+    </div>
+    <details class="totp-help">
+        <summary>{% translate "Nog geen app?" %}</summary>
+        <div class="totp-help-body">
+            <p class="totp-sub">{% translate "Download gratis:" %}</p>
+            <div class="totp-apps">
+                <div>
+                    Google Authenticator:
+                    <a href="https://apps.apple.com/app/google-authenticator/id388497605"
+                       target="_blank"
+                       rel="noopener">App Store</a> ·
+                    <a href="https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2"
+                       target="_blank"
+                       rel="noopener">Google Play</a>
+                </div>
+                <div>
+                    Microsoft Authenticator:
+                    <a href="https://apps.apple.com/app/microsoft-authenticator/id983156458"
+                       target="_blank"
+                       rel="noopener">App Store</a> ·
+                    <a href="https://play.google.com/store/apps/details?id=com.azure.authenticator"
+                       target="_blank"
+                       rel="noopener">Google Play</a>
+                </div>
+            </div>
+        </div>
+    </details>
+    <details class="totp-help">
+        <summary>{% translate "Lukt scannen niet?" %}</summary>
+        <div class="totp-help-body">
+            <p class="totp-sub">{% translate "Voer deze sleutel handmatig in je app in:" %}</p>
+            <code class="totp-key">{{ manual_key }}</code>
+        </div>
+    </details>
+{% endblock %}

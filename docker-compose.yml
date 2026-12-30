@@ -1,0 +1,147 @@
+# Eigen installatie (zie docs/features/zelf-installeren.md en README "Zelf installeren").
+# Start met `make install`; die maakt eerst een .env met eigen sleutels. `make demo` draait
+# dezelfde stack als los project (bakkerij-demo, .env.demo, poort 8090) met eigen volumes.
+#
+# Diensten: database, redis, web (migreert bij elke start), worker (achtergrondtaken),
+# cron (geplande taken uit deploy/zelf/crontab), caddy (ingang op poort 8080) en mailpit
+# (vangt alle uitgaande mail op, webscherm op poort 8025). Data staat in named volumes en
+# blijft bewaard bij `make down` en een nieuwe start.
+#
+# Image-tags staan vast op digest; bewust bijwerken met
+# `docker buildx imagetools inspect <image:tag> --format '{{.Manifest.Digest}}'`.
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+# Geen Linux-capabilities tenzij een dienst er een nodig heeft, en geen privilege-winst via
+# setuid-bestanden (uitzonderingen staan bij de dienst).
+x-hard: &hard
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+x-app: &app
+  <<: *hard
+  build: .
+  restart: unless-stopped
+  logging: *default-logging
+  env_file:
+    - ${ENV_FILE:-.env}
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  db:
+    <<: *hard
+    # De entrypoint maakt de datamap als root en stapt dan over op postgres (gosu).
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
+    image: postgres:16@sha256:63e83b5a3dc36a917dccb76fe1bd2ac51f1ec9c1deb47ff20d4f04233bf6eae9
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    <<: *hard
+    user: redis
+    image: redis:7-alpine@sha256:8da19c7399dca900c6822a1cf30f9d2285585e2c4b457ff4095b0f4500054d3f
+    restart: unless-stopped
+    logging: *default-logging
+    # Wachtwoord uit .env (scripts/zelf/install.sh maakt er een). Leeg = zonder, zoals voorheen.
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+    command:
+      - sh
+      - -c
+      - 'if [ -n "$$REDIS_PASSWORD" ]; then exec redis-server --requirepass "$$REDIS_PASSWORD"; else exec redis-server; fi'
+    healthcheck:
+      test: ["CMD-SHELL", 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli --no-auth-warning ping | grep -q PONG']
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  web:
+    <<: *app
+    entrypoint: /app/entrypoint.prod.sh
+    volumes:
+      - static_files:/app/staticfiles
+      - media_files:/app/media
+    healthcheck:
+      test: ["CMD-SHELL", "python -c 'import urllib.request; r=urllib.request.Request(\"http://127.0.0.1:8000/healthz/\",headers={\"X-Forwarded-Proto\":\"https\"}); urllib.request.urlopen(r)'"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+  worker:
+    <<: *app
+    entrypoint: /app/entrypoint.worker.sh
+    environment:
+      CELERY_WORKER_QUEUES: celery,mail
+      CELERY_WORKER_AUTOSCALE: "2,1"
+    volumes:
+      - static_files:/app/staticfiles:ro
+      - media_files:/app/media
+
+  cron:
+    <<: *app
+    # cron draait als root en start de taken als root: alleen no-new-privileges, de caps blijven.
+    cap_drop: []
+    user: root
+    entrypoint: /app/entrypoint.cron.sh
+    environment:
+      CRONTAB_FILE: /app/deploy/zelf/crontab
+    volumes:
+      - media_files:/app/media
+      - static_files:/app/staticfiles:ro
+
+  caddy:
+    <<: *hard
+    cap_add: [NET_BIND_SERVICE]  # luistert op :80 en :443 in de container
+    image: caddy:2-alpine@sha256:e70b164da81ef698b3ad19af799ea6086ce6d9e48ed4079eb9fe26f6fbf14ee5
+    restart: unless-stopped
+    logging: *default-logging
+    ports:
+      # Standaard alleen bereikbaar vanaf de eigen computer. Op een server zet je in .env
+      # LISTEN_PREFIX= (leeg): dan luistert Caddy op alle adressen, IPv4 en IPv6.
+      - "${LISTEN_PREFIX-127.0.0.1:}${HTTP_PORT:-8080}:80"
+      - "${LISTEN_PREFIX-127.0.0.1:}${HTTPS_PORT:-8443}:443"
+    environment:
+      CADDY_SITES: ${CADDY_SITES:-http://}
+    volumes:
+      - ./deploy/zelf/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+      - static_files:/srv/static:ro
+      - media_files:/srv/media:ro
+    depends_on:
+      - web
+
+  mailpit:
+    <<: *hard
+    image: axllent/mailpit:v1.33.1@sha256:aef2aacc11f075ec0fb6874275ee4a421e688e11a96ebb296134d1735c7761ce
+    restart: unless-stopped
+    logging: *default-logging
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
+
+volumes:
+  postgres_data:
+  static_files:
+  media_files:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,109 @@
+{% comment %}
+Detailpaneel van één vaste bestelling (backoffice), geladen als fragment door
+het herhalingen-overzicht. Bevat alleen de inhoud van het paneel: de schil
+(kop, sluitknop, overlay) staat in overview.html.
+
+Verwacht in context:
+    row      - dict uit recurring_orders.views._schedule_row
+    schedule - dezelfde OrderSchedule als row.schedule
+    overzicht - BakkerOverzicht (recurring_orders.services.bakker_overzicht)
+{% endcomment %}
+{% load i18n %}
+<div data-rec-qv data-customer-name="{{ schedule.customer.name }}">
+    <div class="qv-body">
+        <div class="qv-hero">
+            <div class="qv-hero-info">
+                <div class="qv-hero-name">{{ schedule.customer.name }}</div>
+                <div class="qv-hero-meta">
+                    {{ row.frequency_label }}<span class="dot"></span>{{ row.status_label }}
+                </div>
+            </div>
+        </div>
+        {% include "recurring_orders/partials/_quickview_leveringen.html" %}
+        {% include "recurring_orders/_schedule_lines_preview.html" with vast=overzicht.vast %}
+        <div class="qv-info">
+            <div class="qv-info-item">
+                <div class="qv-info-label">{% translate "Frequentie" %}</div>
+                <div class="qv-info-value">{{ row.frequency_label }}</div>
+            </div>
+            <div class="qv-info-item">
+                <div class="qv-info-label">
+                    {% if row.is_bezorging %}
+                        {% translate "Volgende bezorging" %}
+                    {% else %}
+                        {% translate "Volgende pickup" %}
+                    {% endif %}
+                </div>
+                <div class="qv-info-value">{{ schedule.volgende_levering|date:"d-m-Y" }}</div>
+            </div>
+            {% if row.is_bezorging %}
+                <div class="qv-info-item">
+                    <dl>
+                        <dt class="qv-info-label">{% translate "Bezorgadres" %}</dt>
+                        <dd class="qv-info-value">
+                            {% for regel in row.bezorgregels %}
+                                <span class="addr-line">{{ regel }}</span>
+                            {% empty %}
+                                {% translate "Nog geen bezorgadres bekend" %}
+                            {% endfor %}
+                        </dd>
+                    </dl>
+                </div>
+            {% else %}
+                <div class="qv-info-item">
+                    <div class="qv-info-label">{% translate "Afhaalpunt" %}</div>
+                    <div class="qv-info-value">{{ schedule.template.pickup_location.name|default:"-" }}</div>
+                </div>
+            {% endif %}
+            <div class="qv-info-item">
+                <div class="qv-info-label">{% translate "Betaling" %}</div>
+                <div class="qv-info-value">
+                    {{ row.payment_label|default:"-" }}
+                    {% if row.mandate %}
+                        <span class="badge {{ row.mandate.badge_class }}"
+                              title="{{ row.mandate.tooltip }}">{{ row.mandate.label }}</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="qv-info-item">
+                <div class="qv-info-label">{% translate "Aangemaakt door" %}</div>
+                <div class="qv-info-value">
+                    {% if schedule.created_by_tenant %}
+                        {% translate "Bakkerij" %}
+                    {% else %}
+                        {% translate "Klant zelf" %}
+                    {% endif %}
+                </div>
+            </div>
+            <div class="qv-info-item">
+                <div class="qv-info-label">{% translate "Startdatum" %}</div>
+                <div class="qv-info-value">{{ schedule.start_date|date:"d-m-Y" }}</div>
+            </div>
+            <div class="qv-info-item">
+                <div class="qv-info-label">{% translate "Loopt tot" %}</div>
+                <div class="qv-info-value">
+                    {% if row.state.wacht %}
+                        {% if row.vervalt_op %}
+                            {% blocktranslate with datum=row.vervalt_op|date:"j M"|lower %}Aanvraag vervalt {{ datum }}{% endblocktranslate %}
+                        {% else %}
+                            {% translate "Wacht op bevestiging" %}
+                        {% endif %}
+                    {% elif row.state.gestopt %}
+                        {% translate "Gestopt" %}
+                    {% else %}
+                        {% translate "Doorlopend, geen einddatum" %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="qv-action-detail">
+            <a href="{% url 'customers:detail' schedule.customer_id %}"
+               class="qv-action-btn qv-action-btn--outline">{% translate "Naar de klantkaart &rarr;" %}</a>
+        </div>
+    </div>
+    {% if row.actions %}
+        <div class="qv-actions">
+            {% include "recurring_orders/partials/_schedule_actions.html" with actions=row.actions variant="bar" payment_code=row.payment_code %}
+        </div>
+    {% endif %}
+</div>

@@ -1,0 +1,243 @@
+{% extends "webshop/base.html" %}
+{% load i18n %}
+{% block title %}
+    {% blocktranslate trimmed with bakkerij=tenant_name %}
+        Mijn gegevens - {{ bakkerij }}
+    {% endblocktranslate %}
+{% endblock %}
+{% block meta_tags %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block main_layout %}
+    <div class="profile-page">
+        <div class="profile-container">
+            <div class="profile-header">
+                <h1 class="profile-title">{% translate "Mijn gegevens" %}</h1>
+            </div>
+            <nav class="account-nav">
+                <a href="{% url 'shop-orders' %}" class="account-nav-link">{% translate "Bestellingen" %}</a>
+                <a href="{% url 'shop-profile' %}"
+                   class="account-nav-link account-nav-link--active">{% translate "Mijn gegevens" %}</a>
+                <a href="{% url 'shop-settings' %}" class="account-nav-link">{% translate "Instellingen" %}</a>
+            </nav>
+            {% if saved %}
+                <div class="profile-success">{% translate "Je gegevens zijn opgeslagen." %}</div>
+            {% endif %}
+            <!-- Accountgegevens (readonly) -->
+            <div class="profile-section">
+                <h2 class="section-heading">{% translate "Accountgegevens" %}</h2>
+                <dl class="account-info-list">
+                    <div class="account-info-row">
+                        <dt>{% translate "Naam" %}</dt>
+                        <dd>
+                            {{ account_name }}
+                        </dd>
+                    </div>
+                    <div class="account-info-row">
+                        <dt>{% translate "E-mailadres" %}</dt>
+                        <dd>
+                            {{ account_email }}
+                        </dd>
+                    </div>
+                    <div class="account-info-row">
+                        <dt>{% translate "Prijscategorie" %}</dt>
+                        <dd>
+                            {{ account_price_category }}
+                        </dd>
+                    </div>
+                    {% if account_allows_on_account %}
+                        <div class="account-info-row">
+                            <dt>{% translate "Betaaltermijn" %}</dt>
+                            <dd>
+                                {% blocktranslate trimmed count dagen=account_payment_term_days %}
+                                    {{ dagen }} dag
+                                {% plural %}
+                                    {{ dagen }} dagen
+                                {% endblocktranslate %}
+                            </dd>
+                        </div>
+                    {% endif %}
+                </dl>
+            </div>
+            <form method="post" action="{% url 'shop-profile' %}">
+                {% csrf_token %}
+                <!-- Contactgegevens -->
+                <div class="profile-section">
+                    <h2 class="section-heading">{% translate "Contactgegevens" %}</h2>
+                    <div class="profile-field">
+                        <label class="field-label" for="id_name">{% translate "Naam" %}</label>
+                        <input type="text"
+                               id="id_name"
+                               name="name"
+                               class="field-input"
+                               value="{{ customer.name }}"
+                               maxlength="200"
+                               required>
+                    </div>
+                    <div class="profile-field">
+                        <label class="field-label">{% translate "E-mailadres" %}</label>
+                        <p class="profile-readonly">{{ account.user.email|default:customer.email }}</p>
+                    </div>
+                    <div class="profile-field">
+                        <label class="field-label" for="id_phone">{% translate "Telefoon" %}</label>
+                        <input type="tel"
+                               id="id_phone"
+                               name="phone"
+                               class="field-input"
+                               value="{{ customer.phone }}"
+                               maxlength="50">
+                    </div>
+                </div>
+                <!-- Factuuradres -->
+                <div class="profile-section">
+                    <h2 class="section-heading">{% translate "Factuuradres" %}</h2>
+                    <div class="profile-field">
+                        <label class="field-label" for="id_billing_address_1">{% translate "Adres" %}</label>
+                        <input type="text"
+                               id="id_billing_address_1"
+                               name="billing_address_1"
+                               class="field-input"
+                               value="{{ billing.address_1|default:'' }}"
+                               maxlength="255">
+                    </div>
+                    <div class="profile-field-row">
+                        <div class="profile-field profile-field--small">
+                            <label class="field-label" for="id_billing_postcode">{% translate "Postcode" %}</label>
+                            <input type="text"
+                                   id="id_billing_postcode"
+                                   name="billing_postcode"
+                                   class="field-input"
+                                   value="{{ billing.postcode|default:'' }}"
+                                   maxlength="32">
+                        </div>
+                        <div class="profile-field profile-field--grow">
+                            <label class="field-label" for="id_billing_city">{% translate "Stad" %}</label>
+                            <input type="text"
+                                   id="id_billing_city"
+                                   name="billing_city"
+                                   class="field-input"
+                                   value="{{ billing.city|default:'' }}"
+                                   maxlength="255">
+                        </div>
+                    </div>
+                </div>
+                <!-- Verzendadres -->
+                <div class="profile-section">
+                    <h2 class="section-heading">{% translate "Verzendadres" %}</h2>
+                    <div class="profile-field">
+                        <label class="field-label" for="id_shipping_address_1">{% translate "Adres" %}</label>
+                        <input type="text"
+                               id="id_shipping_address_1"
+                               name="shipping_address_1"
+                               class="field-input"
+                               value="{{ shipping.address_1|default:'' }}"
+                               maxlength="255">
+                    </div>
+                    <div class="profile-field-row">
+                        <div class="profile-field profile-field--small">
+                            <label class="field-label" for="id_shipping_postcode">{% translate "Postcode" %}</label>
+                            <input type="text"
+                                   id="id_shipping_postcode"
+                                   name="shipping_postcode"
+                                   class="field-input"
+                                   value="{{ shipping.postcode|default:'' }}"
+                                   maxlength="32">
+                        </div>
+                        <div class="profile-field profile-field--grow">
+                            <label class="field-label" for="id_shipping_city">{% translate "Stad" %}</label>
+                            <input type="text"
+                                   id="id_shipping_city"
+                                   name="shipping_city"
+                                   class="field-input"
+                                   value="{{ shipping.city|default:'' }}"
+                                   maxlength="255">
+                        </div>
+                    </div>
+                </div>
+                {% if is_business %}
+                    <!-- Bedrijfsgegevens -->
+                    <div class="profile-section">
+                        <h2 class="section-heading">{% translate "Bedrijfsgegevens" %}</h2>
+                        <div class="profile-field">
+                            <label class="field-label" for="id_company_name">{% translate "Bedrijfsnaam" %}</label>
+                            <input type="text"
+                                   id="id_company_name"
+                                   name="company_name"
+                                   class="field-input"
+                                   value="{{ customer.company_name }}"
+                                   maxlength="255">
+                        </div>
+                        <div class="profile-field">
+                            <label class="field-label" for="id_vat_id">{% translate "BTW-nummer" %}</label>
+                            <input type="text"
+                                   id="id_vat_id"
+                                   name="vat_id"
+                                   class="field-input"
+                                   value="{{ customer.vat_id }}"
+                                   maxlength="50">
+                        </div>
+                        <div class="profile-field">
+                            <label class="field-label" for="id_kvk_number">{% translate "KvK-nummer" %}</label>
+                            <input type="text"
+                                   id="id_kvk_number"
+                                   name="kvk_number"
+                                   class="field-input"
+                                   value="{{ customer.kvk_number }}"
+                                   maxlength="20">
+                        </div>
+                    </div>
+                {% endif %}
+                <div class="profile-actions">
+                    <button type="submit" class="profile-submit">{% translate "Opslaan" %}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+{% endblock main_layout %}
+{% block page_sidebar %}{% endblock %}
+{% block sticky_bar %}{% endblock %}
+{% block extra_css %}
+    <style>
+        .profile-page { padding: 24px 16px 80px; max-width: 640px; margin: 0 auto; }
+        .profile-container { width: 100%; }
+        .profile-header { margin-bottom: 8px; }
+        .profile-title { font-family: var(--font-heading); font-size: 24px; font-weight: 700; margin: 0; }
+
+        /* Account nav */
+        .account-nav { display: flex; gap: 4px; margin-bottom: 24px; flex-wrap: wrap; }
+        .account-nav-link { padding: 8px 16px; border-radius: 8px; font-size: 14px; font-weight: 600; text-decoration: none; color: var(--color-text-light); background: transparent; transition: background .15s; }
+        .account-nav-link:hover { background: var(--color-surface); color: var(--color-text); }
+        .account-nav-link--active { background: var(--color-surface); color: var(--color-text); }
+
+        /* Success message */
+        .profile-success { background: var(--green-light-bg, #f0fdf4); color: var(--color-success, #16a34a); padding: 12px 16px; border-radius: 8px; font-size: 14px; font-weight: 600; margin-bottom: 20px; }
+
+        /* Sections */
+        .profile-section { background: var(--color-surface); border-radius: 10px; padding: 20px; margin-bottom: 16px; }
+        .section-heading { font-family: var(--font-heading); font-size: 18px; font-weight: 700; margin: 0 0 16px; }
+
+        /* Fields */
+        .profile-field { margin-bottom: 12px; }
+        .profile-field:last-child { margin-bottom: 0; }
+        .profile-field-row { display: flex; gap: 12px; }
+        .profile-field--small { flex: 0 0 120px; }
+        .profile-field--grow { flex: 1; }
+        .profile-readonly { font-size: 14px; color: var(--color-text); margin: 0; padding: 10px 0 0; }
+
+        /* Reuse account-info from bestellingen */
+        .account-info-list { margin: 0; }
+        .account-info-row { display: flex; padding: 8px 0; border-bottom: 1px solid var(--color-border, #e5e7eb); }
+        .account-info-row:last-child { border-bottom: none; }
+        .account-info-row dt { font-size: 14px; color: var(--color-text-light); width: 160px; flex-shrink: 0; }
+        .account-info-row dd { font-size: 14px; font-weight: 600; margin: 0; }
+
+        /* Submit */
+        .profile-actions { margin-top: 8px; }
+        .profile-submit { width: 100%; height: 48px; background: var(--color-button); color: var(--color-text-button); border: none; border-radius: 8px; font-family: var(--font-ui); font-size: 15px; font-weight: 700; cursor: pointer; transition: opacity .15s; }
+        .profile-submit:hover { opacity: .9; }
+
+        @media (max-width: 640px) {
+            .profile-page { padding: 16px 12px 80px; }
+            .profile-title { font-size: 20px; }
+            .profile-field--small { flex: 0 0 100px; }
+        }
+    </style>
+{% endblock %}

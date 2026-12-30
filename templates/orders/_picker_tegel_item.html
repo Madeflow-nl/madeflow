@@ -1,0 +1,130 @@
+{% comment %}
+Eén tegel van de productkiezer met zijn uitklapvak (uit orders/_product_picker.html, PLAN_KASSA_HANDHELD
+COMMIT_10b). Staat in een x-for over producten (`p`); de kassa gebruikt hem in de platte lijst van
+kassa/kiezer_groepen.js, de backoffice in de gewone lijst.
+{% endcomment %}
+{% load i18n %}
+{# kg_tegel: de platte kassalijst van C10b; data-k draagt de categorieën voor de stijlregel. #}
+<div {% if kg_tegel %}class="k-tegelvak" :data-k="kgSleutel(p)"{% else %}style="display: contents"{% endif %}>
+    {% if kassa_tegel %}
+        {% include "kassa/_tegel.html" %}
+    {% else %}
+        <div class="pos-tile"
+             :class="{ 'is-unavailable': p._unavailable, 'is-in-cart': getQtyInLines(p.id) > 0 }"
+             @click="!p._unavailable && tileClick(p)">
+            <span class="pos-tile-qty-badge"
+                  x-show="getQtyInLines(p.id) > 0"
+                  x-cloak
+                  x-text="getQtyInLines(p.id) + '×'"></span>
+            <div class="pos-tile-img-wrap">
+                <img x-show="p.image_url"
+                     :src="p.image_url"
+                     :alt="p.name"
+                     class="pos-tile-img"
+                     loading="lazy">
+                <div x-show="!p.image_url"
+                     class="pos-tile-avatar"
+                     x-text="p.name.charAt(0)"></div>
+            </div>
+            <div class="pos-tile-body">
+                <span class="pos-tile-name" x-text="p.name"></span>
+                <span class="pos-tile-price"
+                      x-text="p.prices[activePriceCategory] ? formatPrice(parseFloat(p.prices[activePriceCategory].incl)) : ''"></span>
+                {% comment %}Voorraad-signaal: mededeling, geen blokkade.
+            De balie mag doorverkopen uit wat er nog ligt, ook onder
+                nul.{% endcomment %}
+                <span class="pos-voorraad-chip"
+                      :class="voorraadChipClass(p)"
+                      x-show="voorraadChipText(p)"
+                      x-cloak
+                      x-text="voorraadChipText(p)"></span>
+                {% comment %}Reserveer direct: brood dat een klant online aan het betalen is.
+                Signaal, geen blokkade; de kassa vraagt 'Toch verkopen?'.{% endcomment %}
+                <span class="pos-voorraad-chip is-low"
+                      x-show="p.vast_online"
+                      x-cloak
+                      x-text="p.vast_online ? '{{ t_vast_online|escapejs }}'.split('%(aantal)s').join(p.vast_online.aantal).split('%(minuten)s').join(p.vast_online.minuten) : ''"></span>
+            </div>
+        </div>
+    {% endif %}
+    {% comment %}Uitklapvak alleen in de DOM als het open is (PLAN_KASSA_HANDHELD C6/C7): scheelt
+    per tegel tientallen elementen en effecten bij het bouwen van de grid.{% endcomment %}
+    <template x-if="expandedProduct === p.id">
+        <div class="pos-tile-expanded">
+            <template x-if="p.variants && p.variants.length > 0 && variantImageFor(p)">
+                <div class="pos-expanded-group">
+                    <img :src="variantImageFor(p)"
+                         :alt="p.name"
+                         class="pos-variant-img"
+                         loading="lazy"
+                         decoding="async">
+                </div>
+            </template>
+            <div x-show="p.variants && p.variants.length > 0"
+                 class="pos-expanded-group">
+                <span class="pos-expanded-label">{% translate "Variant:" %}</span>
+                <div class="pos-variant-btns">
+                    <template x-for="v in p.variants" :key="v.id">
+                        <button type="button"
+                                class="pos-variant-btn"
+                                :class="{ 'is-active': selectedVariant === v.id }"
+                                @click.stop="selectedVariant = v.id">
+                            <span x-text="v.name"></span>
+                            <span class="pos-voorraad-chip"
+                                  :class="voorraadChipClass(v)"
+                                  x-show="voorraadChipText(v)"
+                                  x-cloak
+                                  x-text="voorraadChipText(v)"></span>
+                        </button>
+                    </template>
+                </div>
+            </div>
+            <div x-show="p.options && p.options.length > 0" class="pos-expanded-group">
+                <span class="pos-expanded-label">{% translate "Opties:" %}</span>
+                <div class="pos-option-btns">
+                    <template x-for="o in p.options" :key="o.id">
+                        <button type="button"
+                                class="pos-option-btn"
+                                :class="{ 'is-active': selectedOptions.indexOf(o.id) !== -1 }"
+                                @click.stop="toggleOption(o.id)">
+                            <span x-text="o.name"></span>
+                            <span x-show="parseFloat(o.price_adjustment) > 0"
+                                  class="pos-option-price"
+                                  x-text="'+' + formatPrice(parseFloat(o.price_adjustment))"></span>
+                        </button>
+                    </template>
+                </div>
+            </div>
+            <template x-if="p.allows_custom_text">
+                <div class="pos-expanded-group">
+                    <span class="pos-expanded-label">{% translate "Persoonlijke tekst" %}</span>
+                    <textarea class="pos-custom-text-field"
+                              rows="2"
+                              x-model="customText"
+                              :maxlength="p.custom_text_max_chars"
+                              @click.stop
+                              placeholder="{% translate "Persoonlijke tekst (optioneel)" %}"
+                              :aria-label="'{{ t_pers_tekst_voor|escapejs }}'.split('%(naam)s').join(p.name)"></textarea>
+                    <div class="pos-custom-text-row">
+                        <span class="pos-custom-text-counter"
+                              aria-live="polite"
+                              x-text="'{{ t_nog_tekens|escapejs }}'.split('%(aantal)s').join(p.custom_text_max_chars - customText.length)"></span>
+                        <span class="pos-custom-text-fee"
+                              x-show="parseFloat(p.custom_text_fee) > 0"
+                              x-text="'{{ t_per_stuk|escapejs }}'.split('%(bedrag)s').join(formatPrice(parseFloat(p.custom_text_fee)))"></span>
+                    </div>
+                </div>
+            </template>
+            <div class="pos-expanded-actions">
+                <div class="pos-qty-control">
+                    <button type="button" class="pos-qty-btn" @click.stop="if (qty > 1) qty--">&minus;</button>
+                    <span class="pos-qty-value" x-text="qty"></span>
+                    <button type="button" class="pos-qty-btn" @click.stop="qty++">+</button>
+                </div>
+                <button type="button"
+                        class="pos-expanded-add"
+                        @click.stop="addFromExpanded(p)">{% translate "Toevoegen" %}</button>
+            </div>
+        </div>
+    </template>
+</div>

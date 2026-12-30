@@ -1,0 +1,326 @@
+{% load i18n %}
+{% include "settings/_card_winkel_dicht.html" %}
+<form method="post" class="settings-form" enctype="multipart/form-data">
+    {% csrf_token %}
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Afhalen en bezorgen" %}</h2>
+        </div>
+        <div class="card-body">
+            <div class="form-group">
+                <label class="form-label">{% translate "Wat bied je aan" %}</label>
+                <div class="radio-cards">
+                    {% for value, label in fulfilment_choices %}
+                        <div class="radio-card {% if tenant.fulfilment_mode == value %}active{% endif %}"
+                             data-name="fulfilment_mode">
+                            <input type="radio"
+                                   name="fulfilment_mode"
+                                   value="{{ value }}"
+                                   {% if tenant.fulfilment_mode == value %}checked{% endif %}>
+                            <span class="radio-card-label">{{ label }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="shipping_fee_amount">{% translate "Verzendkosten (incl. btw)" %}</label>
+                <div class="input-with-prefix">
+                    <span class="input-prefix">&euro;</span>
+                    <input type="text"
+                           id="shipping_fee_amount"
+                           name="shipping_fee_amount"
+                           value="{{ bedragvelden.shipping_fee_amount.waarde }}"
+                           class="form-input"
+                           inputmode="decimal"
+                           placeholder="6,95"
+                           {% if bedragvelden.shipping_fee_amount.fout %}aria-invalid="true" aria-describedby="shipping_fee_amount-fout"{% endif %}
+                           {% if not has_shipping_product %}disabled{% endif %}>
+                </div>
+                {% if bedragvelden.shipping_fee_amount.fout %}
+                    <span class="form-error" id="shipping_fee_amount-fout" role="alert">{{ bedragvelden.shipping_fee_amount.fout }}</span>
+                {% endif %}
+                {% if has_shipping_product %}
+                    <span class="form-hint">{% translate "Verzendkosten per bestelling bij bezorging." %}</span>
+                {% else %}
+                    <span class="form-hint text-warning">{% translate 'Geen verzendkostenproduct gevonden. Maak eerst een product aan met "is_shipping_fee".' %}</span>
+                {% endif %}
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="free_shipping_threshold">{% translate "Gratis verzending vanaf" %}</label>
+                <div class="input-with-prefix">
+                    <span class="input-prefix">&euro;</span>
+                    <input type="text"
+                           id="free_shipping_threshold"
+                           name="free_shipping_threshold"
+                           value="{{ bedragvelden.free_shipping_threshold.waarde }}"
+                           class="form-input"
+                           inputmode="decimal"
+                           placeholder="50,00"
+                           {% if bedragvelden.free_shipping_threshold.fout %}aria-invalid="true" aria-describedby="free_shipping_threshold-fout"{% endif %}>
+                </div>
+                {% if bedragvelden.free_shipping_threshold.fout %}
+                    <span class="form-error" id="free_shipping_threshold-fout" role="alert">{{ bedragvelden.free_shipping_threshold.fout }}</span>
+                {% endif %}
+                <span class="form-hint">{% translate "Laat leeg als er altijd verzendkosten zijn" %}</span>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="minimum_order_amount">{% translate "Minimaal bestelbedrag" %}</label>
+                <div class="input-with-prefix">
+                    <span class="input-prefix">&euro;</span>
+                    <input type="text"
+                           id="minimum_order_amount"
+                           name="minimum_order_amount"
+                           value="{{ bedragvelden.minimum_order_amount.waarde }}"
+                           class="form-input"
+                           inputmode="decimal"
+                           placeholder="25,00"
+                           {% if bedragvelden.minimum_order_amount.fout %}aria-invalid="true" aria-describedby="minimum_order_amount-fout"{% endif %}>
+                </div>
+                {% if bedragvelden.minimum_order_amount.fout %}
+                    <span class="form-error" id="minimum_order_amount-fout" role="alert">{{ bedragvelden.minimum_order_amount.fout }}</span>
+                {% endif %}
+                <span class="form-hint">{% translate "Laat leeg als er geen minimum bestelbedrag is" %}</span>
+            </div>
+        </div>
+    </div>
+    {% include "settings/_card_verzenden_post.html" %}
+    {% include "settings/_card_verzendsoorten.html" %}
+    {% include "settings/_card_verzendmails.html" %}
+    {% include "settings/_card_winkelweergave.html" %}
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Besteltijden" %}</h2>
+        </div>
+        <div class="card-body">
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" for="cutoff_time">{% translate "Cutoff tijd" %}</label>
+                    <input type="time"
+                           id="cutoff_time"
+                           name="cutoff_time"
+                           value="{{ tenant.cutoff_time|date:'H:i'|default_if_none:'' }}"
+                           class="form-input">
+                    <span class="form-hint">{% translate "Bestel voor dit tijdstip voor volgende dag" %}</span>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="order_cutoff_days">{% translate "Dagen vooruit bestellen" %}</label>
+                    <select id="order_cutoff_days" name="order_cutoff_days" class="form-select">
+                        {% for i in "01234567" %}
+                            <option value="{{ forloop.counter0 }}"
+                                    {% if tenant.order_cutoff_days == forloop.counter0 %}selected{% endif %}>
+                                {% blocktranslate trimmed count dagen=forloop.counter0 %}
+                                    {{ dagen }} dag
+                                {% plural %}
+                                    {{ dagen }} dagen
+                                {% endblocktranslate %}
+                            </option>
+                        {% endfor %}
+                    </select>
+                    <span class="form-hint">{% translate "0 = zelfde dag bestellen mogelijk" %}</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="production_lead_days">{% translate "Productie voorlooptijd" %}</label>
+                <select id="production_lead_days"
+                        name="production_lead_days"
+                        class="form-select">
+                    {% for i in "01234567" %}
+                        <option value="{{ forloop.counter0 }}"
+                                {% if tenant.production_lead_days == forloop.counter0 %}selected{% endif %}>
+                            {% blocktranslate trimmed count dagen=forloop.counter0 %}
+                                {{ dagen }} dag
+                            {% plural %}
+                                {{ dagen }} dagen
+                            {% endblocktranslate %}
+                        </option>
+                    {% endfor %}
+                </select>
+                <span class="form-hint">{% translate "0 = bakken op de dag van afhaal, 1 = dag ervoor bakken" %}</span>
+            </div>
+            <div class="form-group">
+                <label class="toggle {% if tenant.extra_telt_in_limiet %}on{% endif %}">
+                    <input type="checkbox"
+                           name="extra_telt_in_limiet"
+                           {% if tenant.extra_telt_in_limiet %}checked{% endif %}>
+                    <span class="toggle-knob"></span>
+                    <span class="toggle-label">{% translate "Extra telt mee in je limieten" %}</span>
+                </label>
+                <span class="form-hint">{% translate "Aan: wat je in de productiematrix als extra voor de winkel bakt, gaat af van je dag-, week- en periodelimiet." %}</span>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="recurring_order_advance_days">
+                    {% translate "Herhaalbestellingen vooruit zichtbaar" %}
+                </label>
+                <div class="input-with-suffix">
+                    <input type="number"
+                           id="recurring_order_advance_days"
+                           name="recurring_order_advance_days"
+                           value="{{ tenant.recurring_order_advance_days }}"
+                           class="form-input"
+                           min="1"
+                           max="30"
+                           step="1">
+                    <span class="input-suffix">{% translate "dagen" %}</span>
+                </div>
+                <span class="form-hint">{% translate "Aantal dagen voor afhaal dat automatische herhaalbestellingen in de orderlijst verschijnen. Klant kan zo nog wijzigen of annuleren (default 7)." %}</span>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="order_expiry_days">{% translate "Automatisch annuleren na" %}</label>
+                <div class="input-with-suffix">
+                    <input type="number"
+                           id="order_expiry_days"
+                           name="order_expiry_days"
+                           value="{{ tenant.order_expiry_days }}"
+                           class="form-input"
+                           min="1"
+                           max="30"
+                           step="1">
+                    <span class="input-suffix">{% translate "dagen" %}</span>
+                </div>
+                <span class="form-hint">{% translate "Onbetaalde bestellingen worden na dit aantal dagen automatisch geannuleerd" %}</span>
+            </div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Vakantie en sluitingen" %}</h2>
+        </div>
+        <div class="card-body">
+            <div class="form-group">
+                <span class="form-hint">
+                    {% blocktranslate trimmed %}
+                        Vakanties en losse sluitingsdagen regel je nu via Mededelingen. Maak een mededeling die bestellingen blokkeert: gesloten dagen verdwijnen uit de webshop-agenda en herhaalorders worden automatisch overgeslagen. Zet je het website-kanaal aan, dan verschijnt de melding ook als banner in de webshop.
+                    {% endblocktranslate %}
+                </span>
+            </div>
+            <a href="{% url 'core:settings_tab' tab='mededelingen' %}"
+               class="bo-btn bo-btn-primary">{% translate "Naar Mededelingen" %}</a>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Homepage" %}</h2>
+        </div>
+        <div class="card-body">
+            <div class="form-group">
+                <label class="form-label" for="featured_product_count">{% translate "Aantal featured producten" %}</label>
+                <input type="number"
+                       id="featured_product_count"
+                       name="featured_product_count"
+                       value="{{ tenant.featured_product_count }}"
+                       class="form-input"
+                       min="1"
+                       max="12"
+                       step="1">
+                <span class="form-hint">{% translate "Aantal producten dat getoond wordt in de sectie 'Onze favorieten' op de homepage." %}</span>
+            </div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Extra opties" %}</h2>
+        </div>
+        <div class="card-body">
+            <div class="form-group">
+                <label class="toggle {% if tenant.reviews_enabled %}on{% endif %}">
+                    <input type="checkbox"
+                           name="reviews_enabled"
+                           {% if tenant.reviews_enabled %}checked{% endif %}>
+                    <span class="toggle-knob"></span>
+                    <span class="toggle-label">{% translate "Reviews inschakelen" %}</span>
+                </label>
+            </div>
+            <div class="form-group">
+                <label class="toggle {% if tenant.baking_reminder_enabled %}on{% endif %}">
+                    <input type="checkbox"
+                           name="baking_reminder_enabled"
+                           {% if tenant.baking_reminder_enabled %}checked{% endif %}>
+                    <span class="toggle-knob"></span>
+                    <span class="toggle-label">{% translate "Bakherinnering versturen" %}</span>
+                </label>
+                <span class="form-hint">{% translate "De klant krijgt de avond voor het afhalen een herinnering. Per product uit te zetten, bijvoorbeeld voor een workshop." %}</span>
+            </div>
+            <div class="form-group">
+                <label class="toggle {% if tenant.require_payment_before_processing %}on{% endif %}">
+                    <input type="checkbox"
+                           name="require_payment_before_processing"
+                           {% if tenant.require_payment_before_processing %}checked{% endif %}>
+                    <span class="toggle-knob"></span>
+                    <span class="toggle-label">{% translate "Bestelling pas verwerken na betaling" %}</span>
+                </label>
+                <span class="form-hint">{% translate "Een 'nog niet betaald'-bestelling blijft in de wacht tot het geld binnen is, i.p.v. meteen definitief. Afrekenen bij afhalen blijft direct verwerkt." %}</span>
+            </div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Ophaalpunt — zelf afrekenen via QR" %}</h2>
+        </div>
+        <div class="card-body">
+            <div class="form-group">
+                <label class="toggle {% if tenant.selfservice_pickup_enabled %}on{% endif %}">
+                    <input type="checkbox"
+                           name="selfservice_pickup_enabled"
+                           {% if tenant.selfservice_pickup_enabled %}checked{% endif %}>
+                    <span class="toggle-knob"></span>
+                    <span class="toggle-label">{% translate "Self-service ophaalpunt inschakelen" %}</span>
+                </label>
+                <p class="form-hint">
+                    {% blocktranslate trimmed %}
+                        Klanten scannen een QR bij je ophaalpunt, tikken aan wat ze meenemen en
+                        rekenen direct af. Zet aan, print de poster en hang 'm op.
+                    {% endblocktranslate %}
+                </p>
+            </div>
+            {% if tenant.selfservice_pickup_enabled %}
+                {% if selfservice_pickup_mollie_missing %}
+                    <p class="form-hint text-warning">
+                        {% blocktranslate trimmed %}
+                            Let op: afrekenen werkt pas zodra Mollie gekoppeld is (tab Betalingen).
+                            De QR en pagina werken al, maar klanten kunnen nog niet betalen.
+                        {% endblocktranslate %}
+                    </p>
+                {% endif %}
+                <div class="form-group">
+                    <label class="form-label" for="osp-public-url">{% translate "Publieke link (zit in de QR)" %}</label>
+                    <input class="form-input"
+                           id="osp-public-url"
+                           type="text"
+                           value="{{ selfservice_pickup_url }}"
+                           readonly>
+                </div>
+                <a class="bo-btn bo-btn-secondary"
+                   href="{% url 'core:ophaalpunt-qr-print' %}"
+                   target="_blank"
+                   rel="noopener">{% translate "Printbare QR-poster openen" %}</a>
+            {% endif %}
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Klantportaal" %}</h2>
+        </div>
+        <div class="card-body">
+            <div class="form-group">
+                <label class="form-label" for="b2b_upsell_category">{% translate "Upsell categorie" %}</label>
+                <select id="b2b_upsell_category"
+                        name="b2b_upsell_category"
+                        class="form-select">
+                    <option value="">{% translate "Geen upsell" %}</option>
+                    {% for cat in product_categories %}
+                        <option value="{{ cat.pk }}"
+                                {% if tenant.b2b_upsell_category_id == cat.pk %}selected{% endif %}>
+                            {{ cat.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+                <span class="form-hint">{% translate "Categorie die getoond wordt als upsell in het klantportaal. Leeg = geen upsell." %}</span>
+            </div>
+        </div>
+    </div>
+    <div class="form-actions">
+        <button type="submit" class="bo-btn bo-btn-primary">{% translate "Opslaan" %}</button>
+        <a href="{% url 'core:settings_tab' tab='bestelproces' %}"
+           class="bo-btn bo-btn-secondary">{% translate "Annuleren" %}</a>
+    </div>
+</form>

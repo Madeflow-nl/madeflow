@@ -1,0 +1,27 @@
+{% load i18n %}
+{# Lijstweergave (>20 producten): dezelfde twee ingangen als rij, zie _korting_tegels.html. #}
+<template x-if="$data.kortingTegels && showDiversenTile">
+    <div class="k-korting-tegels">
+        <div class="pos-product-item" :class="{ 'is-unavailable': !codeTegelAan }">
+            <div class="pos-product-row"
+                 @click="openKorting('code')"
+                 :title="codeTegelUitleg">
+                <span class="pos-expand-indicator pos-expand-placeholder"></span>
+                <div class="pos-product-avatar" aria-hidden="true">#</div>
+                <div class="pos-product-info">
+                    <span class="pos-product-name">{% translate "Code (actiecode of bon)" %}</span>
+                </div>
+            </div>
+        </div>
+        <div class="pos-product-item"
+             :class="{ 'is-unavailable': !kortingTegelAan }">
+            <div class="pos-product-row" @click="openKorting('handmatig')">
+                <span class="pos-expand-indicator pos-expand-placeholder"></span>
+                <div class="pos-product-avatar" aria-hidden="true">%</div>
+                <div class="pos-product-info">
+                    <span class="pos-product-name">{% translate "Korting (€ of %)" %}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</template>

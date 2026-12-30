@@ -1,0 +1,49 @@
+{% comment %} Interne notities: vrije tekstveld op Customer.note. Edit-mode-toggle
+   via Alpine.store('editModes') consistent met klantgegevens-card. View-mode
+   toont notitie als prose; klik "Bewerken" -> textarea + Opslaan/Annuleren.
+   POST naar update_note view die redirect terug naar ?tab=overzicht#notities.
+{% endcomment %}
+{# Context-keys: customer. #}
+{% load i18n %}
+{% translate "Notitie bewerken" as t_notitie_bewerken %}
+{% translate "Interne notities" as t_interne_notities %}
+{% translate "Annuleren" as t_annuleren %}
+{% translate "Bewerken" as t_bewerken %}
+<div class="card" id="notities" x-data>
+    <div class="card-header card-header-with-action">
+        <span x-text="$store.editModes.notities ? '{{ t_notitie_bewerken|escapejs }}' : '{{ t_interne_notities|escapejs }}'">{% translate "Interne notities" %}</span>
+        <button type="button"
+                class="btn-link"
+                @click="$store.editModes.notities = !$store.editModes.notities"
+                x-text="$store.editModes.notities ? '{{ t_annuleren|escapejs }}' : '{{ t_bewerken|escapejs }}'">
+            {% translate "Bewerken" %}
+        </button>
+    </div>
+    {# View-mode: notitie als prose (whitespace-pre-line behoudt newlines). #}
+    <div class="card-body" x-show="!$store.editModes.notities">
+        {% if customer.note %}
+            <div class="kg-note-prose">{{ customer.note }}</div>
+        {% else %}
+            <div class="kg-note-empty">{% translate 'Geen notitie. Klik op "Bewerken" om er een toe te voegen.' %}</div>
+        {% endif %}
+    </div>
+    {# Edit-mode: textarea + Opslaan/Annuleren. #}
+    <form class="card-body"
+          method="post"
+          action="{% url 'customers:update_note' customer.id %}"
+          x-show="$store.editModes.notities"
+          x-cloak>
+        {% csrf_token %}
+        <textarea name="note"
+                  rows="4"
+                  maxlength="10000"
+                  class="form-input"
+                  placeholder="{% translate "Notitie toevoegen…" %}">{{ customer.note }}</textarea>
+        <div class="edit-actions">
+            <button type="button"
+                    class="bo-btn bo-btn-secondary"
+                    @click="$store.editModes.notities = false">{% translate "Annuleren" %}</button>
+            <button type="submit" class="bo-btn bo-btn-primary">{% translate "Opslaan" %}</button>
+        </div>
+    </form>
+</div>

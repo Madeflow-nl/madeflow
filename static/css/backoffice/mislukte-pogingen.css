@@ -1,0 +1,103 @@
+/* Bestellingen > Mislukte bestelpogingen (templates/orders/mislukte_pogingen.html).
+   Hergebruikt .date-filter (orders-list.css), .card en badges; alleen de kaartinhoud
+   is eigen. Mobile-also: één kolom, links min 44px hoog op mobiel. Alleen tokens. */
+
+.mp-page {
+  max-width: 860px;
+}
+
+.mp-periodes {
+  margin-bottom: var(--space-md);
+}
+
+.mp-periodes .date-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.mp-lijst {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mp-kaart {
+  margin: 0;
+  padding: var(--space-md) 20px;
+}
+
+.mp-kaart--alsnog {
+  opacity: 0.6;
+}
+
+.mp-kop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.mp-naam {
+  overflow-wrap: anywhere;
+}
+
+.mp-regel {
+  margin: 6px 0 4px;
+  color: var(--color-text-light);
+}
+
+.mp-reden {
+  margin: 0 0 6px;
+  color: var(--color-error);
+  font-weight: 600;
+}
+
+.mp-acties {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 20px;
+}
+
+.mp-link {
+  color: var(--color-text-accent);
+  cursor: pointer;
+}
+
+.mp-producten summary {
+  list-style: none;
+}
+
+.mp-producten summary::-webkit-details-marker {
+  display: none;
+}
+
+.mp-producten ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.mp-voet {
+  margin-top: var(--space-md);
+  color: var(--color-text-light);
+}
+
+@media (max-width: 768px) {
+  .mp-kaart {
+    padding: 14px;
+  }
+
+  .mp-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .mp-acties {
+    gap: 0 var(--space-md);
+  }
+}

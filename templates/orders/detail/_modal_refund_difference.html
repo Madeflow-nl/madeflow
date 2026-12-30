@@ -1,0 +1,52 @@
+{% comment %}
+Vraag na het opslaan van een verlaagde, via Mollie betaalde bestelling: het
+verschil terugstorten? Opent vanuit naOpslaanVerschil() of de knop in de
+betaalkaart (static/js/order-detail-refund.js). Het bedrag komt van de server.
+Skelet van _modal_save_mail.html; docs/features/mollie-refund.md.
+{% endcomment %}
+{% load i18n %}
+<div class="order-detail-modal-overlay"
+     x-show="verschilModal.open"
+     x-cloak
+     @click.self="verschilNuNiet()"
+     @keydown.escape.window="if (verschilModal.open) verschilNuNiet()">
+    <div class="order-detail-modal"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="verschil-modal-titel"
+         @click.stop>
+        <button type="button"
+                class="order-detail-modal-close"
+                @click="verschilNuNiet()"
+                :disabled="verschilModal.bezig"
+                aria-label="{% translate "Sluiten" %}">&times;</button>
+        <h2 class="order-detail-modal-title" id="verschil-modal-titel">{% translate "Te veel betaald" %}</h2>
+        <div class="order-detail-modal-text">
+            <p>{% translate "Deze klant heeft al betaald. Wil je het verschil terugstorten?" %}</p>
+            <p class="order-refund-verschil-bedrag"
+               x-text="BoBedrag.bedrag(verschilTekst())"></p>
+        </div>
+        <p class="order-detail-modal-hint">
+            {% translate "Het geld gaat via Mollie terug naar de rekening waarmee de klant betaalde. De bestelling zelf blijft zoals hij is." %}
+        </p>
+        <p class="order-detail-modal-banner-text--error"
+           role="alert"
+           x-show="verschilModal.fout"
+           x-text="verschilModal.fout"></p>
+        <div class="order-detail-modal-actions order-detail-modal-actions--with-border order-refund-verschil-acties">
+            <button type="button"
+                    class="bo-btn bo-btn-secondary"
+                    @click="verschilNuNiet()"
+                    :disabled="verschilModal.bezig">{% translate "Nu niet" %}</button>
+            <button type="button"
+                    class="bo-btn bo-btn-primary"
+                    x-ref="verschilJa"
+                    x-init="$watch('verschilModal.open', open => open && setTimeout(() => $el.focus(), 50))"
+                    @click="verschilTerugstorten()"
+                    :disabled="verschilModal.bezig">
+                <span x-show="!verschilModal.bezig">{% translate "Ja, stort terug" %} <span x-text="BoBedrag.bedrag(verschilTekst())"></span></span>
+                <span x-show="verschilModal.bezig">{% translate "Bezig met terugstorten..." %}</span>
+            </button>
+        </div>
+    </div>
+</div>

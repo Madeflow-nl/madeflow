@@ -1,0 +1,163 @@
+/* Handheld: pinscherm, "Wie ben je?" en Mijn profiel (PLAN_KASSA_HANDHELD COMMIT_15). Losse pagina's buiten
+ * de kassa-shell (body.kpin-page, pin_login.css); de --k-* tokens komen uit kassa_stijl.css, dat deze
+ * pagina's alleen op een smal scherm laden. Zelfde afspraken als de kassa: papier en inkt, het
+ * lettertype van de bon, toetsen en tegels als bon-blokjes (ingedrukt in het goud van de bon), kleur van
+ * de zaak alleen op de hoofdknop. Geen gedrag: het toetsenblok, de pogingen en de vergrendeling blijven.
+ */
+
+@media (max-width: 640px) {
+    /* Geen "omlaag trekken om te verversen" (C16d), zoals in de kassa (handheld_tik.css). */
+    html { overscroll-behavior-y: none; }
+
+    body.kpin-page {
+        --hh-r-blok: 6px;
+        --hh-r-tegel: 8px;
+        --hh-r-paneel: 10px;
+        --hh-rij: 52px;
+        --hh-gat: 8px;
+        --k-font-bon: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        --font-ui: var(--k-font-bon);
+        --font-heading: var(--k-font-bon);
+        align-items: stretch;
+        padding: 10px;
+        background: var(--k-bon-papier);
+        color: var(--k-bon-inkt);
+        font-family: var(--k-font-bon);
+    }
+
+    body.kpin-page button,
+    body.kpin-page input { font-family: var(--k-font-bon); }
+
+    /* Geen kaart om het scherm heen: het hele scherm is het papier. */
+    body.kpin-page .kpin-card {
+        max-width: none;
+        padding: 12px 0;
+        background: transparent;
+        box-shadow: none;
+    }
+
+    body.kpin-page .k-pin-brand-name,
+    body.kpin-page .k-pin-prompt,
+    body.kpin-page .k-locked-title,
+    body.kpin-page .k-profiel-title {
+        color: var(--k-bon-inkt);
+        font-family: var(--k-font-bon);
+    }
+
+    body.kpin-page .k-pin-prompt.is-step,
+    body.kpin-page .k-pin-sub,
+    body.kpin-page .k-locked-sub,
+    body.kpin-page .k-profiel-label { color: var(--k-bon-zacht); }
+
+    /* Zes vakjes als bon-blokjes; gevuld in inkt. */
+    body.kpin-page .k-pin-dot {
+        border: 2px solid var(--k-bon-regel);
+        border-radius: var(--hh-r-blok);
+        background: var(--k-card);
+    }
+
+    body.kpin-page .k-pin-dot.is-filled { border-color: var(--k-bon-inkt); }
+
+    body.kpin-page .k-pin-dot.is-filled::after { background: var(--k-bon-inkt); }
+
+    /* Toetsenblok over de hele breedte, toetsen als bon-blokjes van 64 hoog. */
+    body.kpin-page .k-pinpad {
+        max-width: none;
+        gap: var(--hh-gat);
+    }
+
+    body.kpin-page .k-pinkey {
+        border: 1.5px solid var(--k-bon-regel);
+        border-radius: var(--hh-r-tegel);
+        background: var(--k-card);
+        box-shadow: none;
+        color: var(--k-bon-inkt);
+        font-weight: 700;
+    }
+
+    body.kpin-page .k-pinkey:active {
+        border-color: var(--k-bon-goud-rand);
+        background: var(--k-bon-goud);
+    }
+
+    body.kpin-page .k-pinkey.is-blank {
+        border: 0;
+        background: transparent;
+    }
+
+    body.kpin-page .k-pinkey.is-erase { color: var(--k-bon-zacht); }
+
+    body.kpin-page .k-pinkey:focus { outline-color: var(--k-bon-inkt); }
+
+    /* Tekstlinks (wachtwoord, terug naar de kassa): inkt en een rij om op te tikken. */
+    body.kpin-page .k-pin-link {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        color: var(--k-bon-inkt);
+        font-weight: 700;
+    }
+
+    /* Hoofdknop (Opslaan, inloggen met wachtwoord): kleur van de zaak, 64 hoog, over de breedte. */
+    body.kpin-page .k-pin-submit,
+    body.kpin-page .k-pin-button {
+        max-width: none;
+        min-height: 64px;
+        border-radius: var(--hh-r-paneel);
+        font-weight: 700;
+    }
+
+    /* Wie ben je: tegels als bon-blokjes, initiaal in een bon-blokje in plaats van een gekleurde bol. */
+    body.kpin-page .k-wie-tegels { gap: var(--hh-gat); }
+
+    body.kpin-page .k-wie {
+        border: 1.5px solid var(--k-bon-regel);
+        border-radius: var(--hh-r-tegel);
+        background: var(--k-card);
+        color: var(--k-bon-inkt);
+        font-weight: 700;
+    }
+
+    body.kpin-page .k-wie:active {
+        border-color: var(--k-bon-goud-rand);
+        background: var(--k-bon-goud);
+    }
+
+    body.kpin-page .k-wie-rond {
+        border: 2px solid var(--k-bon-rand);
+        border-radius: var(--hh-r-blok);
+        background: var(--k-bon-papier);
+        color: var(--k-bon-inkt);
+    }
+
+    body.kpin-page .k-wie-rol { color: var(--k-bon-zacht); }
+
+    /* Mijn profiel: velden en het menu "In de kassa" in dezelfde vorm. */
+    body.kpin-page .k-profiel-input,
+    body.kpin-page .k-profiel-readonly {
+        min-height: var(--hh-rij);
+        border: 1.5px solid var(--k-bon-regel);
+        border-radius: var(--hh-r-tegel);
+        background: var(--k-card);
+        color: var(--k-bon-inkt);
+    }
+
+    body.kpin-page .k-profiel-input:focus {
+        border-color: var(--k-bon-inkt);
+        box-shadow: none;
+    }
+
+    body.kpin-page .k-profiel-backoffice,
+    body.kpin-page .k-profiel-logout { color: var(--k-bon-inkt); }
+
+    body.kpin-page .k-profiel-menu {
+        border: 1.5px solid var(--k-bon-regel);
+        border-radius: var(--hh-r-paneel);
+        background: var(--k-card);
+    }
+
+    body.kpin-page .k-profiel-item {
+        border-top: 1.5px dashed var(--k-bon-lijn);
+        color: var(--k-bon-inkt);
+    }
+}

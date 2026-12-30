@@ -1,0 +1,12 @@
+.gift-page { padding: 32px 16px; width: 100%; }
+.gift-card { max-width: 640px; margin: 0 auto; overflow-wrap: break-word; }
+.gift-card h1, .gift-card h2 { font-family: var(--font-heading); line-height: 1.2; }
+.gift-card h1 { font-size: 32px; margin: 0 0 24px; }
+.gift-card p { line-height: 1.6; }
+.gift-card form { display: grid; gap: 12px; margin: 24px 0; }
+.gift-card .field-input { width: 100%; min-width: 0; min-height: 48px; }
+.gift-card .btn { min-height: 48px; white-space: normal; text-align: center; }
+.gift-choice { display: flex; align-items: center; gap: 12px; min-height: 48px; line-height: 1.5; }
+.gift-choice input { width: 24px; height: 24px; flex-shrink: 0; }
+.gift-card a { color: var(--color-text); text-underline-offset: 3px; }
+.gift-card a:focus-visible, .gift-card button:focus-visible, .gift-card input:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 3px; }

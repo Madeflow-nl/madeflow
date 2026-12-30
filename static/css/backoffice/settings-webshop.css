@@ -1,0 +1,177 @@
+/* Webshop-tabbladen van Instellingen (Teksten, Pagina's, FAQ, Mededelingen): stond eerst inline (style=), dezelfde declaraties. */
+body .st-kop-klein.st-kop-klein { font-size: 1rem; margin-bottom: 0.75rem; }
+body .st-blok-boven-lijn.st-blok-boven-lijn { margin-top: 1.5rem; border-top: 1px solid var(--color-border-light); padding-top: 1.5rem; }
+body .st-display-inline.st-display-inline { display: inline; }
+body .st-showcase-thumb.st-showcase-thumb { max-width: 120px; max-height: 90px; border-radius: 4px; object-fit: cover; }
+body .st-margin-bottom-1rem.st-margin-bottom-1rem { margin-bottom: 1rem; }
+body .st-margin-left-auto.st-margin-left-auto { margin-left: auto; }
+body .st-margin-top-1-5rem.st-margin-top-1-5rem { margin-top: 1.5rem; }
+body .st-nav-vinkje.st-nav-vinkje { color: var(--color-success); margin-left: 0.5rem; }
+body .st-link-onderstreept.st-link-onderstreept { color: inherit; text-decoration: underline; }
+body .st-foutregel.st-foutregel { color: var(--color-error); margin-top: 0.5rem; }
+body .st-margin-top-0-25rem.st-margin-top-0-25rem { margin-top: 0.25rem; }
+body .st-margin-bottom-0.st-margin-bottom-0 { margin-bottom: 0; }
+body .st-padding-0-75rem-1rem.st-padding-0-75rem-1rem { padding: 0.75rem 1rem; }
+body .st-margin-top-0.st-margin-top-0 { margin-top: 0; }
+body .st-kaartvoet.st-kaartvoet { padding: 1rem 1.25rem; border-top: 1px solid var(--color-border); }
+body .st-editor-laden.st-editor-laden { min-height: 120px; opacity: 0.5; }
+body .st-margin-bottom-0-5rem.st-margin-bottom-0-5rem { margin-bottom: 0.5rem; }
+body .st-leeg-emoji.st-leeg-emoji { font-size: 36px; margin-bottom: 12px; }
+body .st-margin-top-24px.st-margin-top-24px { margin-top: 24px; }
+body .st-margin-4px-0-0-0.st-margin-4px-0-0-0 { margin: 4px 0 0 0; }
+body .st-margin-0.st-margin-0 { margin: 0; }
+body .st-pagekop-flex.st-pagekop-flex { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; }
+body .st-opacity-6.st-opacity-6 { opacity: .6; }
+/* Bestelproces: betaalwijzen per klantgroep; stond eerst inline (style=), dezelfde declaraties. */
+body .st-klantgroep-rij.st-klantgroep-rij { margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--color-border-light); }
+body .st-betaalopties.st-betaalopties { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 4px; }
+body .st-betaaloptie.st-betaaloptie { display: flex; align-items: center; gap: 6px; font-size: 0.9rem; cursor: pointer; }
+/* Tijdsblokken voor afhaal; stond eerst inline (style=), dezelfde declaraties. */
+body .st-margin-top-8px.st-margin-top-8px { margin-top: 8px; }
+body .st-margin-top-6px.st-margin-top-6px { margin-top: 6px; }
+body .st-margin-top-14px.st-margin-top-14px { margin-top: 14px; }
+body .st-margin-bottom-6px.st-margin-bottom-6px { margin-bottom: 6px; }
+body .st-margin-0-0-12px.st-margin-0-0-12px { margin: 0 0 12px; }
+body .st-margin-0-0-14px.st-margin-0-0-14px { margin: 0 0 14px; }
+body .st-cel-status.st-cel-status { display: block; font-size: 10px; font-weight: 600; }
+/* Google (Instellingen); stond eerst inline (style=), dezelfde declaratie. */
+body .st-color-error.st-color-error { color: var(--color-error); }
+
+/* Mededelingen als kaarten (NL-19a): op de computer een compacte regel per mededeling, tot 767 breed
+   de gegevens onder elkaar. Nieuwe onderdelen op de norm van de stijlgids: kaartkop 16 vet, leeslabel
+   11 hoofdletters, waarde 13, statuslabel 22, knoppen 32 (op de telefoon 44) met gewicht 600. */
+.med-lijst { display: grid; gap: 8px; margin-top: 18px; }
+
+.med-rij {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding: 8px 12px;
+  background: var(--color-background-light);
+  border: 1px solid var(--color-border-light);
+  border-radius: 10px;
+  box-shadow: 0 1px 3px var(--color-shadow);
+}
+
+.med-hoofd { flex: 1 1 260px; min-width: 0; }
+
+.med-kop {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.med-titel {
+  min-width: 0;
+  margin: 0;
+  font: 700 16px/1.3 var(--font-ui);
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.med-titel a { color: inherit; text-decoration: none; }
+
+.med-titel a:hover { text-decoration: underline; }
+
+.med-rij .med-status {
+  flex-shrink: 0;
+  height: 22px;
+  min-height: 0;
+  padding: 0 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  line-height: 1;
+}
+
+.med-sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.med-lees {
+  font: 600 11px var(--font-ui);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-light);
+}
+
+.med-waarde { font-size: 13px; color: var(--color-text); }
+
+.med-kanaal:not(:last-child)::after { content: ","; }
+
+.med-periode {
+  flex: 0 0 auto;
+  min-width: 170px;
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.med-periode .med-lees, .med-periode .med-waarde { display: block; }
+
+.med-acties {
+  display: flex;
+  flex: 0 0 auto;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 300px;
+  margin-left: auto;
+}
+
+/* Eigen kleuren: button[type="submit"] (_buttons.css) wint anders van .bo-btn-secondary. */
+.med-acties .med-knop {
+  min-height: 32px;
+  padding: 0 12px;
+  background: var(--color-background-light);
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.med-acties .med-knop:hover { background: var(--color-background-dark); }
+
+.med-acties .med-knop--gevaar { color: var(--color-error); }
+
+@media (max-width: 767px) {
+  .med-rij {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding: 12px;
+  }
+
+  /* De kop, de periode en de overige gegevens worden losse rijen van de kaart: periode eerst. */
+  .med-hoofd, .med-gegeven { display: contents; }
+
+  .med-kop {
+    order: 1;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+
+  .med-periode,
+  .med-sub {
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr);
+    gap: 2px 8px;
+    align-items: baseline;
+    line-height: 1.4;
+  }
+
+  .med-periode { order: 2; min-width: 0; margin-bottom: 2px; }
+
+  .med-sub { order: 3; }
+
+  .med-acties { order: 4; min-width: 0; margin: 10px 0 0; }
+
+  .med-acties > * { flex: 1 1 0; min-width: 0; }
+
+  .med-acties .med-knop { width: 100%; min-height: 44px; padding: 0 8px; }
+}

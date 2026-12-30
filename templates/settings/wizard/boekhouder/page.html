@@ -1,0 +1,69 @@
+{% extends "settings/wizard/boekhouder/_base.html" %}
+{% load i18n %}
+{% block page_title %}
+    {% translate "Boekhouding inrichten" %}
+{% endblock %}
+{% block page_body %}
+    <p class="sw-lead">
+        {% blocktranslate with naam=tenant.name %}{{ naam }} vraagt je deze keuzes te maken. MadeFlow vult bij elke vraag een voorstel in. Er wordt niets opgeslagen in de boekhouding tot {{ naam }} alles heeft nagekeken.{% endblocktranslate %}
+    </p>
+    {% if pending_approval %}
+        <p class="sw-ok" role="status">
+            {% blocktranslate with naam=tenant.name %}Gekoppeld. Er gaat niets naar de boekhouding tot {{ naam }} de administratie heeft bevestigd.{% endblocktranslate %}
+        </p>
+    {% endif %}
+    {% if saved %}
+        <p class="sw-ok" role="status">{% translate "Bewaard. Je kunt later verder met dezelfde link." %}</p>
+    {% endif %}
+    {% if refused %}
+        <p class="sw-error" role="alert">
+            {% blocktranslate with naam=tenant.name %}Nog niet alles kan worden ingevuld. Vraag {{ naam }} de lijsten uit het pakket te verversen; daarna werkt deze link verder.{% endblocktranslate %}
+        </p>
+    {% endif %}
+    {% for warning in shared_accounts %}<p class="sw-warn">{{ warning }}</p>{% endfor %}
+    {% if can_check_rights %}
+        {% include "settings/wizard/_rights.html" %}
+    {% endif %}
+    <form method="post" class="sw-form">
+        {% csrf_token %}
+        {% for section in sections %}
+            {% with step_form=section.form %}
+                <section class="card sw-panel"
+                         aria-labelledby="sw-public-{{ forloop.counter }}">
+                    <div class="card-header">
+                        <h2 class="card-title" id="sw-public-{{ forloop.counter }}">{{ forloop.counter }}. {{ section.label }}</h2>
+                    </div>
+                    <div class="card-body">
+                        {% if step_form.step.intro %}<p class="sw-intro">{{ step_form.step.intro }}</p>{% endif %}
+                        {% include "settings/wizard/_choices.html" %}
+                    </div>
+                </section>
+            {% endwith %}
+        {% endfor %}
+        {% for item in blocked %}
+            <section class="card sw-panel">
+                <div class="card-header">
+                    <h2 class="card-title">{{ item.label }}</h2>
+                </div>
+                <p class="sw-warn sw-in-card">
+                    {% blocktranslate with naam=tenant.name %}Dit kan nu nog niet: de lijsten uit het pakket ontbreken. Vraag {{ naam }} ze te verversen.{% endblocktranslate %}
+                </p>
+            </section>
+        {% endfor %}
+        <div class="sw-actions">
+            <button type="submit"
+                    name="action"
+                    value="save"
+                    class="bo-btn bo-btn-secondary">{% translate "Tussendoor bewaren" %}</button>
+            <button type="submit"
+                    name="action"
+                    value="finish"
+                    class="bo-btn bo-btn-primary">
+                {% blocktranslate with naam=tenant.name %}Klaar, stuur terug naar {{ naam }}{% endblocktranslate %}
+            </button>
+        </div>
+    </form>
+    <p class="form-hint">
+        {% blocktranslate with datum=expires_at|date:"d-m-Y" %}Met dezelfde code kun je hier terugkomen tot {{ datum }}.{% endblocktranslate %}
+    </p>
+{% endblock %}

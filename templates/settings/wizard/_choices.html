@@ -1,0 +1,37 @@
+{% load i18n %}
+{% comment %}
+    Stap 3 en verder: de vragen van de stekker als keuzelijsten (StepForm). Zonder eigen
+    knoppen of request, zodat de boekhouderpagina (W9) hem ook gebruikt.
+{% endcomment %}
+{% for row in step_form.rows %}
+    {% with field=row.field %}
+        <div class="form-group">
+            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            <select class="form-select"
+                    name="{{ field.html_name }}"
+                    id="{{ field.id_for_label }}"
+                    {% if field.field.required %}required{% endif %}
+                    {% if field.errors or row.misfit %}aria-describedby="{{ field.id_for_label }}-msg"{% endif %}>
+                {% for value, label in field.field.choices %}
+                    <option value="{{ value }}"
+                            {% if value|stringformat:"s" == field.value|default_if_none:""|stringformat:"s" %}selected{% endif %}>
+                        {{ label }}
+                    </option>
+                {% endfor %}
+            </select>
+            {% if field.help_text %}<p class="form-hint">{{ field.help_text }}</p>{% endif %}
+            {% if row.suggestion %}
+                <p class="form-hint">
+                    <span class="sw-badge">{% translate "voorstel" %}</span> {{ row.suggestion.reason }}
+                </p>
+            {% endif %}
+            {% if field.errors %}
+                <p class="sw-error" id="{{ field.id_for_label }}-msg">{{ field.errors.0 }}</p>
+            {% elif row.misfit %}
+                <p class="sw-error" id="{{ field.id_for_label }}-msg">
+                    {% translate "Past niet bij deze vraag. Kijk het na of kies een andere." %}
+                </p>
+            {% endif %}
+        </div>
+    {% endwith %}
+{% endfor %}

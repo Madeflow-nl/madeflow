@@ -1,0 +1,65 @@
+{% extends "emails/base_email.html" %}
+{% load announcements_tags i18n mail_taal %}
+{# Wijzigingsmail in de mailtaal (77T010); twee contextbouwers: directe route en queue. #}
+{% block announcement_block %}
+    {% announcement_block_for "order_modified" %}
+{% endblock %}
+{% block preheader %}
+    {% mailtaal %}
+        {% blocktranslate trimmed context "preheader" with nummer=order_number %}
+            Je wijziging op bestelling {{ nummer }} is verwerkt.
+        {% endblocktranslate %}
+    {% endmailtaal %}
+{% endblock %}
+{% block status_banner %}
+    {% mailtaal %}
+        {% translate "Wijziging verwerkt" as t_verwerkt %}
+    {% endmailtaal %}
+    {% include "emails/components/_status_banner.html" with banner_text=t_verwerkt banner_color=success banner_tint=success_tint %}
+{% endblock %}
+{% block content %}
+    {% mailtaal %}
+        {% blocktranslate asvar t_hoi with naam=voornaam %}Hoi {{ naam }},{% endblocktranslate %}
+        {% translate "We hebben je wijziging verwerkt. Hier is je bijgewerkte bestelling:" as t_intro %}
+        {% if verschil_terug %}
+            {% blocktranslate asvar t_verschil with bedrag=verschil_terug|mailbedrag:"euro_spatie" %}Het verschil van <strong>{{ bedrag }}</strong> wordt via Mollie naar je rekening teruggestort. Reken op <strong>2 tot 5 werkdagen</strong> tot het op je rekening staat.{% endblocktranslate %}
+        {% endif %}
+    {% endmailtaal %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">{{ t_hoi }}</h2>
+    <p style="margin: 0 0 24px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ intro_text|default:t_intro }}</p>
+    {% if verschil_terug %}
+        <p style="margin: 0 0 24px 0;
+                  font-family: {{ font_body }};
+                  font-size: 14px;
+                  line-height: 1.6;
+                  color: {{ text }}">{{ t_verschil }}</p>
+    {% endif %}
+    {% if fulfilment_type == "delivery" %}
+        {% include "emails/components/_delivery_block.html" %}
+    {% else %}
+        {% include "emails/components/_pickup_block.html" %}
+    {% endif %}
+    {% include "emails/components/_order_card.html" %}
+    {% if cutoff %}
+        {% include "emails/components/_wijzig_deadline.html" with soort="nog_een" %}
+    {% endif %}
+{% endblock %}
+{% block cta %}
+    {% if status_url %}
+        {% mailtaal %}
+            {% translate "Wijzig je bestelling" as t_wijzig %}
+        {% endmailtaal %}
+        {% include "emails/components/_cta_button.html" with cta_url=status_url cta_text=t_wijzig %}
+    {% endif %}
+{% endblock %}
+{% block extra_content %}
+    {% include "emails/components/_contact_block.html" %}
+{% endblock %}

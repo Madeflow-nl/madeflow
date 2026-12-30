@@ -1,0 +1,54 @@
+{% comment %}Alleen serverstatus, uitsluitend zichtbaar voor het eigen account.{% endcomment %}
+{% load i18n %}
+{% if confirmation_recurring_show %}
+    <div class="confirmation-card confirmation-recurring-card">
+        <div class="confirmation-card-header">
+            <span class="confirmation-card-label">{% translate "Vaste bestelling" %}</span>
+        </div>
+        <div class="confirmation-recurring-body">
+            {% if confirmation_recurring_guest_state %}
+                {% comment %}Vaste bestelling als gast, zonder accountstatus. Wachten op de mail staat bovenaan: _confirmation_mail_step.html.{% endcomment %}
+                {% if confirmation_recurring_guest_state == "activated" %}
+                    <p class="confirmation-recurring-title">{% translate "Je vaste bestelling is bevestigd." %}</p>
+                    <p class="confirmation-recurring-copy">{% translate "Je vindt hem onder Mijn bestellingen." %}</p>
+                {% elif confirmation_recurring_guest_state == "expired" %}
+                    <p class="confirmation-recurring-title">{% translate "Je vaste bestelling is niet gestart." %}</p>
+                    <p class="confirmation-recurring-copy">
+                        {% translate "Er wordt niets afgeschreven. Deze bestelling gaat gewoon door." %}
+                    </p>
+                {% else %}
+                    {% comment %}Afgewezen: betaling mislukt, of betaald zonder bruikbare machtiging. Geen uitspraak over de betaling.{% endcomment %}
+                    <p class="confirmation-recurring-title">{% translate "Je vaste bestelling is niet gestart." %}</p>
+                    <p class="confirmation-recurring-copy">{% translate "Er wordt niets automatisch herhaald of afgeschreven." %}</p>
+                {% endif %}
+            {% elif confirmation_recurring_pending %}
+                <p class="confirmation-recurring-title">{% translate "Je vaste bestelling wacht nog op de betaalbevestiging." %}</p>
+                <p class="confirmation-recurring-copy">
+                    {% translate "Zodra de betaling definitief is verwerkt, wordt je gekozen ritme automatisch aangezet." %}
+                </p>
+            {% elif confirmation_recurring_niet_gestart %}
+                <p class="confirmation-recurring-title">{% translate "Je vaste bestelling kon niet starten." %}</p>
+                <p class="confirmation-recurring-copy">
+                    {% translate "Je bestelling is betaald en gaat gewoon door. De bakkerij neemt contact met je op om een andere dag of een ander product te kiezen." %}
+                </p>
+            {% elif confirmation_recurring_rejected %}
+                <p class="confirmation-recurring-title">{% translate "De vaste bestelling is niet aangezet." %}</p>
+                <p class="confirmation-recurring-copy">
+                    {% translate "De betaling is niet afgerond. Er wordt niets automatisch herhaald." %}
+                </p>
+            {% elif confirmation_recurring_already_active %}
+                {% if confirmation_recurring_awaiting_confirmation %}
+                    <p class="confirmation-recurring-title">{% translate "Je vaste bestelling wacht op bevestiging." %}</p>
+                    <p class="confirmation-recurring-copy">
+                        {% translate "Open de bevestigingsmail om de automatische incasso af te ronden. Tot die tijd wordt er niets herhaald." %}
+                    </p>
+                {% else %}
+                    <p class="confirmation-recurring-title">{{ confirmation_recurring_active_return_text }}</p>
+                    <p class="confirmation-recurring-copy">
+                        {% translate "Je kunt de vaste bestelling bekijken of stoppen via Mijn bestellingen in je account." %}
+                    </p>
+                {% endif %}
+            {% endif %}
+        </div>
+    </div>
+{% endif %}

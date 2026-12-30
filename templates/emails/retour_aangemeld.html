@@ -1,0 +1,58 @@
+{% extends "emails/base_email.html" %}
+{% load i18n mail_taal %}
+{# Retour aangemeld; vaste tekst in de mailtaal (76T003). #}
+{% block preheader %}
+    {% mailtaal %}
+        {% if gratis %}
+            {% translate "Je retourlabel komt eraan." %}
+        {% else %}
+            {% translate "Betaal het retourlabel, dan sturen we het meteen." %}
+        {% endif %}
+    {% endmailtaal %}
+{% endblock %}
+{% block status_banner %}
+    {% mailtaal %}
+        {% translate "Je retour is aangemeld" as t_banner %}
+    {% endmailtaal %}
+    {% include "emails/components/_status_banner.html" with banner_text=t_banner banner_color=success banner_tint=success_tint %}
+{% endblock %}
+{% block content %}
+    {% mailtaal %}
+        {% blocktranslate asvar t_hoi with naam=voornaam %}Hoi {{ naam }},{% endblocktranslate %}
+        {% blocktranslate asvar t_aangemeld with nummer=order_number %}Je retour bij bestelling #{{ nummer }} is aangemeld. Je stuurt terug:{% endblocktranslate %}
+        {% if gratis %}
+            {% translate "Deze retour is gratis. Je retourlabel komt eraan: je krijgt het zo in een aparte mail." as t_betaal %}
+        {% elif labelprijs %}
+            {% blocktranslate asvar t_betaal with prijs=labelprijs %}Betaal het retourlabel van {{ prijs }}, dan krijg je het meteen in je mail. Je krijgt het aankoopbedrag terug zodra je pakket bij ons is.{% endblocktranslate %}
+        {% else %}
+            {% translate "Betaal het retourlabel, dan krijg je het meteen in je mail. Je krijgt het aankoopbedrag terug zodra je pakket bij ons is." as t_betaal %}
+        {% endif %}
+    {% endmailtaal %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">{{ t_hoi }}</h2>
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">
+        {{ t_aangemeld }}
+        {% for regel in regels %}
+            <br>
+            {{ regel }}
+        {% endfor %}
+    </p>
+    <p style="margin: 0 0 24px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ t_betaal }}</p>
+{% endblock %}
+{% block cta %}
+    {% include "emails/components/_cta_button.html" with cta_url=cta_url cta_text=cta_text %}
+{% endblock %}
+{% block extra_content %}
+    {% include "emails/components/_contact_block.html" %}
+{% endblock %}

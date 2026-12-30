@@ -1,0 +1,95 @@
+{% load i18n %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">{% translate "Bonprinters" %}</h2>
+    </div>
+    <div class="card-body">
+        <p class="form-hint">
+            {% blocktranslate trimmed %}
+                De bonprinters in je zaak. Elke bonprinter werkt, ook een oude: MadeFlow maakt de bon zelf en de kassa-app stuurt hem naar het adres hieronder.
+            {% endblocktranslate %}
+        </p>
+        <div class="locations-grid">
+            {% for p in printers %}
+                <form method="post" class="location-card">
+                    {% csrf_token %}
+                    <input type="hidden" name="printer_id" value="{{ p.pk }}">
+                    <p class="form-hint">
+                        {% blocktranslate trimmed with status=p.status_tekst %}
+                            Status: {{ status }}
+                        {% endblocktranslate %}
+                        {% if p.laatst_gezien_at %}
+                            -
+                            {% blocktranslate trimmed with datum=p.laatst_gezien_at|date:"j M Y, H:i" %}
+                                laatst gezien {{ datum }}
+                            {% endblocktranslate %}
+                        {% endif %}
+                    </p>
+                    {% include "settings/_bonprinter_velden.html" with p=p id=p.pk %}
+                    <div class="location-actions">
+                        <button type="submit"
+                                name="action"
+                                value="printer_opslaan"
+                                class="bo-btn bo-btn-primary bo-btn-sm">{% translate "Bijwerken" %}</button>
+                        <button type="submit"
+                                name="action"
+                                value="printer_verwijderen"
+                                formnovalidate
+                                class="bo-btn bo-btn-danger bo-btn-sm">
+                            {% translate "Verwijderen" context "definitief verwijderen" %}
+                        </button>
+                    </div>
+                </form>
+            {% empty %}
+                <p class="form-hint">{% translate "Nog geen bonprinters. Voeg er hieronder een toe." %}</p>
+            {% endfor %}
+        </div>
+        <button type="button"
+                class="bo-btn bo-btn-primary bo-btn-sm"
+                onclick="document.getElementById('nieuwe-printer').classList.toggle('hidden')">
+            {% translate "+ Nieuwe bonprinter" %}
+        </button>
+        <form method="post" id="nieuwe-printer" class="card hidden">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="printer_opslaan">
+            <div class="card-body">
+                {% include "settings/_bonprinter_velden.html" with p=None id="nieuw" %}
+                <button type="submit" class="bo-btn bo-btn-primary bo-btn-sm">{% translate "Toevoegen" %}</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% include "settings/_bonprinter_soorten.html" %}
+{% include "settings/_bonprinter_apparaten.html" %}
+<form method="post" class="settings-form">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="printinstellingen">
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Klantbon en kassalade" %}</h2>
+        </div>
+        <div class="card-body">
+            <div class="form-group">
+                <label class="form-label" for="klantbon_printen">{% translate "Klantbon printen" %}</label>
+                <select id="klantbon_printen" name="klantbon_printen" class="form-select">
+                    {% for waarde, label in klantbon_keuzes %}
+                        <option value="{{ waarde }}"
+                                {% if kassa_settings.klantbon_printen == waarde %}selected{% endif %}>
+                            {{ label }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="toggle">
+                    <input type="checkbox"
+                           name="la_bij_contant"
+                           {% if kassa_settings.la_bij_contant %}checked{% endif %}>
+                    <span class="toggle-knob"></span>
+                    <span class="toggle-label">{% translate "Kassalade opent bij contant betalen" %}</span>
+                </label>
+            </div>
+            <button type="submit" class="bo-btn bo-btn-primary">{% translate "Opslaan" %}</button>
+        </div>
+    </div>
+</form>

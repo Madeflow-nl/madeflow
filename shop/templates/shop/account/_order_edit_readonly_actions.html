@@ -1,0 +1,123 @@
+{% comment %}
+Lines-readonly + acties (Bestel opnieuw + Herhaal automatisch) voor de
+dead-end states van order_edit.html (non_editable_status, beyond_cutoff).
+Vereist in context: `order`, `lines`, `customer_account`, `is_recurring`,
+`reorder_element_id`, `reorder_skipped_count`, `reorder_cart_items`.
+
+De recurring-modal-markup is een bewuste kopie van shop/account/_order_card.html
+zodat beide pagina's hun page-specifieke CSS-scope houden. Refactor naar één
+gedeelde modal-include is een aparte taak.
+{% endcomment %}
+{% load i18n core_tags %}
+<div class="oe-readonly-lines">
+    <div class="oe-readonly-lines-title">{% translate "Wat je hebt besteld" %}</div>
+    <ul class="oe-readonly-lines-list">
+        {% for line in lines %}
+            {% if not line.product.is_shipping_fee %}
+                <li class="oe-readonly-line">
+                    {% if line.product.image %}
+                        <img src="{{ line.product.image_small_url }}"
+                             alt=""
+                             class="oe-readonly-line-img mf-fade"
+                             width="44"
+                             height="44"
+                             loading="lazy"
+                             decoding="async">
+                    {% else %}
+                        <div class="oe-readonly-line-img oe-readonly-line-img-placeholder"></div>
+                    {% endif %}
+                    <span class="oe-readonly-line-qty">{{ line.quantity }}&times;</span>
+                    <span class="oe-readonly-line-name">
+                        {{ line.product.name }}
+                        {% if line.product.variant_name %}– {{ line.product.variant_name }}{% endif %}
+                        {% if line.selected_options %}
+                            <small class="oe-readonly-line-options">
+                                {% for opt in line.selected_options %}
+                                    {{ opt.name }}
+                                    {% if not forloop.last %},{% endif %}
+                                {% endfor %}
+                            </small>
+                        {% endif %}
+                        {% if line.custom_text %}
+                            <small class="oe-readonly-line-custom-text">{% translate "Tekst:" %} {{ line.custom_text }}</small>
+                        {% endif %}
+                    </span>
+                    <span class="oe-readonly-line-total">{{ line.line_total_incl_vat|bedrag }}</span>
+                </li>
+            {% endif %}
+        {% endfor %}
+    </ul>
+    <div class="oe-readonly-total">
+        <span>{% translate "Totaal" %}</span>
+        <strong>{{ order.total|bedrag }}</strong>
+    </div>
+</div>
+<div class="oe-extra-actions">
+    <button type="button"
+            class="reorder-btn"
+            @click="reorderFromOrder('{{ reorder_element_id }}', {{ reorder_skipped_count }})">
+        {% translate "Bestel opnieuw" %}
+    </button>
+    {{ reorder_cart_items|json_script:reorder_element_id }}
+    {% if can_start_recurring %}
+        <div x-data="recurringCreate({{ order.id }}, {{ order.customer_id }}, '', '{{ recurring_start_voorstel }}')"
+             x-init="{% if open_recurring_modal %}openModal(){% endif %}"
+             style="display:inline-block;
+                    margin-left:8px">
+            <button type="button" class="reorder-btn" @click="openModal()">{% translate "Herhaal automatisch" %}</button>
+            <div x-show="open"
+                 x-cloak
+                 class="rec-modal-overlay"
+                 @click.self="closeModal()"
+                 @keydown.escape.window="closeModal()">
+                <div class="rec-modal-card" @click.stop>
+                    {% translate "Ma" context "weekdag kort" as d0 %}{% translate "Di" context "weekdag kort" as d1 %}{% translate "Wo" context "weekdag kort" as d2 %}{% translate "Do" context "weekdag kort" as d3 %}{% translate "Vr" context "weekdag kort" as d4 %}{% translate "Za" context "weekdag kort" as d5 %}{% translate "Zo" context "weekdag kort" as d6 %}
+                    <h2 class="rec-modal-title">{% translate "Maak een vaste afspraak" %}</h2>
+                    <label class="rec-modal-label">{% translate "Frequentie" %}</label>
+                    <select x-model="frequency" class="rec-modal-input">
+                        <option value="weekly">{% translate "Wekelijks" %}</option>
+                        <option value="biweekly">{% translate "Tweewekelijks" %}</option>
+                        <option value="monthly">{% translate "Maandelijks" %}</option>
+                        <option value="specific_weekdays">{% translate "Specifieke weekdagen" %}</option>
+                        <option value="custom_interval">{% translate "Eigen interval" %}</option>
+                    </select>
+                    <template x-if="frequency === 'specific_weekdays'">
+                        <div class="rec-modal-weekdays">
+                            <template x-for="(label, idx) in ['{{ d0|escapejs }}','{{ d1|escapejs }}','{{ d2|escapejs }}','{{ d3|escapejs }}','{{ d4|escapejs }}','{{ d5|escapejs }}','{{ d6|escapejs }}']">
+                                <button type="button"
+                                        class="rec-weekday-chip"
+                                        :class="{ 'rec-weekday-chip--active': weekdayMask.indexOf(idx) !== -1 }"
+                                        @click="toggleWeekday(idx)"
+                                        x-text="label"></button>
+                            </template>
+                        </div>
+                    </template>
+                    <template x-if="frequency === 'custom_interval'">
+                        <div>
+                            <label class="rec-modal-label">{% translate "Aantal dagen" %}</label>
+                            <input type="number"
+                                   x-model.number="intervalDays"
+                                   min="1"
+                                   max="365"
+                                   class="rec-modal-input">
+                        </div>
+                    </template>
+                    <label class="rec-modal-label">{% translate "Vaste dag vanaf" %}</label>
+                    <input type="date" x-model="startDate" class="rec-modal-input">
+                    {% include "shop/account/_recurring_payment_choice.html" %}
+                    {% if recurring_explain %}
+                        {% include "shop/account/_recurring_explain.html" with explain=recurring_explain ritme_x_text="ritmeZin" betaling_x_text="paymentMethod" rekening_ritme=rekening_ritme %}
+                    {% endif %}
+                    <p x-show="error" x-text="error" class="rec-modal-error"></p>
+                    <div class="rec-modal-actions">
+                        <button type="button" class="btn btn-secondary" @click="closeModal()">{% translate "Annuleren" %}</button>
+                        <button type="button"
+                                class="btn btn-primary"
+                                @click="submit()"
+                                :disabled="submitting">{% translate "Stel afspraak in" %}</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>

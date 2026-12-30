@@ -1,0 +1,215 @@
+{% extends "emails/base_email.html" %}
+{# Zakelijke factuurmail: geen e-mailvoorkeuren-/afmeld-knop (footer-matrix). #}
+{% block email_footer_actions %}{% endblock %}
+{% load announcements_tags i18n mail_taal %}
+{% block announcement_block %}
+    {% announcement_block_for "invoice" %}
+{% endblock %}
+{% block preheader %}
+    {% mailtaal %}
+        {% blocktranslate with nummer=invoice_number bedrag=total_incl_vat|mailgetal %}Factuur {{ nummer }} - EUR {{ bedrag }}{% endblocktranslate %}
+    {% endmailtaal %}
+{% endblock %}
+{% block content %}
+    {# Vaste tekst in de mailtaal (76T008); de incassozin (vooraankondiging) blijft NL tot de productowner beslist. #}
+    {% mailtaal %}
+        {% if klant_zonder_naam %}
+            {% translate "Beste klant," as t_aanhef %}
+        {% else %}
+            {% blocktranslate asvar t_aanhef with naam=klantnaam %}Beste {{ naam }},{% endblocktranslate %}
+        {% endif %}
+        {% if is_paid %}
+            {% blocktranslate asvar t_factuur with nummer=invoice_number bedrag=total_incl_vat|mailgetal %}Hierbij je factuur {{ nummer }} ter hoogte van EUR {{ bedrag }}. Deze factuur is reeds voldaan.{% endblocktranslate %}
+        {% else %}
+            {% blocktranslate asvar t_factuur with nummer=invoice_number bedrag=total_incl_vat|mailgetal %}Bijgaand vind je factuur {{ nummer }} ter hoogte van EUR {{ bedrag }}.{% endblocktranslate %}
+        {% endif %}
+    {% endmailtaal %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">{{ t_aanhef }}</h2>
+    <p style="margin: 0 0 24px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ t_factuur }}</p>
+{% endblock %}
+{% block cta %}
+    {% if direct_debit_notice %}
+        <p style="margin: 0;
+                  font-family: {{ font_body }};
+                  font-size: 14px;
+                  line-height: 1.6;
+                  color: {{ text }};
+                  text-align: center">
+            {% mailtaal %}
+                {% translate "Dit bedrag wordt over 2 dagen automatisch van je rekening afgeschreven. Je hoeft niets te doen." %}
+            {% endmailtaal %}
+        </p>
+    {% elif pay_button_url %}
+        {% mailtaal %}
+            {% translate "Betaal direct" as t_betaal %}
+        {% endmailtaal %}
+        {% include "emails/components/_cta_button.html" with cta_url=pay_button_url cta_text=t_betaal %}
+    {% endif %}
+{% endblock %}
+{% block extra_content %}
+    {% mailtaal %}
+        {% translate "Of maak het bedrag over:" as t_overmaken %}
+        {% translate "Betaalgegevens" as t_gegevens %}
+        {% translate "Factuurnummer" as t_nummer %}
+        {% translate "Bedrag" as t_bedrag %}
+        {% translate "Vervaldatum" as t_vervaldatum %}
+        {% translate "T.n.v." as t_tnv %}
+        {% translate "Referentie" as t_referentie %}
+    {% endmailtaal %}
+    {% if not is_paid and pay_button_url and bank_iban %}
+        <p style="margin: 0 0 16px 0;
+                  font-family: {{ font_body }};
+                  font-size: 13px;
+                  line-height: 1.6;
+                  color: {{ text_light }};
+                  text-align: center">{{ t_overmaken }}</p>
+    {% endif %}
+    {% if not is_paid and bank_iban and not direct_debit_notice %}
+        <table role="presentation"
+               width="100%"
+               cellspacing="0"
+               cellpadding="0"
+               border="0"
+               style="margin: 0 0 24px 0;
+                      border: 1px solid {{ border_light }};
+                      border-radius: 8px;
+                      background-color: {{ bg }};
+                      overflow: hidden">
+            <tr>
+                <td style="padding: 10px 20px;
+                           background-color: {{ bg }};
+                           font-family: {{ font_body }};
+                           font-size: 11px;
+                           font-weight: 700;
+                           letter-spacing: 0.05em;
+                           text-transform: uppercase;
+                           color: {{ text_light }}">{{ t_gegevens }}</td>
+            </tr>
+            <tr>
+                <td style="padding: 4px 20px 16px 20px">
+                    <table role="presentation"
+                           width="100%"
+                           cellspacing="0"
+                           cellpadding="0"
+                           border="0">
+                        <tr>
+                            <td style="padding: 4px 0;
+                                       font-family: {{ font_body }};
+                                       font-size: 13px;
+                                       color: {{ text_light }};
+                                       width: 120px;
+                                       vertical-align: top">{{ t_nummer }}</td>
+                            <td style="padding: 4px 0;
+                                       font-family: {{ font_body }};
+                                       font-size: 14px;
+                                       font-weight: 600;
+                                       color: {{ text }}">{{ invoice_number }}</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 4px 0;
+                                       font-family: {{ font_body }};
+                                       font-size: 13px;
+                                       color: {{ text_light }};
+                                       width: 120px;
+                                       vertical-align: top">{{ t_bedrag }}</td>
+                            <td style="padding: 4px 0;
+                                       font-family: {{ font_body }};
+                                       font-size: 14px;
+                                       font-weight: 600;
+                                       color: {{ text }}">EUR {{ total_incl_vat|mailgetal }}</td>
+                        </tr>
+                        {% if te_betalen %}
+                            <tr>
+                                <td style="padding: 4px 0;
+                                           font-family: {{ font_body }};
+                                           font-size: 13px;
+                                           color: {{ text_light }};
+                                           width: 120px;
+                                           vertical-align: top">{% translate "Al betaald" %}</td>
+                                <td style="padding: 4px 0;
+                                           font-family: {{ font_body }};
+                                           font-size: 14px;
+                                           color: {{ text }}">EUR {{ al_betaald|mailgetal }}</td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 4px 0;
+                                           font-family: {{ font_body }};
+                                           font-size: 13px;
+                                           color: {{ text_light }};
+                                           width: 120px;
+                                           vertical-align: top">{% translate "Nog te betalen" %}</td>
+                                <td style="padding: 4px 0;
+                                           font-family: {{ font_body }};
+                                           font-size: 14px;
+                                           font-weight: 600;
+                                           color: {{ text }}">EUR {{ te_betalen|mailgetal }}</td>
+                            </tr>
+                        {% endif %}
+                        <tr>
+                            <td style="padding: 4px 0;
+                                       font-family: {{ font_body }};
+                                       font-size: 13px;
+                                       color: {{ text_light }};
+                                       width: 120px;
+                                       vertical-align: top">{{ t_vervaldatum }}</td>
+                            <td style="padding: 4px 0;
+                                       font-family: {{ font_body }};
+                                       font-size: 14px;
+                                       font-weight: 600;
+                                       color: {{ text }}">{{ due_date }}</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 4px 0;
+                                       font-family: {{ font_body }};
+                                       font-size: 13px;
+                                       color: {{ text_light }};
+                                       width: 120px;
+                                       vertical-align: top">IBAN</td>
+                            <td style="padding: 4px 0;
+                                       font-family: {{ font_body }};
+                                       font-size: 14px;
+                                       font-weight: 600;
+                                       color: {{ text }}">{{ bank_iban }}</td>
+                        </tr>
+                        {% if bank_account_name %}
+                            <tr>
+                                <td style="padding: 4px 0;
+                                           font-family: {{ font_body }};
+                                           font-size: 13px;
+                                           color: {{ text_light }};
+                                           width: 120px;
+                                           vertical-align: top">{{ t_tnv }}</td>
+                                <td style="padding: 4px 0;
+                                           font-family: {{ font_body }};
+                                           font-size: 14px;
+                                           font-weight: 600;
+                                           color: {{ text }}">{{ bank_account_name }}</td>
+                            </tr>
+                        {% endif %}
+                        <tr>
+                            <td style="padding: 4px 0;
+                                       font-family: {{ font_body }};
+                                       font-size: 13px;
+                                       color: {{ text_light }};
+                                       width: 120px;
+                                       vertical-align: top">{{ t_referentie }}</td>
+                            <td style="padding: 4px 0;
+                                       font-family: {{ font_body }};
+                                       font-size: 14px;
+                                       font-weight: 600;
+                                       color: {{ text }}">{{ invoice_number }}</td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,113 @@
+{# Winkelweergave "rijen" (docs/features/winkelweergave.md): op Alles per categorie een rij, bij een categorie een raster in een paneel. #}
+{% load i18n %}
+{% translate "Zoeken" as t_zoeken %}
+{% blocktranslate asvar t_resultaten with zoekterm="%(zoekterm)s" %}Resultaten voor “{{ zoekterm }}”{% endblocktranslate %}
+<div class="winkel" data-winkel-boven>
+    <!-- Alles: per categorie een rij, zonder kop of welkomstregel -->
+    <template x-if="!zoekResultaat && selectedCategory === null">
+        <div class="winkel-rijen">
+            <template x-for="rij in WinkelRijen.rijen(tabItems(), products)" :key="rij.id">
+                <section class="winkel-rij"
+                         :class="{ 'winkel-rij--klein': rij.klein }"
+                         x-init="$nextTick(() => WinkelRijen.rijInit($el))"
+                         :aria-label="rij.name">
+                    <div class="winkel-rij__kop">
+                        <h2 class="winkel-titel">
+                            <button type="button"
+                                    class="winkel-rij__titelknop"
+                                    @click="selectedCategory = rij.id; WinkelRijen.naarBoven()"
+                                    x-text="rij.name"></button>
+                        </h2>
+                        <button type="button"
+                                class="winkel-rij__naar"
+                                x-show="!rij.klein"
+                                @click="selectedCategory = rij.id; WinkelRijen.naarBoven()">
+                            <span>
+                                <span class="winkel-rij__naar-kort"
+                                      x-text="WinkelRijen.bekijkAlle(rij.products.length, rij.name).kort"></span>
+                                <span class="winkel-rij__naar-cat"
+                                      x-text="WinkelRijen.bekijkAlle(rij.products.length, rij.name).lang"></span>
+                            </span>
+                            <span aria-hidden="true">&#8594;</span>
+                        </button>
+                    </div>
+                    <div class="winkel-rij__venster">
+                        <button type="button"
+                                class="winkel-stuiter winkel-stuiter--links"
+                                data-dir="-1"
+                                x-show="!rij.klein"
+                                aria-label="{% translate "Terug naar vorige producten" %}">&#8249;</button>
+                        <button type="button"
+                                class="winkel-stuiter winkel-stuiter--rechts"
+                                data-dir="1"
+                                x-show="!rij.klein"
+                                aria-label="{% translate "Meer producten" %}">&#8250;</button>
+                        <div class="winkel-rij__baan">
+                            <template x-for="product in rij.products" :key="product.id">
+                                {% include "webshop/products/_kaart.html" %}
+                            </template>
+                            <button type="button"
+                                    class="winkel-eind"
+                                    x-show="!rij.klein"
+                                    @click="selectedCategory = rij.id; WinkelRijen.naarBoven()">
+                                <span x-text="WinkelRijen.bekijkAlle(rij.products.length, rij.name).eind"></span>
+                                <span class="winkel-eind__pijl" aria-hidden="true">&#8594;</span>
+                            </button>
+                        </div>
+                    </div>
+                </section>
+            </template>
+        </div>
+    </template>
+    <!-- Kruimelpad: terug naar Alles -->
+    <nav class="winkel-kruimel"
+         aria-label="{% translate "Kruimelpad" %}"
+         x-show="selectedCategory !== null || zoekResultaat"
+         x-cloak>
+        <button type="button"
+                class="winkel-kruimel__terug"
+                @click="kiesCategorie({ is_alles: true })">
+            <span aria-hidden="true">&#8592;</span> {% translate "Alle producten" %}
+        </button>
+        <span class="winkel-kruimel__scheid" aria-hidden="true">/</span>
+        <span class="winkel-kruimel__hier"
+              aria-current="page"
+              x-text="zoekResultaat ? '{{ t_zoeken|escapejs }}' : huidigeCategorie()"></span>
+        <button type="button"
+                class="winkel-kruimel__wis"
+                x-show="zoekResultaat"
+                @click="wisZoeken()">&times; {% translate "Wis zoekopdracht" %}</button>
+    </nav>
+    <!-- Eén categorie: raster in hetzelfde lichte paneel -->
+    <!-- Zoekresultaten: raster in hetzelfde lichte paneel -->
+    <template x-if="zoekResultaat">
+        <section class="winkel-blok">
+            <div class="winkel-blok__kop">
+                <h1 class="winkel-titel"
+                    x-text="'{{ t_resultaten|escapejs }}'.split('%(zoekterm)s').join(zoekResultaat)"></h1>
+                <span class="winkel-blok__tel"
+                      x-text="WinkelRijen.aantal(zoekTreffers(zoekResultaat).prods.length)"></span>
+            </div>
+            <div class="winkel-blok__raster">
+                <template x-for="product in zoekTreffers(zoekResultaat).prods"
+                          :key="product.id">
+                    {% include "webshop/products/_kaart.html" %}
+                </template>
+            </div>
+        </section>
+    </template>
+    <template x-if="!zoekResultaat && selectedCategory !== null && filteredProducts.length">
+        <section class="winkel-blok">
+            <div class="winkel-blok__kop">
+                <h1 class="winkel-titel" x-text="huidigeCategorie()"></h1>
+                <span class="winkel-blok__tel"
+                      x-text="WinkelRijen.aantal(filteredProducts.length)"></span>
+            </div>
+            <div class="winkel-blok__raster">
+                <template x-for="product in filteredProducts" :key="product.id">
+                    {% include "webshop/products/_kaart.html" %}
+                </template>
+            </div>
+        </section>
+    </template>
+</div>

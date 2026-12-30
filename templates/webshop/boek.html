@@ -1,0 +1,41 @@
+{% extends "webshop/base.html" %}
+{% load i18n static %}
+{% block title %}
+    {% blocktranslate with bakkerij=tenant_name %}Boeken - {{ bakkerij }}{% endblocktranslate %}
+{% endblock %}
+{% block extra_head %}<meta name="robots" content="noindex">{% endblock %}
+{% block page_sidebar %}{% endblock %}
+{% block content %}
+    {% comment %}
+    Boeklink (docs/features/boeking-product.md). Met een boeking: de component
+    boekLink zet hem in het mandje en opent de afrekenpagina, of toont eerst de
+    melding "Een workshop boek je los" als er al iets anders in het mandje zit.
+    Zonder boeking (onbekend of niet te boeken): een nette tekst, geen productinfo.
+    {% endcomment %}
+    <div class="error-page">
+        <div class="error-content">
+            {% if boek_item %}
+                {{ boek_item|json_script:"boek-item" }}
+                <div x-data="boekLink"
+                     data-checkout-url="{% url 'shop-checkout' %}"
+                     data-item-id="boek-item">
+                    <h1 class="error-title">{% translate "Je boeking wordt klaargezet" %}</h1>
+                    <p class="error-subtitle" x-show="!klaar">{% translate "Een moment, we openen de afrekenpagina." %}</p>
+                    <div class="error-actions" x-show="klaar" x-cloak>
+                        <a href="{% url 'shop-checkout' %}" class="btn btn-primary">{% translate "Naar je mandje" %}</a>
+                    </div>
+                </div>
+                {% include "webshop/includes/_boeking_los_modal.html" %}
+            {% else %}
+                <h1 class="error-title">{% translate "Deze boeking kan nu niet online" %}</h1>
+                <p class="error-subtitle">{% translate "Neem contact met ons op, dan kijken we samen naar een datum." %}</p>
+                <div class="error-actions">
+                    <a href="{% url 'shop-products' %}?browse=1" class="btn btn-primary">{% translate "Bekijk het assortiment" %}</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}
+{% block extra_js %}
+    <script src="{% static 'js/webshop/boeking-los.js' %}?v={{ static_version }}"></script>
+{% endblock %}

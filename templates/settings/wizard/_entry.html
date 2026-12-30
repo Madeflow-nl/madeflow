@@ -1,0 +1,18 @@
+{% load i18n %}
+{% comment %}Ingang naar de boekhoudwizard op de tab Boekhouding; alleen voor de eigenaar.{% endcomment %}
+{% if staff_role == "owner" or staff_role == "superuser" %}
+    <div class="card st-margin-top-24px">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Boekhouding inrichten" %}</h2>
+        </div>
+        <div class="card-body">
+            <p class="form-hint st-margin-bottom-12px">
+                {% translate "Stap voor stap, met een voorstel bij elke vraag. Of laat je boekhouder het invullen." %}
+            </p>
+            <div class="form-actions">
+                <a class="bo-btn bo-btn-primary bo-btn-sm"
+                   href="{% url 'orders:setup_wizard' %}">{% translate "Boekhouding inrichten" %}</a>
+            </div>
+        </div>
+    </div>
+{% endif %}

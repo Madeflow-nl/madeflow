@@ -1,0 +1,66 @@
+{% load i18n mail_taal %}
+{% comment %}Standaardkop in de presentatietaal van de mail (77T014); een meegegeven contact_header wint.{% endcomment %}
+{% if contact_rows %}
+    {% mailtaal %}
+        {% translate "Vragen over je bestelling?" as t_contact_kop %}
+    {% endmailtaal %}
+    <table role="presentation"
+           width="100%"
+           cellspacing="0"
+           cellpadding="0"
+           border="0"
+           style="margin: 24px 0 0 0;
+                  border: 1px solid {{ border_light }};
+                  border-radius: 8px;
+                  background-color: {{ bg_light }};
+                  overflow: hidden">
+        <tr>
+            <td style="padding: 10px 20px;
+                       background-color: {{ bg }};
+                       font-family: {{ font_body }};
+                       font-size: 11px;
+                       font-weight: 700;
+                       letter-spacing: 0.05em;
+                       text-transform: uppercase;
+                       color: {{ text_light }}">{{ contact_header|default:t_contact_kop }}</td>
+        </tr>
+        {% if contact_subtitle %}
+            <tr>
+                <td style="padding: 12px 20px 4px 20px;
+                           font-family: {{ font_body }};
+                           font-size: 14px;
+                           font-weight: 700;
+                           color: {{ text_accent }}">{{ contact_subtitle }}</td>
+            </tr>
+        {% endif %}
+        <tr>
+            <td style="padding: {% if contact_subtitle %}4px{% else %}12px{% endif %} 20px 16px 20px">
+                <table role="presentation"
+                       width="100%"
+                       cellspacing="0"
+                       cellpadding="0"
+                       border="0">
+                    {% for row in contact_rows %}
+                        <tr>
+                            <td style="padding: 4px 0;
+                                       font-family: {{ font_body }};
+                                       font-size: 13px;
+                                       color: {{ text_light }};
+                                       width: 120px;
+                                       vertical-align: top">{{ row.label }}</td>
+                            <td style="padding: 4px 0;
+                                       font-family: {{ font_body }};
+                                       font-size: 14px;
+                                       font-weight: 600">
+                                <a href="{{ row.href }}"
+                                   style="color: {{ accent }};
+                                          text-decoration: none;
+                                          font-weight: 600">{{ row.value }}</a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </table>
+            </td>
+        </tr>
+    </table>
+{% endif %}

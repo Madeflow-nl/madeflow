@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block content %}
+    {% translate "Wijzigingen opslaan" as t_wijzigingen %}
+    <link rel="stylesheet" href="{% static 'css/sourcing/certificaten.css' %}">
+    <div class="bo-list-page cert-wrap">
+        <div class="cert-header">
+            <p class="cert-meta">
+                <a href="{% url 'sourcing:certificaten_page' %}">{% translate "Terug naar certificaten" %}</a>
+            </p>
+            <h1>{% blocktranslate with nummer=certificaat.nummer %}Certificaat {{ nummer }}{% endblocktranslate %}</h1>
+        </div>
+        <section class="cert-kaart">
+            {% include "sourcing/_certificaat_form.html" with knop=t_wijzigingen %}
+        </section>
+    </div>
+{% endblock %}

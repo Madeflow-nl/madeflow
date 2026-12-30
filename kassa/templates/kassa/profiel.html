@@ -1,0 +1,248 @@
+{% load i18n static %}
+<!DOCTYPE html>
+<html lang="{{ request.LANGUAGE_CODE|default:'nl' }}">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        {% include "components/language_head.html" %}
+        <title>{% blocktranslate with titel=brandkit_app_title %}Mijn profiel - {{ titel }}{% endblocktranslate %}</title>
+        {# brandkit_css = K5-tokens per tenant; pin_login.css = standalone account-kaart (.kpin-card/.k-pin-brand/.k-error/.k-pin-submit/.k-pin-link). #}
+        <link rel="stylesheet"
+              href="{% url 'branding:brandkit_css' %}?v={{ brandkit_updated_at|date:'U' }}">
+        {% include "kassa/_head_fonts.html" %}
+        <link rel="stylesheet" href="{% static 'css/kassa/pin_login.css' %}">
+        <link rel="stylesheet" href="{% static 'css/kassa/profiel.css' %}">
+        {# Handheld (PLAN_KASSA_HANDHELD C15): de kassa-tokens en de bon-opmaak, alleen op een smal scherm. #}
+        <link rel="stylesheet"
+              media="(max-width: 640px)"
+              href="{% static 'css/kassa/kassa_stijl.css' %}">
+        <link rel="stylesheet" href="{% static 'css/kassa/handheld_pin.css' %}">
+        <style>
+            /* Profiel-scherm: standalone kassa account-kaart (pin_login.css-familie),
+               eigen links-uitgelijnde form-layout + read-only e-mail + succes-strook.
+               Alleen K5-tokens (brandkit_css levert ze per tenant), geen hardcoded
+               kleuren - net als pin_login.css. */
+            .k-profiel {
+                display: flex;
+                flex-direction: column;
+                gap: var(--space-md);
+                width: 100%;
+                text-align: left;
+            }
+            .k-profiel-back {
+                align-self: flex-start;
+                margin-top: 0;
+            }
+            .k-profiel-title {
+                font-family: var(--font-heading);
+                font-size: 1.3rem;
+                font-weight: 700;
+                color: var(--color-text-accent);
+            }
+            .k-profiel-success {
+                width: 100%;
+                background: var(--color-success-light-bg);
+                border: 1px solid var(--color-success);
+                border-radius: var(--radius-md);
+                padding: 10px 14px;
+                color: var(--color-success-dark);
+                font-size: 0.88rem;
+                font-weight: 500;
+            }
+            .k-profiel-form {
+                display: flex;
+                flex-direction: column;
+                gap: var(--space-md);
+                width: 100%;
+            }
+            .k-profiel-field {
+                display: flex;
+                flex-direction: column;
+                gap: var(--space-xs);
+                width: 100%;
+            }
+            .k-profiel-label {
+                font-size: 0.85rem;
+                font-weight: 500;
+                color: var(--color-text-light);
+            }
+            .k-profiel-input {
+                width: 100%;
+                min-height: 48px;
+                padding: 0 14px;
+                border: 1.5px solid var(--color-border);
+                border-radius: var(--radius-md);
+                background: var(--color-background);
+                color: var(--color-text);
+                font: 400 1rem var(--font-ui);
+            }
+            .k-profiel-input:focus {
+                outline: none;
+                border-color: var(--color-accent);
+                background: var(--color-background-light);
+            }
+            .k-profiel-input.is-error {
+                border-color: var(--color-error);
+            }
+            .k-profiel-readonly {
+                width: 100%;
+                min-height: 48px;
+                display: flex;
+                align-items: center;
+                padding: 0 14px;
+                border: 1px solid var(--color-border-light);
+                border-radius: var(--radius-md);
+                background: var(--color-background-dark);
+                color: var(--color-text-light);
+                font: 400 0.95rem var(--font-ui);
+            }
+            .k-profiel-foot {
+                border-top: 1px solid var(--color-border-light);
+                padding-top: var(--space-md);
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: var(--space-md);
+            }
+            .k-profiel-backoffice {
+                font: 600 0.9rem var(--font-ui);
+                color: var(--color-text-accent);
+                text-decoration: none;
+            }
+            .k-profiel-backoffice:hover {
+                text-decoration: underline;
+            }
+            .k-profiel-logout {
+                background: none;
+                border: none;
+                cursor: pointer;
+                font: 600 0.88rem var(--font-ui);
+                color: var(--color-text-accent);
+                text-decoration: underline;
+            }
+        </style>
+    </head>
+    <body class="kpin-page">
+        <div class="kpin-card">
+            <div class="k-profiel">
+                <a class="k-pin-link k-profiel-back" href="{% url 'landing' %}">&larr; {% translate "Terug naar kassa" %}</a>
+                <div class="k-pin-brand">
+                    {% if brandkit_logo %}
+                        <img class="k-pin-logo-img"
+                             src="{{ brandkit_logo.url }}"
+                             alt="{{ brandkit_app_title }}">
+                    {% else %}
+                        <span class="k-pin-logo" aria-hidden="true">{{ brandkit_app_title|default:tenant.name|first|upper }}</span>
+                    {% endif %}
+                    <span class="k-pin-brand-name">{{ brandkit_app_title|default:tenant.name }}</span>
+                </div>
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="k-profiel-success" role="status" aria-live="polite">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+                <h1 class="k-profiel-title">{% translate "Mijn profiel" %}</h1>
+                <form method="post" class="k-profiel-form">
+                    {% csrf_token %}
+                    <div class="k-profiel-field">
+                        <label class="k-profiel-label" for="id_first_name">{% translate "Voornaam" %}</label>
+                        <input class="k-profiel-input{% if form.first_name.errors %} is-error{% endif %}"
+                               type="text"
+                               name="first_name"
+                               id="id_first_name"
+                               maxlength="150"
+                               value="{{ form.first_name.value|default:'' }}"
+                               autocomplete="given-name"
+                               aria-label="{% translate "Voornaam" %}"
+                               required>
+                        {% if form.first_name.errors %}
+                            <div class="k-error" role="alert" aria-live="assertive">{{ form.first_name.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                    <button type="submit" class="k-pin-submit">{% translate "Opslaan" %}</button>
+                </form>
+                <div class="k-profiel-field">
+                    <span class="k-profiel-label">{% translate "E-mailadres" %}</span>
+                    <div class="k-profiel-readonly">{{ user.email|default:user.username }}</div>
+                </div>
+                {# In de kassa: alleen wat deze medewerker mag (Instellingen › Medewerkers; de productowner 30 nov). #}
+                {% if mag_derving or mag_kastelling or mag_dagrapport %}
+                    <nav class="k-profiel-menu" aria-label="{% translate "In de kassa" %}">
+                        <span class="k-profiel-menu-kop">{% translate "In de kassa" %}</span>
+                        {% if mag_dagrapport %}
+                            <a class="k-profiel-item" href="{% url 'landing' %}#dagrapport">
+                                <span class="k-profiel-icoon" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="1.8"
+                                         stroke-linecap="round"
+                                         stroke-linejoin="round">
+                                        <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
+                                    </svg>
+                                </span>
+                                <span class="k-profiel-tekst">
+                                    <b>{% translate "Dagrapport" %}</b>
+                                    <small>{% translate "Omzet, gasten en betaalwijzen per dag" %}</small>
+                                </span>
+                                <span class="k-profiel-pijl" aria-hidden="true">›</span>
+                            </a>
+                        {% endif %}
+                        {% if mag_derving %}
+                            <a class="k-profiel-item" href="{% url 'dagafsluiten' %}">
+                                <span class="k-profiel-icoon" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="1.8"
+                                         stroke-linecap="round"
+                                         stroke-linejoin="round">
+                                        <path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13" />
+                                        <path d="M10 11v6M14 11v6" />
+                                    </svg>
+                                </span>
+                                <span class="k-profiel-tekst">
+                                    <b>{% translate "Dagafsluiten" %}</b>
+                                    <small>{% translate "Derving invoeren en de dag afsluiten" %}</small>
+                                </span>
+                                <span class="k-profiel-pijl" aria-hidden="true">›</span>
+                            </a>
+                        {% endif %}
+                        {% if mag_kastelling %}
+                            <a class="k-profiel-item" href="{% url 'kastelling' %}">
+                                <span class="k-profiel-icoon" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="1.8"
+                                         stroke-linecap="round"
+                                         stroke-linejoin="round">
+                                        <rect x="3" y="7" width="18" height="12" rx="2" />
+                                        <path d="M3 11h18M8 15h3" />
+                                    </svg>
+                                </span>
+                                <span class="k-profiel-tekst">
+                                    <b>{% translate "Kassatelling" %}</b>
+                                    <small>{% translate "De kassalade tellen" %}</small>
+                                </span>
+                                <span class="k-profiel-pijl" aria-hidden="true">›</span>
+                            </a>
+                        {% endif %}
+                    </nav>
+                {% endif %}
+                <div class="k-profiel-foot">
+                    {% if tenant %}
+                        <a class="k-profiel-backoffice"
+                           href="{{ tenant.get_backoffice_url }}"
+                           target="_blank"
+                           rel="noopener noreferrer">{% translate "Naar de backoffice" %} &#8599;</a>
+                    {% endif %}
+                    <form method="post" action="{% url 'logout' %}">
+                        {% csrf_token %}
+                        <button type="submit" class="k-profiel-logout">{% translate "Uitloggen" %}</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </body>
+</html>

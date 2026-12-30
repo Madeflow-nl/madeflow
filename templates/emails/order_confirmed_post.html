@@ -1,0 +1,115 @@
+{% extends "emails/base_email.html" %}
+{% load announcements_tags i18n mail_taal %}
+{# Bevestiging bij post zonder klantdag (docs/features/verzenden-per-post.md); context: verzenddag_tekst, verzendsoort_tekst. #}
+{% block announcement_block %}
+    {% announcement_block_for "order_confirmation" %}
+{% endblock %}
+{% block preheader %}
+    {% mailtaal %}
+        {% if verzenddag_tekst %}
+            {% blocktranslate trimmed context "preheader" with dag=verzenddag_tekst %}
+                We versturen {{ dag }}
+            {% endblocktranslate %}
+        {% else %}
+            {% translate "We versturen je bestelling zo snel mogelijk" %}
+        {% endif %}
+    {% endmailtaal %}
+{% endblock %}
+{% block status_banner %}
+    {% mailtaal %}
+        {% translate "Je bestelling is gelukt!" as t_gelukt %}
+    {% endmailtaal %}
+    {% include "emails/components/_status_banner.html" with banner_text=t_gelukt banner_color=success banner_tint=success_tint %}
+{% endblock %}
+{% block content %}
+    {% mailtaal %}
+        {% blocktranslate asvar t_hoi with naam=voornaam %}Hoi {{ naam }},{% endblocktranslate %}
+        {% if verzenddag_tekst and verzendsoort_tekst == "brievenbuspakje" %}
+            {% blocktranslate asvar t_bedankt with naam=bakkerij_naam dag=verzenddag_tekst %}Bedankt voor je bestelling bij {{ naam }}! We pakken je bestelling in de bakkerij in en versturen hem {{ dag }} als brievenbuspakje met PostNL.{% endblocktranslate %}
+        {% elif verzenddag_tekst %}
+            {% blocktranslate asvar t_bedankt with naam=bakkerij_naam dag=verzenddag_tekst %}Bedankt voor je bestelling bij {{ naam }}! We pakken je bestelling in de bakkerij in en versturen hem {{ dag }} als pakket met PostNL.{% endblocktranslate %}
+        {% elif verzendsoort_tekst == "brievenbuspakje" %}
+            {% blocktranslate asvar t_bedankt with naam=bakkerij_naam %}Bedankt voor je bestelling bij {{ naam }}! We pakken je bestelling in de bakkerij in en versturen hem zo snel mogelijk als brievenbuspakje met PostNL.{% endblocktranslate %}
+        {% else %}
+            {% blocktranslate asvar t_bedankt with naam=bakkerij_naam %}Bedankt voor je bestelling bij {{ naam }}! We pakken je bestelling in de bakkerij in en versturen hem zo snel mogelijk als pakket met PostNL.{% endblocktranslate %}
+        {% endif %}
+        {% translate "Besteld" context "verzendstap" as t_besteld %}
+        {% translate "Inpakken" context "verzendstap" as t_inpakken %}
+        {% translate "Onderweg" context "verzendstap" as t_onderweg %}
+        {% translate "Zodra je pakje onderweg is, krijg je een mail met de track & trace." as t_track %}
+        {% translate "Je ontvangt je factuur in een aparte email." as t_factuur %}
+    {% endmailtaal %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">{{ t_hoi }}</h2>
+    {% if settle_after_payment %}
+        {% include "emails/components/_payment_hold_notice.html" %}
+    {% endif %}
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ t_bedankt }}</p>
+    <table role="presentation"
+           width="100%"
+           cellspacing="0"
+           cellpadding="0"
+           border="0"
+           style="margin: 0 0 16px 0">
+        <tr>
+            <td style="padding: 8px 4px;
+                       border-top: 3px solid {{ success }};
+                       font-family: {{ font_body }};
+                       font-size: 13px;
+                       font-weight: 700;
+                       color: {{ success }}">&#10003; {{ t_besteld }}</td>
+            <td style="padding: 8px 4px;
+                       border-top: 3px solid {{ text_accent }};
+                       font-family: {{ font_body }};
+                       font-size: 13px;
+                       font-weight: 700;
+                       color: {{ text_accent }}">{{ t_inpakken }}</td>
+            <td style="padding: 8px 4px;
+                       border-top: 3px solid {{ border_light }};
+                       font-family: {{ font_body }};
+                       font-size: 13px;
+                       color: {{ text_light }}">{{ t_onderweg }}</td>
+        </tr>
+    </table>
+    <p style="margin: 0 0 24px 0;
+              padding: 12px 16px;
+              border-radius: 8px;
+              background-color: {{ success_tint }};
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ t_track|force_escape }}</p>
+    {% include "emails/components/_delivery_block.html" with delivery_date="" %}
+    {% include "emails/components/_customer_details.html" %}
+    {% include "emails/components/_order_card.html" %}
+    {% if order.wants_invoice %}
+        <p style="margin: 16px 0 0 0;
+                  font-family: {{ font_body }};
+                  font-size: 13px;
+                  line-height: 1.6;
+                  color: {{ text_light }}">{{ t_factuur }}</p>
+    {% endif %}
+    {% include "emails/components/_recepten_per_mail.html" %}
+{% endblock %}
+{% block cta %}
+    {% if show_payment_button %}
+        {% include "emails/components/_cta_button.html" with cta_url=payment_link_url cta_text=payment_cta_text %}
+    {% elif status_url %}
+        {% mailtaal %}
+            {% translate "Bekijk je bestelling" as t_bekijk %}
+        {% endmailtaal %}
+        {% include "emails/components/_cta_button.html" with cta_url=status_url cta_text=t_bekijk %}
+    {% endif %}
+{% endblock %}
+{% block extra_content %}
+    {% include "emails/components/_bakker_tip.html" %}
+    {% include "emails/components/_faq_block.html" %}
+    {% include "emails/components/_contact_block.html" %}
+{% endblock %}

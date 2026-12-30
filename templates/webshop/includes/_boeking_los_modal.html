@@ -1,0 +1,39 @@
+{% comment %}
+Boekingen gaan los: melding als een boeking met andere producten in het mandje
+zou komen (docs/features/boeking-product.md). Gevoed door
+static/js/webshop/boeking-los.js via het venster-event `boeking-los-melding`.
+
+Hergebruikt het bestaande webshop-modal-frame (.oe-modal-*, globaal geladen via
+webshop/base.html) in de compacte variant.
+{% endcomment %}
+{% load i18n %}
+<div x-data="boekingLos"
+     data-checkout-url="{% url 'shop-checkout' %}"
+     data-cart-url="{% url 'shop-cart' %}"
+     @boeking-los-melding.window="show($event.detail)"
+     @keydown.escape.window="close()">
+    <template x-if="item">
+        <div class="oe-modal-overlay" @click.self="close()">
+            <div class="oe-modal oe-modal--compact"
+                 role="dialog"
+                 aria-modal="true"
+                 aria-labelledby="boeking-los-title">
+                <div class="oe-modal-head">
+                    <span class="oe-modal-title" id="boeking-los-title">{% translate "Een workshop boek je los" %}</span>
+                    <button type="button"
+                            class="oe-modal-x"
+                            @click="close()"
+                            aria-label="{% translate "Sluiten" %}">&times;</button>
+                </div>
+                <p class="boeking-los-intro" x-text="intro"></p>
+                <div class="oe-modal-foot">
+                    <button type="button" class="oe-btn" @click="terugNaarMandje()">{% translate "Terug naar mijn mandje" %}</button>
+                    <button type="button"
+                            class="oe-btn oe-btn-primary"
+                            @click="legenEnToevoegen()"
+                            x-text="primaryLabel"></button>
+                </div>
+            </div>
+        </div>
+    </template>
+</div>

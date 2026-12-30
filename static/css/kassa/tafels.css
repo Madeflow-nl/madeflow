@@ -1,0 +1,69 @@
+/* Kassa "Tafel opslaan": de knop in de mandje-voet en de modal waarin je een
+   echte zaaltafel kiest.
+   Sinds zaal v4 parkeert deze knop geen los kladje meer maar zet hij de
+   bestelling op een tafel; de lijst met opgeslagen kladjes en de actieve-tafel-
+   kop zijn daarom uit dit bestand verdwenen.
+   De modal-schil hergebruikt .k-retour-overlay/.k-retour-sheet/.k-retour-title
+   (cluster_b.css); hier alleen de tafel-specifieke onderdelen. Tokens-only
+   (geen hardcoded/fallback-kleuren, css-audit). */
+
+/* Trigger-knop in de mandje-footer: icoon + label op één regel. */
+.k-tafel-save-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-sm, 8px);
+}
+.k-tafel-save-btn svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+}
+
+/* Tafel-modals (opslaan + lijst) gecentreerd i.p.v. de bottom-sheet van retour. */
+.k-tafel-overlay {
+    align-items: center;
+}
+.k-tafel-overlay .k-retour-sheet {
+    border-radius: var(--radius-lg, 10px);
+    max-height: 85vh;
+}
+
+/* Opslaan-modal: hulptekst plus een knop per tafel (vrij of bezet). */
+.k-tafel-hint {
+    font-size: 0.85rem;
+    color: var(--color-text-light);
+}
+.k-tafel-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm, 8px);
+}
+.k-tafel-chip {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-height: 56px;
+    padding: var(--space-xs, 6px) var(--space-md, 12px);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md, 8px);
+    background: var(--color-background-light);
+    color: var(--color-text);
+    font: inherit;
+    cursor: pointer;
+    text-align: left;
+}
+/* Een bezette tafel is geen fout maar een keuze: de regels komen erbij. */
+.k-tafel-chip.is-bezet {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    color: var(--color-text-button);
+}
+.k-tafel-chip-naam {
+    font-weight: 700;
+}
+.k-tafel-chip-meta {
+    font-size: 0.78rem;
+    opacity: 0.85;
+}

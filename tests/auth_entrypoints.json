@@ -1,0 +1,455 @@
+{
+  "_doc": [
+    "Registry van alle auth-ingangen: plekken waar een sessie ontstaat (Django login()/authenticate(),",
+    "LoginView-subklassen, de admin-login) of een signed token een sessie oplevert.",
+    "Bewaakt door tests/test_auth_entrypoints.py. Een nieuwe login()-aanroep of login-route die hier",
+    "niet staat = rode test. Elke regel benoemt de gate(s) die de test in de decorator-keten",
+    "aantoont (axes | ratelimit | login_required | role_required) en de reden waarom dat genoeg is.",
+    "Achtergrond: docs/audit/REDTEAM_2026-08-19.md (R1, R2, R6: zijdeuren naast de bewaakte voordeur).",
+    "Verifieerbare gates gaan in 'gates'; niet-introspecteerbare bescherming (Turnstile, PIN-lockout,",
+    "is_demo-host) hoort in 'reason'. 'path' is een concreet, resolvebaar voorbeeldpad."
+  ],
+  "entrypoints": [
+    {
+      "id": "backoffice-login",
+      "kind": "password",
+      "urlconf": "bakery_backoffice.urls",
+      "path": "/login/",
+      "gates": ["axes", "ratelimit"],
+      "reason": "Django LoginView gewikkeld in axes_dispatch + IP-ratelimit (bakery_backoffice/urls.py)."
+    },
+    {
+      "id": "admin-login",
+      "kind": "password",
+      "urlconf": "bakery_backoffice.urls",
+      "path": "/admin/login/",
+      "gates": ["axes", "ratelimit"],
+      "reason": "PlatformAdminSite.get_urls wikkelt de admin-login (R2); /admin/ niet TOTP-exempt."
+    },
+    {
+      "id": "kassa-login",
+      "kind": "password",
+      "urlconf": "kassa.urls",
+      "path": "/login/",
+      "gates": ["axes", "ratelimit"],
+      "reason": "KassaLoginView (LoginView-subklasse) gewikkeld in axes_dispatch + IP-ratelimit (kassa/urls.py)."
+    },
+    {
+      "id": "kassa-pin-unlock",
+      "kind": "pin",
+      "qualnames": ["kassa.views_pin.pin_unlock"],
+      "urlconf": "kassa.urls",
+      "path": "/pin/unlock/",
+      "gates": ["ratelimit"],
+      "reason": "Per-toestel PIN-lockout (kassa/services/pin_auth.py) + IP-rem; alleen op een vertrouwd toestel."
+    },
+    {
+      "id": "shop-login",
+      "kind": "password",
+      "qualnames": ["accounts.views.shop_auth.shop_login"],
+      "urlconf": "shop.urls",
+      "path": "/account/login/",
+      "gates": ["axes"],
+      "reason": "Webshop-klantlogin: axes + Turnstile + tenant-check op het account."
+    },
+    {
+      "id": "shop-magic-login",
+      "kind": "token",
+      "qualnames": ["accounts.views.tokens.magic_login"],
+      "urlconf": "shop.urls",
+      "path": "/account/inloglink/x/",
+      "gates": ["ratelimit"],
+      "reason": "Signed token scope=magic, 15 min, tenant-check; aanvraag-endpoint zelf 5/h."
+    },
+    {
+      "id": "shop-auto-login",
+      "kind": "token",
+      "qualnames": ["accounts.views.tokens.shop_auto_login"],
+      "urlconf": "shop.urls",
+      "path": "/account/auto-login/x/",
+      "gates": ["ratelimit"],
+      "reason": "Signed token scope=shop uit eigen mails, 48 uur, tenant-check."
+    },
+    {
+      "id": "demo-auto-login",
+      "kind": "token",
+      "qualnames": ["accounts.views.tokens.demo_auto_login"],
+      "urlconf": "bakery_backoffice.urls",
+      "path": "/demo-login/x/",
+      "gates": ["ratelimit"],
+      "reason": "Signed token scope=demo, 7 dagen, gebonden aan tenant-id en wachtwoordstand (accounts/services/demo_login.py, ISO-3)."
+    },
+    {
+      "id": "shop-signup-activate",
+      "kind": "token",
+      "qualnames": ["accounts.views.shop_signup.shop_signup_activate"],
+      "urlconf": "shop.urls",
+      "path": "/account/activeren/x/",
+      "gates": ["ratelimit"],
+      "reason": "Activatietoken uit de aanmeldmail: salt + scope + tenant-binding, 24 uur; aanvraag-endpoint zelf 5/h + Turnstile."
+    },
+    {
+      "id": "shop-account-setup",
+      "kind": "token",
+      "qualnames": ["accounts.views.shop_auth.shop_account_setup"],
+      "urlconf": "shop.urls",
+      "path": "/account/aanmaken/x/",
+      "gates": ["ratelimit"],
+      "reason": "Uitnodigingstoken uit de bevestigingsmail (R1): salt + scope + tenant/order-binding, 24 uur."
+    },
+    {
+      "id": "shop-guest-recurring-activation",
+      "kind": "token",
+      "qualnames": ["shop.views.recurring_activation.guest_recurring_activation"],
+      "urlconf": "shop.urls",
+      "path": "/vaste-bestelling/activeren/x/",
+      "gates": ["ratelimit"],
+      "reason": "Activatietoken uit de mail na de eerste incassobetaling (R1, besluit B5): eigen salt + scope + tenant/intentie/stempel; termijn en stempel uit de database; ratelimit op GET en POST."
+    },
+    {
+      "id": "shop-password-set",
+      "kind": "token",
+      "qualnames": ["accounts.views.shop_auth.shop_password_set"],
+      "urlconf": "shop.urls",
+      "path": "/account/wachtwoord-instellen/x/y/",
+      "gates": ["ratelimit"],
+      "reason": "Django default_token_generator (reset-mail) + tenant-check op het account."
+    },
+    {
+      "id": "backoffice-password-set",
+      "kind": "token",
+      "qualnames": ["accounts.views.backoffice_crud.render_staff_password_set"],
+      "urlconf": "bakery_backoffice.urls",
+      "path": "/account/wachtwoord-instellen/x/y/",
+      "gates": ["ratelimit"],
+      "reason": "Django default_token_generator (uitnodiging/reset), fail-closed: alleen een actieve medewerker van deze tenant (TenantStaff en User actief), geen tenant = 400; gedeelde helper met de kassa-variant."
+    },
+    {
+      "id": "kassa-password-set",
+      "kind": "token",
+      "urlconf": "kassa.urls",
+      "path": "/wachtwoord-instellen/x/y/",
+      "gates": ["ratelimit"],
+      "reason": "Zelfde helper als backoffice-password-set, op de kassa-host: alleen een actieve medewerker van deze tenant."
+    },
+    {
+      "id": "demo-host-auto-login",
+      "kind": "middleware",
+      "qualnames": ["core.middleware.DemoReadOnlyMiddleware._auto_login"],
+      "gates": [],
+      "reason": "Actieve demo-tenant met actieve staffrelatie; gedeeld account zonder wachtwoord, globale rechten, klantaccount of echte-tenantrelaties. Gedeelde validator bij bootstrap/login; gemarkeerde sessies worden opnieuw gecontroleerd. Bestaand demo-schrijfslot."
+    }
+  ],
+  "drf_auth_exceptions": [
+    {
+      "id": "oven-screen-week-backoffice-host",
+      "urlconf": "bakery_backoffice.urls",
+      "path": "/api/v1/oven-screen/week/",
+      "authentication_classes": ["api.authentication.oven_screen.OvenScreenAuthentication"],
+      "methods": ["GET"],
+      "reason": "Dedicated read-only devicecredential; tenantgebonden, IP-begrensd en zonder sessiefallback."
+    },
+    {
+      "id": "oven-screen-week-shop-host",
+      "urlconf": "shop.urls",
+      "path": "/api/v1/oven-screen/week/",
+      "authentication_classes": ["api.authentication.oven_screen.OvenScreenAuthentication"],
+      "methods": ["GET"],
+      "reason": "Dezelfde gedeelde API-route op de tenant-shophost, met exact dezelfde begrenzing."
+    },
+    {
+      "id": "oven-screen-bakes-backoffice-host",
+      "urlconf": "bakery_backoffice.urls",
+      "path": "/api/v1/oven-screen/bakes/",
+      "authentication_classes": ["api.authentication.oven_screen.OvenScreenAuthentication"],
+      "methods": ["POST"],
+      "reason": "ADR-0017: de ene schrijfroute van de ovencredential; alleen een afgeronde bak, idempotent, tenantgebonden, IP-rem telt elke poging."
+    },
+    {
+      "id": "oven-screen-bakes-shop-host",
+      "urlconf": "shop.urls",
+      "path": "/api/v1/oven-screen/bakes/",
+      "authentication_classes": ["api.authentication.oven_screen.OvenScreenAuthentication"],
+      "methods": ["POST"],
+      "reason": "Dezelfde gedeelde API-route op de tenant-shophost, met exact dezelfde begrenzing."
+    },
+    {
+      "id": "agent-bestellingen-backoffice-host",
+      "urlconf": "bakery_backoffice.urls",
+      "path": "/api/v1/agent/bestellingen/",
+      "authentication_classes": ["api.authentication.agent_token.AgentTokenAuthentication"],
+      "methods": ["GET"],
+      "reason": "ADR-0018: agent-leesroute, scope bestellingen.lezen; zelfde grens als agent-ping, output-allowlist zonder telefoon of e-mail."
+    },
+    {
+      "id": "agent-bestelling-backoffice-host",
+      "urlconf": "bakery_backoffice.urls",
+      "path": "/api/v1/agent/bestellingen/<str:bestelnummer>/",
+      "authentication_classes": ["api.authentication.agent_token.AgentTokenAuthentication"],
+      "methods": ["GET"],
+      "reason": "ADR-0018: agent-leesroute, scope bestellingen.lezen; zelfde grens als agent-ping, output-allowlist zonder telefoon of e-mail."
+    },
+    {
+      "id": "agent-boekingsdagen-backoffice-host",
+      "urlconf": "bakery_backoffice.urls",
+      "path": "/api/v1/agent/boekingsdagen/",
+      "authentication_classes": ["api.authentication.agent_token.AgentTokenAuthentication"],
+      "methods": ["GET"],
+      "reason": "Websitesleutel (workshopbon 14 dec 2026): scope boekingsdag.dichtzetten, alleen datums van een boekingsproduct; zelfde grens als agent-ping."
+    },
+    {
+      "id": "agent-boekingsdag-dicht-backoffice-host",
+      "urlconf": "bakery_backoffice.urls",
+      "path": "/api/v1/agent/boekingsdagen/dicht/",
+      "authentication_classes": ["api.authentication.agent_token.AgentTokenAuthentication"],
+      "methods": ["POST"],
+      "reason": "Websitesleutel: een vrije dag van een boekingsproduct dichtzetten onder de capaciteitsgrendel (200/409); scope boekingsdag.dichtzetten, schrijfrem 30/u, logboek."
+    },
+    {
+      "id": "agent-inkoop-leveringen-backoffice-host",
+      "urlconf": "bakery_backoffice.urls",
+      "path": "/api/v1/agent/inkoop/leveringen/",
+      "authentication_classes": ["api.authentication.agent_token.AgentTokenAuthentication"],
+      "methods": ["GET"],
+      "reason": "ADR-0019 Regel 8: inkoop-leesroute, scope inkoop.lezen; zelfde grens als agent-ping, output-allowlist zonder bestand of prijzen."
+    },
+    {
+      "id": "agent-inkoop-levering-backoffice-host",
+      "urlconf": "bakery_backoffice.urls",
+      "path": "/api/v1/agent/inkoop/leveringen/<int:levering_id>/",
+      "authentication_classes": ["api.authentication.agent_token.AgentTokenAuthentication"],
+      "methods": ["GET"],
+      "reason": "ADR-0019 Regel 8: inkoop-leesroute, scope inkoop.lezen; zelfde grens als agent-ping, output-allowlist zonder bestand of prijzen."
+    },
+    {
+      "id": "agent-inkoop-ingredienten-backoffice-host",
+      "urlconf": "bakery_backoffice.urls",
+      "path": "/api/v1/agent/inkoop/ingredienten/",
+      "authentication_classes": ["api.authentication.agent_token.AgentTokenAuthentication"],
+      "methods": ["GET"],
+      "reason": "ADR-0019 Regel 8: inkoop-leesroute, scope inkoop.lezen; zelfde grens als agent-ping, output-allowlist zonder bestand of prijzen."
+    },
+    {
+      "id": "agent-inkoop-bon-backoffice-host",
+      "urlconf": "bakery_backoffice.urls",
+      "path": "/api/v1/agent/inkoop/bonnen/",
+      "authentication_classes": ["api.authentication.agent_token.AgentTokenAuthentication"],
+      "methods": ["POST"],
+      "reason": "ADR-0019 Regel 8: inkoop-schrijfroute, scope inkoop.schrijven, rem 200/uur; elke actie een logboekregel zonder bestandsinhoud."
+    },
+    {
+      "id": "agent-inkoop-herlezen-backoffice-host",
+      "urlconf": "bakery_backoffice.urls",
+      "path": "/api/v1/agent/inkoop/leveringen/<int:levering_id>/herlezen/",
+      "authentication_classes": ["api.authentication.agent_token.AgentTokenAuthentication"],
+      "methods": ["POST"],
+      "reason": "ADR-0019 Regel 8: inkoop-schrijfroute, scope inkoop.schrijven, rem 200/uur; elke actie een logboekregel zonder bestandsinhoud."
+    },
+    {
+      "id": "agent-inkoop-annuleren-backoffice-host",
+      "urlconf": "bakery_backoffice.urls",
+      "path": "/api/v1/agent/inkoop/leveringen/<int:levering_id>/annuleren/",
+      "authentication_classes": ["api.authentication.agent_token.AgentTokenAuthentication"],
+      "methods": ["POST"],
+      "reason": "ADR-0019 Regel 8: inkoop-schrijfroute, scope inkoop.schrijven, rem 200/uur; elke actie een logboekregel zonder bestandsinhoud."
+    },
+    {
+      "id": "agent-inkoop-koppelen-backoffice-host",
+      "urlconf": "bakery_backoffice.urls",
+      "path": "/api/v1/agent/inkoop/leveringen/<int:levering_id>/regels/<int:regel_id>/koppelen/",
+      "authentication_classes": ["api.authentication.agent_token.AgentTokenAuthentication"],
+      "methods": ["POST"],
+      "reason": "ADR-0019 Regel 8: inkoop-schrijfroute, scope inkoop.schrijven, rem 200/uur, alleen een concept, biolabel blijft; elke actie een logboekregel."
+    },
+    {
+      "id": "agent-inkoop-handmatig-backoffice-host",
+      "urlconf": "bakery_backoffice.urls",
+      "path": "/api/v1/agent/inkoop/handmatig/",
+      "authentication_classes": ["api.authentication.agent_token.AgentTokenAuthentication"],
+      "methods": ["POST"],
+      "reason": "ADR-0019 Regel 8: inkoop-schrijfroute, scope inkoop.schrijven, rem 200/uur, altijd een concept, alleen een bestaande leverancier; elke actie een logboekregel."
+    },
+    {
+      "id": "agent-inkoop-bevestigen-backoffice-host",
+      "urlconf": "bakery_backoffice.urls",
+      "path": "/api/v1/agent/inkoop/leveringen/<int:levering_id>/bevestigen/",
+      "authentication_classes": ["api.authentication.agent_token.AgentTokenAuthentication"],
+      "methods": ["POST"],
+      "reason": "ADR-0019 Regel 8: inkoop-schrijfroute, scope inkoop.schrijven, rem 200/uur, grenzen 1-4 in de server, nooit toch; elke actie een logboekregel."
+    },
+    {
+      "id": "agent-producten-backoffice-host",
+      "urlconf": "bakery_backoffice.urls",
+      "path": "/api/v1/agent/producten/",
+      "authentication_classes": ["api.authentication.agent_token.AgentTokenAuthentication"],
+      "methods": ["GET"],
+      "reason": "ADR-0018: agent-leesroute, scope bestellingen.lezen; zelfde grens als agent-ping, output-allowlist zonder telefoon of e-mail."
+    },
+    {
+      "id": "agent-voorstel-backoffice-host",
+      "urlconf": "bakery_backoffice.urls",
+      "path": "/api/v1/agent/voorstellen/",
+      "authentication_classes": ["api.authentication.agent_token.AgentTokenAuthentication"],
+      "methods": ["POST"],
+      "reason": "ADR-0018 Regel 5: voorstel wijzigt niets; scope bestellingen.regels, rem 30/u per sleutel."
+    },
+    {
+      "id": "agent-voorstel-uitvoeren-backoffice-host",
+      "urlconf": "bakery_backoffice.urls",
+      "path": "/api/v1/agent/voorstellen/<int:voorstel_id>/uitvoeren/",
+      "authentication_classes": ["api.authentication.agent_token.AgentTokenAuthentication"],
+      "methods": ["POST"],
+      "reason": "ADR-0018 Regel 5: eenmalig, 10 minuten, zelfde sleutel, versiehash onder lock; nooit mail of status."
+    },
+    {
+      "id": "agent-ontgrendel-backoffice-host",
+      "urlconf": "bakery_backoffice.urls",
+      "path": "/api/v1/agent/ontgrendel/",
+      "authentication_classes": ["api.authentication.agent_token.AgentTokenAuthentication"],
+      "methods": ["POST"],
+      "reason": "ADR-0019 Regel 3: TOTP-code van het device van de maker ontgrendelt scope beheer tot 04:00 (max 20 uur); rem 5/m per sleutel plus verify_token-throttle; code nooit gelogd."
+    },
+    {
+      "id": "agent-beheer-lees-backoffice-host",
+      "urlconf": "bakery_backoffice.urls",
+      "path": "/api/v1/agent/beheer/lees/",
+      "authentication_classes": ["api.authentication.agent_token.AgentTokenAuthentication"],
+      "methods": ["POST"],
+      "reason": "ADR-0019: leestools van scope beheer, alleen ontgrendeld; gesloten register in api/agent_domeinen; klanttekst zet de rem aan."
+    },
+    {
+      "id": "agent-beheer-actie-backoffice-host",
+      "urlconf": "bakery_backoffice.urls",
+      "path": "/api/v1/agent/beheer/actie/",
+      "authentication_classes": ["api.authentication.agent_token.AgentTokenAuthentication"],
+      "methods": ["POST"],
+      "reason": "ADR-0019 Regel 4: elke schrijfactie via agent_actie (rode lijst, ontgrendeling, klanttekst-rem, logboek met voor en na); oranje-plus als voorstel."
+    },
+    {
+      "id": "agent-beheer-uitvoeren-backoffice-host",
+      "urlconf": "bakery_backoffice.urls",
+      "path": "/api/v1/agent/beheer/voorstellen/<int:voorstel_id>/uitvoeren/",
+      "authentication_classes": ["api.authentication.agent_token.AgentTokenAuthentication"],
+      "methods": ["POST"],
+      "reason": "ADR-0019 Regel 4: bevestigd voorstel eenmalig, 10 minuten, zelfde sleutel, versie van de toestand ervoor; via agent_actie."
+    },
+    {
+      "id": "agent-ping-backoffice-host",
+      "urlconf": "bakery_backoffice.urls",
+      "path": "/api/v1/agent/ping/",
+      "authentication_classes": ["api.authentication.agent_token.AgentTokenAuthentication"],
+      "methods": ["GET"],
+      "reason": "ADR-0018: agent-ingang, alleen backoffice-host; sleutel met scopes, verloop en makercontrole, noodschakelaar, foutenrem per IP en rem per sleutel, geen sessiefallback."
+    },
+    {
+      "id": "pakbon-print-dag-backoffice-host",
+      "urlconf": "bakery_backoffice.urls",
+      "path": "/api/v1/pakbon-print/dag/",
+      "authentication_classes": ["api.authentication.pakbon_print_agent.PakbonPrintAgentAuthentication"],
+      "methods": ["GET"],
+      "reason": "Dedicated read-only machinecredential van de pakbon-print-agent; tenantgebonden, IP-begrensd (10/m) en zonder sessiefallback."
+    },
+    {
+      "id": "pakbon-print-dag-shop-host",
+      "urlconf": "shop.urls",
+      "path": "/api/v1/pakbon-print/dag/",
+      "authentication_classes": ["api.authentication.pakbon_print_agent.PakbonPrintAgentAuthentication"],
+      "methods": ["GET"],
+      "reason": "Dezelfde gedeelde API-route op de tenant-shophost, met exact dezelfde begrenzing."
+    },
+    {
+      "id": "printbrug-opdrachten-backoffice-host",
+      "urlconf": "bakery_backoffice.urls",
+      "path": "/api/v1/printbrug/opdrachten/",
+      "authentication_classes": [
+        "api.authentication.printbrug.PrintBrugAuthentication"
+      ],
+      "methods": [
+        "GET"
+      ],
+      "reason": "ADR-0024: eigen machinesleutel van de printbrug (hash-only, intrekbaar); tenantgebonden, IP-rem 120/m vóór de sleutelcheck, geen sessiefallback. Levert alleen bonbytes en printeradres in het eigen netwerk."
+    },
+    {
+      "id": "printbrug-opdrachten-shop-host",
+      "urlconf": "shop.urls",
+      "path": "/api/v1/printbrug/opdrachten/",
+      "authentication_classes": [
+        "api.authentication.printbrug.PrintBrugAuthentication"
+      ],
+      "methods": [
+        "GET"
+      ],
+      "reason": "Dezelfde gedeelde API-route op de tenant-shophost, met exact dezelfde begrenzing."
+    },
+    {
+      "id": "printbrug-opdrachten-kassa-host",
+      "urlconf": "kassa.urls",
+      "path": "/api/v1/printbrug/opdrachten/",
+      "authentication_classes": [
+        "api.authentication.printbrug.PrintBrugAuthentication"
+      ],
+      "methods": [
+        "GET"
+      ],
+      "reason": "Dezelfde printbrug-ingang op de kassa-host: de app leidt de server af van het kassa-adres. Exact dezelfde begrenzing."
+    },
+    {
+      "id": "printbrug-resultaat-backoffice-host",
+      "urlconf": "bakery_backoffice.urls",
+      "path": "/api/v1/printbrug/opdrachten/<int:job_id>/resultaat/",
+      "authentication_classes": [
+        "api.authentication.printbrug.PrintBrugAuthentication"
+      ],
+      "methods": [
+        "POST"
+      ],
+      "reason": "ADR-0024: eigen machinesleutel van de printbrug (hash-only, intrekbaar); tenantgebonden, IP-rem 120/m vóór de sleutelcheck, geen sessiefallback. Levert alleen bonbytes en printeradres in het eigen netwerk."
+    },
+    {
+      "id": "printbrug-resultaat-shop-host",
+      "urlconf": "shop.urls",
+      "path": "/api/v1/printbrug/opdrachten/<int:job_id>/resultaat/",
+      "authentication_classes": [
+        "api.authentication.printbrug.PrintBrugAuthentication"
+      ],
+      "methods": [
+        "POST"
+      ],
+      "reason": "Dezelfde gedeelde API-route op de tenant-shophost, met exact dezelfde begrenzing."
+    },
+    {
+      "id": "printbrug-resultaat-kassa-host",
+      "urlconf": "kassa.urls",
+      "path": "/api/v1/printbrug/opdrachten/<int:job_id>/resultaat/",
+      "authentication_classes": [
+        "api.authentication.printbrug.PrintBrugAuthentication"
+      ],
+      "methods": [
+        "POST"
+      ],
+      "reason": "Dezelfde printbrug-ingang op de kassa-host: de app leidt de server af van het kassa-adres. Exact dezelfde begrenzing."
+    },
+    {
+      "id": "productielijst-print-backoffice-host",
+      "urlconf": "bakery_backoffice.urls",
+      "path": "/api/v1/productielijst-print/",
+      "authentication_classes": ["api.authentication.pakbon_print_agent.PakbonPrintAgentAuthentication"],
+      "methods": ["GET"],
+      "reason": "Zelfde read-only machinecredential van de print-agent als de pakbonnen; tenantgebonden, IP-begrensd (10/m) en zonder sessiefallback. Levert alleen productaantallen, geen klantgegevens."
+    },
+    {
+      "id": "productielijst-print-shop-host",
+      "urlconf": "shop.urls",
+      "path": "/api/v1/productielijst-print/",
+      "authentication_classes": ["api.authentication.pakbon_print_agent.PakbonPrintAgentAuthentication"],
+      "methods": ["GET"],
+      "reason": "Dezelfde gedeelde API-route op de tenant-shophost, met exact dezelfde begrenzing."
+    }
+  ],
+  "totp_exempt_allowlist": [
+    {
+      "path_prefix": "/account/2fa/",
+      "reason": "De enroll/verify/herstel-pagina's zelf; zonder exempt draait de gate in een lus."
+    }
+  ]
+}

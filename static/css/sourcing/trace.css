@@ -1,0 +1,332 @@
+/* Trace-scherm (.tr-*) - tenant-backoffice, SKAL/bio (sourcing C10b).
+ * Rustige backoffice-stijl via K5-tokens, zelfde familie als .mb-* en .pb-*.
+ * Volgt docs/mockups/skal_trace_2026-06-15.html (timeline-bar vereenvoudigd tot
+ * tekst-vensterlabels; de recall-data zit in de leveringen/producten-lijsten). */
+
+[x-cloak] {
+    display: none;
+}
+
+.tr-wrap {
+    max-width: 900px;
+}
+
+.tr-header {
+    margin-bottom: 18px;
+}
+
+.tr-header h1 {
+    font-family: var(--font-heading);
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--color-text-accent);
+    margin: 0 0 6px;
+}
+
+.tr-subtitle {
+    font-size: 14px;
+    color: var(--color-text-light);
+    margin: 0;
+    line-height: 1.55;
+}
+
+/* Tabs */
+.tr-tabs {
+    display: flex;
+    gap: 6px;
+    border-bottom: 1px solid var(--color-border);
+    margin-bottom: 20px;
+}
+
+.tr-tab {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-text-light);
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 10px 14px;
+    margin-bottom: -1px;
+    cursor: pointer;
+    font-family: var(--font-ui);
+}
+
+.tr-tab-actief {
+    color: var(--color-text-accent);
+    border-bottom-color: var(--color-accent);
+}
+
+/* Invoer-form */
+.tr-form {
+    display: flex;
+    align-items: flex-end;
+    gap: 14px;
+    flex-wrap: wrap;
+    background: var(--color-background);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 16px 18px;
+    margin-bottom: 18px;
+}
+
+.tr-veld {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.tr-veld label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-text-light);
+}
+
+.tr-form select,
+.tr-form input {
+    font-size: 14px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    padding: 7px 10px;
+    background: var(--color-background);
+    color: var(--color-text);
+    font-family: var(--font-ui);
+    min-width: 200px;
+}
+
+.tr-fout {
+    font-size: 13px;
+    color: var(--color-error);
+    font-weight: 600;
+    margin: 0 0 16px;
+}
+
+/* Resultaat */
+.tr-result-kop {
+    font-size: 15px;
+    color: var(--color-text);
+    margin: 4px 0 14px;
+}
+
+.tr-ing-blok {
+    background: var(--color-background);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 14px 18px;
+    margin-bottom: 12px;
+}
+
+.tr-ing-conv {
+    opacity: 0.75;
+}
+
+.tr-ing-kop {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.tr-ing-naam {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--color-text);
+}
+
+.tr-ing-hoev {
+    font-size: 13px;
+    color: var(--color-text-light);
+}
+
+.tr-venster {
+    font-size: 13px;
+    color: var(--color-text-light);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Badges */
+.tr-badge {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: var(--radius-sm);
+    border: 1px solid transparent;
+}
+
+.tr-badge-skal {
+    background: rgba(90, 138, 74, 0.12);
+    color: var(--color-success);
+    border-color: var(--color-success);
+}
+
+.tr-badge-conv {
+    background: var(--color-border-light);
+    color: var(--color-neutral);
+    border-color: var(--color-border);
+}
+
+/* Leveringen-lijst (trace terug) */
+.tr-lev-lijst,
+.tr-prod-lijst {
+    list-style: none;
+    margin: 12px 0 0;
+    padding: 0;
+}
+
+.tr-lev {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 9px 0;
+    border-top: 1px solid var(--color-border-light);
+}
+
+.tr-lev-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: var(--radius-pill);
+    flex: none;
+    margin-top: 5px;
+    background: var(--color-border);
+}
+
+.tr-lev-dot-dekt {
+    background: var(--color-success);
+}
+
+.tr-lev-info {
+    flex: 1;
+}
+
+.tr-lev-datum {
+    font-size: 14px;
+    color: var(--color-text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.tr-lev-sub {
+    font-size: 12px;
+    color: var(--color-text-light);
+    margin-top: 2px;
+}
+
+.tr-lev-hoev {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-text);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.tr-pill {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 1px 7px;
+    border-radius: var(--radius-pill);
+    background: var(--color-border-light);
+    color: var(--color-neutral);
+}
+
+.tr-pill-dekt {
+    background: rgba(90, 138, 74, 0.14);
+    color: var(--color-success);
+}
+
+/* Producten-lijst (trace vooruit) */
+.tr-prod {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0;
+    border-top: 1px solid var(--color-border-light);
+}
+
+.tr-prod-naam {
+    font-size: 14px;
+    color: var(--color-text);
+}
+
+.tr-prod-aantal {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-text-light);
+    font-variant-numeric: tabular-nums;
+}
+
+.tr-leeg {
+    font-size: 13px;
+    color: var(--color-neutral);
+    font-style: italic;
+    margin: 10px 0 0;
+}
+
+/* Recall-notitie */
+.tr-recall {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    background: rgba(201, 169, 97, 0.10);
+    border: 1px solid var(--color-accent);
+    border-radius: var(--radius-md);
+    padding: 12px 16px;
+    margin-top: 16px;
+    font-size: 13.5px;
+    color: var(--color-text-light);
+    line-height: 1.55;
+}
+
+.tr-recall-icon {
+    flex: none;
+    font-size: 16px;
+}
+
+/* Export-balk onder een resultaat (recall-document) */
+.tr-export {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    background: var(--color-background);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 12px 16px;
+    margin-top: 14px;
+    font-size: 13px;
+    color: var(--color-text-light);
+}
+
+.tr-export-btn {
+    flex: none;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    color: var(--color-text-accent);
+    background: var(--color-surface, var(--color-background));
+    border: 1px solid var(--color-accent);
+    border-radius: var(--radius-sm);
+    padding: 8px 16px;
+    white-space: nowrap;
+}
+
+.tr-export-btn:hover {
+    background: rgba(201, 169, 97, 0.10);
+}
+
+@media (max-width: 700px) {
+    .tr-form {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .tr-form select,
+    .tr-form input {
+        min-width: 0;
+        width: 100%;
+    }
+}

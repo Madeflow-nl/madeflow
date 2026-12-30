@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Betaalkaart — COMMIT_6 (bijbetaal-uitsplitsing)</title>
+<style>
+:root{
+  --color-accent:#c9a961;--color-text:#3a3226;--color-text-accent:#6f5a2e;--color-text-light:#8a8175;
+  --color-border:#d8d2c8;--color-border-light:#e8e5df;--color-background:#faf8f4;--color-background-light:#fdfcfb;
+  --color-error:#c17a6b;--color-shadow:rgba(58,50,38,0.06);
+  --font-ui:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;padding:30px 24px 60px;background:var(--color-background);color:var(--color-text);font-family:var(--font-ui);line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto}
+.doc-h1{font:700 24px var(--font-ui);color:var(--color-text-accent);margin:0 0 4px}
+.doc-sub{color:var(--color-text-light);font-size:14px;margin:0 0 26px;max-width:760px}
+
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.case-h{font:700 11px var(--font-ui);text-transform:uppercase;letter-spacing:.5px;color:var(--color-text-light);margin:0 0 8px}
+.case-note{font-size:12px;color:var(--color-text-light);margin:10px 2px 0;line-height:1.5}
+.new-flag{display:inline-block;font:700 9px var(--font-ui);background:#6b8e5a;color:#fff;padding:1px 6px;border-radius:4px;margin-left:6px;vertical-align:middle}
+
+/* echte betaalkaart-CSS (uit _order_detail_layout.css) */
+.card{background:var(--color-background-light);border:1px solid var(--color-border-light);border-radius:10px;box-shadow:0 1px 3px var(--color-shadow)}
+.card-header{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;font:700 11px var(--font-ui);text-transform:uppercase;letter-spacing:.6px;color:var(--color-text-light);border-bottom:1px solid var(--color-border-light)}
+.pay-status{font:600 10px var(--font-ui);color:var(--color-text-light);text-transform:none;letter-spacing:0}
+.card-body{padding:10px 14px}
+.info-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 18px}
+.row{display:flex;flex-direction:column;gap:1px;padding:2px 0}
+.row__l{font:500 9px var(--font-ui);color:var(--color-text-light);text-transform:uppercase;letter-spacing:.4px}
+.row__v{font:500 12px var(--font-ui);color:var(--color-text)}
+.totals{margin-top:10px;padding-top:8px;border-top:1px dashed var(--color-border-light)}
+.pay-row{display:grid;grid-template-columns:1fr auto;gap:8px;padding:3px 0;font-size:12px}
+.pay-row__l{color:var(--color-text-light)}
+.pay-row--total{border-top:1px solid var(--color-border);margin-top:4px;padding-top:6px;font-weight:700}
+.pay-row--total .pay-row__l{color:var(--color-text);font-weight:700}
+
+/* NIEUW in COMMIT_6 */
+.pay-row--paid{margin-top:6px}
+.pay-row--due{color:var(--color-error);font-weight:700}
+.pay-row--due .pay-row__l{color:var(--color-error)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 class="doc-h1">Betaalkaart — bijbetaal-uitsplitsing (COMMIT_6)</h1>
+  <p class="doc-sub">Wat COMMIT_6 toevoegt: onder de prijsopbouw twee extra regels die tonen wat er <strong>betaald</strong> is en wat er eventueel <strong>nog bij te betalen</strong> is. Alleen bij een online (Mollie) betaling. De regels hieronder met <span class="new-flag">nieuw</span> zijn de toevoeging; de rest staat er al.</p>
+
+  <div class="grid">
+
+    <!-- CASE 1: bijbetalen -->
+    <div>
+      <p class="case-h">1. Bijbetalen (na wijziging)</p>
+      <div class="card">
+        <div class="card-header"><span>Betaling</span><span class="pay-status">Betaald — € 3,50 bij te betalen</span></div>
+        <div class="card-body">
+          <div class="info-grid">
+            <div class="row"><span class="row__l">Methode</span><span class="row__v">Online (iDEAL)</span></div>
+            <div class="row"><span class="row__l">Status</span><span class="row__v">Betaald</span></div>
+          </div>
+          <div class="totals">
+            <div class="pay-row"><span class="pay-row__l">Subtotaal producten</span><span>€ 38,07</span></div>
+            <div class="pay-row"><span class="pay-row__l">Waarvan BTW (9%)</span><span>€ 3,43</span></div>
+            <div class="pay-row pay-row--total"><span class="pay-row__l">Totaal (incl. BTW)</span><span>€ 41,50</span></div>
+            <div class="pay-row pay-row--paid"><span class="pay-row__l">Betaald via Mollie</span><span>€ 38,00</span></div>
+            <div class="pay-row pay-row--due"><span class="pay-row__l">Nog bij te betalen</span><span>€ 3,50</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="case-note">De twee onderste regels <span class="new-flag">nieuw</span>. "Nog bij te betalen" in rood = actie/aandacht.</p>
+    </div>
+
+    <!-- CASE 2: volledig betaald -->
+    <div>
+      <p class="case-h">2. Volledig betaald</p>
+      <div class="card">
+        <div class="card-header"><span>Betaling</span><span class="pay-status">Betaald</span></div>
+        <div class="card-body">
+          <div class="info-grid">
+            <div class="row"><span class="row__l">Methode</span><span class="row__v">Online (iDEAL)</span></div>
+            <div class="row"><span class="row__l">Status</span><span class="row__v">Betaald</span></div>
+          </div>
+          <div class="totals">
+            <div class="pay-row"><span class="pay-row__l">Subtotaal producten</span><span>€ 22,48</span></div>
+            <div class="pay-row"><span class="pay-row__l">Waarvan BTW (9%)</span><span>€ 2,02</span></div>
+            <div class="pay-row pay-row--total"><span class="pay-row__l">Totaal (incl. BTW)</span><span>€ 24,50</span></div>
+            <div class="pay-row pay-row--paid"><span class="pay-row__l">Betaald via Mollie</span><span>€ 24,50</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="case-note">Geen verschil → alleen "Betaald via Mollie" <span class="new-flag">nieuw</span>, geen "nog te betalen"-regel.</p>
+    </div>
+
+    <!-- CASE 3: niet via Mollie -->
+    <div>
+      <p class="case-h">3. Niet online betaald</p>
+      <div class="card">
+        <div class="card-header"><span>Betaling</span><span class="pay-status">Te voldoen bij afhalen</span></div>
+        <div class="card-body">
+          <div class="info-grid">
+            <div class="row"><span class="row__l">Methode</span><span class="row__v">Contant / pin</span></div>
+            <div class="row"><span class="row__l">Status</span><span class="row__v">Nog niet betaald</span></div>
+          </div>
+          <div class="totals">
+            <div class="pay-row"><span class="pay-row__l">Subtotaal producten</span><span>€ 22,48</span></div>
+            <div class="pay-row"><span class="pay-row__l">Waarvan BTW (9%)</span><span>€ 2,02</span></div>
+            <div class="pay-row pay-row--total"><span class="pay-row__l">Totaal (incl. BTW)</span><span>€ 24,50</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="case-note">Geen Mollie-betaling → geen extra regels. Onveranderd t.o.v. nu.</p>
+    </div>
+
+  </div>
+
+  <p class="doc-sub" style="margin-top:28px">Scope COMMIT_6 = precies deze twee regels in de prijsopbouw. Niet meer, niet minder. "Terug te geven" (als het totaal lager wordt dan al betaald) blijft via de header-status + de refund-sectie, niet als losse regel hier.</p>
+</div>
+</body>
+</html>

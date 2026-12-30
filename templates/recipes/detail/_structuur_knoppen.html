@@ -1,0 +1,46 @@
+{# De knoppen "+ Ingrediënt" en "+ Subrecept" onder een blok (_structuur.html). Verwacht in Alpine: section. #}
+{% load i18n %}
+<div class="rd-r rd-r--tools">
+    <div class="rd-tools">
+        <button type="button" class="rd-add" @click="addRowAny(section, null)">{% translate "+ Ingrediënt" %}</button>
+        <template x-if="sectionMode(section) === 'own'">
+            <span class="rd-ac-anchor" @click.outside="closeSubrecipePicker()">
+                <button type="button"
+                        class="rd-add rd-add--secondary"
+                        @click="openSubrecipePicker()">{% translate "+ Subrecept" %}</button>
+                <template x-if="pickerOpen">
+                    <span class="rd-ac rd-picker"
+                          role="dialog"
+                          aria-label="{% translate "Subrecept kiezen" %}">
+                        <input type="text"
+                               class="rd-picker__search"
+                               placeholder="{% translate "Zoek een recept..." %}"
+                               :value="pickerQuery"
+                               @input="searchSubrecipes($event.target.value)">
+                        {# Uitslagen in een eigen scrollvak: het zoekveld en "Maak aan" blijven staan #}
+                        {# (klikronde productowner 8 dec 2026: "geen oneindige lijst"). #}
+                        <span class="rd-picker__lijst" x-show="pickerResults.length" role="listbox">
+                            <template x-for="result in pickerResults" :key="result.id">
+                                <span class="rd-ac__item"
+                                      role="option"
+                                      @mousedown.prevent="chooseSubrecipe(result)">
+                                    <span x-text="result.name"></span>
+                                    <span class="rd-ac__meta"
+                                          x-text="'{{ t_ing_aantal|escapejs }}'.split('%(aantal)s').join(result.ingredient_count)"></span>
+                                </span>
+                            </template>
+                        </span>
+                        <span class="rd-picker__new">
+                            <input type="text"
+                                   class="rd-picker__search"
+                                   placeholder="{% translate "Of nieuw subrecept: naam..." %}"
+                                   x-model="pickerNewName"
+                                   @keydown.enter.prevent="createSubrecipe()">
+                            <button type="button" class="rd-add" @click="createSubrecipe()">{% translate "Maak aan" %}</button>
+                        </span>
+                    </span>
+                </template>
+            </span>
+        </template>
+    </div>
+</div>

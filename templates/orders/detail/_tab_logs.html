@@ -1,0 +1,8 @@
+<div class="order-detail-tab-body"
+     data-tab="logs"
+     x-show="activeTab === 'logs'"
+     x-cloak>
+    {% include "orders/detail/_status_logs.html" %}
+    {% include "orders/detail/_audit_logs.html" %}
+    {% include "orders/detail/_split_logs.html" %}
+</div>

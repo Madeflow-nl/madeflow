@@ -1,0 +1,54 @@
+{% comment %}
+Schil van de wijzig-modal van een vaste bestelling, plus de productkiezer erboven
+(PLAN_HERHALING_WIJZIGEN_BAKKER). Gedeeld door /herhalingen/ (overview.html) en de
+klantkaart (customers/_partials/_recurring.html). Staat: recurringWijzigSchil() in
+static/js/recurring-wijzig.js, gemengd in de x-data van de pagina. De inhoud komt als
+fragment van /herhalingen/<id>/wijzigen/ (partials/_wijzig_modal.html).
+Nodig op de pagina: order-detail.css, _recurring-wijzig.css, pos.css,
+recurring-wijzig.js en product-picker.js.
+{% endcomment %}
+{% load i18n %}
+<div class="order-detail-modal-overlay rec-wijzig-overlay"
+     x-show="wijzigOpen"
+     x-cloak
+     @click.self="sluitWijzig()"
+     @keydown.escape.window="if (!wijzigKiezer.open && !document.querySelector('.rec-wijzig-mailkeuze')) sluitWijzig()">
+    <div class="order-detail-modal order-detail-modal--large rec-wijzig-modal"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="rec-wijzig-title">
+        <button type="button"
+                class="order-detail-modal-close"
+                aria-label="{% translate "Sluiten" %}"
+                @click="sluitWijzig()">&times;</button>
+        <p class="text-muted" x-show="wijzigLaden">{% translate "Laden..." %}</p>
+        <p class="rec-wijzig-fout"
+           role="alert"
+           x-show="wijzigFout"
+           x-text="wijzigFout"></p>
+        <div x-html="wijzigHtml"></div>
+    </div>
+</div>
+{# Productkiezer voor de wijzig-modal: pas gemount bij openen (geen fetch bij laden van de pagina). #}
+<template x-if="wijzigKiezer.open">
+    <div class="order-detail-modal-overlay rec-wijzig-overlay rec-wijzig-overlay--kiezer"
+         @click.self="sluitWijzigKiezer()"
+         @keydown.escape.window="sluitWijzigKiezer()"
+         @product-picker:add="$dispatch('rec-wijzig-product', $event.detail); sluitWijzigKiezer()">
+        <div class="order-detail-modal order-detail-modal--product-picker">
+            <button type="button"
+                    class="order-detail-modal-close"
+                    aria-label="{% translate "Sluiten" %}"
+                    @click="sluitWijzigKiezer()">&times;</button>
+            <h2 class="order-detail-modal-title">{% translate "Product toevoegen" %}</h2>
+            <div x-data="productPicker({ priceCategoryFn: () => wijzigKiezer.slug, inclVatFn: () => wijzigKiezer.incl, pageSize: 500, allowFreeLine: false })">
+                {% include "orders/_product_picker.html" %}
+            </div>
+            <div class="order-detail-modal-actions order-detail-modal-actions--with-border">
+                <button type="button"
+                        class="bo-btn bo-btn-secondary"
+                        @click="sluitWijzigKiezer()">{% translate "Sluiten" %}</button>
+            </div>
+        </div>
+    </div>
+</template>

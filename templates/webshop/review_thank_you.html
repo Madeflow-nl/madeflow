@@ -1,0 +1,58 @@
+{% extends "webshop/base.html" %}
+{% load i18n %}
+{% block title %}
+    {% blocktranslate with bakkerij=tenant_name %}Bedankt, {{ bakkerij }}{% endblocktranslate %}
+{% endblock %}
+{% block page_sidebar %}{% endblock %}
+{% block content %}
+    <div class="status-page" style="text-align: center; padding: 48px 16px">
+        <div style="font-size: 64px; line-height: 1; margin-bottom: 16px">{{ emoji }}</div>
+        {% if feedback_submitted %}
+            <h1 class="status-title">{% translate "Bedankt voor je feedback!" %}</h1>
+            <p class="status-message" style="max-width: 400px; margin: 12px auto 0">
+                {% translate "We nemen je opmerking mee om het de volgende keer beter te doen." %}
+            </p>
+        {% elif is_negative %}
+            <h1 class="status-title">{{ klacht_titel }}</h1>
+            <p class="status-message" style="max-width: 400px; margin: 12px auto 0">{{ klacht_vraag }}</p>
+            <form method="post"
+                  action="{% url 'api:rate-feedback' tracking_token=tracking_token %}"
+                  style="max-width: 400px;
+                         margin: 24px auto 0">
+                {% csrf_token %}
+                <input type="hidden" name="rating_id" value="{{ rating_id }}">
+                <textarea name="feedback"
+                          rows="4"
+                          required
+                          placeholder="{% translate "Vertel ons wat er beter kan..." %}"
+                          style="width: 100%;
+                                 padding: 12px;
+                                 border: 1px solid var(--color-border, #d4c5b0);
+                                 border-radius: 8px;
+                                 font-family: inherit;
+                                 font-size: 1rem;
+                                 resize: vertical"></textarea>
+                <button type="submit"
+                        class="btn btn-primary"
+                        style="margin-top: 12px;
+                               width: 100%">{% translate "Verstuur feedback" %}</button>
+            </form>
+        {% else %}
+            <h1 class="status-title">{% translate "Dankjewel voor je beoordeling!" %}</h1>
+            {% if google_review_url %}
+                <p class="status-message" style="max-width: 400px; margin: 12px auto 0">
+                    {% translate "Blij dat je tevreden bent! Wil je je ervaring ook delen op Google?" %}
+                </p>
+                <div class="btn-row" style="margin-top: 24px">
+                    <a href="{{ google_review_url }}"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="btn btn-primary">{% translate "Deel je ervaring op Google" %}</a>
+                </div>
+            {% endif %}
+        {% endif %}
+        <div class="btn-row" style="margin-top: 24px">
+            <a href="{% url 'shop-products' %}" class="btn btn-secondary">{% translate "Terug naar de winkel" %}</a>
+        </div>
+    </div>
+{% endblock %}

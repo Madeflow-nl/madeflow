@@ -1,0 +1,150 @@
+{% comment %} Edit-modal voor 1 account-veld tegelijk. Communiceert met _overrides.html
+   en _facturatie.html via Alpine.store('overrideModal').
+POST naar customers:update_account_setting. {% endcomment %}
+{# Context-keys: customer. #}
+{% load i18n %}
+{% blocktranslate asvar t_aanpassen_titel with label="%(label)s" %}{{ label }} aanpassen{% endblocktranslate %}
+{% translate "zondag" as t_zo %}
+{% translate "maandag" as t_ma %}
+{% translate "dinsdag" as t_di %}
+{% translate "woensdag" as t_wo %}
+{% translate "donderdag" as t_do %}
+{% translate "vrijdag" as t_vr %}
+{% translate "zaterdag" as t_za %}
+{% blocktranslate asvar t_preview_tijd with tijd="%(tijd)s" dag="%(dag)s" daarna="%(daarna)s" %}Besteld op maandag vóór {{ tijd }} → vroegste datum {{ dag }}. Ná {{ tijd }} → {{ daarna }}.{% endblocktranslate %}
+{% blocktranslate asvar t_preview with dag="%(dag)s" aantal="%(aantal)s" %}Besteld op maandag → vroegste datum {{ dag }} ({{ aantal }} dagen later).{% endblocktranslate %}
+{% translate "Maandag" as t_wd0 %}
+{% translate "Dinsdag" as t_wd1 %}
+{% translate "Woensdag" as t_wd2 %}
+{% translate "Donderdag" as t_wd3 %}
+{% translate "Vrijdag" as t_wd4 %}
+{% translate "Zaterdag" as t_wd5 %}
+{% translate "Zondag" as t_wd6 %}
+<div x-data
+     x-init="$store.overrideModal = $store.overrideModal || { open: false, fieldName: '', title: '', helpText: '', cutoffTime: '{{ effective_cutoff_time }}', currentValue: '', currentValues: [], actionTemplate: '{% url 'customers:update_account_setting' customer.id 'PLACEHOLDER' %}', show(fieldName, label, current, help) { this.fieldName = fieldName; this.title = '{{ t_aanpassen_titel|escapejs }}'.split('%(label)s').join(label); this.helpText = help || ''; if (Array.isArray(current)) { this.currentValues = current.map(String); this.currentValue = ''; } else { this.currentValue = current === null || current === undefined ? '' : String(current); this.currentValues = []; } this.open = true; }, close() { this.open = false; }, get formAction() { return this.actionTemplate.replace('PLACEHOLDER', this.fieldName); }, get besteltijdPreview() { if (this.fieldName !== 'order_cutoff_days') return ''; var d = parseInt(this.currentValue, 10); if (!d || d < 1) return ''; var names = ['{{ t_zo|escapejs }}','{{ t_ma|escapejs }}','{{ t_di|escapejs }}','{{ t_wo|escapejs }}','{{ t_do|escapejs }}','{{ t_vr|escapejs }}','{{ t_za|escapejs }}']; var res = names[(1 + d) % 7]; if (this.cutoffTime) { var after = names[(2 + d) % 7]; return '{{ t_preview_tijd|escapejs }}'.split('%(tijd)s').join(this.cutoffTime).split('%(dag)s').join(res).split('%(daarna)s').join(after); } return '{{ t_preview|escapejs }}'.split('%(dag)s').join(res).split('%(aantal)s').join(d); } }"
+     @keydown.escape.window="$store.overrideModal.close()">
+    <template x-if="$store.overrideModal && $store.overrideModal.open">
+        <div class="bo-modal-overlay" @click.self="$store.overrideModal.close()">
+            <div class="bo-modal-card">
+                <h2 class="bo-modal-title" x-text="$store.overrideModal.title"></h2>
+                <p x-show="$store.overrideModal.helpText"
+                   x-text="$store.overrideModal.helpText"
+                   style="font-size: 13px;
+                          color: var(--color-text-light);
+                          margin: -4px 0 16px"></p>
+                <form :action="$store.overrideModal.formAction" method="post">
+                    {% csrf_token %}
+                    {# Bezorgmodus: select met categorie-fallback #}
+                    <template x-if="$store.overrideModal.fieldName === 'fulfilment_mode'">
+                        <select name="value" class="form-input">
+                            <option value="">{% translate "Categorie-instelling" %}</option>
+                            <option value="pickup_only"
+                                    :selected="$store.overrideModal.currentValue === 'pickup_only'">
+                                {% translate "Alleen afhalen" %}
+                            </option>
+                            <option value="delivery_only"
+                                    :selected="$store.overrideModal.currentValue === 'delivery_only'">
+                                {% translate "Alleen bezorgen" %}
+                            </option>
+                            <option value="pickup_and_delivery"
+                                    :selected="$store.overrideModal.currentValue === 'pickup_and_delivery'">
+                                {% translate "Afhalen en bezorgen" %}
+                            </option>
+                        </select>
+                    </template>
+                    {# Dag kiezen bij bezorgen: volgt klantgroep / ja / nee #}
+                    <template x-if="$store.overrideModal.fieldName === 'bezorgdag_kiezen'">
+                        <select name="value" class="form-input">
+                            <option value="">{% translate "Categorie-instelling" %}</option>
+                            <option value="ja" :selected="$store.overrideModal.currentValue === 'True'">
+                                {% translate "Klant kiest een dag" %}
+                            </option>
+                            <option value="nee" :selected="$store.overrideModal.currentValue === 'False'">
+                                {% translate "Op de post, geen dag" %}
+                            </option>
+                        </select>
+                    </template>
+                    {# Facturatie-frequentie: select #}
+                    <template x-if="$store.overrideModal.fieldName === 'invoice_frequency'">
+                        <select name="value" class="form-input">
+                            <option value="manual"
+                                    :selected="$store.overrideModal.currentValue === 'manual'">
+                                {% translate "Handmatig" %}
+                            </option>
+                            <option value="weekly"
+                                    :selected="$store.overrideModal.currentValue === 'weekly'">
+                                {% translate "Wekelijks" %}
+                            </option>
+                            <option value="biweekly"
+                                    :selected="$store.overrideModal.currentValue === 'biweekly'">
+                                {% translate "Tweewekelijks" %}
+                            </option>
+                            <option value="monthly"
+                                    :selected="$store.overrideModal.currentValue === 'monthly'">
+                                {% translate "Maandelijks" %}
+                            </option>
+                        </select>
+                    </template>
+                    {% comment %} Booleans (op-rekening, auto-versturen): checkbox. Korting-toggles
+                    staan inline in _facturatie.html, niet in deze modal. {% endcomment %}
+                    <template x-if="['allows_on_account', 'auto_send_invoice'].includes($store.overrideModal.fieldName)">
+                        <label style="display: flex; align-items: center; gap: 8px;">
+                            <input type="checkbox"
+                                   name="value"
+                                   value="True"
+                                   :checked="$store.overrideModal.currentValue === 'True' || $store.overrideModal.currentValue === 'true'">
+                            <span>{% translate "Aan" %}</span>
+                        </label>
+                    </template>
+                    {# Herinneringsdagen: 7 checkboxes #}
+                    <template x-if="$store.overrideModal.fieldName === 'reminder_days'">
+                        <div style="display: flex; flex-direction: column; gap: 6px;">
+                            <template x-for="(label, idx) in ['{{ t_wd0|escapejs }}', '{{ t_wd1|escapejs }}', '{{ t_wd2|escapejs }}', '{{ t_wd3|escapejs }}', '{{ t_wd4|escapejs }}', '{{ t_wd5|escapejs }}', '{{ t_wd6|escapejs }}']"
+                                      :key="idx">
+                                <label style="display: flex; align-items: center; gap: 8px;">
+                                    <input type="checkbox"
+                                           name="value"
+                                           :value="String(idx)"
+                                           :checked="$store.overrideModal.currentValues.includes(String(idx))">
+                                    <span x-text="label"></span>
+                                </label>
+                            </template>
+                        </div>
+                    </template>
+                    {# Decimal/integer: number-input #}
+                    <template x-if="['free_shipping_threshold', 'minimum_order_amount', 'payment_term_days', 'order_cutoff_days', 'discount_percentage', 'small_order_threshold', 'small_order_fee'].includes($store.overrideModal.fieldName)">
+                        <input type="number"
+                               name="value"
+                               :step="['payment_term_days', 'order_cutoff_days', 'small_order_threshold'].includes($store.overrideModal.fieldName) ? '1' : '0.01'"
+                               min="0"
+                               :max="$store.overrideModal.fieldName === 'discount_percentage' ? '100' : null"
+                               x-model="$store.overrideModal.currentValue"
+                               class="form-input">
+                    </template>
+                    {# Volgende factuurdatum: date-input (ISO Y-m-d) #}
+                    <template x-if="$store.overrideModal.fieldName === 'next_invoice_date'">
+                        <input type="date"
+                               name="value"
+                               x-model="$store.overrideModal.currentValue"
+                               class="form-input">
+                    </template>
+                    <p x-show="$store.overrideModal.besteltijdPreview"
+                       x-text="$store.overrideModal.besteltijdPreview"
+                       x-cloak
+                       style="font-size: 12px;
+                              color: var(--color-text);
+                              background: var(--color-accent-light);
+                              border-radius: 6px;
+                              padding: 8px 10px;
+                              margin: 0 0 14px"></p>
+                    <div class="bo-modal-actions">
+                        <button type="button"
+                                class="bo-btn bo-btn-secondary"
+                                @click="$store.overrideModal.close()">{% translate "Annuleren" %}</button>
+                        <button type="submit" class="bo-btn bo-btn-primary">{% translate "Opslaan" %}</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </template>
+</div>

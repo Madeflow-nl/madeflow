@@ -1,0 +1,103 @@
+/* Slimme controle (.vr-*): de vraag bij een onlogische prijs of gewicht, op de wachtrij en op de
+   factuur. Opmaak zoals de wizard van 2 dec 2026 (.sw-warn, .sw-todo): omrand blokje met een
+   teller, de handeling als eigen blok met echte knoppen, stippellijnen als een bonnetje. */
+
+.vr-melding {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 12px 16px;
+    padding: 10px 14px;
+    border: 1px solid color-mix(in srgb, var(--color-warning) 60%, var(--color-background-light));
+    border-radius: 10px;
+    background: var(--color-background-light);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-text);
+}
+
+.vr-teller {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    background: var(--color-warning);
+    color: var(--color-text);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.vr-rij > td {
+    padding: 4px 16px 12px;
+}
+
+.vr-vraag {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 12px 14px;
+    border: 0;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--color-accent) 8%, var(--color-background-light));
+    color: var(--color-text);
+    font-size: 13px;
+}
+
+.vr-klaar {
+    background: var(--color-background-light);
+}
+
+.vr-titel {
+    padding: 0;
+    font-weight: 700;
+}
+
+.vr-uitleg {
+    margin: 0;
+    color: var(--color-text-light);
+}
+
+.vr-knoppen {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.vr-knoppen .bo-btn {
+    min-height: 44px;
+}
+
+.vr-form {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.vr-form .vr-melding {
+    margin: 0;
+}
+
+.vr-keuze {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+}
+
+/* Een legend zweeft standaard over de rand van de fieldset. */
+legend.vr-titel {
+    float: left;
+    width: 100%;
+}
+
+@media (max-width: 767px) {
+    .vr-knoppen .bo-btn {
+        flex: 1 1 auto;
+        justify-content: center;
+    }
+}

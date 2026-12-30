@@ -1,0 +1,28 @@
+{% load i18n static %}
+{% comment %}
+    Vertrouwensregel bij bitcoin, als tegenhanger van het Mollie-blok. Zonder
+    dit bleef er bij bitcoin een kale knop over terwijl Mollie een slotje, een
+    regel en betaallogo's toont: juist bij de methode die klanten het minst
+    kennen viel de geruststelling weg.
+
+    Staat alleen in de betaalkeuze (checkout/_sticky_bar.html). Die keuze opent sinds
+    13 sep 2026 op elke breedte (onderaan of als dialoog); vroeger stond het blok ook
+    in de desktop-zijbalk omdat _checkout.css die onder 1441px verborg.
+
+    Alleen het bitcoin-logo: Lightning is een protocol zonder officieel merk (de
+    BTCPay-node serveert voor bitcoin-lightning.svg hetzelfde bestand als voor
+    bitcoin.svg), en een zelfgetekende bolt naast een echt merk hoort niet op een
+    afrekenpagina.
+{% endcomment %}
+<div class="pay-trust" x-show="paymentMethod === 'bitcoin'" x-cloak>
+    <div class="pay-trust-label">{% translate "Rechtstreeks aan de bakker" %}</div>
+    <div class="pay-icons">
+        <img src="{% static 'img/payment/bitcoin.svg' %}"
+             alt="Bitcoin"
+             width="24"
+             height="24"
+             loading="lazy">
+    </div>
+    <div class="pay-trust-sub">{% translate "On-chain of via Lightning" %}</div>
+    <div class="pay-trust-sub">{% include "webshop/includes/_bitcoin_uitleg_link.html" %}</div>
+</div>

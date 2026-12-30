@@ -1,0 +1,217 @@
+{% load i18n %}
+{% blocktranslate asvar t_volgorde_nr with volgorde="%(volgorde)s" %}Volgorde: {{ volgorde }}{% endblocktranslate %}
+<!-- QuickView overlay -->
+<div class="qv-overlay"
+     :class="{ 'is-open': qvOpen }"
+     @click="closeQuickView()"></div>
+<!-- QuickView panel -->
+<div class="qv-panel" :class="{ 'is-open': qvOpen }">
+    <div class="qv-handle"></div>
+    <div class="qv-head">
+        <div class="qv-head-left">
+            <!-- Detail modus -->
+            <template x-if="qvMode === 'detail' && qvData">
+                <h3 x-text="qvData.name"></h3>
+            </template>
+            <!-- Edit modus -->
+            <template x-if="qvMode === 'edit' && qvData">
+                <h3>{% translate "Bewerken" %}</h3>
+            </template>
+            <!-- Create modus -->
+            <template x-if="qvMode === 'create'">
+                <h3>{% translate "Nieuwe categorie" %}</h3>
+            </template>
+            <template x-if="qvMode === 'create'">
+                <span class="badge--accent qv-badge">{% translate "NIEUW" %}</span>
+            </template>
+        </div>
+        <div class="qv-head-right">
+            <button class="qv-nav-btn"
+                    :disabled="!qvHasPrev"
+                    @click="qvNav(-1)"
+                    x-show="qvMode === 'detail'">
+                <svg width="14"
+                     height="14"
+                     viewBox="0 0 16 16"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2"
+                     stroke-linecap="round">
+                    <polyline points="10,3 5,8 10,13" />
+                </svg>
+            </button>
+            <span class="qv-counter" x-show="qvMode === 'detail'" x-text="qvCounter"></span>
+            <button class="qv-nav-btn"
+                    :disabled="!qvHasNext"
+                    @click="qvNav(1)"
+                    x-show="qvMode === 'detail'">
+                <svg width="14"
+                     height="14"
+                     viewBox="0 0 16 16"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2"
+                     stroke-linecap="round">
+                    <polyline points="6,3 11,8 6,13" />
+                </svg>
+            </button>
+            <button class="qv-close" @click="closeQuickView()">
+                <svg width="20"
+                     height="20"
+                     viewBox="0 0 16 16"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2"
+                     stroke-linecap="round">
+                    <line x1="4" y1="4" x2="12" y2="12" />
+                    <line x1="12" y1="4" x2="4" y2="12" />
+                </svg>
+            </button>
+        </div>
+    </div>
+    <div class="qv-body">
+        <!-- Detail modus -->
+        <template x-if="qvMode === 'detail' && qvData">
+            <div class="qv-ingredient-detail">
+                <!-- Hero: color swatch + name -->
+                <div class="qvp-hero">
+                    <div style="width: 48px;
+                                height: 48px;
+                                border-radius: 6px;
+                                flex-shrink: 0"
+                         :style="'background-color: ' + qvData.color"></div>
+                    <div class="qvp-hero-info">
+                        <h4 class="qvp-hero-name" x-text="qvData.name"></h4>
+                        <span class="badge--neutral"
+                              x-text="'{{ t_volgorde_nr|escapejs }}'.split('%(volgorde)s').join(qvData.display_order)"></span>
+                    </div>
+                </div>
+                <!-- Linked recipes -->
+                <div class="qvp-section">
+                    <div class="qvp-section-title">{% translate "Gekoppelde recepten" %}</div>
+                    <template x-if="qvData.recipes && qvData.recipes.length > 0">
+                        <div class="qvi-recipe-badges">
+                            <template x-for="r in qvData.recipes" :key="r.id">
+                                <a :href="'/recipes/' + r.id + '/'"
+                                   class="badge--neutral qvi-recipe-badge"
+                                   x-text="r.name"></a>
+                            </template>
+                        </div>
+                    </template>
+                    <template x-if="!qvData.recipes || qvData.recipes.length === 0">
+                        <div class="qvp-muted">{% translate "Geen recepten gekoppeld" %}</div>
+                    </template>
+                </div>
+            </div>
+        </template>
+        <!-- Edit modus -->
+        <template x-if="qvMode === 'edit' && qvData">
+            <div>
+                <div class="form-group">
+                    <label class="form-label">{% translate "Naam" %}</label>
+                    <input type="text" class="form-input" x-model="qvData.name">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">{% translate "Kleur" %}</label>
+                    <div style="display: flex; align-items: center; gap: 12px">
+                        <input type="color"
+                               x-model="qvData.color"
+                               style="width: 40px;
+                                      height: 40px;
+                                      border: none;
+                                      padding: 0;
+                                      cursor: pointer">
+                        <input type="text"
+                               class="form-input"
+                               x-model="qvData.color"
+                               maxlength="7"
+                               style="width: 100px;
+                                      font-family: monospace">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">{% translate "Volgorde" %}</label>
+                    <input type="number"
+                           class="form-input"
+                           x-model.number="qvData.display_order"
+                           min="0"
+                           style="width: 100px">
+                </div>
+            </div>
+        </template>
+        <!-- Create modus -->
+        <template x-if="qvMode === 'create'">
+            <div>
+                <div class="form-group">
+                    <label class="form-label">{% translate "Naam" %}</label>
+                    <input type="text"
+                           class="form-input"
+                           x-model="createForm.name"
+                           placeholder="{% translate "Bijv. Brood" %}">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">{% translate "Kleur" %}</label>
+                    <div style="display: flex; align-items: center; gap: 12px">
+                        <input type="color"
+                               x-model="createForm.color"
+                               style="width: 40px;
+                                      height: 40px;
+                                      border: none;
+                                      padding: 0;
+                                      cursor: pointer">
+                        <input type="text"
+                               class="form-input"
+                               x-model="createForm.color"
+                               maxlength="7"
+                               style="width: 100px;
+                                      font-family: monospace">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">{% translate "Volgorde" %}</label>
+                    <input type="number"
+                           class="form-input"
+                           x-model.number="createForm.display_order"
+                           min="0"
+                           style="width: 100px">
+                </div>
+            </div>
+        </template>
+    </div>
+    <!-- Acties -->
+    <div class="qv-actions">
+        <!-- Create modus -->
+        <template x-if="qvMode === 'create'">
+            <button class="qv-btn-primary" @click="saveCategory()">{% translate "Aanmaken" %}</button>
+        </template>
+        <template x-if="qvMode === 'create'">
+            <button class="qv-btn-secondary" @click="closeQuickView()">{% translate "Annuleren" %}</button>
+        </template>
+        <!-- Detail modus -->
+        <template x-if="qvMode === 'detail'">
+            <div class="qv-actions">
+                <button class="qv-btn-primary" @click="startEditing()">
+                    <svg width="14"
+                         height="14"
+                         viewBox="0 0 16 16"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="2"
+                         stroke-linecap="round"
+                         stroke-linejoin="round">
+                        <path d="M11.5 1.5l3 3L5 14H2v-3z" />
+                    </svg>
+                    {% translate "Bewerken" %}
+                </button>
+                <button class="qv-btn-danger" @click="deleteCategory()">{% translate "Verwijderen" context "categorie" %}</button>
+            </div>
+        </template>
+        <!-- Edit modus -->
+        <template x-if="qvMode === 'edit'">
+            <button class="qv-btn-primary" @click="saveCategory()">{% translate "Opslaan" %}</button>
+        </template>
+        <template x-if="qvMode === 'edit'">
+            <button class="qv-btn-secondary" @click="cancelEditing()">{% translate "Annuleren" %}</button>
+        </template>
+    </div>
+</div>

@@ -1,0 +1,80 @@
+{% extends "emails/base_email.html" %}
+{% load announcements_tags i18n mail_taal %}
+{% block announcement_block %}
+    {% announcement_block_for "order_confirmation" %}
+{% endblock %}
+{% block preheader %}
+    {% mailtaal %}
+        {% blocktranslate trimmed with datum=delivery_date %}
+            Bezorgen op {{ datum }}
+        {% endblocktranslate %}
+    {% endmailtaal %}
+{% endblock %}
+{% block status_banner %}
+    {% mailtaal %}
+        {% translate "Je bestelling is gelukt!" as t_gelukt %}
+    {% endmailtaal %}
+    {% include "emails/components/_status_banner.html" with banner_text=t_gelukt banner_color=success banner_tint=success_tint %}
+{% endblock %}
+{% block content %}
+    {% mailtaal %}
+        {% blocktranslate asvar t_hoi with naam=voornaam %}Hoi {{ naam }},{% endblocktranslate %}
+        {% blocktranslate asvar t_bedankt with naam=bakkerij_naam datum=delivery_date %}Bedankt voor je bestelling bij {{ naam }}! We gaan direct voor je aan de slag en bezorgen op {{ datum }}.{% endblocktranslate %}
+        {% translate "Je betaalt bij bezorging. Houd contant geld of een pinapparaat klaar." as t_contant %}
+        {% translate "Je ontvangt je factuur in een aparte email." as t_factuur %}
+    {% endmailtaal %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">{{ t_hoi }}</h2>
+    {% if settle_after_payment %}
+        {% include "emails/components/_payment_hold_notice.html" %}
+    {% endif %}
+    <p style="margin: 0 0 24px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ t_bedankt }}</p>
+    {% if payment_method == "cod" %}
+        <p style="margin: 0 0 24px 0;
+                  font-family: {{ font_body }};
+                  font-size: 14px;
+                  line-height: 1.6;
+                  color: {{ text }}">{{ t_contant }}</p>
+    {% endif %}
+    {% include "emails/components/_delivery_block.html" %}
+    {% include "emails/components/_customer_details.html" %}
+    {% include "emails/components/_order_card.html" %}
+    {% if cutoff %}
+        {% include "emails/components/_wijzig_deadline.html" with soort="aanpassen" %}
+    {% endif %}
+    {% if order.wants_invoice %}
+        <p style="margin: 16px 0 0 0;
+                  font-family: {{ font_body }};
+                  font-size: 13px;
+                  line-height: 1.6;
+                  color: {{ text_light }}">{{ t_factuur }}</p>
+    {% endif %}
+    {% include "emails/components/_recepten_per_mail.html" %}
+{% endblock %}
+{% block cta %}
+    {% mailtaal %}
+        {% translate "Wijzig je bestelling" as t_wijzig %}
+        {% translate "Maak account aan & wijzig je bestelling" as t_account_wijzig %}
+    {% endmailtaal %}
+    {% if show_payment_button %}
+        {% include "emails/components/_cta_button.html" with cta_url=payment_link_url cta_text=payment_cta_text %}
+    {% elif has_account and status_url %}
+        {% include "emails/components/_cta_button.html" with cta_url=status_url cta_text=t_wijzig %}
+    {% elif create_account_url %}
+        {% include "emails/components/_cta_button.html" with cta_url=create_account_url cta_text=t_account_wijzig %}
+    {% elif status_url %}
+        {% include "emails/components/_cta_button.html" with cta_url=status_url cta_text=t_wijzig %}
+    {% endif %}
+{% endblock %}
+{% block extra_content %}
+    {% include "emails/components/_bakker_tip.html" %}
+    {% include "emails/components/_faq_block.html" %}
+    {% include "emails/components/_contact_block.html" %}
+{% endblock %}

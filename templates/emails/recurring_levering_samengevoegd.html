@@ -1,0 +1,61 @@
+{% extends "emails/base_email.html" %}
+{% load i18n mail_taal %}
+{% comment %}
+"Je levering van ... is toegevoegd aan je bestelling van ..." (PLAN_LEVERING_ANDERE_DAG COMMIT_8).
+Context in notifications/context/levering_samengevoegd.py; teksten daar al in de mailtaal.
+{% endcomment %}
+{% block preheader %}{{ preheader }}{% endblock %}
+{% block status_banner %}
+    {% include "emails/components/_status_banner.html" with banner_text=banner_tekst banner_color=success banner_tint=success_tint %}
+{% endblock %}
+{% block content %}
+    {% mailtaal %}
+        {% blocktranslate asvar t_hoi with naam=voornaam %}Hoi {{ naam }},{% endblocktranslate %}
+    {% endmailtaal %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">{{ t_hoi }}</h2>
+    <p style="margin: 0 0 12px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ samen_tekst }}</p>
+    {% if tot_tekst %}
+        <p style="margin: 0 0 24px 0;
+                  font-family: {{ font_body }};
+                  font-size: 14px;
+                  line-height: 1.6;
+                  color: {{ text }}">
+            <strong>{{ tot_tekst }}</strong>
+        </p>
+    {% endif %}
+    {% include "emails/components/_pickup_block.html" %}
+    {% include "emails/components/_customer_details.html" %}
+    {% include "emails/components/_order_card.html" %}
+{% endblock %}
+{% block cta %}
+    {% mailtaal %}
+        {% translate "Bekijk deze bestelling" as t_bekijk %}
+        {% translate "Je vaste bestelling beheren" as t_beheren %}
+    {% endmailtaal %}
+    {% if order_url %}
+        {% include "emails/components/_cta_button.html" with cta_url=order_url cta_text=t_bekijk %}
+    {% endif %}
+    {% if manage_url %}
+        <p style="margin: 0 0 8px 0;
+                  text-align: center;
+                  font-family: {{ font_body }};
+                  font-size: 13px;
+                  color: {{ text_light }}">
+            <a href="{{ manage_url }}"
+               data-plain-link
+               style="color: {{ text_light }};
+                      text-decoration: underline">{{ t_beheren }}</a>
+        </p>
+    {% endif %}
+{% endblock %}
+{% block extra_content %}
+    {% include "emails/components/_contact_block.html" %}
+{% endblock %}

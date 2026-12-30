@@ -1,0 +1,48 @@
+{
+  "recipes": [
+    {
+      "name": "Brood met pit",
+      "total_pct": null,
+      "confidence": "hoog",
+      "source_cells": "voorbeeldrecept",
+      "ingredients": [
+        {"ingredient_name": "Tarwebloem", "percentage": null, "amount_grams": 1000, "unit": "g", "is_flour": true, "role": "flour", "source_text": "Tarwebloem 1000", "confidence": "hoog"},
+        {"ingredient_name": "H20", "percentage": null, "amount_grams": 600, "unit": "g", "is_flour": false, "role": "liquid", "source_text": "H20 600", "confidence": "hoog"},
+        {"ingredient_name": "zout", "percentage": null, "amount_grams": 20, "unit": "g", "is_flour": false, "role": "salt", "source_text": "zout 20", "confidence": "hoog"}
+      ],
+      "components": [{"child_name": "Voordeeg", "role": "voorbereiding"}],
+      "preparation_steps": [],
+      "sanity": null
+    }
+  ],
+  "components": [
+    {
+      "name": "Voordeeg",
+      "total_pct": null,
+      "confidence": "hoog",
+      "source_cells": null,
+      "role": "voorbereiding",
+      "ingredients": [
+        {"ingredient_name": "Tarwebloem", "percentage": null, "amount_grams": 200, "unit": "g", "is_flour": true, "role": "flour", "source_text": "Tarwebloem 200", "confidence": "hoog"},
+        {"ingredient_name": "H20", "percentage": null, "amount_grams": 200, "unit": "g", "is_flour": false, "role": "liquid", "source_text": "H20 200", "confidence": "hoog"}
+      ],
+      "components": [{"child_name": "Rogge desem", "role": "voorbereiding"}],
+      "preparation_steps": [],
+      "sanity": null
+    },
+    {
+      "name": "Rogge desem",
+      "total_pct": null,
+      "confidence": "hoog",
+      "source_cells": null,
+      "role": "voorbereiding",
+      "ingredients": [
+        {"ingredient_name": "Roggemeel", "percentage": null, "amount_grams": 100, "unit": "g", "is_flour": true, "role": "flour", "source_text": "Roggemeel 100", "confidence": "hoog"},
+        {"ingredient_name": "H20", "percentage": null, "amount_grams": 100, "unit": "g", "is_flour": false, "role": "liquid", "source_text": "H20 100", "confidence": "hoog"}
+      ],
+      "components": [],
+      "preparation_steps": [],
+      "sanity": null
+    }
+  ]
+}

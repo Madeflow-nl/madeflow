@@ -1,0 +1,83 @@
+{% extends basis|default:"webshop/thema/base.html" %}
+{% load static %}
+{% comment %}
+Kennispagina oogst (docs/features/winkelpaginas.md, "Kennispagina's"). De graananalyses van
+dit oogstjaar met uitleg per meting. Zonder analyses een nette tekst (en noindex).
+{% endcomment %}
+{% block extra_head %}
+    <link rel="stylesheet"
+          href="{% static 'css/webshop/winkel.css' %}?v={{ static_version }}">
+    {% if jsonld %}<script type="application/ld+json">{{ jsonld|safe }}</script>{% endif %}
+{% endblock %}
+{% block content %}
+    <div class="wrap kennis">
+        <nav class="kruimel" aria-label="Kruimelpad">
+            <ol>
+                <li>
+                    <a href="{% url 'shop-home' %}">{{ tenant_name }}</a>
+                </li>
+                <li>
+                    <a href="{% url 'shop-winkel' %}">Winkel</a>
+                </li>
+                <li aria-current="page">{{ titel }}</li>
+            </ol>
+        </nav>
+        <article>
+            <h1>{{ titel }}</h1>
+            {% if pagina.metingen %}
+                <p class="kennis__intro">
+                    Elk jaar wordt het graan gemeten, in een laboratorium of met de graananalyser van de boer zelf. Zo weten we voordat we bakken hoe sterk het gluten is, hoeveel eiwit erin zit en of het graan gezond van het land kwam. Hieronder de metingen van oogst {{ pagina.jaar }}, met wat elk getal betekent.
+                </p>
+                {% if tenant.winkelpaginas_auteur %}
+                    <p class="pp__auteur">Geschreven door {{ tenant.winkelpaginas_auteur }}, {{ tenant_name }}.</p>
+                {% endif %}
+                {% for meting in pagina.metingen %}
+                    <section class="kennis__meting">
+                        <h2>
+                            {{ meting.analyse.supplier.publieke_naam }}
+                            {% if meting.analyse.partij %}· {{ meting.analyse.partij }}{% endif %}
+                        </h2>
+                        {% if meting.product %}
+                            <p>
+                                Hiervan maken wij <a href="{% url 'shop-winkel-product' meting.product.slug %}">{{ meting.product.name }}</a>.
+                            </p>
+                        {% endif %}
+                        <table class="vgl">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Meting</th>
+                                    <th scope="col">Uitkomst</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for w in meting.waarden %}
+                                    <tr>
+                                        <td>{{ w.sleutel }}</td>
+                                        <td>{{ w.waarde }} {{ w.eenheid }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                        <p class="boer__bron">Bron: {{ meting.bron }}</p>
+                    </section>
+                {% endfor %}
+                {% if pagina.uitleg %}
+                    <h2>Wat de getallen betekenen</h2>
+                    <dl class="kennis__uitleg">
+                        {% for u in pagina.uitleg %}
+                            <dt>{{ u.sleutel }}</dt>
+                            <dd>
+                                {{ u.tekst }}
+                            </dd>
+                        {% endfor %}
+                    </dl>
+                {% endif %}
+            {% else %}
+                <p class="kennis__intro">Voor oogst {{ pagina.jaar }} hebben we nog geen metingen gepubliceerd.</p>
+                <p>
+                    <a href="{% url 'shop-winkel' %}">Naar de winkel</a>
+                </p>
+            {% endif %}
+        </article>
+    </div>
+{% endblock content %}

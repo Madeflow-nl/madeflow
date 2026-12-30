@@ -1,0 +1,120 @@
+{% comment %} 3-standen facturatie-modal (Handmatig / Concept klaarzetten / Automatisch
+   versturen) met live uitleg. Eigen Alpine.store('facturatieModal'); getriggerd door
+   de "Aanpassen"-knop op de Facturatie-rij in _facturatie.html. POST naar
+   customers:update_facturatie_mode. Frequentie + datum verschijnen alleen bij
+   Concept/Automatisch. Stand Automatisch is grijs als op-rekening/e-mail ontbreekt
+(facturatie_modal.auto_blocker). {% endcomment %}
+{# Context-keys: customer, facturatie_modal. #}
+{% load i18n %}
+{% if facturatie_modal %}
+    <div x-data
+         x-init="$store.facturatieModal = $store.facturatieModal || { open: false, mode: '{{ facturatie_modal.mode }}', show() { this.mode = '{{ facturatie_modal.mode }}'; this.open = true; }, close() { this.open = false; } }"
+         @keydown.escape.window="$store.facturatieModal && $store.facturatieModal.close()">
+        <template x-if="$store.facturatieModal && $store.facturatieModal.open">
+            <div class="bo-modal-overlay" @click.self="$store.facturatieModal.close()">
+                <div class="bo-modal-card">
+                    <h2 class="bo-modal-title">{% translate "Hoe factureren we deze klant?" %}</h2>
+                    <form method="post"
+                          action="{% url 'customers:update_facturatie_mode' customer.id %}">
+                        {% csrf_token %}
+                        <label class="facturatie-mode-option"
+                               :class="{ 'is-selected': $store.facturatieModal.mode === 'hand' }">
+                            <input type="radio"
+                                   name="mode"
+                                   value="hand"
+                                   x-model="$store.facturatieModal.mode">
+                            <span class="facturatie-mode-text">
+                                <span class="facturatie-mode-title">{% translate "Handmatig" %}</span>
+                                <span class="facturatie-mode-help">{% translate "Jij maakt en verstuurt de facturen zelf. Het systeem doet niets vanzelf." %}</span>
+                            </span>
+                        </label>
+                        <label class="facturatie-mode-option"
+                               :class="{ 'is-selected': $store.facturatieModal.mode === 'concept' }">
+                            <input type="radio"
+                                   name="mode"
+                                   value="concept"
+                                   x-model="$store.facturatieModal.mode">
+                            <span class="facturatie-mode-text">
+                                <span class="facturatie-mode-title">{% translate "Concept klaarzetten" %}</span>
+                                <span class="facturatie-mode-help">{% translate "Het systeem voegt openstaande bestellingen automatisch samen tot een conceptfactuur. <strong>Jij verstuurt 'm zelf.</strong>" %}</span>
+                            </span>
+                        </label>
+                        {% if facturatie_modal.auto_blocker %}
+                            <label class="facturatie-mode-option is-disabled">
+                                <input type="radio" name="mode" value="auto" disabled>
+                                <span class="facturatie-mode-text">
+                                    <span class="facturatie-mode-title">{% translate "Automatisch versturen" %}</span>
+                                    <span class="facturatie-mode-help">{% translate "Het systeem maakt de factuur <strong>én</strong> mailt 'm automatisch naar de klant." %}</span>
+                                    <span class="facturatie-mode-blocked">{{ facturatie_modal.auto_blocker }}</span>
+                                </span>
+                            </label>
+                        {% else %}
+                            <label class="facturatie-mode-option"
+                                   :class="{ 'is-selected': $store.facturatieModal.mode === 'auto' }">
+                                <input type="radio"
+                                       name="mode"
+                                       value="auto"
+                                       x-model="$store.facturatieModal.mode">
+                                <span class="facturatie-mode-text">
+                                    <span class="facturatie-mode-title">{% translate "Automatisch versturen" %}</span>
+                                    <span class="facturatie-mode-help">{% translate "Het systeem maakt de factuur <strong>én</strong> mailt 'm automatisch naar de klant." %}</span>
+                                </span>
+                            </label>
+                        {% endif %}
+                        {% if not facturatie_modal.tenant_auto_send_on %}
+                            <p class="facturatie-mode-tenant-note"
+                               x-show="$store.facturatieModal.mode === 'auto'"
+                               x-cloak>
+                                {% url 'core:settings_tab' tab='facturatie' as instellingen_url %}
+                                {% blocktranslate trimmed with url=instellingen_url %}
+                                    Let op: automatisch versturen staat bakkerij-breed uit. Deze klant
+                                    blijft concept tot je dat aanzet bij
+                                    <a href="{{ url }}">Instellingen &rarr; Facturatie</a>.
+                                {% endblocktranslate %}
+                            </p>
+                        {% endif %}
+                        <div class="facturatie-mode-fields"
+                             x-show="$store.facturatieModal.mode !== 'hand'"
+                             x-cloak>
+                            <div class="facturatie-mode-field">
+                                <label class="facturatie-mode-field-label" for="fm-frequency">{% translate "Frequentie" %}</label>
+                                <select name="frequency"
+                                        id="fm-frequency"
+                                        class="form-input"
+                                        :required="$store.facturatieModal.mode !== 'hand'">
+                                    <option value="weekly"
+                                            {% if facturatie_modal.frequency == "weekly" %}selected{% endif %}>
+                                        {% translate "Wekelijks" %}
+                                    </option>
+                                    <option value="biweekly"
+                                            {% if facturatie_modal.frequency == "biweekly" %}selected{% endif %}>
+                                        {% translate "Tweewekelijks" %}
+                                    </option>
+                                    <option value="monthly"
+                                            {% if facturatie_modal.frequency == "monthly" %}selected{% endif %}>
+                                        {% translate "Maandelijks" %}
+                                    </option>
+                                </select>
+                            </div>
+                            <div class="facturatie-mode-field">
+                                <label class="facturatie-mode-field-label" for="fm-date">{% translate "Volgende factuurdatum" %}</label>
+                                <input type="date"
+                                       name="next_invoice_date"
+                                       id="fm-date"
+                                       class="form-input"
+                                       value="{{ facturatie_modal.next_invoice_date }}"
+                                       :required="$store.facturatieModal.mode !== 'hand'">
+                            </div>
+                        </div>
+                        <div class="bo-modal-actions">
+                            <button type="button"
+                                    class="bo-btn bo-btn-secondary"
+                                    @click="$store.facturatieModal.close()">{% translate "Annuleren" %}</button>
+                            <button type="submit" class="bo-btn bo-btn-primary">{% translate "Opslaan" %}</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </template>
+    </div>
+{% endif %}

@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MadeFlow Email Design Kit - Golden Samples</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f0ebe4;padding:32px 16px}
+.page-title{text-align:center;font-size:28px;font-weight:800;color:#3e342c;margin-bottom:4px}
+.page-sub{text-align:center;font-size:13px;color:#8b7b6b;margin-bottom:32px}
+
+/* Mode switcher */
+.palette-bar{text-align:center;margin-bottom:32px;position:sticky;top:0;z-index:100;background:#f0ebe4;padding:12px 0}
+.pbtn{display:inline-block;padding:8px 20px;border-radius:20px;border:2px solid #ccc;background:#fff;cursor:pointer;font-size:13px;font-weight:600;margin:0 4px;transition:all .2s}
+.pbtn.active{border-color:#3e342c;background:#3e342c;color:#fff}
+.pbtn:hover{border-color:#8b7b6b}
+.mode-hint{text-align:center;font-size:11px;color:#8b7b6b;margin-top:6px}
+
+/* Section headers */
+.section{max-width:660px;margin:0 auto 40px auto}
+.section-title{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1.5px;color:#8b7b6b;margin-bottom:6px;padding-left:4px}
+.section-desc{font-size:13px;color:#6b5e52;margin-bottom:12px;padding-left:4px}
+.email-wrap{margin-bottom:24px}
+
+/* TOC */
+.toc{max-width:660px;margin:0 auto 40px auto;background:#fff;border-radius:12px;padding:24px 28px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.toc h3{font-size:14px;font-weight:700;color:#3e342c;margin-bottom:12px}
+.toc-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 24px}
+.toc a{font-size:13px;color:#6b5e52;text-decoration:none;padding:4px 0;display:block}
+.toc a:hover{color:#3e342c;text-decoration:underline}
+.toc .toc-num{display:inline-block;width:22px;font-weight:700;color:#8b7b6b}
+</style>
+</head>
+<body>
+<div class="page-title">MadeFlow Email Design Kit</div>
+<div class="page-sub">Golden samples &middot; 10 emails &middot; 3 modi &middot; K5 tokens</div>
+
+<div class="palette-bar">
+  <span class="pbtn active" data-p="pickup">&#128717; Afhalen</span>
+  <span class="pbtn" data-p="delivery">&#128666; Bezorgen</span>
+  <span class="pbtn" data-p="bakery">&#127981; Bakkerij (intern)</span>
+  <div class="mode-hint" id="mode-hint">Klant-emails met afhaalgegevens &middot; Korenschoof palette</div>
+</div>
+
+<div class="toc">
+  <h3>Inhoud</h3>
+  <div class="toc-grid">
+    <a href="#e1"><span class="toc-num">1.</span> Bestelbevestiging (betaald)</a>
+    <a href="#e2"><span class="toc-num">2.</span> Bestelbevestiging (niet betaald)</a>
+    <a href="#e3"><span class="toc-num">3.</span> Checkout reminder</a>
+    <a href="#e4"><span class="toc-num">4.</span> Betaling mislukt</a>
+    <a href="#e5"><span class="toc-num">5.</span> Betaalherinnering</a>
+    <a href="#e6"><span class="toc-num">6.</span> Bestelling geannuleerd</a>
+    <a href="#e7"><span class="toc-num">7.</span> Bakdag herinnering</a>
+    <a href="#e8"><span class="toc-num">8.</span> Bestelling klaar / verzonden</a>
+    <a href="#e9"><span class="toc-num">9.</span> Review (Google)</a>
+    <a href="#e10"><span class="toc-num">10.</span> Review (sterren)</a>
+  </div>
+</div>
+
+<!-- All email containers -->
+<div class="section" id="e1"><div class="section-title" id="t1"></div><div class="section-desc" id="d1"></div><div class="email-wrap" id="email-1"></div></div>
+<div class="section" id="e2"><div class="section-title" id="t2"></div><div class="section-desc" id="d2"></div><div class="email-wrap" id="email-2"></div></div>
+<div class="section" id="e3"><div class="section-title" id="t3"></div><div class="section-desc" id="d3"></div><div class="email-wrap" id="email-3"></div></div>
+<div class="section" id="e4"><div class="section-title" id="t4"></div><div class="section-desc" id="d4"></div><div class="email-wrap" id="email-4"></div></div>
+<div class="section" id="e5"><div class="section-title" id="t5"></div><div class="section-desc" id="d5"></div><div class="email-wrap" id="email-5"></div></div>
+<div class="section" id="e6"><div class="section-title" id="t6"></div><div class="section-desc" id="d6"></div><div class="email-wrap" id="email-6"></div></div>
+<div class="section" id="e7"><div class="section-title" id="t7"></div><div class="section-desc" id="d7"></div><div class="email-wrap" id="email-7"></div></div>
+<div class="section" id="e8"><div class="section-title" id="t8"></div><div class="section-desc" id="d8"></div><div class="email-wrap" id="email-8"></div></div>
+<div class="section" id="e9"><div class="section-title" id="t9"></div><div class="section-desc" id="d9"></div><div class="email-wrap" id="email-9"></div></div>
+<div class="section" id="e10"><div class="section-title" id="t10"></div><div class="section-desc" id="d10"></div><div class="email-wrap" id="email-10"></div></div>
+
+<script>
+/* ======================= PALETTES ======================= */
+const P = {
+  warm: {
+    name:'Korenschoof',accent:'#8b6f4e',accent_light:'#f5f0e8',
+    bg:'#faf7f2',bg_light:'#ffffff',bg_dark:'#f0ebe4',
+    text:'#4a3f35',text_light:'#8b7b6b',text_accent:'#3e342c',
+    button:'#8b6f4e',button_hover:'#6b5740',button_text:'#ffffff',
+    border:'#d4c4a8',border_light:'#e8dfd2',
+    success:'#5a8a5c',warning:'#c4883c',danger:'#b84c4c',
+    success_tint:'#eef5ee',warning_tint:'#fdf5eb',danger_tint:'#faeaea',
+    font_heading:"Georgia, 'Times New Roman', serif",
+    font_body:"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+  },
+  kekke: {
+    name:'Koekenhuis',accent:'#d4583a',accent_light:'#fef0ec',
+    bg:'#fdf8f6',bg_light:'#ffffff',bg_dark:'#f5ebe7',
+    text:'#3b2f2b',text_light:'#8b756d',text_accent:'#2e2320',
+    button:'#d4583a',button_hover:'#b8432a',button_text:'#ffffff',
+    border:'#e0c8be',border_light:'#f0e0d8',
+    success:'#4a8a5e',warning:'#cc8c3a',danger:'#c44040',
+    success_tint:'#edf5ef',warning_tint:'#fdf5ea',danger_tint:'#fceaea',
+    font_heading:"'Playfair Display', Georgia, serif",
+    font_body:"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+  },
+  madeflow: {
+    name:'MadeFlow',accent:'#1e293b',accent_light:'#f1f5f9',
+    bg:'#f8fafc',bg_light:'#ffffff',bg_dark:'#f1f5f9',
+    text:'#1e293b',text_light:'#64748b',text_accent:'#0f172a',
+    button:'#2563eb',button_hover:'#1d4ed8',button_text:'#ffffff',
+    border:'#cbd5e1',border_light:'#e2e8f0',
+    success:'#16a34a',warning:'#d97706',danger:'#dc2626',
+    success_tint:'#f0fdf4',warning_tint:'#fffbeb',danger_tint:'#fef2f2',
+    font_heading:"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+    font_body:"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+  }
+};
+
+/* ======================= MODE CONFIG ======================= */
+const MODES = {
+  pickup: {
+    palette: 'warm',
+    hint: 'Klant-emails met afhaalgegevens \u00b7 Korenschoof palette',
+    fulfilmentInfo: [
+      ['Ophalen op', 'zaterdag 15 feb 2026'],
+      ['Locatie', 'Boerenmarkt Ede'],
+      ['Adres', 'Grotestraat 12, 6711 AW Ede'],
+      ['Openingstijden', 'Ma-Zo 09:00-17:00'],
+    ],
+    fulfilmentTitle: 'Afhaalgegevens',
+    customerInfo: [
+      ['Naam', 'Jan Jansen'],
+      ['E-mail', 'jan@example.com'],
+      ['Telefoon', '+31 6 12345678'],
+      ['Opmerking', 'Graag extra knapperig gebakken'],
+    ],
+    paymentPaid: 'Voldaan via iDEAL',
+    paymentOpen: 'Te voldoen bij afhaal',
+    readyBanner: 'Je bestelling ligt voor je klaar!',
+    readyGreeting: (n) => `Je bestelling bij ${n} ligt voor je klaar!`,
+    readyCta: 'Route plannen',
+    bakdagText: 'Vannacht bakken we speciaal voor jou:',
+    bakdagClosing: 'We kijken ernaar uit je morgen te zien!',
+    titles: {
+      t1: '1. Bestelbevestiging (betaald via iDEAL)',
+      t2: '2. Bestelbevestiging (niet betaald - afhaal)',
+      t8: '8. Bestelling klaar voor afhaal',
+    },
+    descs: {
+      d1: 'Banner: success \u00b7 Afhaalgegevens + Jouw gegevens \u00b7 Order card + betaalstatus \u00b7 CTA + Contact',
+      d2: 'Banner: success \u00b7 Afhaalgegevens + Jouw gegevens \u00b7 Order card + open betaling \u00b7 CTA + Contact',
+      d8: 'Banner: success \u00b7 Simpele productlijst \u00b7 Afhaalgegevens \u00b7 CTA: Route plannen \u00b7 FAQ + Contact',
+    },
+  },
+  delivery: {
+    palette: 'kekke',
+    hint: 'Klant-emails met bezorggegevens \u00b7 Koekenhuis palette',
+    fulfilmentInfo: [
+      ['Bezorgadres', 'Jan Jansen'],
+      ['', 'Kerkstraat 42'],
+      ['', '3512 AB Utrecht'],
+      ['Verwachte levering', 'maandag 17 feb 2026'],
+    ],
+    fulfilmentTitle: 'Bezorggegevens',
+    customerInfo: [
+      ['Naam', 'Jan Jansen'],
+      ['E-mail', 'jan@example.com'],
+      ['Telefoon', '+31 6 12345678'],
+    ],
+    paymentPaid: 'Voldaan via iDEAL',
+    paymentOpen: 'Betaling nog open',
+    readyBanner: 'Je bestelling is onderweg!',
+    readyGreeting: (n) => `Je bestelling bij ${n} is verzonden!`,
+    readyCta: 'Track & trace bekijken',
+    bakdagText: 'Vannacht bakken we speciaal voor jou:',
+    bakdagClosing: 'Je pakketje wordt morgen verzonden!',
+    titles: {
+      t1: '1. Bestelbevestiging (betaald via iDEAL)',
+      t2: '2. Bestelbevestiging (betaling nog open)',
+      t8: '8. Bestelling verzonden',
+    },
+    descs: {
+      d1: 'Banner: success \u00b7 Bezorggegevens + Jouw gegevens \u00b7 Order card + verzendkosten + betaalstatus \u00b7 CTA + Contact',
+      d2: 'Banner: success \u00b7 Bezorggegevens + Jouw gegevens \u00b7 Order card + verzendkosten + open betaling \u00b7 CTA + Contact',
+      d8: 'Banner: success \u00b7 Simpele productlijst \u00b7 Bezorggegevens + track & trace \u00b7 CTA + Contact',
+    },
+  },
+  bakery: {
+    palette: 'madeflow',
+    hint: 'Interne bakkerij-emails \u00b7 MadeFlow platform branding \u00b7 Transactiekosten zichtbaar',
+    fulfilmentInfo: [
+      ['Ophalen op', 'zaterdag 15 feb 2026'],
+      ['Locatie', 'Boerenmarkt Ede'],
+    ],
+    fulfilmentTitle: 'Afhaalgegevens',
+    customerInfo: [
+      ['Naam', 'Jan Jansen'],
+      ['E-mail', 'jan@example.com'],
+      ['Telefoon', '+31 6 12345678'],
+    ],
+    paymentPaid: 'Voldaan via iDEAL',
+    paymentOpen: 'Nog niet betaald',
+    readyBanner: 'Bestelling klaar gemeld',
+    readyGreeting: () => 'Bestelling is als klaar gemeld en de klant is op de hoogte gebracht.',
+    readyCta: 'Open in backoffice',
+    bakdagText: 'Deze bestellingen staan op de planning:',
+    bakdagClosing: '',
+    titles: {
+      t1: '1. Nieuwe bestelling (betaald)',
+      t2: '2. Nieuwe bestelling (niet betaald)',
+      t8: '8. Bestelling klaar gemeld',
+    },
+    descs: {
+      d1: 'Banner: success \u00b7 Klantgegevens \u00b7 Order card + transactiekosten \u00b7 CTA: Open in backoffice',
+      d2: 'Banner: warning \u00b7 Klantgegevens \u00b7 Order card + open betaling \u00b7 CTA: Open in backoffice',
+      d8: 'Bevestiging dat klant is geinformeerd \u00b7 CTA: Open in backoffice',
+    },
+  },
+};
+
+let curMode = 'pickup';
+const FH = () => P[MODES[curMode].palette].font_heading;
+const FB = () => P[MODES[curMode].palette].font_body;
+
+/* ======================= COMPONENTS ======================= */
+
+function accentStripe(p) {
+  return `<tr><td style="background:${p.accent};padding:0;font-size:0;line-height:0;height:6px">&nbsp;</td></tr>`;
+}
+
+function header(p) {
+  return `<tr><td align="center" style="background:${p.bg_light};padding:24px 32px">
+    <span style="font-family:${FH()};font-size:22px;font-weight:700;color:${p.text_accent}">${p.name}</span>
+  </td></tr>`;
+}
+
+function statusBanner(p, icon, text, color, tint) {
+  return `<tr><td style="background:${p.bg_light};padding:16px 32px 0 32px">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border:1px solid ${color};border-radius:8px;border-collapse:separate;overflow:hidden">
+      <tr><td style="background:${tint};padding:12px 20px;border-radius:7px;font-family:${FB()};font-size:14px;font-weight:700;color:${color}">${icon} ${text}</td></tr>
+    </table>
+  </td></tr>`;
+}
+
+function greeting(p, text) {
+  const name = curMode === 'bakery' ? '' : 'Lisa';
+  const hoi = name ? `Hoi ${name},` : '';
+  return (hoi ? `<h2 style="margin:0 0 8px 0;font-family:${FH()};font-size:22px;color:${p.text_accent}">${hoi}</h2>` : '') +
+    `<p style="margin:0 0 24px 0;font-family:${FB()};font-size:14px;line-height:1.6;color:${p.text}">${text}</p>`;
+}
+
+function infoCard(p, title, rows) {
+  let r = rows.map(([l,v]) => {
+    if (!l && v) {
+      return `<tr><td style="padding:0"></td>
+           <td style="padding:0 0 2px 0;font-family:${FB()};font-size:14px;font-weight:700;color:${p.text_accent}">${v}</td></tr>`;
+    }
+    return `<tr><td style="padding:4px 0;font-family:${FB()};font-size:14px;color:${p.text_light};width:130px;vertical-align:top">${l}</td>
+         <td style="padding:4px 0;font-family:${FB()};font-size:14px;font-weight:700;color:${p.text_accent}">${v}</td></tr>`;
+  }).join('');
+  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"
+    style="margin:16px 0;border:1px solid ${p.border_light};border-radius:8px;background:${p.bg_light};overflow:hidden">
+    <tr><td style="padding:10px 20px;background:${p.bg};font-family:${FB()};font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:${p.text_light}">${title}</td></tr>
+    <tr><td style="padding:12px 20px 16px 20px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">${r}</table></td></tr>
+  </table>`;
+}
+
+function thumb(p, emoji) {
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'><rect width='44' height='44' rx='6' fill='${p.bg_light}'/><text x='22' y='28' font-size='20' text-anchor='middle'>${emoji}</text></svg>`;
+  return `<img src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}" alt="" width="44" height="44" style="display:block;border:0;border-radius:6px">`;
+}
+
+const PRODUCTS = [
+  ['Speculaasbrokken', '2', '4,50', '9,00', '🍪'],
+  ['Boterkoek', '1', '8,50', '8,50', '🍰'],
+];
+
+function orderCardHeader(p) {
+  return `<tr><td style="padding:12px 20px;background:${p.accent}"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td style="font-family:${FB()};font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:${p.button_text}">Je bestelling</td><td align="right" style="font-family:${FB()};font-size:11px;font-weight:400;letter-spacing:.05em;text-transform:uppercase;color:${p.button_text}">#BLU-2026-0042</td></tr></table></td></tr>`;
+}
+
+function orderCard(p, opts = {}) {
+  const strike = opts.strikethrough ? 'text-decoration:line-through;' : '';
+  const isBakery = curMode === 'bakery';
+
+  const paymentRow = opts.payment ? `<tr>
+    <td style="padding:8px 0 0 0;font-family:${FB()};font-size:13px;color:${p.text_light}">Betaling</td>
+    <td align="right" style="padding:8px 0 0 0;font-family:${FB()};font-size:13px;font-weight:600;color:${opts.payment.paid ? p.success : p.warning};white-space:nowrap">${opts.payment.value}${opts.payment.paid ? ' &#10003;' : ''}</td>
+  </tr>` : '';
+
+  const txRow = isBakery ? `<tr>
+    <td style="padding:4px 0;font-family:${FB()};font-size:12px;color:${p.text_light}">Transactiekosten</td>
+    <td align="right" style="padding:4px 0;font-family:${FB()};font-size:12px;color:${p.text_light};white-space:nowrap">&euro;0,35</td>
+  </tr>` : '';
+
+  const shippingRow = curMode === 'delivery' && !opts.strikethrough ? `<tr>
+    <td style="padding:4px 0;font-family:${FB()};font-size:13px;color:${p.text_light}">Verzendkosten</td>
+    <td align="right" style="padding:4px 0;font-family:${FB()};font-size:13px;font-weight:500;color:${p.text};white-space:nowrap">&euro;5,95</td>
+  </tr>` : '';
+
+  const subtotal = '17,50';
+  const total = curMode === 'delivery' ? '23,45' : '17,50';
+
+  let rows = PRODUCTS.map(i =>
+    `<tr>
+      <td style="padding:10px 0;border-bottom:1px dashed ${p.border_light};width:52px;vertical-align:middle">${thumb(p, i[4])}</td>
+      <td style="padding:10px 0 10px 10px;border-bottom:1px dashed ${p.border_light};font-family:${FB()};font-size:14px;color:${p.text_accent};font-weight:700;vertical-align:middle;${strike}">${i[0]}<br><span style="font-size:13px;font-weight:400;color:${p.text_light}">${i[1]}&nbsp;x&nbsp;&euro;&nbsp;${i[2]}</span></td>
+      <td align="right" width="64" style="padding:10px 0;border-bottom:1px dashed ${p.border_light};font-family:${FB()};font-size:14px;color:${p.text};font-weight:700;white-space:nowrap;vertical-align:middle;${strike}">&euro;${i[3]}</td>
+    </tr>`).join('');
+
+  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"
+    style="border:1px solid ${p.accent};border-radius:8px;background:${p.accent_light}">
+    ${orderCardHeader(p)}
+    <tr><td style="padding:12px 20px 0 20px">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">${rows}</table>
+    </td></tr>
+    <tr><td style="padding:8px 20px 16px 20px">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+        <tr><td style="padding:4px 0;font-family:${FB()};font-size:13px;color:${p.text_light};${strike}">Subtotaal</td>
+            <td align="right" style="padding:4px 0;font-family:${FB()};font-size:13px;font-weight:500;color:${p.text};white-space:nowrap;${strike}">&euro;${subtotal}</td></tr>
+        ${shippingRow}
+        <tr><td style="padding:4px 0 4px 12px;font-family:${FB()};font-size:12px;color:${p.text_light};${strike}">Waarvan BTW 9%</td>
+            <td align="right" style="padding:4px 0;font-family:${FB()};font-size:12px;color:${p.text_light};white-space:nowrap;${strike}">&euro;1,44</td></tr>
+        ${txRow}
+        <tr><td colspan="2" style="border-top:2px solid ${p.accent};padding:0;font-size:0;line-height:0;height:1px"></td></tr>
+        <tr><td style="padding:8px 0 0 0;font-family:${FH()};font-size:15px;font-weight:700;color:${p.text_accent};${strike}">Totaal</td>
+            <td align="right" style="padding:8px 0 0 0;font-family:${FH()};font-size:15px;font-weight:700;color:${p.text_accent};white-space:nowrap;${strike}">&euro;${total}</td></tr>
+        ${paymentRow}
+      </table>
+    </td></tr>
+  </table>`;
+}
+
+function simpleCard(p) {
+  let rows = PRODUCTS.map(i =>
+    `<tr>
+      <td style="padding:10px 0;border-bottom:1px dashed ${p.border_light};width:52px;vertical-align:middle">${thumb(p, i[4])}</td>
+      <td style="padding:10px 0 10px 10px;border-bottom:1px dashed ${p.border_light};font-family:${FB()};font-size:14px;color:${p.text_accent};font-weight:700;vertical-align:middle">${i[1]}x ${i[0]}</td>
+    </tr>`).join('');
+  return `<table role="presentation" width="420" cellspacing="0" cellpadding="0" border="0" align="center"
+    style="margin:16px auto;border:1px solid ${p.accent};border-radius:8px;background:${p.bg};overflow:hidden;max-width:100%">
+    ${orderCardHeader(p)}
+    <tr><td style="padding:12px 16px 16px 16px">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">${rows}</table>
+    </td></tr>
+  </table>`;
+}
+
+function cutoffHint(p) {
+  if (curMode === 'bakery') return '';
+  const m = MODES[curMode];
+  const dag = curMode === 'delivery' ? 'bezorgdag' : 'afhaaldag';
+  return `<p style="margin:16px 20px 0 20px;font-family:${FB()};font-size:13px;line-height:1.6;color:${p.text_light}"><strong style="color:${p.text}">Bestelling wijzigen?</strong> Dat kan tot 18:00 uur de dag voor je ${dag}. Neem gerust contact met ons op!</p>`;
+}
+
+function ctaButton(p, text) {
+  return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px auto">
+    <tr><td style="background:${p.button};border-radius:8px;padding:14px 32px">
+      <a href="#" style="color:${p.button_text};text-decoration:none;font-weight:700;font-size:14px;font-family:${FB()};display:inline-block">${text}</a>
+    </td></tr>
+  </table>`;
+}
+
+function contactCard(p, hdr, sub) {
+  hdr = hdr || 'Vragen over je bestelling?';
+  const subRow = sub ? `<tr><td style="padding:12px 20px 4px 20px;font-family:${FB()};font-size:14px;font-weight:700;color:${p.text_accent}">${sub}</td></tr>` : '';
+  const padTop = sub ? '4px' : '12px';
+  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"
+    style="margin:24px 0 0 0;border:1px solid ${p.border_light};border-radius:8px;background:${p.bg_light};overflow:hidden">
+    <tr><td style="padding:10px 20px;background:${p.bg};font-family:${FB()};font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:${p.text_light}">${hdr}</td></tr>
+    ${subRow}
+    <tr><td style="padding:${padTop} 20px 16px 20px">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+        <tr><td style="padding:4px 0;font-family:${FB()};font-size:13px;color:${p.text_light};width:120px">Bel / WhatsApp</td>
+            <td style="padding:4px 0;font-family:${FB()};font-size:14px;font-weight:600"><a href="#" style="color:${p.accent};text-decoration:none">06 - 1234 5678</a></td></tr>
+        <tr><td style="padding:4px 0;font-family:${FB()};font-size:13px;color:${p.text_light}">E-mail</td>
+            <td style="padding:4px 0;font-family:${FB()};font-size:14px;font-weight:600"><a href="#" style="color:${p.accent};text-decoration:none">info@bakkerij.nl</a></td></tr>
+      </table>
+    </td></tr>
+  </table>`;
+}
+
+function faqCard(p) {
+  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"
+    style="margin:16px 0;border:1px solid ${p.border_light};border-radius:8px;background:${p.bg_light};overflow:hidden">
+    <tr><td style="padding:10px 20px;background:${p.bg};font-family:${FB()};font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:${p.text_light}">Een vaak gestelde vraag</td></tr>
+    <tr><td style="padding:12px 20px 16px 20px">
+      <p style="margin:0 0 4px 0;font-family:${FB()};font-size:14px;font-weight:700;color:${p.text_accent}">Kan ik mijn bestelling nog wijzigen?</p>
+      <p style="margin:0;font-family:${FB()};font-size:14px;line-height:1.6;color:${p.text}">Neem zo snel mogelijk contact met ons op. Tot 24 uur voor de bakdag kunnen we je bestelling nog aanpassen.</p>
+    </td></tr>
+  </table>`;
+}
+
+function ratingCard(p) {
+  const emojis = ['😞','😕','😐','🙂','😍'];
+  let cells = emojis.map(e =>
+    `<td align="center" style="padding:0 3px"><a href="#" style="display:inline-block;width:44px;height:44px;line-height:44px;text-align:center;text-decoration:none;border:1px solid ${p.border_light};border-radius:8px;background:${p.bg_light};font-size:24px">${e}</a></td>`
+  ).join('');
+  return `<table role="presentation" width="320" cellspacing="0" cellpadding="0" border="0" align="center"
+    style="margin:0 auto 16px auto;border:1px solid ${p.accent};border-radius:8px;background:${p.bg};overflow:hidden;max-width:100%">
+    <tr><td style="padding:12px 20px;background:${p.accent};font-family:${FB()};font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:${p.button_text};text-align:center">Hoe vond je je Speculaasbrokken?</td></tr>
+    <tr><td align="center" style="padding:16px 12px 8px 12px;font-family:${FB()};font-size:13px;font-weight:700;color:${p.text_light}">Een klik, klaar!</td></tr>
+    <tr><td align="center" style="padding:4px 12px 16px 12px">
+      <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center"><tr>${cells}</tr></table>
+    </td></tr>
+  </table>`;
+}
+
+function footer(p) {
+  return `<tr><td style="background:${p.accent_light};border-top:1px solid ${p.border_light};padding:24px 32px">
+    <p style="margin:0 0 8px 0;font-family:${FH()};font-size:14px;font-weight:700;color:${p.text_accent}">${p.name}</p>
+    <p style="margin:0 0 4px 0;font-family:${FB()};font-size:12px;color:${p.text_light}">Dorpsstraat 1, 1234 AB Dorp &middot; info@bakkerij.nl &middot; 06-12345678</p>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td style="border-top:1px solid ${p.border_light};padding:0;font-size:0;line-height:0;height:1px">&nbsp;</td></tr></table>
+    <p style="margin:12px 0 0 0;font-family:${FB()};font-size:12px;color:${p.text_light}">Je ontvangt deze e-mail omdat je een bestelling hebt geplaatst bij <a href="#" style="color:${p.text_light};text-decoration:underline">${p.name}</a>.</p>
+  </td></tr>`;
+}
+
+/* ======================= WRAP ======================= */
+function wrap(p, inner) {
+  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:${p.bg}">
+    <tr><td align="center" style="padding:24px 0">
+      <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="max-width:100%">
+        ${accentStripe(p)}${header(p)}${inner}${footer(p)}${accentStripe(p)}
+      </table>
+    </td></tr>
+  </table>`;
+}
+
+function content(p, inner) {
+  return `<tr><td style="background:${p.bg_light};padding:24px 32px 32px 32px">${inner}</td></tr>`;
+}
+
+/* ======================= RENDER ALL ======================= */
+function render() {
+  const m = MODES[curMode];
+  const p = P[m.palette];
+
+  document.getElementById('mode-hint').textContent = m.hint;
+
+  const sharedTitles = {
+    t3: '3. Checkout reminder (1u)',
+    t4: '4. Betaling mislukt',
+    t5: '5. Betaalherinnering (24u)',
+    t6: '6. Bestelling geannuleerd',
+    t7: '7. Bakdag herinnering',
+    t9: '9. Review - Google',
+    t10: '10. Review - Sterren (emoji)',
+  };
+  const sharedDescs = {
+    d3: 'Geen banner \u00b7 Zachte toon \u00b7 Order card + prijzen \u00b7 CTA: Bestelling afronden \u00b7 Contact',
+    d4: 'Banner: danger \u00b7 Order card + prijzen \u00b7 CTA: Opnieuw betalen \u00b7 Contact',
+    d5: 'Banner: warning \u00b7 Urgentie \u00b7 Order card + prijzen \u00b7 CTA: Bestelling afronden \u00b7 Contact',
+    d6: 'Banner: danger \u00b7 Reden + refund info \u00b7 Order card doorgestreept \u00b7 CTA: Naar webshop \u00b7 Contact',
+    d7: 'Geen banner \u00b7 Simpele productlijst \u00b7 ' + m.fulfilmentTitle + ' \u00b7 CTA: Bekijk bestelling',
+    d9: 'Geen banner \u00b7 Simpele productlijst \u00b7 CTA: Review op Google \u00b7 Contact',
+    d10: 'Geen banner \u00b7 Emoji rating kaart \u00b7 Contact',
+  };
+
+  const allTitles = {...sharedTitles, ...m.titles};
+  const allDescs = {...sharedDescs, ...m.descs};
+  for (let i = 1; i <= 10; i++) {
+    const tEl = document.getElementById('t' + i);
+    const dEl = document.getElementById('d' + i);
+    if (tEl && allTitles['t' + i]) tEl.textContent = allTitles['t' + i];
+    if (dEl && allDescs['d' + i]) dEl.textContent = allDescs['d' + i];
+  }
+
+  const isBakery = curMode === 'bakery';
+  const cta1 = isBakery ? 'Open in backoffice' : 'Bekijk je bestelling';
+
+  // 1. Bevestiging betaald
+  document.getElementById('email-1').innerHTML = wrap(p,
+    statusBanner(p, '&#10003;', isBakery ? 'Nieuwe bestelling ontvangen' : 'Je bestelling is gelukt!', p.success, p.success_tint) +
+    content(p, greeting(p, isBakery
+        ? `Nieuwe bestelling van Jan Jansen via ${p.name}.`
+        : `Bedankt voor je bestelling bij ${p.name}! We gaan er direct mee aan de slag.`) +
+      infoCard(p, m.fulfilmentTitle, m.fulfilmentInfo) +
+      infoCard(p, isBakery ? 'Klantgegevens' : 'Jouw gegevens', m.customerInfo) +
+      orderCard(p, {payment: {value: m.paymentPaid, paid: true}}) +
+      cutoffHint(p) +
+      ctaButton(p, cta1) +
+      (isBakery ? '' : contactCard(p)))
+  );
+
+  // 2. Bevestiging niet betaald
+  document.getElementById('email-2').innerHTML = wrap(p,
+    statusBanner(p, isBakery ? '&#9203;' : '&#10003;',
+      isBakery ? 'Nieuwe bestelling - betaling open' : 'Je bestelling is gelukt!',
+      isBakery ? p.warning : p.success,
+      isBakery ? p.warning_tint : p.success_tint) +
+    content(p, greeting(p, isBakery
+        ? `Nieuwe bestelling van Jan Jansen. Let op: betaling is nog niet ontvangen.`
+        : `Bedankt voor je bestelling bij ${p.name}! We gaan er direct mee aan de slag.`) +
+      infoCard(p, m.fulfilmentTitle, m.fulfilmentInfo) +
+      infoCard(p, isBakery ? 'Klantgegevens' : 'Jouw gegevens', m.customerInfo) +
+      orderCard(p, {payment: {value: m.paymentOpen, paid: false}}) +
+      cutoffHint(p) +
+      ctaButton(p, cta1) +
+      (isBakery ? '' : contactCard(p)))
+  );
+
+  // 3. Checkout reminder
+  document.getElementById('email-3').innerHTML = wrap(p,
+    content(p, greeting(p, `Je bestelling bij ${p.name} staat nog voor je klaar. Rond je bestelling af, dan gaan wij er direct mee aan de slag!`) +
+      orderCard(p) +
+      ctaButton(p, 'Bestelling afronden') +
+      contactCard(p))
+  );
+
+  // 4. Betaling mislukt
+  document.getElementById('email-4').innerHTML = wrap(p,
+    statusBanner(p, '&#10007;', 'De betaling niet gelukt!', p.danger, p.danger_tint) +
+    content(p,
+      `<h2 style="margin:0 0 8px 0;font-family:${FH()};font-size:22px;color:${p.text_accent}">Hoi Lisa,</h2>
+       <p style="margin:0 0 16px 0;font-family:${FB()};font-size:14px;line-height:1.6;color:${p.text}">De betaling voor je bestelling bij ${p.name} is helaas niet gelukt.</p>
+       <p style="margin:0 0 24px 0;font-family:${FB()};font-size:14px;line-height:1.6;color:${p.text}">We hebben je bestelling wel voor je bewaard. Probeer het direct opnieuw via onderstaande knop.</p>` +
+      orderCard(p) +
+      ctaButton(p, 'Opnieuw betalen') +
+      contactCard(p))
+  );
+
+  // 5. Betaalherinnering
+  document.getElementById('email-5').innerHTML = wrap(p,
+    statusBanner(p, '&#9203;', 'Rond je bestelling af!', p.warning, p.warning_tint) +
+    content(p,
+      `<h2 style="margin:0 0 8px 0;font-family:${FH()};font-size:22px;color:${p.text_accent}">Hoi Lisa,</h2>
+       <p style="margin:0 0 16px 0;font-family:${FB()};font-size:14px;line-height:1.6;color:${p.text}">De betaling voor je bestelling bij ${p.name} is nog niet afgerond.</p>
+       <p style="margin:0 0 24px 0;font-family:${FB()};font-size:14px;line-height:1.6;color:${p.text}">Je bestelling wordt automatisch geannuleerd als de betaling niet wordt afgerond.</p>` +
+      orderCard(p) +
+      ctaButton(p, 'Bestelling afronden') +
+      contactCard(p))
+  );
+
+  // 6. Geannuleerd
+  document.getElementById('email-6').innerHTML = wrap(p,
+    statusBanner(p, '&#10007;', 'Bestelling geannuleerd', p.danger, p.danger_tint) +
+    content(p,
+      `<h2 style="margin:0 0 8px 0;font-family:${FH()};font-size:22px;color:${p.text_accent}">Hoi Lisa,</h2>
+       <p style="margin:0 0 16px 0;font-family:${FB()};font-size:14px;line-height:1.6;color:${p.text}">Je bestelling #BLU-2026-0042 is helaas geannuleerd.</p>
+       <p style="margin:0 0 16px 0;font-family:${FB()};font-size:14px;line-height:1.6;color:${p.text}"><strong style="color:${p.text_accent}">Reden:</strong> Betaling niet ontvangen binnen de gestelde termijn.</p>
+       <p style="margin:0 0 24px 0;font-family:${FB()};font-size:14px;line-height:1.6;color:${p.text}">Je betaling wordt automatisch teruggestort. Dit kan enkele werkdagen duren.</p>` +
+      orderCard(p, {strikethrough: true}) +
+      ctaButton(p, 'Naar de webshop') +
+      contactCard(p))
+  );
+
+  // 7. Bakdag herinnering
+  document.getElementById('email-7').innerHTML = wrap(p,
+    content(p,
+      (isBakery ? '' : `<h2 style="margin:0 0 8px 0;font-family:${FH()};font-size:22px;color:${p.text_accent}">Hoi Lisa,</h2>`) +
+      `<p style="margin:0 0 16px 0;font-family:${FB()};font-size:14px;line-height:1.6;color:${p.text}">${m.bakdagText}</p>` +
+      simpleCard(p) +
+      infoCard(p, m.fulfilmentTitle, m.fulfilmentInfo) +
+      (m.bakdagClosing ? `<p style="margin:16px 0 0 0;font-family:${FB()};font-size:14px;line-height:1.6;color:${p.text}">${m.bakdagClosing}</p>` : '') +
+      ctaButton(p, isBakery ? 'Open in backoffice' : 'Bekijk je bestelling'))
+  );
+
+  // 8. Bestelling klaar / verzonden
+  document.getElementById('email-8').innerHTML = wrap(p,
+    statusBanner(p, '&#10003;', m.readyBanner, p.success, p.success_tint) +
+    content(p, greeting(p, m.readyGreeting(p.name)) +
+      simpleCard(p) +
+      infoCard(p, m.fulfilmentTitle, m.fulfilmentInfo) +
+      ctaButton(p, m.readyCta) +
+      (isBakery ? '' : faqCard(p)) +
+      (isBakery ? '' : contactCard(p)))
+  );
+
+  // 9. Review Google
+  document.getElementById('email-9').innerHTML = wrap(p,
+    content(p,
+      `<h2 style="margin:0 0 8px 0;font-family:${FH()};font-size:22px;color:${p.text_accent}">Hoi Lisa,</h2>
+       <p style="margin:0 0 16px 0;font-family:${FB()};font-size:14px;line-height:1.6;color:${p.text}">Je doet ons een groot plezier door anderen te vertellen hoe blij je van ons wordt! &#128522; Vertel je erbij wat je kocht of bakte? Dan weten anderen meteen waar ze voor kunnen komen.</p>` +
+      simpleCard(p) +
+      `<p style="margin:16px 0 0 0;font-family:${FB()};font-size:14px;line-height:1.6;color:${p.text}">Help andere klanten door een review achter te laten op Google.</p>` +
+      ctaButton(p, 'Review achterlaten op Google') +
+      contactCard(p, 'Niet helemaal tevreden?', 'We lossen het graag op!'))
+  );
+
+  // 10. Review sterren
+  document.getElementById('email-10').innerHTML = wrap(p,
+    content(p, greeting(p, `Werd je &#128525; van je Speculaasbrokken?`) +
+      ratingCard(p) +
+      contactCard(p, 'Niet helemaal tevreden?', 'We lossen het graag op!'))
+  );
+}
+
+/* Mode switching */
+document.querySelectorAll('.pbtn').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('.pbtn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    curMode = b.dataset.p;
+    render();
+  });
+});
+
+render();
+</script>
+</body>
+</html>

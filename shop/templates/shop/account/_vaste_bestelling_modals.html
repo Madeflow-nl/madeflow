@@ -1,0 +1,89 @@
+{% comment %}
+Modals van de vaste bestelling: bevestigingen (Sla over, Stoppen, Hervat) en Pauzeer
+(PLAN_HERHAALBESTELLING_BEGRIJPELIJK COMMIT_20). Binnen dezelfde `recurringList()`-root.
+{% endcomment %}
+{% load i18n core_tags %}
+{% translate "Vervalt" context "levering" as vervalt_woord %}
+{% translate "Gaat door" context "levering" as gaat_door_woord %}
+{% blocktranslate trimmed asvar volgende_wordt with datum="" %}
+    Je volgende levering wordt <strong>{{ datum }}</strong>.
+{% endblocktranslate %}
+{% blocktranslate trimmed asvar weer_op with datum="" %}
+    Je volgende levering is weer op <strong>{{ datum }}</strong>.
+{% endblocktranslate %}
+{% include "shop/account/_levering_bevestiging.html" %}
+<!-- Pause modal -->
+<div x-show="pauseModal.open"
+     x-cloak
+     class="rec-modal-overlay"
+     @click.self="closePause()"
+     @keydown.escape.window="closePause()">
+    <div class="rec-modal-card rec-bev-card" @click.stop>
+        <h2 class="rec-modal-title">{% translate "Pauzeer tot en met een datum" %}</h2>
+        <p class="rec-modal-hint">
+            {% translate "De gekozen dag valt zelf nog in de pauze. Je volgende levering is de eerstvolgende vaste dag daarna." %}
+        </p>
+        <input type="date"
+               x-model="pauseModal.until"
+               @change="previewPause()"
+               class="rec-modal-input">
+        <button type="button"
+                class="rec-modal-shortcut"
+                @click="setPauseUntilNextMonth(); previewPause()">
+            {% translate "+ Tot 1e van volgende maand" %}
+        </button>
+        <template x-if="pauseModal.data">
+            <div>
+                <template x-if="pauseModal.data.vervalt.length">
+                    <div>
+                        <p class="rec-bev-kop">{% translate "Dit vervalt" %}</p>
+                        <template x-for="k in pauseModal.data.vervalt">
+                            <div x-data="{ kaart: Object.assign({}, k, { status: '{{ vervalt_woord|escapejs }}', status_code: 'cancelled' }) }">
+                                {% include "shop/account/_levering_orderkaart.html" %}
+                            </div>
+                        </template>
+                    </div>
+                </template>
+                <template x-if="pauseModal.data.gaat_door.length">
+                    <div>
+                        <p class="rec-bev-kop">{% translate "Dit gaat nog door" %}</p>
+                        <template x-for="k in pauseModal.data.gaat_door">
+                            <div x-data="{ kaart: Object.assign({}, k, { status: '{{ gaat_door_woord|escapejs }}', status_code: 'processing' }) }">
+                                {% include "shop/account/_levering_orderkaart.html" %}
+                                <div class="rec-extra-callout" role="status">
+                                    <span x-show="k.na_pauze">{% translate "Deze bestelling valt na je pauze en gaat gewoon door." %}</span>
+                                    <span x-show="!k.na_pauze && k.online_betaald">{% translate "Deze bestelling is al online betaald en gaat nog door." %}</span>
+                                    <span x-show="!k.na_pauze && !k.online_betaald">{% translate "Deze bestelling ligt al vast en gaat nog door." %}</span>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+                <p class="rec-bev-note" x-show="pauzeOokNiet()" x-text="pauzeOokNiet()"></p>
+                <p class="rec-daarna">
+                    <span class="rec-daarna-label">{% translate "Daarna" %}</span>
+                    {% with delen=volgende_wordt|strong_delen %}
+                        <span>{{ delen.0 }}<strong x-text="pauseModal.data.resume_tekst"></strong>{{ delen.2 }}</span>
+                    {% endwith %}
+                </p>
+            </div>
+        </template>
+        <p x-show="!pauseModal.data && pauseModal.preview"
+           x-cloak
+           class="rec-modal-preview">
+            {% with delen=weer_op|strong_delen %}{{ delen.0 }}<span x-text="pauseModal.preview"></span>{{ delen.2 }}{% endwith %}
+        </p>
+        <p x-show="pauseModal.error"
+           x-text="pauseModal.error"
+           class="rec-modal-error"></p>
+        <div class="rec-modal-actions rec-bev-actions">
+            <button type="button"
+                    class="reorder-btn reorder-btn--ghost"
+                    @click="closePause()">{% translate "Annuleren" %}</button>
+            <button type="button"
+                    class="reorder-btn reorder-btn--primary"
+                    @click="submitPause()"
+                    x-text="pauzeKnop()">{% translate "Pauzeer" %}</button>
+        </div>
+    </div>
+</div>

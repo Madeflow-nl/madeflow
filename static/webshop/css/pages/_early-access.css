@@ -1,0 +1,97 @@
+/* ============================================================
+   Eenvoudige paneelpagina (templates/webshop/winkel_dicht.html).
+
+   Telefoon eerst: logo, één paneel, één primaire knop (.btn-pay uit _checkout.css).
+   Alleen tenant-tokens, zodat de pagina de huisstijl van de tenant volgt. Radius volgens de ladder (8 knoppen, 10 kaarten).
+   Safari 14 baseline.
+   ============================================================ */
+
+.early-access {
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 32px 16px 48px;
+    overflow-wrap: break-word;
+}
+.early-access-logo {
+    display: block;
+    width: 200px;
+    max-width: 70%;
+    height: auto;
+    margin: 0 auto 24px;
+}
+.early-access-naam {
+    margin: 0 0 24px;
+    font-family: var(--font-heading);
+    font-size: 24px;
+    text-align: center;
+    color: var(--color-text-accent);
+}
+.early-access-paneel {
+    padding: 24px 20px;
+    background: var(--color-background-light);
+    border: 1px solid var(--color-border-light);
+    border-radius: 10px;
+    box-shadow: 0 1px 3px var(--shadow-color);
+}
+.early-access-label {
+    margin: 0 0 8px;
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--color-text-light);
+}
+.early-access-titel {
+    margin: 0 0 12px;
+    font-family: var(--font-heading);
+    font-size: 28px;
+    line-height: 1.2;
+    color: var(--color-text-accent);
+}
+.early-access-tekst {
+    margin: 0 0 20px;
+    font-size: 16px;
+    line-height: 1.6;
+    color: var(--color-text);
+}
+.early-access-groet {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: 18px;
+    color: var(--color-text);
+}
+.early-access-knop {
+    min-height: 48px;
+}
+.early-access-noot {
+    margin: 12px 0 0;
+    font-family: var(--font-ui);
+    font-size: 13px;
+    color: var(--color-text-light);
+}
+.early-access-privacy h2 {
+    margin: 20px 0 6px;
+    font-family: var(--font-heading);
+    font-size: 18px;
+    color: var(--color-text);
+}
+.early-access-privacy .early-access-tekst {
+    margin-bottom: 0;
+}
+.early-access-privacy a {
+    color: var(--color-text);
+}
+.early-access-keuze {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    min-height: 44px;
+    margin: 0 0 12px;
+    font-size: 16px;
+    color: var(--color-text);
+}
+.early-access-keuze input {
+    width: 20px;
+    height: 20px;
+}

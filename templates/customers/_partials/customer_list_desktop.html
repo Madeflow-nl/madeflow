@@ -1,0 +1,182 @@
+{# Desktop-table voor klantenlijst (verhuisd uit customer_list.html in COMMIT_6). #}
+{% load i18n %}
+{% translate "Archiveren" as t_archiveren %}
+{% translate "Dearchiveren" as t_dearchiveren %}
+<table class="desktop-table">
+    <thead>
+        <tr>
+            <th class="sortable-th"
+                :class="{ 'is-sorted': isSorted('name'), 'sort-asc': isSorted('name') && sortDir('name') === 'asc' }"
+                @click="sortColumn('name')">
+                {% translate "Naam" %} <span class="sort-tri"></span>
+            </th>
+            <th class="sortable-th"
+                :class="{ 'is-sorted': isSorted('company'), 'sort-asc': isSorted('company') && sortDir('company') === 'asc' }"
+                @click="sortColumn('company')">
+                {% translate "Bedrijf" %} <span class="sort-tri"></span>
+            </th>
+            <th class="sortable-th"
+                :class="{ 'is-sorted': isSorted('price_category'), 'sort-asc': isSorted('price_category') && sortDir('price_category') === 'asc' }"
+                @click="sortColumn('price_category')">
+                {% translate "Categorie" %} <span class="sort-tri"></span>
+            </th>
+            <th class="sortable-th dt-flag"
+                :class="{ 'is-sorted': isSorted('has_account'), 'sort-asc': isSorted('has_account') && sortDir('has_account') === 'asc' }"
+                @click="sortColumn('has_account')"
+                data-tooltip="{% translate "Webshop-account" %}">
+                <span class="c-flag c-flag--head">
+                    <svg viewBox="0 0 24 24"
+                         width="13"
+                         height="13"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="2.2"
+                         stroke-linecap="round"
+                         stroke-linejoin="round">
+                        <circle cx="12" cy="8" r="3.5" />
+                        <path d="M5 20a7 7 0 0 1 14 0" />
+                    </svg>
+                </span>
+                <span class="sort-tri"></span>
+            </th>
+            <th class="sortable-th dt-flag"
+                :class="{ 'is-sorted': isSorted('has_override'), 'sort-asc': isSorted('has_override') && sortDir('has_override') === 'asc' }"
+                @click="sortColumn('has_override')"
+                data-tooltip="{% translate "Wijkt af van klantgroep" %}">
+                <span class="c-flag c-flag--head">&ne;</span>
+                <span class="sort-tri"></span>
+            </th>
+            <th class="sortable-th dt-amount"
+                :class="{ 'is-sorted': isSorted('order_count'), 'sort-asc': isSorted('order_count') && sortDir('order_count') === 'asc' }"
+                @click="sortColumn('order_count')">
+                <span class="c-flag c-flag--head"
+                      data-tooltip="{% translate "Aantal bestellingen" %}">#</span>
+                <span class="sort-tri"></span>
+            </th>
+            <th class="sortable-th dt-date"
+                :class="{ 'is-sorted': isSorted('last_order_date'), 'sort-asc': isSorted('last_order_date') && sortDir('last_order_date') === 'asc' }"
+                @click="sortColumn('last_order_date')">
+                {% translate "Laatst besteld" %} <span class="sort-tri"></span>
+            </th>
+            <th class="sortable-th dt-amount"
+                :class="{ 'is-sorted': isSorted('total_spent'), 'sort-asc': isSorted('total_spent') && sortDir('total_spent') === 'asc' }"
+                @click="sortColumn('total_spent')">
+                {% translate "Totaal" %} <span class="sort-tri"></span>
+            </th>
+            <th class="sortable-th dt-amount hide-mobile"
+                :class="{ 'is-sorted': isSorted('outstanding_amount'), 'sort-asc': isSorted('outstanding_amount') && sortDir('outstanding_amount') === 'asc' }"
+                @click="sortColumn('outstanding_amount')">
+                {% translate "Openstaand" %} <span class="sort-tri"></span>
+            </th>
+            <th class="dt-actions"></th>
+        </tr>
+    </thead>
+    <tbody>
+        {# Laadregel: alleen zolang de eerste gegevens onderweg zijn; daarna uit de DOM (x-if). #}
+        <template x-if="loading && items.length === 0">
+            <tr class="cl-laadregel">
+                <td colspan="10">{% translate "Laden..." %}</td>
+            </tr>
+        </template>
+        <template x-for="(item, index) in items" :key="item.id">
+            <tr @click="openQuickView(index)"
+                :class="{ 'row-deviating': item.has_override }">
+                <td>
+                    <span :class="{ 'is-recent': item.is_recent }" x-text="item.name"></span>
+                    <template x-if="item.email_invalid">
+                        <span class="badge--danger cl-badge-email-ongeldig">{% translate "Email ongeldig" %}</span>
+                    </template>
+                </td>
+                <td x-text="item.company || '—'"></td>
+                <td>
+                    <span class="badge--neutral"
+                          :class="badgeClass(item.price_category_slug)"
+                          x-text="item.price_category_name"></span>
+                </td>
+                <td class="dt-flag">
+                    <template x-if="item.has_account">
+                        <span class="c-flag"
+                              :class="accountBadgeClass(item)"
+                              :data-tooltip="accountTooltip(item)"
+                              :aria-label="accountTooltip(item)">
+                            <svg viewBox="0 0 24 24"
+                                 width="13"
+                                 height="13"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="2.2"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round">
+                                <circle cx="12" cy="8" r="3.5" />
+                                <path d="M5 20a7 7 0 0 1 14 0" />
+                            </svg>
+                        </span>
+                    </template>
+                </td>
+                <td class="dt-flag">
+                    <template x-if="item.has_override">
+                        <span class="c-flag c-flag--override"
+                              :data-tooltip="overrideTooltip(item)"
+                              :aria-label="overrideTooltip(item)">&ne;</span>
+                    </template>
+                </td>
+                <td class="dt-amount">
+                    <span class="c-badge"
+                          x-show="item.order_count > 0"
+                          x-text="item.order_count"></span>
+                </td>
+                <td class="dt-date" x-text="formatLastOrder(item.last_order_date)"></td>
+                <td class="dt-amount" x-text="formatTotalSpent(item.total_spent)"></td>
+                <td class="dt-amount hide-mobile">
+                    <template x-if="parseFloat(item.outstanding_amount) > 0">
+                        <span :class="item.overdue_invoice_count > 0 ? 'c-outstanding-badge is-overdue' : 'c-outstanding-badge'"
+                              x-text="formatOutstanding(item.outstanding_amount)"></span>
+                    </template>
+                </td>
+                <td class="dt-actions" @click.stop>
+                    <div style="position: relative">
+                        <button class="kebab-btn dt-kebab"
+                                @click="toggleMenu(item.id)"
+                                title="{% translate "Acties" %}">
+                            <svg viewBox="0 0 16 16" width="16" height="16">
+                                <circle cx="8" cy="3" r="1.5" fill="currentColor" />
+                                <circle cx="8" cy="8" r="1.5" fill="currentColor" />
+                                <circle cx="8" cy="13" r="1.5" fill="currentColor" />
+                            </svg>
+                        </button>
+                        <div class="action-menu"
+                             :class="{ 'is-open': openMenuId === item.id }"
+                             @click.outside="closeMenus()">
+                            <a :href="'/orders/create/'"
+                               class="action-menu-item action-menu-item--primary"
+                               @click.stop>{% translate "Nieuwe bestelling" %}</a>
+                            <a :href="'/customers/' + item.id + '/?tab=bestellingen'"
+                               class="action-menu-item"
+                               @click.stop>{% translate "Bestellingen bekijken" %}</a>
+                            <a :href="'/customers/' + item.id + '/?tab=overzicht&edit=klantgegevens'"
+                               class="action-menu-item"
+                               @click.stop>{% translate "Gegevens bewerken" %}</a>
+                            <template x-for="cat in categories" :key="cat.id">
+                                <button class="action-menu-item"
+                                        :class="{ 'action-menu-item--current': cat.id === item.price_category_id }"
+                                        @click.stop="cat.id !== item.price_category_id && setCategory(item.id, cat.id)"
+                                        x-text="(cat.id === item.price_category_id ? '✓ ' : '') + cat.name"></button>
+                            </template>
+                            <button class="action-menu-item"
+                                    :class="item.is_archived ? '' : 'action-menu-item--danger'"
+                                    @click.stop="archiveCustomer(item.id, item.name)"
+                                    x-text="item.is_archived ? '{{ t_dearchiveren|escapejs }}' : '{{ t_archiveren|escapejs }}'">
+                            </button>
+                            <template x-if="item.order_count === 0">
+                                <button class="action-menu-item action-menu-item--danger"
+                                        @click.stop="deleteCustomer(item.id)">
+                                    {% translate "Verwijderen" context "klant verwijderen" %}
+                                </button>
+                            </template>
+                        </div>
+                    </div>
+                </td>
+            </tr>
+        </template>
+    </tbody>
+</table>

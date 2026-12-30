@@ -1,0 +1,372 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block title_prefix %}
+    {% translate "Productiematrix" %} |
+{% endblock %}
+{% block content %}
+    <link rel="stylesheet" href="{% static 'css/backoffice/production.css' %}">
+    <link rel="stylesheet" href="{% static 'css/backoffice/orders-list.css' %}">
+    <link rel="stylesheet" href="{% static 'css/components/_pm-badge.css' %}">
+    <link rel="stylesheet" href="{% static 'css/components/_pm-input.css' %}">
+    <link rel="stylesheet" href="{% static 'css/backoffice/matrix.css' %}">
+    <link rel="stylesheet" href="{% static 'css/backoffice/matrix-qv.css' %}">
+    {% blocktranslate asvar t_huidige_voorraad with stand="%(stand)s" %}Huidige voorraad {{ stand }} · corrigeren{% endblocktranslate %}
+    {% blocktranslate asvar t_aantal_producten with aantal="%(aantal)s" %}{{ aantal }} producten{% endblocktranslate %}
+    <div class="pm"
+         x-data="productionMatrix"
+         data-period="{{ period|default:'week' }}"
+         data-filter="alles">
+        {# ── Page header (UI kit sectie 13) ── #}
+        <div class="pm-header">
+            <div>
+                <h1 class="page-title">{% translate "Productiematrix" %}</h1>
+                <p class="pm-header__count"
+                   x-text="'{{ t_aantal_producten|escapejs }}'.split('%(aantal)s').join(totalProducts)"
+                   x-cloak></p>
+            </div>
+            {% if has_data %}
+                <div class="page-header-actions pm-desktop-actions no-print">
+                    <a href="{% url 'production:productielijst_pdf' %}?period={{ period }}{% if period == 'custom' %}&start_date={{ date_from|date:'Y-m-d' }}&end_date={{ date_to|date:'Y-m-d' }}{% endif %}"
+                       class="bo-btn bo-btn-secondary bo-btn-sm"
+                       target="_blank">{% translate "Productielijst" %}</a>
+                    <a href="{% url 'production:bereidingsoverzicht_pdf' %}?period={{ period }}{% if period == 'custom' %}&start_date={{ date_from|date:'Y-m-d' }}&end_date={{ date_to|date:'Y-m-d' }}{% endif %}"
+                       class="bo-btn bo-btn-secondary bo-btn-sm"
+                       target="_blank">{% translate "Bereidingsoverzicht" %}</a>
+                </div>
+            {% endif %}
+        </div>
+        {% if versiewissels %}
+            {# Receptversies (ADR-0023): recepten die in deze periode niet met de geplande versie rekenen #}
+            <div class="pm-versiewissels" role="status">
+                {% for zin in versiewissels %}<p>{{ zin }}</p>{% endfor %}
+            </div>
+        {% endif %}
+        {# ── Filter-balk (UI kit 15d-b) ── #}
+        <div class="pm-filter-bar no-print">
+            <div class="pm-filter-left">
+                {# Datumfilter: date-filter patroon uit main.css (zelfde als orders) #}
+                <div class="date-filter">
+                    <div class="date-filter-presets">
+                        <button type="button"
+                                class="date-filter-btn"
+                                :class="{ 'is-active': currentPeriod === 'today' }"
+                                @click="setPeriod('today')">{% translate "Vandaag" %}</button>
+                        <button type="button"
+                                class="date-filter-btn"
+                                :class="{ 'is-active': currentPeriod === 'tomorrow' }"
+                                @click="setPeriod('tomorrow')">{% translate "Morgen" %}</button>
+                        <button type="button"
+                                class="date-filter-btn"
+                                :class="{ 'is-active': currentPeriod === 'week' }"
+                                @click="setPeriod('week')">{% translate "Deze week" %}</button>
+                        <button type="button"
+                                class="date-filter-btn"
+                                :class="{ 'is-active': currentPeriod === 'custom' }"
+                                @click="setPeriod('custom')"
+                                data-custom>{% translate "Periode" %}</button>
+                    </div>
+                    <div class="date-filter-range"
+                         :class="{ 'is-open': currentPeriod === 'custom' }">
+                        <input type="date"
+                               x-model="customStart"
+                               :max="customEnd"
+                               @change="applyCustom()">
+                        <span class="date-filter-sep">{% translate "t/m" %}</span>
+                        <input type="date"
+                               x-model="customEnd"
+                               :min="customStart"
+                               @change="applyCustom()">
+                        <p class="date-filter-error"
+                           x-show="dateError"
+                           x-text="dateError"
+                           x-cloak></p>
+                    </div>
+                </div>
+            </div>
+            {# Actief / Alles toggle #}
+            <div class="pm-btn-group">
+                <button type="button"
+                        class="pm-btn-group__btn"
+                        :class="{ 'is-active': currentFilter === 'actief' }"
+                        @click="setFilter('actief')">{% translate "Actief" context "productie" %}</button>
+                <button type="button"
+                        class="pm-btn-group__btn"
+                        :class="{ 'is-active': currentFilter === 'alles' }"
+                        @click="setFilter('alles')">{% translate "Alles" %}</button>
+            </div>
+        </div>
+        {# ── Weeknavigatie (eigen blok onder tabs) ── #}
+        <div class="pm-date-nav pm-period-nav no-print">
+            <button type="button"
+                    class="date-nav-btn"
+                    @click="navigatePrev()"
+                    title="{% translate "Vorige periode" %}">&lsaquo;</button>
+            <span class="date-nav-label">
+                {{ date_from|date:"d M Y" }}
+                {% if date_from != date_to %}– {{ date_to|date:"d M Y" }}{% endif %}
+            </span>
+            <button type="button"
+                    class="date-nav-btn"
+                    @click="navigateNext()"
+                    title="{% translate "Volgende periode" %}">&rsaquo;</button>
+            {% if period != "today" %}
+                <a href="?period=today" class="date-nav-today">{% translate "Vandaag" %}</a>
+            {% endif %}
+        </div>
+        {# Persoonlijke tekst opdrachten (tekst-op-product) -- boven matrix zodat bakker het niet mist tussen lange product-lijsten. #}
+        {% if custom_text_lines_by_day %}
+            <div class="pm-custom-text-block">
+                <h2 class="pm-custom-text-title">
+                    <span class="pm-custom-text-icon" aria-hidden="true">✎</span>
+                    {% translate "Persoonlijke tekst opdrachten" %}
+                </h2>
+                <p class="pm-custom-text-hint">
+                    {% translate "Klanten hebben deze taarten met een persoonlijke tekst besteld. Houd hier rekening mee tijdens batch-bakken." %}
+                </p>
+                {% for day in custom_text_lines_by_day %}
+                    <div class="pm-custom-text-day">
+                        <div class="pm-custom-text-day-label">{{ day.date|date:"l j F" }}</div>
+                        <ul class="pm-custom-text-list">
+                            {% for line in day.lines %}
+                                <li class="pm-custom-text-item">
+                                    <span class="pm-custom-text-qty">{{ line.quantity }}×</span>
+                                    <span class="pm-custom-text-product">{{ line.product_name }}</span>
+                                    <span class="pm-custom-text-arrow">→</span>
+                                    <span class="pm-custom-text-value">{{ line.custom_text }}</span>
+                                    {% if line.order_number %}<span class="pm-custom-text-order">{{ line.order_number }}</span>{% endif %}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+        {% if has_data %}
+            {# ── Mobile day navigator ── #}
+            <div class="pm-mobile-nav no-print" x-show="mobileDayCount > 1" x-cloak>
+                <button class="pm-mobile-nav-btn"
+                        @click="mobilePrev()"
+                        :disabled="mobileDay === 0"
+                        aria-label="{% translate "Vorige dag" %}">&lsaquo;</button>
+                <span class="pm-mobile-nav-label" x-text="mobileDayLabel()"></span>
+                <button class="pm-mobile-nav-btn"
+                        @click="mobileNext()"
+                        :disabled="mobileDay === mobileDayCount - 1"
+                        aria-label="{% translate "Volgende dag" %}">&rsaquo;</button>
+            </div>
+            {# ── Matrix tabel ── #}
+            <div class="pm-matrix-wrap">
+                <table class="pm-matrix">
+                    <thead>
+                        <tr>
+                            <th class="pm-th-product">{% translate "Product" %}</th>
+                            <th class="pm-th-totaal pm-totaal-col">{% translate "Totaal" %}</th>
+                            {% for day_col in days_columns %}
+                                <th class="pm-th-day{% if forloop.first %} pm-th-day--first{% endif %}"
+                                    :class="{ 'is-today': isToday('{{ day_col.date|date:'Y-m-d' }}'), 'is-selected': selectedDay === '{{ day_col.date|date:'Y-m-d' }}', 'pm-day-hidden': !isMobileDay({{ forloop.counter0 }}) }"
+                                    @click="selectDay('{{ day_col.date|date:'Y-m-d' }}')">
+                                    <div>
+                                        <div class="pm-day-name" x-text="getDayName({{ forloop.counter0 }})"></div>
+                                        <div class="pm-day-date" x-text="getDayDate({{ forloop.counter0 }})"></div>
+                                        <template x-if="isToday('{{ day_col.date|date:'Y-m-d' }}')">
+                                            <span class="pm-today-chip">{% translate "Vandaag" %}</span>
+                                        </template>
+                                    </div>
+                                </th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="pm-totaal-row">
+                            <td class="pm-td-product">{% translate "Totaal" %}</td>
+                            <td class="pm-td-totaal pm-totaal-col">
+                                <span class="badge badge--totaal"
+                                      x-text="getAllWeekTotal() || '-'"
+                                      :class="{ 'badge--empty': !getAllWeekTotal() }"></span>
+                            </td>
+                            {% for day_col in days_columns %}
+                                <td class="pm-td-day{% if forloop.first %} pm-td-day--first{% endif %}"
+                                    :class="{ 'is-selected': selectedDay === '{{ day_col.date|date:'Y-m-d' }}', 'pm-day-hidden': !isMobileDay({{ forloop.counter0 }}) }"
+                                    @click="selectDay('{{ day_col.date|date:'Y-m-d' }}')">
+                                    <span class="badge badge--totaal"
+                                          x-text="getAllDayTotal({{ forloop.counter0 }}) || '-'"
+                                          :class="{ 'badge--empty': !getAllDayTotal({{ forloop.counter0 }}) }"></span>
+                                </td>
+                            {% endfor %}
+                        </tr>
+                    </tbody>
+                    {% for cat in production_ctx.categories %}
+                        <tbody>
+                            {# Categorie-rij #}
+                            <tr class="pm-cat-row" @click="toggleCat('{{ cat.name|escapejs }}')">
+                                <td>
+                                    <div class="pm-cat-label">
+                                        <span class="pm-cat-arrow"
+                                              :class="{ 'is-collapsed': isCatCollapsed('{{ cat.name|escapejs }}') }">&#9660;</span>
+                                        <span>{{ cat.name }}</span>
+                                        <span class="pm-cat-count">({{ cat.products|length }})</span>
+                                    </div>
+                                </td>
+                                <td class="pm-totaal-col"></td>
+                                {% for day_col in days_columns %}
+                                    <td class="pm-td-day{% if forloop.first %} pm-td-day--first{% endif %}"
+                                        :class="{ 'is-selected': selectedDay === '{{ day_col.date|date:'Y-m-d' }}', 'pm-day-hidden': !isMobileDay({{ forloop.counter0 }}) }"
+                                        @click.stop="selectDay('{{ day_col.date|date:'Y-m-d' }}')">
+                                        <span class="badge"
+                                              x-text="getCatDayTotal('{{ cat.name|escapejs }}', {{ forloop.counter0 }}) || '-'"
+                                              :class="{ 'badge--empty': !getCatDayTotal('{{ cat.name|escapejs }}', {{ forloop.counter0 }}) }"></span>
+                                    </td>
+                                {% endfor %}
+                            </tr>
+                            {# Product-rijen #}
+                            {% for product in cat.products %}
+                                <tr class="pm-prod-row"
+                                    x-show="!isCatCollapsed('{{ cat.name|escapejs }}') && isProductVisible({{ product.product_id }})"
+                                    x-cloak>
+                                    <td class="pm-td-product{% if product.is_variant %} pm-variant-name{% endif %}"
+                                        title="{{ product.product_name }}">
+                                        <span class="pm-name-cell">
+                                            <span class="pm-name-cell__label">{{ product.product_name }}</span>
+                                            {% if voorraad_actief and product.voorraad_stand is not None %}
+                                                <button type="button"
+                                                        class="pm-stock-chip"
+                                                        :class="{ 'is-open': openVoorraad === {{ product.product_id }} }"
+                                                        :aria-expanded="openVoorraad === {{ product.product_id }}"
+                                                        title="{% translate "Voorraad-verloop tonen" %}"
+                                                        @click="toggleVoorraadUitklap({{ product.product_id }})">
+                                                    <span class="pm-stock-chip__num"
+                                                          x-text="voorraadStand({{ product.product_id }})">{{ product.voorraad_stand }}</span>
+                                                    <span class="pm-stock-chip__caret" aria-hidden="true">&#9654;</span>
+                                                </button>
+                                                {% if product.week_tekort %}
+                                                    <span class="pm-sub-cell__bang"
+                                                          title="{% translate "Deze week een tekort, klik voor het verloop" %}">!</span>
+                                                {% endif %}
+                                            {% endif %}
+                                        </span>
+                                    </td>
+                                    <td class="pm-td-totaal pm-totaal-col">
+                                        <span class="badge badge--totaal"
+                                              x-text="getWeekTotal({{ product.product_id }}) || '-'"
+                                              :class="{ 'badge--empty': !getWeekTotal({{ product.product_id }}) }"></span>
+                                    </td>
+                                    {% for day_col in days_columns %}
+                                        <td class="pm-td-day{% if forloop.first %} pm-td-day--first{% endif %}"
+                                            :class="{ 'is-selected': selectedDay === '{{ day_col.date|date:'Y-m-d' }}', 'pm-day-hidden': !isMobileDay({{ forloop.counter0 }}) }"
+                                            @click="selectDay('{{ day_col.date|date:'Y-m-d' }}')">
+                                            <span class="badge"
+                                                  x-text="getDayTotal({{ product.product_id }}, {{ forloop.counter0 }}) || '-'"
+                                                  :class="{ 'badge--empty': !getDayTotal({{ product.product_id }}, {{ forloop.counter0 }}) }"></span>
+                                        </td>
+                                    {% endfor %}
+                                </tr>
+                                {% if voorraad_actief and product.voorraad_stand is not None %}
+                                    <tr class="pm-sub-row pm-sub-row--voorraad"
+                                        x-show="openVoorraad === {{ product.product_id }} && !isCatCollapsed('{{ cat.name|escapejs }}') && isProductVisible({{ product.product_id }})"
+                                        x-cloak>
+                                        <td class="pm-sub-label pm-sub-label--uitleg">
+                                            <span x-show="editingVoorraad !== {{ product.product_id }}"
+                                                  role="button"
+                                                  tabindex="0"
+                                                  title="{% translate "Voorraad corrigeren" %}"
+                                                  @click="startVoorraadCorrectie({{ product.product_id }}, {{ product.voorraad_stand }})"
+                                                  @keydown.enter="startVoorraadCorrectie({{ product.product_id }}, {{ product.voorraad_stand }})">
+                                                <span x-text="'{{ t_huidige_voorraad|escapejs }}'.split('%(stand)s').join(voorraadStand({{ product.product_id }}))"></span>
+                                            </span>
+                                            <span class="pm-stock-edit"
+                                                  x-show="editingVoorraad === {{ product.product_id }}"
+                                                  x-cloak>
+                                                <input class="pm-stock-edit__input"
+                                                       type="number"
+                                                       min="0"
+                                                       inputmode="numeric"
+                                                       x-ref="voorraadInput{{ product.product_id }}"
+                                                       x-model.number="voorraadEditValue"
+                                                       @keydown.enter.prevent="saveVoorraadCorrectie({{ product.product_id }}, {{ product.voorraad_stand }})"
+                                                       @keydown.escape.prevent="cancelVoorraadCorrectie()"
+                                                       @blur="cancelVoorraadCorrectie()">
+                                                <span class="pm-stock-edit__hint">{% blocktranslate with stand=product.voorraad_stand %}was {{ stand }}{% endblocktranslate %}</span>
+                                            </span>
+                                        </td>
+                                        <td class="pm-totaal-col"></td>
+                                        {% for cell in product.projectie_cells %}
+                                            <td class="pm-sub-cell{% if forloop.first %} pm-td-day--first{% endif %}{% if cell and cell.tekort %} pm-sub-cell--shortage{% endif %}"
+                                                :class="{ 'pm-day-hidden': !isMobileDay({{ forloop.counter0 }}) }">
+                                                {% if cell %}
+                                                    <span class="stock-val">{{ cell.eindstand }}</span>
+                                                {% else %}
+                                                    <span class="stock-val">-</span>
+                                                {% endif %}
+                                            </td>
+                                        {% endfor %}
+                                    </tr>
+                                {% endif %}
+                            {% endfor %}
+                        </tbody>
+                    {% endfor %}
+                </table>
+            </div>
+            {# ── QuickView panel (desktop, position: fixed) ── #}
+            <div class="pm-quickview"
+                 x-show="selectedDay !== null"
+                 x-transition:enter="pm-qv-enter"
+                 x-transition:enter-start="pm-qv-from"
+                 x-transition:enter-end="pm-qv-to"
+                 x-transition:leave="pm-qv-leave"
+                 x-transition:leave-start="pm-qv-to"
+                 x-transition:leave-end="pm-qv-from"
+                 x-cloak
+                 @keydown.escape.window.capture="onEscape()">
+                {% include "production/partials/_day_quickview.html" %}
+            </div>
+            {# ── Bottom drawer (mobiel, < 680px) ── #}
+            <div class="pm-drawer-overlay"
+                 x-show="selectedDay !== null"
+                 @click="closeQuickView()"
+                 x-cloak></div>
+            <div class="pm-drawer"
+                 x-show="selectedDay !== null"
+                 x-transition:enter="pm-qv-enter"
+                 x-transition:enter-start="pm-qv-from"
+                 x-transition:enter-end="pm-qv-to"
+                 x-transition:leave="pm-qv-leave"
+                 x-transition:leave-start="pm-qv-to"
+                 x-transition:leave-end="pm-qv-from"
+                 x-cloak>
+                <div class="pm-drawer__handle"></div>
+                {% include "production/partials/_day_quickview.html" %}
+            </div>
+        {% else %}
+            <div class="pm-empty">
+                <div class="pm-empty__title">{% translate "Geen productiegegevens" %}</div>
+                <div class="pm-empty__desc">
+                    {% translate "Er zijn geen bestellingen of winkelvoorraad voor de geselecteerde periode." %}
+                </div>
+            </div>
+        {% endif %}
+    </div>
+    {% include "backoffice/includes/_limits_modal.html" %}
+    {% include "production/partials/_kopieer_modal.html" %}
+{% endblock %}
+{% block extra_js %}
+    {# Ook zonder has_data: het script leest window.__matrixData altijd (lege bakkerij, punt 52). #}
+    {{ matrix_data|json_script:"matrix-data" }}
+    {{ recipe_urls_data|json_script:"recipe-urls-data" }}
+    {{ recipe_names_data|json_script:"recipe-names-data" }}
+    <script>
+    window.__matrixData = JSON.parse(document.getElementById('matrix-data').textContent);
+    window.__matrixData.saveUrl = '{% url "production:save_stock" %}';
+    window.__matrixData.recentDatesUrl = '{% url "production:recent_stock_dates" %}';
+    window.__matrixData.dagApiUrl = '{% url "production:production_dag_api" date_str="__DATE__" %}';
+    window.__matrixData.bestellersUrl = '{% url "production:bestellers" date_str="__DATE__" pk=0 %}';
+    window.__matrixData.correctieUrl = '{% url "production:save_voorraad_correctie" %}';
+    window.__matrixData.csrfToken = '{{ csrf_token }}';
+    window.__matrixData.availableProducts = [{% for p in all_active_products %}[{{ p.0 }}, '{{ p.1|escapejs }}']{% if not forloop.last %}, {% endif %}{% endfor %}];
+    window.__matrixData.recipeUrls = JSON.parse(document.getElementById('recipe-urls-data').textContent);
+    window.__matrixData.recipeNames = JSON.parse(document.getElementById('recipe-names-data').textContent);
+    </script>
+    <script src="{% static 'js/backoffice/limits-modal.js' %}"></script>
+    <script src="{% static 'js/backoffice/kopieer-modal.js' %}"></script>
+    <script src="{% static 'js/production-matrix-qv.js' %}"></script>
+    <script src="{% static 'js/production-matrix.js' %}"></script>
+{% endblock %}

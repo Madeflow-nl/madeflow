@@ -1,0 +1,192 @@
+/*
+ * Vrije verkoop ("Los bedrag") - kassa (COMMIT_7).
+ *
+ * Numpad-paneel + preset-knoppen + mandje-accent. Hergebruikt de K5-tokens
+ * (--color-*, --space-*, --radius-*) en de bestaande kassa-knopstijl; bewust NIET
+ * in pos.css (shrink-only worklist). Tap-targets: numpad >= 56px, presets >= 44px.
+ */
+
+/* Trigger in het mandje: opent het numpad-paneel. */
+.free-trigger-btn {
+    width: 100%;
+    min-height: 44px;
+    margin-bottom: var(--space-sm);
+    padding: var(--space-sm) var(--space-md);
+    border: 1px dashed var(--color-accent);
+    border-radius: var(--radius-md);
+    background: var(--color-background-light);
+    color: var(--color-text-accent);
+    font-family: var(--font-ui);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background var(--transition-fast);
+}
+.free-trigger-btn:hover {
+    background: var(--color-background-dark);
+}
+
+/* Mandje-regel-accent: een vrije regel valt op tussen de producten. */
+.pos-order-line--free {
+    border-left: 3px solid var(--color-accent);
+    padding-left: var(--space-sm);
+    background: var(--color-background-light);
+    border-radius: var(--radius-md);
+}
+
+/* Overlay-paneel. */
+.free-panel {
+    position: fixed;
+    inset: 0;
+    z-index: var(--k-z-losse-verkoop);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-md);
+}
+.free-panel-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.4);
+}
+.free-panel-card {
+    position: relative;
+    width: 100%;
+    max-width: 360px;
+    max-height: 92vh;
+    overflow-y: auto;
+    padding: var(--space-md);
+    border-radius: var(--radius-lg);
+    background: var(--color-background);
+    box-shadow: var(--shadow-md);
+}
+.free-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--space-sm);
+}
+
+/* Bedrag-display. */
+.free-amount-display {
+    margin-bottom: var(--space-sm);
+    padding: var(--space-sm) var(--space-md);
+    border-radius: var(--radius-md);
+    background: var(--color-background-light);
+    color: var(--color-text);
+    font-family: var(--font-heading);
+    font-size: 2rem;
+    font-weight: 700;
+    text-align: right;
+}
+.free-amount-display.is-over {
+    color: var(--color-error);
+}
+.free-cap-msg {
+    margin: 0 0 var(--space-sm);
+    color: var(--color-error);
+    font-size: 0.875rem;
+}
+
+/* Numpad: 3 kolommen, ruime tap-targets. */
+.free-numpad {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-xs);
+    margin-bottom: var(--space-md);
+}
+.free-key {
+    min-height: 56px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-background-light);
+    color: var(--color-text);
+    font-family: var(--font-heading);
+    font-size: 1.4rem;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background var(--transition-fast);
+}
+.free-key:hover {
+    background: var(--color-background-dark);
+}
+.free-key--back {
+    color: var(--color-text-light);
+}
+
+/* Aantal x bedrag-per-stuk. */
+.free-qty-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    margin-bottom: var(--space-md);
+}
+.free-qty-label {
+    font-family: var(--font-ui);
+    color: var(--color-text);
+}
+.free-qty-total {
+    margin-left: auto;
+    font-family: var(--font-heading);
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+/* Preset-knoppenrij + "Overig" + tarief-keuze. */
+.free-presets,
+.free-vat-picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+    margin-bottom: var(--space-sm);
+}
+.free-preset-btn {
+    min-height: 44px;
+    padding: var(--space-xs) var(--space-md);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-background-light);
+    color: var(--color-text);
+    font-family: var(--font-ui);
+    cursor: pointer;
+    transition: background var(--transition-fast);
+}
+.free-preset-btn:hover {
+    background: var(--color-background-dark);
+}
+.free-preset-btn.is-active {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-text-button);
+}
+
+.free-desc {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    margin-bottom: var(--space-md);
+    padding: var(--space-sm) var(--space-md);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-background-light);
+    color: var(--color-text);
+    font-family: var(--font-ui);
+}
+.free-desc::placeholder {
+    color: var(--color-text-light);
+}
+.free-desc:focus {
+    outline: none;
+    border-color: var(--color-accent);
+    background: var(--color-background);
+}
+.free-add-btn {
+    display: block;
+    width: 100%;
+    min-height: 56px;
+    font-size: 1.125rem;
+    font-weight: 700;
+}
+.free-add-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}

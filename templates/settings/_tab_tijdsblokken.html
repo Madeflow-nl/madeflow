@@ -1,0 +1,425 @@
+{% load i18n %}
+{% translate "Er staan al blokken. Vervangen?" as t_blokken_vervangen %}
+{% translate "Dit tijdsblok verwijderen? Bestaande bestellingen behouden hun gekozen tijd." as t_blok_verwijderen %}
+<div class="tijdsblokken-settings">
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Tijdsblokken-functie" %}</h2>
+            <span class="hdr-spacer"></span>
+            <span class="hdr-state {% if tenant.time_slots_enabled %}on{% else %}off{% endif %}">
+                {% if tenant.time_slots_enabled %}
+                    {% translate "Aan" %}
+                {% else %}
+                    {% translate "Uit" %}
+                {% endif %}
+            </span>
+        </div>
+        <div class="card-body">
+            <form method="post" class="ctl-row">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="save_tenant_toggle">
+                <label class="toggle {% if tenant.time_slots_enabled %}on{% endif %}">
+                    <input type="checkbox"
+                           name="time_slots_enabled"
+                           class="js-autosave-toggle"
+                           {% if tenant.time_slots_enabled %}checked{% endif %}>
+                    <span class="toggle-knob"></span>
+                    <span class="toggle-label">{% translate "Tijdsblokken-functie aan" %}</span>
+                </label>
+                {% if saved_marker == "tenant" %}
+                    <span class="saved-hint"><span class="chk">&#10003;</span> {% translate "Opgeslagen" %}</span>
+                {% endif %}
+            </form>
+            {% if tenant.time_slots_enabled %}
+                <span class="form-hint">{% translate "Schuifje = meteen aan of uit (zonder opslaan-knop). Per locatie hieronder bepaal je of die locatie tijdsblokken gebruikt." %}</span>
+            {% else %}
+                <span class="form-hint">{% translate "Als uit: klant kiest alleen een datum bij afhaal, geen tijd. Bestaande orders blijven werken." %}</span>
+            {% endif %}
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Standaardinstellingen" %}</h2>
+        </div>
+        <div class="card-body">
+            <div class="ctl-row">
+                <form method="post" class="field-inline">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="save_tenant_capacity">
+                    <label class="form-label st-margin-0" for="default_slot_capacity">{% translate "Max. orders per blok" %}</label>
+                    <input type="number"
+                           id="default_slot_capacity"
+                           name="default_slot_capacity"
+                           value="{{ tenant.default_slot_capacity }}"
+                           min="1"
+                           class="form-input form-input--num">
+                    <button type="submit" class="bo-btn bo-btn-primary bo-btn-sm">{% translate "Opslaan" %}</button>
+                </form>
+                <div class="field-inline">
+                    <span class="form-label st-margin-0">{% translate "Hold-tijd in checkout" %}</span>
+                    <span class="form-hint">
+                        {% blocktranslate trimmed with minuten=slot_hold_minutes %}
+                            {{ minuten }} minuten (vast).
+                        {% endblocktranslate %}
+                    </span>
+                </div>
+            </div>
+            <span class="form-hint st-margin-top-8px">{% translate "Een getal heeft een eigen Opslaan-knop. Per locatie kun je dit overschrijven." %}</span>
+        </div>
+    </div>
+    {% if not tenant.time_slots_enabled %}
+        <div class="card">
+            <div class="card-body">
+                <span class="form-hint">{% translate "Schakel de hoofdtoggle aan om per locatie blokken te configureren." %}</span>
+            </div>
+        </div>
+    {% elif not location_rows %}
+        <div class="card">
+            <div class="card-body">
+                <span class="form-hint">{% translate "Nog geen locaties. Voeg eerst een afhaallocatie toe onder Locaties." %}</span>
+            </div>
+        </div>
+    {% else %}
+        {% for row in location_rows %}
+            <div class="card card--location" id="loc-{{ row.location.id }}">
+                <div class="card-header">
+                    <h2 class="card-title">{{ row.location.name }}</h2>
+                    <span class="hdr-spacer"></span>
+                    <span class="hdr-state {% if row.location.time_slots_enabled %}on{% else %}off{% endif %}">
+                        {% if row.location.time_slots_enabled %}
+                            {% translate "Tijdsblokken aan" %}
+                        {% else %}
+                            {% translate "Uit" %}
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="card-body">
+                    <div class="ctl-row">
+                        <form method="post" class="field-inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="toggle_location">
+                            <input type="hidden" name="location_id" value="{{ row.location.id }}">
+                            <label class="toggle {% if row.location.time_slots_enabled %}on{% endif %}">
+                                <input type="checkbox"
+                                       name="time_slots_enabled"
+                                       class="js-autosave-toggle"
+                                       {% if row.location.time_slots_enabled %}checked{% endif %}>
+                                <span class="toggle-knob"></span>
+                                <span class="toggle-label">{% translate "Tijdsblokken aan voor deze locatie" %}</span>
+                            </label>
+                        </form>
+                        {% if saved_marker == row.location.id %}
+                            <span class="saved-hint"><span class="chk">&#10003;</span> {% translate "Opgeslagen" %}</span>
+                        {% endif %}
+                        {% if row.location.time_slots_enabled %}
+                            <span class="hdr-spacer"></span>
+                            <form method="post" class="field-inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="update_location_capacity">
+                                <input type="hidden" name="location_id" value="{{ row.location.id }}">
+                                <label class="form-label st-margin-0" for="capacity-{{ row.location.id }}">{% translate "Capaciteit" %}</label>
+                                <input type="number"
+                                       id="capacity-{{ row.location.id }}"
+                                       name="slot_capacity_override"
+                                       value="{{ row.location.slot_capacity_override|default_if_none:'' }}"
+                                       min="1"
+                                       placeholder="{{ tenant.default_slot_capacity }}"
+                                       class="form-input form-input--num">
+                                <button type="submit" class="bo-btn bo-btn-secondary bo-btn-sm">{% translate "Opslaan" %}</button>
+                            </form>
+                        {% endif %}
+                    </div>
+                    {% if not row.location.time_slots_enabled %}
+                        <span class="form-hint st-margin-top-6px">{% translate "Uit voor deze locatie. Klanten kiezen hier alleen een datum." %}</span>
+                    {% else %}
+                        <span class="form-hint st-margin-top-6px">
+                            {% if row.capacity_inherited %}
+                                {% blocktranslate trimmed with aantal=row.effective_capacity standaard=tenant.default_slot_capacity %}
+                                    Effectief: {{ aantal }} per blok (geërfd van standaard). Leeg = erven van standaard ({{ standaard }}).
+                                {% endblocktranslate %}
+                            {% else %}
+                                {% blocktranslate trimmed with aantal=row.effective_capacity standaard=tenant.default_slot_capacity %}
+                                    Effectief: {{ aantal }} per blok (afwijkend). Leeg = erven van standaard ({{ standaard }}).
+                                {% endblocktranslate %}
+                            {% endif %}
+                        </span>
+                        <hr class="divider">
+                        <form method="post"
+                              class="slots-toolbar"
+                              {% if row.has_slots %}onsubmit="return confirm('{{ t_blokken_vervangen|escapejs }}');"{% endif %}>
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="generate_slots">
+                            <input type="hidden" name="location_id" value="{{ row.location.id }}">
+                            {% if row.has_slots %}<input type="hidden" name="overwrite" value="1">{% endif %}
+                            <button type="submit"
+                                    class="bo-btn bo-btn-secondary bo-btn-sm"
+                                    {% if not row.can_generate %}disabled{% endif %}>
+                                {% translate "Genereer blokken uit openingstijden" %}
+                            </button>
+                            <span class="slots-toolbar-lbl">{% translate "Bloklengte" %}</span>
+                            <select name="block_minutes"
+                                    class="slots-toolbar-select"
+                                    {% if not row.can_generate %}disabled{% endif %}>
+                                <option value="30">{% blocktranslate with minuten=30 %}{{ minuten }} min{% endblocktranslate %}</option>
+                                <option value="60" selected>{% blocktranslate with minuten=60 %}{{ minuten }} min{% endblocktranslate %}</option>
+                                <option value="90">{% blocktranslate with minuten=90 %}{{ minuten }} min{% endblocktranslate %}</option>
+                            </select>
+                            <span class="slots-toolbar-hint{% if not row.can_generate %} warn{% endif %}">
+                                {% if row.can_generate %}
+                                    {% translate "Vult elke open dag in een keer met blokken op basis van de openingstijden. Daarna schaaf je elk blok los bij." %}
+                                {% else %}
+                                    {% translate "Vul eerst openingstijden in onder Locaties." %}
+                                {% endif %}
+                            </span>
+                        </form>
+                        {% if row.warnings %}
+                            <div class="st-margin-0-0-12px">
+                                {% for warning in row.warnings %}
+                                    <span class="form-hint">
+                                        {% blocktranslate trimmed with waarschuwing=warning %}
+                                            Let op: {{ waarschuwing }}
+                                        {% endblocktranslate %}
+                                    </span>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                        {% if row.show_quickstart %}
+                            <form class="st-margin-0-0-14px" method="post">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="quickstart">
+                                <input type="hidden" name="location_id" value="{{ row.location.id }}">
+                                <button type="submit" class="bo-btn bo-btn-primary bo-btn-sm">
+                                    {% translate "Vul mijn week alvast in (60 min uit openingstijden)" %}
+                                </button>
+                                <span class="form-hint st-margin-top-6px">{% translate "Maakt blokken voor elke open dag. Je kunt daarna elk blok los bijschaven of verwijderen." %}</span>
+                            </form>
+                        {% endif %}
+                        {% for day in row.days %}
+                            <div class="day-row{% if not day.is_open %} is-closed{% endif %}">
+                                <div class="day-col-name">
+                                    <div class="day-name">{{ day.label }}</div>
+                                    {% if day.is_open %}
+                                        <div class="day-opening">{{ day.opening }}</div>
+                                    {% else %}
+                                        <span class="day-closed-tag">{% translate "Gesloten" %}</span>
+                                    {% endif %}
+                                </div>
+                                <div class="day-col-slots">
+                                    {% if day.is_open or day.slots %}
+                                        <div class="chip-wrap">
+                                            {% for slot in day.slots %}
+                                                <form method="post"
+                                                      class="slot-chip"
+                                                      data-chip
+                                                      onsubmit="return confirm('{{ t_blok_verwijderen|escapejs }}');">
+                                                    {% csrf_token %}
+                                                    <input type="hidden" name="action" value="delete_slot">
+                                                    <input type="hidden" name="slot_id" value="{{ slot.id }}">
+                                                    <button type="button" class="chip-label" data-edit-open>
+                                                        {{ slot.start_time|time:'H:i' }}-{{ slot.end_time|time:'H:i' }}
+                                                        <span class="cap{% if slot.is_capacity_override %} over{% endif %}"
+                                                              title="{% if slot.is_capacity_override %}{% translate "afwijkend" %}{% else %}{% translate "geërfd van standaard" %}{% endif %}">
+                                                            {% blocktranslate trimmed with aantal=slot.effective_capacity %}
+                                                                cap. {{ aantal }}
+                                                            {% endblocktranslate %}
+                                                        </span>
+                                                    </button>
+                                                    <button type="submit"
+                                                            class="chip-x"
+                                                            title="{% translate "Verwijderen" context "definitief verwijderen" %}">
+                                                        &times;
+                                                    </button>
+                                                </form>
+                                                <form method="post" class="slot-chip editing" data-edit-form hidden>
+                                                    {% csrf_token %}
+                                                    <input type="hidden" name="action" value="update_slot">
+                                                    <input type="hidden" name="slot_id" value="{{ slot.id }}">
+                                                    <input type="hidden" name="weekday" value="{{ slot.weekday }}">
+                                                    <input type="time"
+                                                           name="start_time"
+                                                           value="{{ slot.start_time|time:'H:i' }}"
+                                                           class="chip-edit-input">
+                                                    <input type="time"
+                                                           name="end_time"
+                                                           value="{{ slot.end_time|time:'H:i' }}"
+                                                           class="chip-edit-input">
+                                                    <input type="number"
+                                                           name="capacity_override"
+                                                           value="{{ slot.capacity_override|default_if_none:'' }}"
+                                                           min="1"
+                                                           placeholder="{% translate "cap." %}"
+                                                           class="chip-edit-input chip-cap-input">
+                                                    <button type="submit" class="bo-btn bo-btn-primary bo-btn-sm">{% translate "OK" %}</button>
+                                                    <button type="button"
+                                                            class="bo-btn bo-btn-secondary bo-btn-sm"
+                                                            data-edit-cancel>{% translate "Annuleer" %}</button>
+                                                </form>
+                                            {% empty %}
+                                                {% if day.is_open %}
+                                                    <span class="day-empty-hint">{% translate "Nog geen blokken" %} &middot;</span>
+                                                {% endif %}
+                                            {% endfor %}
+                                            {% if day.is_open %}
+                                                <button type="button" class="slot-chip add" data-add-open>{% translate "+ blok" %}</button>
+                                                <form method="post" class="slot-chip editing" data-add-form hidden>
+                                                    {% csrf_token %}
+                                                    <input type="hidden" name="action" value="create_slot">
+                                                    <input type="hidden" name="location_id" value="{{ row.location.id }}">
+                                                    <input type="hidden" name="weekday" value="{{ day.num }}">
+                                                    <input type="time" name="start_time" class="chip-edit-input">
+                                                    <input type="time" name="end_time" class="chip-edit-input">
+                                                    <input type="number"
+                                                           name="capacity_override"
+                                                           min="1"
+                                                           placeholder="{% translate "cap." %}"
+                                                           class="chip-edit-input chip-cap-input">
+                                                    <button type="submit" class="bo-btn bo-btn-primary bo-btn-sm">{% translate "OK" %}</button>
+                                                    <button type="button"
+                                                            class="bo-btn bo-btn-secondary bo-btn-sm"
+                                                            data-edit-cancel>{% translate "Annuleer" %}</button>
+                                                </form>
+                                            {% endif %}
+                                        </div>
+                                        {% if day.is_open %}
+                                            <div class="day-actions">
+                                                <div class="dd">
+                                                    <button type="button" class="dd-toggle" data-dd-toggle>{% translate "Neem over van" %} &#9662;</button>
+                                                    <div class="dd-menu">
+                                                        <form method="post"
+                                                              {% if day.slots %}{% blocktranslate asvar t_dag_vervangen with dag=day.label %}{{ dag }} heeft al blokken. Vervangen?{% endblocktranslate %}onsubmit="return confirm('{{ t_dag_vervangen|escapejs }}');"{% endif %}>
+                                                            {% csrf_token %}
+                                                            <input type="hidden" name="action" value="copy_day">
+                                                            <input type="hidden" name="location_id" value="{{ row.location.id }}">
+                                                            <input type="hidden" name="target_weekday" value="{{ day.num }}">
+                                                            {% if day.slots %}<input type="hidden" name="overwrite" value="1">{% endif %}
+                                                            {% for wd, wlabel in weekday_choices %}
+                                                                {% if wd != day.num %}
+                                                                    <button type="submit" name="source_weekday" value="{{ wd }}" class="dd-item">{{ wlabel }}</button>
+                                                                {% endif %}
+                                                            {% endfor %}
+                                                        </form>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        {% endif %}
+                                    {% else %}
+                                        <div class="day-closed-msg">{% translate "Gesloten - geen blokken op deze dag." %}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% endfor %}
+                        {% if row.occupancy.rows %}
+                            <label class="form-label st-margin-top-14px">{% translate "Zo kiest je klant straks" %}</label>
+                            <span class="form-hint st-margin-bottom-6px">{% translate "Per blok het aantal bestellingen tegenover de capaciteit. Een vol blok kan de klant niet meer kiezen." %}</span>
+                            <div class="slot-occupancy-wrap">
+                                <table class="slot-occupancy">
+                                    <thead>
+                                        <tr>
+                                            <th>{% translate "Dag" %}</th>
+                                            {% for t in row.occupancy.slot_times %}<th>{{ t }}</th>{% endfor %}
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for r in row.occupancy.rows %}
+                                            <tr>
+                                                <td class="occ-day">
+                                                    {{ r.label }}
+                                                    {% if r.is_today %}
+                                                        <span class="occ-today">{% translate "vandaag" %}</span>
+                                                    {% endif %}
+                                                </td>
+                                                {% for cell in r.cells %}
+                                                    <td>
+                                                        {% if cell %}
+                                                            <span class="occ-cell occ-{{ cell.status }}"
+                                                                  title="{% if cell.status == 'full' %}{% translate "Vol, klant kan dit blok niet kiezen" %}{% else %}{% translate "Nog plek" %}{% endif %}">
+                                                                {{ cell.usage }}/{{ cell.capacity }}
+                                                                <span class="st-cel-status">
+                                                                    {% if cell.status == 'full' %}
+                                                                        {% translate "vol" %}
+                                                                    {% else %}
+                                                                        {% translate "nog plek" %}
+                                                                    {% endif %}
+                                                                </span>
+                                                            </span>
+                                                        {% else %}
+                                                            <span class="occ-none">&mdash;</span>
+                                                        {% endif %}
+                                                    </td>
+                                                {% endfor %}
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+        {% endfor %}
+    {% endif %}
+</div>
+<script>
+// Bewaar/herstel scrollpositie over een opslaan-redirect (PRG), zodat de pagina
+// niet naar boven 'schiet'. Plus: auto-opslaan toggles, klik-om-te-bewerken chips,
+// en de "Neem over van"-dropdown. Backoffice = JS gegarandeerd.
+(function () {
+    var KEY = "tijdsblokken_scroll";
+    if ("scrollRestoration" in history) {
+        history.scrollRestoration = "manual";
+    }
+    var saved = sessionStorage.getItem(KEY);
+    if (saved !== null) {
+        window.scrollTo({ top: parseInt(saved, 10), left: 0, behavior: "instant" });
+        sessionStorage.removeItem(KEY);
+    }
+    document.querySelectorAll("form").forEach(function (form) {
+        form.addEventListener("submit", function () {
+            sessionStorage.setItem(KEY, String(window.scrollY));
+        });
+    });
+    // Auto-opslaan: een toggle omzetten verstuurt direct zijn eigen mini-form.
+    document.querySelectorAll(".js-autosave-toggle").forEach(function (toggle) {
+        toggle.addEventListener("change", function () {
+            if (toggle.form) {
+                toggle.form.requestSubmit();
+            }
+        });
+    });
+    // Klik-om-te-bewerken: chip <-> edit-form. De edit-form is de directe sibling
+    // van de chip; cancel keert terug naar de vorige sibling (chip of "+ blok").
+    function showSibling(el, next) {
+        el.hidden = true;
+        if (next) { next.hidden = false; }
+    }
+    document.querySelectorAll("[data-edit-open], [data-add-open]").forEach(function (trigger) {
+        trigger.addEventListener("click", function () {
+            var current = trigger.matches("[data-add-open]") ? trigger : trigger.closest("[data-chip]");
+            var form = current.nextElementSibling;
+            showSibling(current, form);
+            var first = form.querySelector("input[type=time]");
+            if (first) { first.focus(); }
+        });
+    });
+    document.querySelectorAll("[data-edit-cancel]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+            var form = btn.closest("[data-edit-form], [data-add-form]");
+            showSibling(form, form.previousElementSibling);
+        });
+    });
+    // "Neem over van"-dropdown openen/sluiten.
+    document.querySelectorAll("[data-dd-toggle]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+            var dd = btn.closest(".dd");
+            var wasOpen = dd.classList.contains("open");
+            document.querySelectorAll(".dd.open").forEach(function (d) { d.classList.remove("open"); });
+            if (!wasOpen) { dd.classList.add("open"); }
+        });
+    });
+    document.addEventListener("click", function (e) {
+        if (!e.target.closest(".dd")) {
+            document.querySelectorAll(".dd.open").forEach(function (d) { d.classList.remove("open"); });
+        }
+    });
+})();
+</script>

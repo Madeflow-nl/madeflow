@@ -1,0 +1,59 @@
+{% extends basis|default:"webshop/thema/base.html" %}
+{% load static %}
+{% comment %}
+Eén artikel in de kennisrubriek (docs/features/winkelpaginas.md, "Artikelen"). Platte tekst in
+tussenkoppen en alinea's, de knoppen van de bakker onderaan. Leesbaar zonder JavaScript.
+{% endcomment %}
+{% block extra_head %}
+    <link rel="stylesheet"
+          href="{% static 'css/webshop/winkel.css' %}?v={{ static_version }}">
+    <script type="application/ld+json">{{ jsonld|safe }}</script>
+{% endblock %}
+{% block content %}
+    {% if basis %}
+        {# Webshopjasje (ADR-0016): zoekbalk, kruimel en het lichte paneel van het assortiment. #}
+        {% include "webshop/winkel/_zoekkop.html" %}
+    {% endif %}
+    <div class="wrap kennis{% if basis %} winkel{% endif %}">
+        {% if basis %}
+            <nav class="winkel-kruimel" aria-label="Kruimelpad">
+                <a class="winkel-kruimel__terug" href="{% url 'shop-winkel' %}"><span aria-hidden="true">&#8592;</span> Alle producten</a>
+                <span class="winkel-kruimel__scheid" aria-hidden="true">/</span>
+                <span class="winkel-kruimel__hier" aria-current="page">{{ pagina.artikel.titel }}</span>
+            </nav>
+        {% else %}
+            <nav class="kruimel" aria-label="Kruimelpad">
+                <ol>
+                    <li>
+                        <a href="{% url 'shop-home' %}">{{ tenant_name }}</a>
+                    </li>
+                    <li>
+                        <a href="{% url 'shop-winkel' %}">Winkel</a>
+                    </li>
+                    <li aria-current="page">{{ pagina.artikel.titel }}</li>
+                </ol>
+            </nav>
+        {% endif %}
+        <article {% if basis %}class="winkel-blok"{% endif %}>
+            <h1 {% if basis %}class="winkel-titel"{% endif %}>{{ pagina.artikel.titel }}</h1>
+            {% for blok in pagina.blokken %}
+                {% if blok.kop %}
+                    <h2>{{ blok.tekst }}</h2>
+                {% else %}
+                    <p {% if forloop.first %}class="kennis__intro"{% endif %}>{{ blok.tekst }}</p>
+                {% endif %}
+            {% endfor %}
+            {% if tenant.winkelpaginas_auteur %}
+                <p class="pp__auteur">Geschreven door {{ tenant.winkelpaginas_auteur }}, {{ tenant_name }}.</p>
+            {% endif %}
+            {% if pagina.knoppen %}
+                <p class="kennis__knoppen">
+                    {% for knop in pagina.knoppen %}
+                        <a href="{{ knop.url }}">{{ knop.tekst }}</a>
+                        {% if not forloop.last %}·{% endif %}
+                    {% endfor %}
+                </p>
+            {% endif %}
+        </article>
+    </div>
+{% endblock content %}

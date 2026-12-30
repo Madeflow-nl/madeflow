@@ -1,0 +1,222 @@
+{% extends "emails/base_email.html" %}
+{% load announcements_tags i18n mail_taal %}
+{% block announcement_block %}
+    {% announcement_block_for "order_confirmation" %}
+{% endblock %}
+{% block preheader %}
+    {% mailtaal %}
+        {% blocktranslate trimmed with datum=pickup_date locatie=pickup_location %}
+            Ophalen op {{ datum }} bij {{ locatie }}
+        {% endblocktranslate %}
+    {% endmailtaal %}
+{% endblock %}
+{% block status_banner %}
+    {% mailtaal %}
+        {% translate "Vaste bestelling nog niet gestart" as t_niet_gestart %}
+        {% translate "Je bestelling is gelukt!" as t_gelukt %}
+    {% endmailtaal %}
+    {% if activation_show %}
+        {% include "emails/components/_status_banner.html" with banner_text=t_niet_gestart banner_color=warning banner_tint=warning_tint %}
+    {% else %}
+        {% include "emails/components/_status_banner.html" with banner_text=t_gelukt banner_color=success banner_tint=success_tint %}
+    {% endif %}
+{% endblock %}
+{% block content %}
+    {% mailtaal %}
+        {% blocktranslate asvar t_hoi with naam=voornaam %}Hoi {{ naam }},{% endblocktranslate %}
+        {% translate "Je cadeaubroodje is besteld. We bakken het met plezier voor je. Hieronder staat je ophaalmoment." as t_cadeau %}
+        {% blocktranslate asvar t_bedankt with naam=bakkerij_naam %}Bedankt voor je bestelling bij {{ naam }}! We gaan direct voor je aan de slag.{% endblocktranslate %}
+        {% translate "Je betaalt bij afhalen. Neem contant geld of een pinpas mee." as t_contant %}
+        {% translate "Je ontvangt je factuur in een aparte email." as t_factuur %}
+    {% endmailtaal %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">{{ t_hoi }}</h2>
+    {% if activation_show %}
+        {% include "emails/components/_activation_block.html" %}
+    {% endif %}
+    {% if settle_after_payment %}
+        {% include "emails/components/_payment_hold_notice.html" %}
+    {% endif %}
+    <p style="margin: 0 0 24px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">
+        {% if gift_order %}
+            {{ t_cadeau }}
+        {% else %}
+            {{ t_bedankt }}
+        {% endif %}
+    </p>
+    {% if payment_method == "cod" %}
+        <p style="margin: 0 0 24px 0;
+                  font-family: {{ font_body }};
+                  font-size: 14px;
+                  line-height: 1.6;
+                  color: {{ text }}">{{ t_contant }}</p>
+    {% endif %}
+    {% include "emails/components/_pickup_block.html" %}
+    {% include "emails/components/_customer_details.html" %}
+    {% include "emails/components/_order_card.html" %}
+    {% if cutoff %}
+        {% if gift_order %}
+            {% include "emails/components/_wijzig_deadline.html" with soort="ander_moment" %}
+        {% else %}
+            {% include "emails/components/_wijzig_deadline.html" with soort="aanpassen" %}
+        {% endif %}
+    {% endif %}
+    {% if order.wants_invoice %}
+        <p style="margin: 16px 0 0 0;
+                  font-family: {{ font_body }};
+                  font-size: 13px;
+                  line-height: 1.6;
+                  color: {{ text_light }}">{{ t_factuur }}</p>
+    {% endif %}
+    {% if recurring_offer_show %}
+        <table role="presentation"
+               width="100%"
+               cellspacing="0"
+               cellpadding="0"
+               border="0"
+               style="margin: 24px 0 0 0;
+                      background-color: {{ bg_accent }};
+                      border: 1px dashed {{ border }};
+                      border-radius: 8px">
+            <tr>
+                <td style="padding: 18px 16px">
+                    <h3 style="margin: 0 0 8px 0;
+                               font-family: {{ font_heading }};
+                               font-style: {{ font_heading_style }};
+                               font-size: 17px;
+                               color: {{ text_accent }}">
+                        {% mailtaal %}
+                            {% translate "Nooit meer vergeten te bestellen?" %}
+                        {% endmailtaal %}
+                    </h3>
+                    <p style="margin: 0 0 14px 0;
+                              font-family: {{ font_body }};
+                              font-size: 14px;
+                              line-height: 1.6;
+                              color: {{ text }}">
+                        {% mailtaal %}
+                            {% if recurring_offer_has_account %}
+                                {% translate "Met één klik maak je een vaste bestelling aan." %}
+                            {% else %}
+                                {% translate "Maak een account aan. Met één klik maak je een vaste bestelling aan." %}
+                            {% endif %}
+                        {% endmailtaal %}
+                    </p>
+                    <table role="presentation"
+                           width="100%"
+                           cellspacing="0"
+                           cellpadding="0"
+                           border="0"
+                           style="margin: 0 0 16px 0">
+                        <tr>
+                            <td style="padding: 8px 0;
+                                       border-bottom: 1px solid {{ border }};
+                                       font-family: {{ font_body }};
+                                       font-size: 13px;
+                                       line-height: 1.6;
+                                       color: {{ text }}">
+                                {% mailtaal %}
+                                    {% translate "Elke week liggen jouw broden voor je klaar." %}
+                                {% endmailtaal %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 8px 0;
+                                       border-bottom: 1px solid {{ border }};
+                                       font-family: {{ font_body }};
+                                       font-size: 13px;
+                                       line-height: 1.6;
+                                       color: {{ text }}">
+                                {% mailtaal %}
+                                    {# Het ritme begint in NL met "1x": geen hoofdletter nodig, zodat elke taal het zelf plaatst (77T019). #}
+                                    {% if recurring_offer_niets_te_betalen %}
+                                        {% translate "Niets te betalen." %}
+                                    {% elif recurring_offer_pays_on_account %}
+                                        {% if recurring_offer_factuurritme %}
+                                            {% blocktranslate with ritme=recurring_offer_factuurritme %}{{ ritme }} een factuur.{% endblocktranslate %}
+                                        {% else %}
+                                            {% translate "Betalen op rekening." %}
+                                        {% endif %}
+                                    {% else %}
+                                        {% if recurring_offer_factuurritme %}
+                                            {% blocktranslate with ritme=recurring_offer_factuurritme %}{{ ritme }} betalen via automatische incasso.{% endblocktranslate %}
+                                        {% else %}
+                                            {% translate "Betalen via automatische incasso." %}
+                                        {% endif %}
+                                    {% endif %}
+                                {% endmailtaal %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 8px 0 0 0;
+                                       font-family: {{ font_body }};
+                                       font-size: 13px;
+                                       line-height: 1.6;
+                                       color: {{ text }}">
+                                {% mailtaal %}
+                                    {% translate "Je kan altijd aanpassen, toevoegen, pauzeren of stoppen." %}
+                                {% endmailtaal %}
+                            </td>
+                        </tr>
+                    </table>
+                    {% if recurring_offer_has_account %}
+                        {% mailtaal %}
+                            {% translate "Ja, laat dit elke week terugkomen" as t_terugkomen %}
+                        {% endmailtaal %}
+                        {% include "emails/components/_cta_button.html" with cta_url=recurring_offer_url cta_text=t_terugkomen %}
+                    {% endif %}
+                    <p style="margin: 0;
+                              font-family: {{ font_body }};
+                              font-size: 12px;
+                              line-height: 1.6;
+                              text-align: center;
+                              color: {{ text_light }}">
+                        {% mailtaal %}
+                            {% translate "Liever niet? Dan hoef je niets te doen, deze bestelling blijft eenmalig." %}
+                        {% endmailtaal %}
+                    </p>
+                </td>
+            </tr>
+        </table>
+    {% endif %}
+    {% include "emails/components/_recepten_per_mail.html" %}
+{% endblock %}
+{% block cta %}
+    {% mailtaal %}
+        {% translate "Wijzig je bestelling" as t_wijzig %}
+        {% translate "Maak account aan & wijzig je bestelling" as t_account_wijzig %}
+        {% translate "Maak een account aan" as t_account %}
+        {% translate "Daarmee wijzig je je bestelling of laat je hem elke week terugkomen." as t_account_uitleg %}
+    {% endmailtaal %}
+    {% if activation_show %}
+        {# Eén knop: die staat in het activatieblok bovenaan. #}
+    {% elif show_payment_button %}
+        {% include "emails/components/_cta_button.html" with cta_url=payment_link_url cta_text=payment_cta_text %}
+    {% elif has_account and status_url %}
+        {% include "emails/components/_cta_button.html" with cta_url=status_url cta_text=t_wijzig %}
+    {% elif create_account_url and recurring_offer_show %}
+        {% include "emails/components/_cta_button.html" with cta_url=create_account_url cta_text=t_account %}
+        <p style="margin: -12px 0 24px 0;
+                  font-family: {{ font_body }};
+                  font-size: 12px;
+                  line-height: 1.6;
+                  text-align: center;
+                  color: {{ text_light }}">{{ t_account_uitleg }}</p>
+    {% elif create_account_url %}
+        {% include "emails/components/_cta_button.html" with cta_url=create_account_url cta_text=t_account_wijzig %}
+    {% elif status_url %}
+        {% include "emails/components/_cta_button.html" with cta_url=status_url cta_text=t_wijzig %}
+    {% endif %}
+{% endblock %}
+{% block extra_content %}
+    {% include "emails/components/_bakker_tip.html" %}
+    {% include "emails/components/_faq_block.html" %}
+    {% include "emails/components/_contact_block.html" %}
+{% endblock %}

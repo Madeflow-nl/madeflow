@@ -1,0 +1,230 @@
+{% comment %}
+De lade van één levering uit de vaste bestelling, gepland of al klaarstaand
+(PLAN_HERHAALBESTELLING_BEGRIJPELIJK COMMIT_22, mockup 2-5 en 8b): aantallen, de productkiezer,
+Sla deze over, Toch mijn gewone bestelling, de scope-vraag (alleen deze of ook alle volgende) en
+Opslaan via POST /api/order-schedules/<id>/levering/.
+Andere dag (PLAN_LEVERING_ANDERE_DAG COMMIT_5): modus "datum" met een datumveld en, als het mag,
+"alleen deze keer" of "voortaan" (dat laatste via POST wijzig/ met pickup_date). Een dichte dag
+opent meteen op de datumkeuze. Paste niet alles, dan geen scope-vraag en de
++ van een vol product staat uit. Eén lade voor de hele pagina; een rij of orderkaart opent hem
+met `$dispatch('lade-open', '<lade_id>')` en de JSON uit `lade_data`.
+De melding na opslaan staat bovenaan in `role="status"`. Vaste teksten in de taal van de klant
+(61T017); de schermlezerlabels per regel vullen de productnaam met split/join, zodat "$&" in een
+naam letterlijk blijft (`@@` staat op de plek van de naam).
+{% endcomment %}
+{% load i18n %}
+{% blocktranslate asvar label_minder with product="@@" %}{{ product }} een minder{% endblocktranslate %}
+{% blocktranslate asvar label_meer with product="@@" %}{{ product }} een meer{% endblocktranslate %}
+{% blocktranslate asvar label_meer_vol with product="@@" %}{{ product }} een meer, vol op deze dag{% endblocktranslate %}
+<div x-data="leveringLade()"
+     @lade-open.window="openLade($event.detail)"
+     @keydown.escape.window="sluit()">
+    {# Buiten het paneel: dat heeft een transform, en dan hangt een fixed modal erbinnen. #}
+    {% include "webshop/_add_product_modal.html" with add_modal_hide_trigger=True %}
+    <p x-show="melding"
+       x-text="melding"
+       x-cloak
+       class="rec-edit-toast lade-melding"
+       role="status"></p>
+    <div class="detail-backdrop"
+         :class="{ 'open': open }"
+         @click.self="sluit()"
+         x-cloak>
+        <div class="detail-panel lade-panel"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="lade-titel">
+            <template x-if="data">
+                <div class="lade-body">
+                    <div class="lade-kop">
+                        <h2 class="rec-modal-title"
+                            id="lade-titel"
+                            tabindex="-1"
+                            x-text="data.titel"></h2>
+                        <button type="button"
+                                class="lade-sluit"
+                                @click="sluit()"
+                                aria-label="{% translate "Sluiten" %}">&times;</button>
+                    </div>
+                    <template x-if="data.soort === 'overgeslagen'">
+                        <div>
+                            <p class="lade-uitleg">{% translate "Deze levering sla je over." %}</p>
+                            <div class="recurring-card-actions">
+                                <button type="button"
+                                        class="btn-tertiary btn-tertiary--accent"
+                                        :disabled="bezig"
+                                        @click="gewoon()">{% translate "Toch leveren" %}</button>
+                            </div>
+                        </div>
+                    </template>
+                    <template x-if="data.soort !== 'overgeslagen' && modus === 'datum'">
+                        <div class="lade-datum">
+                            <p x-show="data.alleen_datum"
+                               class="lade-uitleg"
+                               x-text="data.dicht_uitleg"></p>
+                            <label class="rec-modal-label" for="lade-nieuwe-dag">{% translate "Nieuwe dag" %}</label>
+                            <input type="date"
+                                   id="lade-nieuwe-dag"
+                                   class="rec-modal-input"
+                                   x-model="nieuweDatum"
+                                   @input="samenVraag = null"
+                                   :min="data.datum_min"
+                                   :max="data.datum_max">
+                            <fieldset class="lade-scope"
+                                      x-show="data.toon_voortaan && datumGeldig() && !samenVraag">
+                                <legend class="checkout-recurring-question">{% translate "Alleen deze keer of voortaan?" %}</legend>
+                                <div class="checkout-recurring-choice">
+                                    <label class="checkout-recurring-option"
+                                           :class="{ 'selected': datumScope === 'alleen' }">
+                                        <input type="radio"
+                                               name="lade-datum-scope"
+                                               value="alleen"
+                                               x-model="datumScope">
+                                        <span>
+                                            <span class="checkout-recurring-option-title" x-text="datumTekst('alleen')"></span>
+                                            <span class="checkout-recurring-option-sub">{% translate "Je vaste bestelling blijft zoals hij is" %}</span>
+                                        </span>
+                                    </label>
+                                    <label class="checkout-recurring-option"
+                                           :class="{ 'selected': datumScope === 'voortaan' }">
+                                        <input type="radio"
+                                               name="lade-datum-scope"
+                                               value="voortaan"
+                                               x-model="datumScope">
+                                        <span>
+                                            <span class="checkout-recurring-option-title"
+                                                  x-text="datumTekst('voortaan')"></span>
+                                            <span class="checkout-recurring-option-sub"
+                                                  x-text="datumTekst('voortaan_sub')"></span>
+                                        </span>
+                                    </label>
+                                </div>
+                            </fieldset>
+                            <div x-show="samenVraag" role="status">
+                                <p class="lade-uitleg"
+                                   x-text="samenVraag && (samenVraag.kan_erbij ? samenVraag.detail : samenVraag.uitleg)">
+                                </p>
+                                <div class="recurring-card-actions lade-acties">
+                                    <button type="button"
+                                            class="oe-btn oe-btn-primary"
+                                            x-show="samenVraag && samenVraag.kan_erbij"
+                                            :disabled="bezig"
+                                            @click="samenvoegen(true)">
+                                        {% translate "Samenvoegen" context "levering bij bestelling" %}
+                                    </button>
+                                    <button type="button"
+                                            class="oe-btn oe-btn-tertiary"
+                                            :disabled="bezig"
+                                            @click="samenvoegen(false)">{% translate "Toch apart" %}</button>
+                                </div>
+                            </div>
+                            <div class="recurring-card-actions lade-acties"
+                                 x-show="!data.alleen_datum">
+                                <button type="button"
+                                        class="btn-tertiary"
+                                        :disabled="bezig"
+                                        @click="terugNaarRegels()">{% translate "Terug naar de producten" %}</button>
+                            </div>
+                        </div>
+                    </template>
+                    <template x-if="data.soort !== 'overgeslagen' && modus === 'regels'">
+                        <div>
+                            <p x-show="data.soort === 'afwijkend'" class="lade-uitleg">
+                                {% translate "Deze levering is alleen deze keer anders dan je vaste bestelling." %}
+                            </p>
+                            <p x-show="data.vol_tekst"
+                               x-text="data.vol_tekst"
+                               class="rec-levering-note lade-uitleg"></p>
+                            <p x-show="data.extra_tekst"
+                               x-text="data.extra_tekst"
+                               class="lade-uitleg"></p>
+                            <div class="lade-regels">
+                                <template x-for="(regel, i) in lines" :key="regel.product_id + '-' + i">
+                                    <div class="lade-regel">
+                                        <span class="lade-naam" x-text="regel.name"></span>
+                                        <div class="lade-stepper">
+                                            <button type="button"
+                                                    class="lade-step"
+                                                    @click="stap(i, -1)"
+                                                    :disabled="regel.quantity <= 0"
+                                                    :aria-label="'{{ label_minder|escapejs }}'.split('@@').join(regel.name)">
+                                                &minus;
+                                            </button>
+                                            <span class="lade-aantal" x-text="regel.quantity"></span>
+                                            <button type="button"
+                                                    class="lade-step"
+                                                    @click="stap(i, 1)"
+                                                    :disabled="isVol(regel)"
+                                                    :aria-label="(isVol(regel) ? '{{ label_meer_vol|escapejs }}' : '{{ label_meer|escapejs }}').split('@@').join(regel.name)">
+                                                +
+                                            </button>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                            <button type="button"
+                                    class="oe-add-trigger lade-toevoegen"
+                                    @click="kiesProduct()">+ {% translate "Voeg toe uit assortiment" %}</button>
+                            <div class="recurring-card-actions lade-acties">
+                                <button type="button"
+                                        class="btn-tertiary"
+                                        :disabled="bezig"
+                                        @click="slaOver()">{% translate "Sla deze over" %}</button>
+                                <button type="button"
+                                        class="btn-tertiary"
+                                        x-show="data.toon_gewoon"
+                                        :disabled="bezig"
+                                        @click="gewoon()">{% translate "Toch mijn gewone bestelling" %}</button>
+                                <button type="button"
+                                        class="btn-tertiary"
+                                        x-show="data.toon_andere_dag"
+                                        :disabled="bezig"
+                                        @click="kiesAndereDag()">{% translate "Andere dag" %}</button>
+                            </div>
+                            <fieldset class="lade-scope" x-show="data.toon_scope">
+                                <legend class="checkout-recurring-question" x-text="data.vraag"></legend>
+                                <div class="checkout-recurring-choice">
+                                    <label class="checkout-recurring-option"
+                                           :class="{ 'selected': scope === 'alleen_deze' }">
+                                        <input type="radio" name="lade-scope" value="alleen_deze" x-model="scope">
+                                        <span>
+                                            <span class="checkout-recurring-option-title" x-text="data.alleen_titel"></span>
+                                            <span class="checkout-recurring-option-sub">{% translate "Je vaste bestelling blijft zoals hij is" %}</span>
+                                        </span>
+                                    </label>
+                                    <label class="checkout-recurring-option"
+                                           :class="{ 'selected': scope === 'deze_en_volgende' }">
+                                        <input type="radio"
+                                               name="lade-scope"
+                                               value="deze_en_volgende"
+                                               x-model="scope">
+                                        <span>
+                                            <span class="checkout-recurring-option-title" x-text="data.volgende_titel"></span>
+                                            <span class="checkout-recurring-option-sub" x-text="data.volgende_sub"></span>
+                                        </span>
+                                    </label>
+                                </div>
+                            </fieldset>
+                        </div>
+                    </template>
+                    <p x-show="fout" x-text="fout" class="rec-edit-error" role="alert"></p>
+                    <a x-show="data.meer_url" :href="data.meer_url" class="lade-meer">{% translate "Meer wijzigen (dag, afhaalpunt)" %}</a>
+                    <div class="rec-edit-footer">
+                        <span class="rec-edit-footer-info" x-text="data.tot"></span>
+                        <div class="rec-edit-footer-btns">
+                            <button type="button"
+                                    class="oe-btn oe-btn-tertiary"
+                                    :disabled="bezig"
+                                    @click="sluit()">{% translate "Annuleren" %}</button>
+                            <button type="button"
+                                    class="oe-btn oe-btn-primary"
+                                    x-show="data.soort !== 'overgeslagen' && !samenVraag"
+                                    :disabled="bezig || (modus === 'datum' && !datumGeldig())"
+                                    @click="opslaan()">{% translate "Opslaan" %}</button>
+                        </div>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </div>
+</div>

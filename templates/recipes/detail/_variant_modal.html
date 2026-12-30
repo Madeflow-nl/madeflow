@@ -1,0 +1,47 @@
+{# Bron-zoeker "Variant van bestaand deeg" (basisdeegActionsMixin, common/basisdeeg_actions.js). #}
+{# Frame = gedeeld bo-modal-component (bo-modal.css); binnenkant = rd-variant-classes. #}
+{% load i18n %}
+<template x-if="basisdeegModalOpen">
+    <div class="bo-modal-overlay"
+         @click.self="closeVariantDialog()"
+         @keydown.escape.window="closeVariantDialog()">
+        <div class="bo-modal-card"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="rd-variant-title">
+            <h2 class="bo-modal-title" id="rd-variant-title">{% translate "Variant van welk deeg?" %}</h2>
+            <p class="rd-variant-desc">
+                {% translate "Dit recept gaat het gekozen deeg als basis gebruiken. De eigen extra's (zoals een soaker) blijven staan." %}
+            </p>
+            <input type="text"
+                   class="rd-variant-search"
+                   placeholder="{% translate "Zoek een bestaand recept…" %}"
+                   aria-label="{% translate "Zoek een bestaand recept als bron-deeg" %}"
+                   x-model="basisdeegQuery"
+                   @input.debounce.300ms="searchBasisSource(basisdeegQuery)"
+                   x-init="$nextTick(() => $el.focus())">
+            <div class="rd-variant-results" x-show="basisdeegResults.length">
+                <template x-for="r in basisdeegResults" :key="r.id">
+                    <button type="button"
+                            class="rd-variant-item"
+                            :class="basisdeegSelected && basisdeegSelected.id === r.id ? 'rd-variant-item--active' : ''"
+                            @click="pickBasisSource(r)">
+                        <span x-text="r.name"></span>
+                    </button>
+                </template>
+            </div>
+            <template x-if="basisdeegQuery.length >= 2 && !basisdeegResults.length">
+                <p class="rd-variant-empty">{% translate "Geen recepten gevonden." %}</p>
+            </template>
+            <div class="bo-modal-actions">
+                <button type="button"
+                        class="bo-btn bo-btn-secondary bo-btn-sm"
+                        @click="closeVariantDialog()">{% translate "Annuleren" %}</button>
+                <button type="button"
+                        class="bo-btn bo-btn-primary bo-btn-sm"
+                        :disabled="!basisdeegSelected || basisdeegBusy"
+                        @click="selectBasisSource(basisdeegSelected)">{% translate "Koppel als basisdeeg" %}</button>
+            </div>
+        </div>
+    </div>
+</template>

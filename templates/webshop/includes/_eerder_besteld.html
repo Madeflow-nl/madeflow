@@ -1,0 +1,73 @@
+{# Knopje "Eerder besteld" in de kop (winkelweergave rijen, docs/features/winkelweergave.md); alleen voor een ingelogde klant met eerdere bestellingen. #}
+{% load i18n %}
+<div class="winkel-eerder"
+     x-data="eerderBesteld('{{ winkel.tekst_even_op|escapejs }}')"
+     x-show="zichtbaar()"
+     x-cloak
+     @keydown.escape.window="open = false"
+     @click.outside="open = false">
+    <button type="button"
+            class="login-btn winkel-eerder__knop"
+            :class="{ 'is-open': open }"
+            @click="open = !open"
+            :aria-expanded="open ? 'true' : 'false'"
+            aria-haspopup="true">
+        <svg width="16"
+             height="16"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.8"
+             stroke-linecap="round"
+             stroke-linejoin="round"
+             aria-hidden="true">
+            <path d="M4 12a8 8 0 1 0 2.4-5.7" />
+            <path d="M4 4v4h4" />
+            <path d="M12 8v4l3 2" />
+        </svg>
+        <span class="winkel-eerder__tekst">{% translate "Eerder besteld" %}</span>
+    </button>
+    <div class="winkel-eerder__lijst"
+         x-show="open"
+         role="dialog"
+         aria-label="{% translate "Eerder door jou besteld" %}">
+        <div class="winkel-eerder__kop">{% translate "Eerder door jou besteld" %}</div>
+        <template x-for="r in regels()" :key="r.product.id">
+            <div class="winkel-eerder__regel" :class="{ 'is-op': r.op }">
+                <button type="button" class="winkel-eerder__info" @click="openProduct(r)">
+                    <span class="winkel-eerder__foto">
+                        <template x-if="r.product.image">
+                            <img :src="r.product.image" alt="">
+                        </template>
+                    </span>
+                    <span>
+                        <b x-text="r.product.name"></b>
+                        <small x-text="sub(r)"></small>
+                    </span>
+                </button>
+                <button type="button"
+                        class="winkel-eerder__plus"
+                        :disabled="r.op"
+                        :aria-label="plusLabel(r)"
+                        @click="plus(r)">
+                    <span class="winkel-eerder__rond">
+                        <span x-show="toegevoegd !== r.product.id">+</span>
+                        <svg x-show="toegevoegd === r.product.id"
+                             width="14"
+                             height="14"
+                             viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="2.4"
+                             stroke-linecap="round"
+                             stroke-linejoin="round"
+                             aria-hidden="true">
+                            <path d="m5 12 5 5 9-10" />
+                        </svg>
+                    </span>
+                </button>
+            </div>
+        </template>
+        <a class="winkel-eerder__alles" href="{% url 'shop-orders' %}">{% translate "Al je bestellingen" %}</a>
+    </div>
+</div>

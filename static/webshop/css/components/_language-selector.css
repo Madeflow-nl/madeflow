@@ -1,0 +1,103 @@
+/* Taalkeuze in header en mobiel menu (docs/features/meertaligheid.md, anker meertaligheid_shop_anker.html). */
+/* Vlaggetje in de bovenbalk: 44px raakvlak, de vlag zelf 20x14. Met JS ligt de gewone
+   keuzelijst onzichtbaar over de vlag (taalnamen bij openen); zonder JS is de vlag een link. */
+.language-selector {
+    position: relative;
+    display: flex;
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    box-sizing: border-box;
+    border: 1px solid var(--color-border-light);
+    border-radius: 8px;
+    background: var(--color-background-light);
+}
+.language-selector:hover { border-color: var(--color-border); }
+/* Naast de inlog- en mandjeknoppen (webshop) en uitloggen (backoffice) even hoog als die
+   knoppen (ca. 32px), anders oogt het vakje zwaar. */
+.header-actions .language-selector,
+.sidebar-user .language-selector { width: auto; height: auto; }
+.header-actions .language-flag-link,
+.sidebar-user .language-flag-link { padding: 8px 12px; }
+.language-flag-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    border-radius: 8px;
+}
+.language-flag {
+    display: block;
+    width: 20px;
+    height: 14px;
+    border-radius: 2px;
+    box-shadow: 0 0 0 1px var(--color-border);
+}
+.language-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+.language-selector select {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    font-size: 16px; /* geen iOS-zoom bij openen */
+    color: transparent;
+    background: transparent;
+    border: 0;
+    border-radius: 8px;
+    -webkit-appearance: none;
+    appearance: none;
+    cursor: pointer;
+}
+.language-selector select option { color: var(--color-text); background: var(--color-background); }
+.language-selector select:disabled { display: none; }
+.language-selector select:focus-visible,
+.language-flag-link:focus-visible {
+    outline: 2px solid var(--color-text);
+    outline-offset: 2px;
+}
+.language-feedback {
+    max-width: 992px;
+    margin: 16px auto 0;
+    padding: 12px 16px;
+    font: 13px/1.5 var(--font-ui);
+    color: var(--color-text);
+    background: var(--color-background-light);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    scroll-margin-top: 88px; /* niet onder de sticky header schuiven */
+}
+.language-feedback.is-error { border-color: var(--color-error); }
+
+@media (max-width: 1000px) {
+    .language-feedback { margin: 12px 16px 0; }
+}
+/* Met vlag past de nav pas vanaf 900px naast de acties (FR het langst); daaronder het menu-icoon.
+   De naam stopt voor de acties (vlag, account, mandje) en kort zo nodig af. NL-only ongewijzigd. */
+@media (max-width: 899px) {
+    .header-met-taal .nav,
+    .header-met-taal .login-btn-text,
+    .header-met-taal .logout-form { display: none; }
+    .header-met-taal .hamburger,
+    .header-met-taal .mobile-menu { display: block; }
+    .header-met-taal .login-btn { padding: 6px; }
+    .header-met-taal .header-brand {
+        left: 56px;
+        right: 178px; /* acties 166px vanaf de rand + 12px lucht */
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+}
+@media (max-width: 639px) {
+    .header-met-taal .header-brand { left: 48px; }
+}

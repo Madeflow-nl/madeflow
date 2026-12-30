@@ -1,0 +1,173 @@
+{# Kaart "Status" bij een post-bestelling (docs/features/verzendkoppeling.md); zelfde vorm als het statusblok bij afhalen en bezorgen (_status_track.html). #}
+{# Context: zending_blok (stap, regels, chip, overige, klant_mail, gekoppeld, zending), staff_level, bewaak_regels (alleen op de orderdetail: niet-opgeslagen regels eerst opslaan). Formulieren met data-qv-ajax gaan in de snelweergave via AJAX, op de detail als gewone POST met next. #}
+{% load i18n %}
+{% if zending_blok %}
+    {% with stap=zending_blok.stap %}
+        <div class="card status-track-card">
+            <div class="card-header">
+                {% blocktranslate trimmed with wijze=order.get_shipping_method_display %}
+                    Status · {{ wijze }}
+                {% endblocktranslate %}
+            </div>
+            <div class="card-body">
+                <ol class="status-track" role="list">
+                    {% for regel in zending_blok.regels %}
+                        <li class="status-track__step {{ regel.klasse }}"
+                            {% if regel.track == 'current' %}aria-current="step"{% endif %}>
+                            {% if regel.actie and staff_level >= 20 %}
+                                {% with f=zending_blok.chip_form %}
+                                    <form method="post"
+                                          action="{{ f.url }}"
+                                          class="status-track__form"
+                                          id="vzd-chip-{{ order.pk }}"
+                                          data-qv-ajax
+                                          {% if bewaak_regels and f.bevestig %} @submit="blockIfUnsaved($event) || confirm('{{ f.bevestig|escapejs }}') || $event.preventDefault()" {% elif bewaak_regels %} @submit="blockIfUnsaved($event)" {% elif f.bevestig %} onsubmit="return confirm('{{ f.bevestig|escapejs }}');" {% endif %}>
+                                        {% csrf_token %}
+                                        {% for naam, waarde in f.velden %}<input type="hidden" name="{{ naam }}" value="{{ waarde }}">{% endfor %}
+                                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                        <button type="submit" class="status-track__chip">
+                                            <span class="status-track__dot" aria-hidden="true"></span>
+                                            <span class="status-track__chip-label">{{ regel.actie_tekst }}</span>
+                                        </button>
+                                        <span class="status-track__chip-hint">{% translate "← tik om door te zetten" %}</span>
+                                    </form>
+                                {% endwith %}
+                            {% else %}
+                                <span class="status-track__dot" aria-hidden="true"></span>
+                                <span class="status-track__label">{{ regel.naam }}</span>
+                                {% if regel.tijd %}
+                                    <span class="status-track__time">{{ regel.tijd|date:"j M H:i" }}</span>
+                                {% elif regel.extra %}
+                                    <span class="status-track__time">{{ regel.extra }}</span>
+                                {% elif regel.bezig %}
+                                    <span class="status-track__time">{% translate "wordt gemaakt" %}</span>
+                                {% elif regel.track == 'current' %}
+                                    <span class="status-track__time">{% translate "huidig" %}</span>
+                                {% endif %}
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ol>
+                {% if stap.fout %}<p class="vz-melding is-fout" role="alert">{{ stap.fout }}</p>{% endif %}
+                {% if not zending_blok.gekoppeld and not zending_blok.zending %}
+                    <p class="form-hint">
+                        {% translate "Zonder koppeling maak je het label zelf bij PostNL en meld je hem daarna als verzonden." %}
+                    </p>
+                {% endif %}
+                {% if zending_blok.chip == "verzonden" and staff_level >= 20 %}
+                    <label class="form-label" for="vzd-tt-{{ order.pk }}">{% translate "Track en trace (mag leeg)" %}</label>
+                    <input type="text"
+                           id="vzd-tt-{{ order.pk }}"
+                           name="track_trace_code"
+                           form="vzd-chip-{{ order.pk }}"
+                           class="form-input"
+                           maxlength="100"
+                           placeholder="3S...">
+                {% endif %}
+                {% if staff_level >= 20 %}
+                    {% if "adres" in stap.acties %}
+                        <form method="post"
+                              action="{% url 'orders:verzend_adres' %}"
+                              class="vz-adres"
+                              data-qv-ajax>
+                            {% csrf_token %}
+                            <input type="hidden" name="order" value="{{ order.pk }}">
+                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                            <p class="vz-adres-uitleg">
+                                <strong>
+                                    {% if stap.stap == "adres" %}
+                                        {% translate "Er mist een deel van het adres." %}
+                                    {% else %}
+                                        {% translate "Klopt het adres? Pas het aan en probeer het daarna opnieuw." %}
+                                    {% endif %}
+                                </strong>
+                                {% blocktranslate trimmed with adres=order.shipping_address_1|default:_("geen adresregel") postcode=order.shipping_postcode plaats=order.shipping_city %}
+                                    De klant typte: <em>{{ adres }}, {{ postcode }} {{ plaats }}</em>
+                                {% endblocktranslate %}
+                            </p>
+                            <div class="vz-adres-velden">
+                                <label>
+                                    {% translate "Straat" %}
+                                    <input type="text"
+                                           name="straat"
+                                           required
+                                           maxlength="200"
+                                           value="{{ order.shipping_street|default:order.shipping_address_1|default:'' }}">
+                                </label>
+                                <label>
+                                    {% translate "Nr." %}
+                                    <input type="text"
+                                           name="huisnummer"
+                                           inputmode="numeric"
+                                           required
+                                           maxlength="5"
+                                           value="{{ order.shipping_house_number|default:'' }}">
+                                </label>
+                                <label>
+                                    {% translate "Toev." %}
+                                    <input type="text"
+                                           name="toevoeging"
+                                           maxlength="10"
+                                           value="{{ order.shipping_house_number_suffix|default:'' }}">
+                                </label>
+                                <label>
+                                    {% translate "Postcode" %}
+                                    <input type="text"
+                                           name="postcode"
+                                           required
+                                           maxlength="10"
+                                           value="{{ order.shipping_postcode|default:'' }}">
+                                </label>
+                                <label>
+                                    {% translate "Plaats" %}
+                                    <input type="text"
+                                           name="plaats"
+                                           required
+                                           maxlength="100"
+                                           value="{{ order.shipping_city|default:'' }}">
+                                </label>
+                            </div>
+                            <button type="submit" class="bo-btn bo-btn-primary bo-btn-sm">{% translate "Adres opslaan" %}</button>
+                        </form>
+                    {% endif %}
+                    <div class="vz-actions">
+                        {% for actie, tekst in zending_blok.overige %}
+                            <form method="post"
+                                  action="{% url 'orders:verzend_actie' %}"
+                                  data-qv-ajax
+                                  {% if bewaak_regels %}@submit="blockIfUnsaved($event)"{% endif %}>
+                                {% csrf_token %}
+                                <input type="hidden" name="actie" value="{{ actie }}">
+                                <input type="hidden" name="orders" value="{{ order.pk }}">
+                                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                <button type="submit" class="bo-btn bo-btn-secondary bo-btn-sm">{{ tekst }}</button>
+                            </form>
+                        {% endfor %}
+                        {% if "printen" in stap.acties %}
+                            <form method="post"
+                                  action="{% url 'orders:verzend_print' %}"
+                                  target="_blank">
+                                {% csrf_token %}
+                                <input type="hidden" name="actie" value="printen">
+                                <input type="hidden" name="orders" value="{{ order.pk }}">
+                                <button type="submit" class="bo-btn bo-btn-secondary bo-btn-sm">
+                                    {% if zending_blok.gekoppeld %}
+                                        {% translate "Label en pakbon printen" %}
+                                    {% else %}
+                                        {% translate "Pakbon printen" %}
+                                    {% endif %}
+                                </button>
+                            </form>
+                        {% endif %}
+                        {% if stap.track_url %}
+                            <a class="vz-link"
+                               href="{{ stap.track_url }}"
+                               target="_blank"
+                               rel="noopener noreferrer">{% translate "Volg bij PostNL" %}</a>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    {% endwith %}
+{% endif %}

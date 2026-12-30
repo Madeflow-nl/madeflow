@@ -1,0 +1,25 @@
+{% extends "webshop/base.html" %}
+{% load i18n %}
+{% block title %}
+    {% translate "Even wachten" %} - {{ tenant_name }}
+{% endblock %}
+{% block meta_tags %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block page_sidebar %}{% endblock %}
+{% comment %}
+    De 403 van de webshop. Kwam er eerder niet: shop/urls.py had wel een 404- en
+    500-handler, maar geen 403, dus een geblokkeerde klant zag het kale
+    "403 Forbidden" van Django. In de praktijk komt dit vrijwel alleen van een
+    snelheidsrem (te veel pogingen kort achter elkaar), vandaar de copy: geen
+    beschuldiging, wel duidelijk wat te doen.
+{% endcomment %}
+{% block content %}
+    <div class="error-page">
+        <div class="error-content">
+            <h1 class="error-title">{% translate "Even wachten" %}</h1>
+            <p class="error-subtitle">
+                {% translate "Je hebt dit een paar keer snel achter elkaar geprobeerd, daarom hebben we het even geblokkeerd. Wacht een minuutje en probeer het opnieuw. Blijft het misgaan, bel of mail ons dan gerust." %}
+            </p>
+            <a href="{% url 'shop-home' %}" class="btn btn-primary">{% translate "Terug naar de webshop" %}</a>
+        </div>
+    </div>
+{% endblock %}

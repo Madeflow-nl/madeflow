@@ -1,0 +1,76 @@
+{% comment %} Per-klant instellingen (overrides). Tabel rendert uit OVERRIDABLE_FIELDS-
+   registry via context-key `override_rows`. Wijzig/Reset openen modal via
+Alpine-event op het hoofd-blok (_override_edit_modal.html). {% endcomment %}
+{# Context-keys: override_rows, customer, customer_account. #}
+{% load i18n %}
+<div class="card" id="instellingen">
+    <div class="card-header">{% translate "Bestel- en betaalinstellingen" %}</div>
+    <div class="card-body">
+        {% if customer_account %}
+            <table class="bo-overrides-table">
+                <thead>
+                    <tr>
+                        <th>{% translate "Instelling" %}</th>
+                        <th>{% translate "Klantgroep" %}</th>
+                        <th>{% translate "Deze klant" %}</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in override_rows %}
+                        <tr {% if row.is_override %}class="is-override"{% endif %}>
+                            <td>{{ row.label }}</td>
+                            <td class="bo-overrides-default">
+                                {% if row.category_label %}
+                                    {{ row.category_label }}
+                                {% else %}
+                                    <span class="bo-overrides-empty">—</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if row.is_override %}
+                                    {{ row.current_label }}
+                                    <span class="badge--accent">{% translate "Override" %}</span>
+                                {% else %}
+                                    <span class="bo-overrides-inherit">{% translate "volgt klantgroep" %}</span>
+                                {% endif %}
+                            </td>
+                            <td class="bo-overrides-actions" x-data>
+                                <button type="button"
+                                        class="bo-btn bo-btn-secondary bo-btn-sm"
+                                        @click="$store.overrideModal.show('{{ row.field_name }}', '{{ row.label|escapejs }}', '{{ row.current_value|default_if_none:''|escapejs }}', '{{ row.modal_help|escapejs }}')">
+                                    {% if row.is_override %}
+                                        {% translate "Wijzigen" %}
+                                    {% else %}
+                                        {% translate "Aanpassen" %}
+                                    {% endif %}
+                                </button>
+                                {% if row.is_override %}
+                                    <form method="post"
+                                          action="{% url 'customers:reset_account_setting' customer.id row.field_name %}"
+                                          style="display: inline">
+                                        {% csrf_token %}
+                                        <button type="submit" class="bo-btn bo-btn-secondary bo-btn-sm">{% translate "Reset" %}</button>
+                                    </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            <p class="bo-overrides-footnote"
+               style="margin-top: 10px;
+                      font-size: 12px;
+                      color: var(--color-text-light)">
+                {% blocktranslate trimmed %}
+                    Individuele producten kunnen een langere besteltijd hebben dan hierboven. Die telt
+                    per product mee in de webshop.
+                {% endblocktranslate %}
+            </p>
+        {% else %}
+            <p class="cd-tekst-licht">
+                {% translate "Per-klant instellingen zijn beschikbaar nadat deze klant een webshop-account heeft." %}
+            </p>
+        {% endif %}
+    </div>
+</div>

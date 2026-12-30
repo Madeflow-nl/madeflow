@@ -1,0 +1,478 @@
+{% comment %}
+Gedeelde product-picker include (R5b).
+
+Wordt gemount binnen een wrapper-element met `x-data="productPicker(...)"`
+(zie static/js/product-picker.js). De wrapper-ouder luistert op het
+`product-picker:add` event en doet de daadwerkelijke "voeg toe aan order/cart"-
+actie. Deze include weet niets van orders, alleen van producten.
+
+Page-states:
+- loading: spinner
+- empty: "Geen producten gevonden"
+- tile-view (≤20 producten): grid met tegels
+- list-view (>20 producten): scrollable rij-lijst
+- per product: expand-panel met variant/option keuze + qty-stepper
+
+Browser-baseline: Safari 14 (vermijd nieuwe Web APIs zonder fallback).
+Hergebruikt bestaande `.pos-*` CSS classes uit static/css/backoffice/pos.css.
+{% endcomment %}
+{% load i18n static %}
+{% blocktranslate asvar t_vast_online with aantal="%(aantal)s" minuten="%(minuten)s" %}{{ aantal }} vast voor online, nog {{ minuten }} min{% endblocktranslate %}
+{% blocktranslate asvar t_pers_tekst_voor with naam="%(naam)s" %}Persoonlijke tekst voor {{ naam }}{% endblocktranslate %}
+{% blocktranslate asvar t_nog_tekens with aantal="%(aantal)s" %}nog {{ aantal }} tekens{% endblocktranslate %}
+{% blocktranslate asvar t_per_stuk with bedrag="%(bedrag)s" %}+{{ bedrag }} per stuk{% endblocktranslate %}
+{% blocktranslate asvar t_varianten with aantal="%(aantal)s" %}{{ aantal }} varianten{% endblocktranslate %}
+{% blocktranslate asvar t_opties with aantal="%(aantal)s" %}{{ aantal }} optie(s){% endblocktranslate %}
+{% blocktranslate asvar t_boven_max with bedrag="%(bedrag)s" %}Boven het maximum van {{ bedrag }}{% endblocktranslate %}
+{% blocktranslate asvar t_zonder_prijs with namen="%(namen)s" %}Zonder prijs, dus niet te bestellen: {{ namen }}. Geef ze een prijs bij het product.{% endblocktranslate %}
+{% translate "Bedrag incl. btw" as t_bedrag_incl %}
+{% translate "Bedrag excl. btw" as t_bedrag_excl %}
+{% comment %}Diversen-tegel-accent: eigen bestand (pos.css = shrink-only worklist);
+de include draagt z'n eigen CSS mee zodat het op alle 5 picker-schermen laadt.{% endcomment %}
+<link rel="stylesheet"
+      href="{% static 'css/components/_picker_diversen.css' %}">
+<link rel="stylesheet"
+      href="{% static 'css/components/_picker_custom_text.css' %}">
+<link rel="stylesheet"
+      href="{% static 'css/components/_picker_voorraad.css' %}">
+{% translate "Zoeken" as t_zoeken_kort %}
+<div class="pos-product-picker">
+    <div class="pos-tabbar-row">
+        {% comment %}Kassa (touch): kop "Assortiment" links, uitgelijnd op de
+        "Mandje"-kop ernaast. Alleen in touch-modus; de backoffice-picker (flag uit)
+        houdt z'n kale balk.{% endcomment %}
+        <span class="pos-picker-heading" x-show="collapsibleCategories" x-cloak>{% translate "Assortiment" %}</span>
+        {% comment %}Touch-modus (kassa, collapsibleCategories): de categorie-balk
+        wordt een knop die de categorieen INLINE eronder openklapt. Desktop/backoffice
+        houdt de horizontaal scrollende balk.{% endcomment %}
+        {% comment %}Touch-modus met verkoop-data (A4): de meest-verkochte categorieen
+        als directe quick-knoppen in één rustige, horizontaal scrollbare rij; "Meer"
+        opent de volledige lijst (dezelfde accordion hieronder).{% endcomment %}
+        <template x-if="collapsibleCategories && quickCategories.length > 0">
+            <div class="pos-quick-cats" x-show="displayCategories.length > 0" x-cloak>
+                <button type="button"
+                        class="pos-category-tab pos-quick-alles"
+                        :class="{ 'is-active': activeCategory === 'all' && !(productSearch || '').trim() }"
+                        @click="selectCategory('all')">{% translate "Alles" %}</button>
+                <template x-for="cat in quickCategories" :key="cat.slug">
+                    <button type="button"
+                            class="pos-category-tab"
+                            :class="{ 'is-active': activeCategory === cat.slug && !(productSearch || '').trim() }"
+                            @click="selectCategory(cat.slug)"
+                            x-text="cat.name"></button>
+                </template>
+                <button type="button"
+                        class="pos-quick-more"
+                        :class="{ 'is-open': categoriesOpen, 'is-active': activeOutsideQuick }"
+                        :aria-expanded="categoriesOpen"
+                        @click="toggleCategories()">
+                    <span x-show="!activeOutsideQuick">{% translate "Meer" %}</span>
+                    <span x-show="activeOutsideQuick" x-cloak x-text="activeCategoryName"></span>
+                    <svg class="pos-quick-more-pijl"
+                         viewBox="0 0 12 12"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.8"
+                         aria-hidden="true">
+                        <path d="M3 4.5l3 3 3-3" />
+                    </svg>
+                </button>
+            </div>
+        </template>
+        {% comment %}Fallback zonder verkoop-data: de bestaande categorie-knop.{% endcomment %}
+        <template x-if="collapsibleCategories && quickCategories.length === 0">
+            <button type="button"
+                    class="pos-cat-trigger"
+                    :class="{ 'is-open': categoriesOpen }"
+                    x-show="displayCategories.length > 0"
+                    x-cloak
+                    :aria-expanded="categoriesOpen"
+                    @click="toggleCategories()">
+                <span class="pos-cat-trigger-label">{% translate "Categorie:" %} <span x-text="activeCategoryName"></span></span>
+                <span class="pos-cat-trigger-chev"
+                      aria-hidden="true"
+                      x-text="categoriesOpen ? '▴' : '▾'"></span>
+            </button>
+        </template>
+        <template x-if="!collapsibleCategories">
+            <div class="pos-tabs-scroll-wrap"
+                 x-show="displayCategories.length > 0"
+                 x-cloak
+                 x-data="{ canRight: false, canLeft: false, recalc() { var el = this.$refs.tabs; if (!el || el.clientWidth === 0) return; this.canRight = el.scrollWidth - el.scrollLeft - el.clientWidth > 4; this.canLeft = el.scrollLeft > 4; } }"
+                 x-init=" $watch('displayCategories', () => $nextTick(() => recalc())); window.addEventListener('resize', () => recalc()); if (typeof IntersectionObserver !== 'undefined') { new IntersectionObserver(es => { if (es[0].isIntersecting) recalc(); }).observe($el); } setTimeout(() => recalc(), 200); ">
+                <span class="scroll-chevron scroll-chevron--left"
+                      :class="{ 'is-hidden': !canLeft }"
+                      @click="$refs.tabs.scrollBy({left: -$refs.tabs.clientWidth * 0.7, behavior: 'smooth'})">&lsaquo;</span>
+                <div class="pos-category-tabs"
+                     x-ref="tabs"
+                     @scroll.debounce.50ms="recalc()">
+                    <button type="button"
+                            class="pos-category-tab"
+                            :class="{ 'is-active': activeCategory === 'all' }"
+                            @click="selectCategory('all')">{% translate "Alles" %}</button>
+                    <template x-for="cat in displayCategories" :key="cat.slug">
+                        <button type="button"
+                                class="pos-category-tab"
+                                :class="{ 'is-active': activeCategory === cat.slug }"
+                                @click="selectCategory(cat.slug)"
+                                x-text="cat.name"></button>
+                    </template>
+                </div>
+                <span class="scroll-chevron"
+                      :class="{ 'is-hidden': !canRight }"
+                      @click="$refs.tabs.scrollBy({left: $refs.tabs.clientWidth * 0.7, behavior: 'smooth'})">&rsaquo;</span>
+            </div>
+        </template>
+        <div class="pos-search-bar" x-data="{ searchOpen: false }">
+            <button type="button"
+                    class="pos-search-toggle"
+                    x-show="!searchOpen"
+                    @click="searchOpen = true; $nextTick(() => $refs.pickerSearchInput.focus())"
+                    :aria-expanded="searchOpen"
+                    aria-label="{% translate "Zoeken" %}">
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2"
+                     stroke-linecap="round"
+                     aria-hidden="true">
+                    <circle cx="11" cy="11" r="7" />
+                    <line x1="16.5" y1="16.5" x2="21" y2="21" />
+                </svg>
+            </button>
+            <div class="pos-search-collapse" :class="{ 'is-open': searchOpen }">
+                <input type="text"
+                       class="form-input pos-search"
+                       data-picker-search
+                       placeholder="{% translate "Zoek op naam of SKU..." %}"
+                       :placeholder="collapsibleCategories ? '{{ t_zoeken_kort|escapejs }}' : $el.getAttribute('placeholder')"
+                       x-model="productSearch"
+                       x-ref="pickerSearchInput"
+                       @blur="if (!productSearch) searchOpen = false">
+            </div>
+        </div>
+    </div>
+    {% comment %}Touch-modus: alle categorieen in een zwevend paneel OVER de
+    productlijst (die blijft staan en dimt erachter). De laag begint onder de
+    kop-rij (top via x-init, gemeten vanaf de bovenrand van de picker: die rij is
+    in Verkoop en Bestelling niet even hoog en de picker heeft padding); tik naast
+    het paneel, op het kruisje of Escape sluit.{% endcomment %}
+    <template x-if="collapsibleCategories && categoriesOpen">
+        <div class="pos-cat-layer"
+             x-init="$el.style.top = ($el.parentElement.querySelector('.pos-tabbar-row').getBoundingClientRect().bottom - $el.parentElement.getBoundingClientRect().top) + 'px'"
+             @keydown.escape.window="categoriesOpen = false">
+            <div class="pos-cat-backdrop" @click="categoriesOpen = false"></div>
+            <div class="pos-cat-dropdown"
+                 role="dialog"
+                 aria-label="{% translate "Alle categorieën" %}">
+                <div class="pos-cat-dropdown-head">
+                    <span>{% translate "Alle categorieën" %}</span>
+                    <button type="button"
+                            class="pos-cat-dropdown-close"
+                            aria-label="{% translate "Sluiten" %}"
+                            @click="categoriesOpen = false">
+                        <svg viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="2"
+                             stroke-linecap="round"
+                             aria-hidden="true">
+                            <line x1="6" y1="6" x2="18" y2="18" />
+                            <line x1="18" y1="6" x2="6" y2="18" />
+                        </svg>
+                    </button>
+                </div>
+                <button type="button"
+                        class="pos-category-tab"
+                        :class="{ 'is-active': activeCategory === 'all' }"
+                        @click="selectCategory('all')">{% translate "Alles" %}</button>
+                <template x-for="cat in displayCategories" :key="cat.slug">
+                    <button type="button"
+                            class="pos-category-tab"
+                            :class="{ 'is-active': activeCategory === cat.slug }"
+                            @click="selectCategory(cat.slug)"
+                            x-text="cat.name"></button>
+                </template>
+            </div>
+        </div>
+    </template>
+    <div x-show="productLoading" class="pos-loading" x-cloak>
+        <span class="pos-spinner"></span> {% translate "Producten laden..." %}
+    </div>
+    {# ── Tile-grid: ≤20 producten ─────────────────────────────── #}
+    {# Eén weergave in de DOM: x-if (PLAN_KASSA_HANDHELD COMMIT_3); x-show hield tegels én lijst. #}
+    <template x-if="useTileView">
+        <div class="pos-product-grid" data-product-list x-show="!productLoading">
+            {# Vrije verkoop: wit "Losse verkoop"-vak, in "Alles" + de Diversen-tab. #}
+            <div class="pos-tile pos-tile--diversen"
+                 x-show="showDiversenTile"
+                 x-cloak
+                 @click="diversenTileClick()">
+                <span class="pos-tile-diversen-label">{% translate "Losse verkoop" %}</span>
+            </div>
+            {% include "kassa/_korting_tegels.html" %}
+            {% if kassa_tegel %}
+                {# Kassa: tegels per categorie één keer bouwen, daarna alleen tonen of verbergen (C10b). #}
+                <template x-for="p in kgTegels" :key="p.id">
+                    {% include "orders/_picker_tegel_item.html" with kg_tegel=True %}
+                </template>
+                {% comment %}De x-for kijkt zelf ook naar kgZonderGroep: anders bouwt hij bij het openen de
+                startcategorie al voordat de x-if hem weghaalt (Sunmi +350 ms).{% endcomment %}
+                <template x-if="kgZonderGroep(activeCategory)">
+                    <div class="k-groep">
+                        <template x-for="p in (kgZonderGroep(activeCategory) ? filteredProducts : [])"
+                                  :key="p.id">
+                            {% include "orders/_picker_tegel_item.html" %}
+                        </template>
+                    </div>
+                </template>
+            {% else %}
+                <template x-for="p in filteredProducts" :key="p.id">
+                    {% include "orders/_picker_tegel_item.html" %}
+                </template>
+            {% endif %}
+            <div x-show="!productLoading && filteredProducts.length === 0 && !showDiversenTile"
+                 class="pos-empty">{% translate "Geen producten gevonden." %}</div>
+        </div>
+    </template>
+    {# ── List-view: >20 producten of actieve zoekopdracht ─────── #}
+    <template x-if="!useTileView">
+        <div class="pos-product-list" data-product-list x-show="!productLoading">
+            {# Vrije verkoop: "Losse verkoop"-rij bovenaan de lijst (neutraal, als de producten). #}
+            <div class="pos-product-item" x-show="showDiversenTile" x-cloak>
+                <div class="pos-product-row" @click="diversenTileClick()">
+                    <span class="pos-expand-indicator pos-expand-placeholder"></span>
+                    <div class="pos-product-avatar" aria-hidden="true">&euro;</div>
+                    <div class="pos-product-info">
+                        <span class="pos-product-name">{% translate "Losse verkoop" %}</span>
+                    </div>
+                    <button type="button"
+                            class="pos-add-btn"
+                            @click.stop="diversenTileClick()"
+                            aria-label="{% translate "Losse verkoop toevoegen" %}">+</button>
+                </div>
+            </div>
+            {% include "kassa/_korting_rijen.html" %}
+            <template x-for="p in filteredProducts" :key="p.id">
+                <div class="pos-product-item"
+                     :class="{ 'is-unavailable': p._unavailable, 'is-in-cart': getQtyInLines(p.id) > 0 }">
+                    <div class="pos-product-row"
+                         @click="!p._unavailable && toggleExpand(p.id)">
+                        <span class="pos-expand-indicator"
+                              x-show="(p.variants && p.variants.length > 0) || (p.options && p.options.length > 0)"
+                              :class="{ 'is-expanded': expandedProduct === p.id }">&#9654;</span>
+                        <span class="pos-expand-indicator pos-expand-placeholder"
+                              x-show="!(p.variants && p.variants.length > 0) && !(p.options && p.options.length > 0)"></span>
+                        <img x-show="p.image_url"
+                             :src="p.image_url"
+                             :alt="p.name"
+                             class="pos-product-thumb"
+                             loading="lazy">
+                        <div x-show="!p.image_url"
+                             class="pos-product-avatar"
+                             x-text="p.name.charAt(0)"></div>
+                        <div class="pos-product-info">
+                            <span class="pos-product-name" x-text="p.name"></span>
+                            <span class="pos-product-meta">
+                                <span x-show="p.sku" class="pos-product-sku" x-text="p.sku"></span>
+                                <span x-show="p.variants && p.variants.length > 0"
+                                      class="pos-product-hint"
+                                      x-text="'{{ t_varianten|escapejs }}'.split('%(aantal)s').join(p.variants.length)"></span>
+                                <span x-show="p.options && p.options.length > 0"
+                                      class="pos-product-hint"
+                                      x-text="'{{ t_opties|escapejs }}'.split('%(aantal)s').join(p.options.length)"></span>
+                                <span class="pos-voorraad-chip"
+                                      :class="voorraadChipClass(p)"
+                                      x-show="voorraadChipText(p)"
+                                      x-cloak
+                                      x-text="voorraadChipText(p)"></span>
+                            </span>
+                        </div>
+                        <span class="pos-product-price"
+                              x-text="p.prices[activePriceCategory] ? formatPrice(parseFloat(p.prices[activePriceCategory].incl)) : ''"></span>
+                        <span class="pos-product-qty-badge"
+                              x-show="getQtyInLines(p.id) > 0"
+                              x-cloak
+                              x-text="getQtyInLines(p.id) + '×'"></span>
+                        <button type="button"
+                                class="pos-add-btn"
+                                @click.stop="quickAdd(p)"
+                                aria-label="{% translate "Toevoegen" %}">+</button>
+                    </div>
+                    <div class="pos-expanded" x-show="expandedProduct === p.id" x-cloak>
+                        <div x-show="p.variants && p.variants.length > 0 && variantImageFor(p)"
+                             class="pos-expanded-group">
+                            <img :src="variantImageFor(p)"
+                                 :alt="p.name"
+                                 class="pos-variant-img"
+                                 loading="lazy">
+                        </div>
+                        <div x-show="p.variants && p.variants.length > 0"
+                             class="pos-expanded-group">
+                            <span class="pos-expanded-label">{% translate "Variant:" %}</span>
+                            <div class="pos-variant-btns">
+                                <template x-for="v in p.variants" :key="v.id">
+                                    <button type="button"
+                                            class="pos-variant-btn"
+                                            :class="{ 'is-active': selectedVariant === v.id }"
+                                            @click="selectedVariant = v.id">
+                                        <span x-text="v.name"></span>
+                                        <span class="pos-voorraad-chip"
+                                              :class="voorraadChipClass(v)"
+                                              x-show="voorraadChipText(v)"
+                                              x-cloak
+                                              x-text="voorraadChipText(v)"></span>
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
+                        <div x-show="p.options && p.options.length > 0" class="pos-expanded-group">
+                            <span class="pos-expanded-label">{% translate "Opties:" %}</span>
+                            <div class="pos-option-btns">
+                                <template x-for="o in p.options" :key="o.id">
+                                    <button type="button"
+                                            class="pos-option-btn"
+                                            :class="{ 'is-active': selectedOptions.indexOf(o.id) !== -1 }"
+                                            @click="toggleOption(o.id)">
+                                        <span x-text="o.name"></span>
+                                        <span x-show="parseFloat(o.price_adjustment) > 0"
+                                              class="pos-option-price"
+                                              x-text="'+' + formatPrice(parseFloat(o.price_adjustment))"></span>
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
+                        <template x-if="p.allows_custom_text">
+                            <div class="pos-expanded-group">
+                                <span class="pos-expanded-label">{% translate "Persoonlijke tekst" %}</span>
+                                <textarea class="pos-custom-text-field"
+                                          rows="2"
+                                          x-model="customText"
+                                          :maxlength="p.custom_text_max_chars"
+                                          placeholder="{% translate "Persoonlijke tekst (optioneel)" %}"
+                                          :aria-label="'{{ t_pers_tekst_voor|escapejs }}'.split('%(naam)s').join(p.name)"></textarea>
+                                <div class="pos-custom-text-row">
+                                    <span class="pos-custom-text-counter"
+                                          aria-live="polite"
+                                          x-text="'{{ t_nog_tekens|escapejs }}'.split('%(aantal)s').join(p.custom_text_max_chars - customText.length)"></span>
+                                    <span class="pos-custom-text-fee"
+                                          x-show="parseFloat(p.custom_text_fee) > 0"
+                                          x-text="'{{ t_per_stuk|escapejs }}'.split('%(bedrag)s').join(formatPrice(parseFloat(p.custom_text_fee)))"></span>
+                                </div>
+                            </div>
+                        </template>
+                        <div class="pos-expanded-actions">
+                            <div class="pos-qty-control">
+                                <button type="button" class="pos-qty-btn" @click="if (qty > 1) qty--">&minus;</button>
+                                <span class="pos-qty-value" x-text="qty"></span>
+                                <button type="button" class="pos-qty-btn" @click="qty++">+</button>
+                            </div>
+                            <button type="button" class="pos-expanded-add" @click="addFromExpanded(p)">{% translate "Toevoegen" %}</button>
+                        </div>
+                    </div>
+                </div>
+            </template>
+            <div x-show="!productLoading && filteredProducts.length === 0 && !showDiversenTile"
+                 class="pos-empty">{% translate "Geen producten gevonden." %}</div>
+        </div>
+    </template>
+    {# Gezochte producten zonder prijs in deze prijscategorie: zeggen waarom ze ontbreken #}
+    {# (klikproef 11 dec 2026, punt 5). #}
+    <div class="pos-empty"
+         data-zonder-prijs
+         x-show="!productLoading && zonderPrijs.length"
+         x-cloak
+         x-text="'{{ t_zonder_prijs|escapejs }}'.replace('%(namen)s', zonderPrijs.join(', '))"></div>
+    {# ── Losse-verkoop modal (Diversen): opent vanuit de tegel ─── #}
+    <div class="pos-free-modal-overlay"
+         x-show="freeModalOpen"
+         x-cloak
+         @click.self="closeFreeModal()"
+         @keydown.escape.window="if (freeModalOpen) closeFreeModal()">
+        <div class="pos-free-modal" role="dialog" aria-modal="true">
+            <button type="button"
+                    class="pos-free-modal-close"
+                    @click="closeFreeModal()"
+                    aria-label="{% translate "Sluiten" %}">&times;</button>
+            <h2 class="pos-free-modal-title">{% translate "Losse verkoop" %}</h2>
+            {# Touch (kassa): groot display + numpad. Desktop (backoffice): alleen het veld. #}
+            <template x-if="collapsibleCategories">
+                <div>
+                    <div class="pos-free-amount-display"
+                         x-text="'€ ' + (freeAmountStr || '0,00')"></div>
+                    <p class="pos-free-cap-msg" x-show="freeOverMax" x-cloak>
+                        <span x-text="'{{ t_boven_max|escapejs }}'.split('%(bedrag)s').join('€ ' + freeAmountCap.toFixed(2))"></span>
+                    </p>
+                    <div class="pos-free-numpad">
+                        <button type="button" class="pos-free-key" @click="freeNumKey('1')">1</button>
+                        <button type="button" class="pos-free-key" @click="freeNumKey('2')">2</button>
+                        <button type="button" class="pos-free-key" @click="freeNumKey('3')">3</button>
+                        <button type="button" class="pos-free-key" @click="freeNumKey('4')">4</button>
+                        <button type="button" class="pos-free-key" @click="freeNumKey('5')">5</button>
+                        <button type="button" class="pos-free-key" @click="freeNumKey('6')">6</button>
+                        <button type="button" class="pos-free-key" @click="freeNumKey('7')">7</button>
+                        <button type="button" class="pos-free-key" @click="freeNumKey('8')">8</button>
+                        <button type="button" class="pos-free-key" @click="freeNumKey('9')">9</button>
+                        <button type="button" class="pos-free-key" @click="freeNumKey(',')">,</button>
+                        <button type="button" class="pos-free-key" @click="freeNumKey('0')">0</button>
+                        <button type="button"
+                                class="pos-free-key pos-free-key--back"
+                                @click="freeNumKey('back')"
+                                aria-label="{% translate "Wissen" %}">&#9003;</button>
+                    </div>
+                </div>
+            </template>
+            <template x-if="!collapsibleCategories">
+                <input type="text"
+                       class="pos-free-amount-input"
+                       inputmode="decimal"
+                       placeholder="0,00"
+                       x-model="freeAmountStr"
+                       aria-label="{% translate "Bedrag" %}">
+            </template>
+            {# Volgt de prijscategorie van de order: B2C incl., B2B excl. btw. #}
+            <p class="pos-free-vat-note"
+               x-text="freeInclVat ? '{{ t_bedrag_incl|escapejs }}' : '{{ t_bedrag_excl|escapejs }}'"></p>
+            {# Aantal x bedrag-per-stuk (bv. 4x statiegeld). #}
+            <div class="pos-free-qty-row">
+                <span class="pos-free-qty-label">{% translate "Aantal" %}</span>
+                <div class="pos-qty-control">
+                    <button type="button"
+                            class="pos-qty-btn"
+                            @click="freeDecQty()"
+                            :disabled="freeQty <= 1"
+                            aria-label="{% translate "Minder" %}">&minus;</button>
+                    <span class="pos-qty-value" x-text="freeQty"></span>
+                    <button type="button"
+                            class="pos-qty-btn"
+                            @click="freeIncQty()"
+                            aria-label="{% translate "Meer" %}">+</button>
+                </div>
+                <span class="pos-free-qty-total"
+                      x-show="freeQty > 1"
+                      x-text="freeLineTotalText"></span>
+            </div>
+            {# BTW-tarief: 3 vaste niveaus (Hoog/Laag/Geen), niveau + "BTW" onder elkaar. Standaard de omzet-rekening, tenzij een preset voor dat tarief een eigen grootboek heeft (picker-JS). #}
+            <div class="pos-free-presets">
+                <template x-for="b in freeBtwButtons" :key="b.id">
+                    <button type="button"
+                            class="pos-free-preset-btn"
+                            :class="{ 'is-active': freeBtwChoice === b.id }"
+                            @click="selectFreeBtw(b.id)">
+                        <span x-text="b.level"></span>
+                        <small>{% translate "BTW" %}</small>
+                    </button>
+                </template>
+            </div>
+            <input type="text"
+                   class="pos-free-desc"
+                   maxlength="200"
+                   x-model="freeDescription"
+                   placeholder="{% translate "Omschrijving (optioneel)" %}">
+            <button type="button"
+                    class="pos-free-add"
+                    :disabled="!freeCanAdd"
+                    @click="addFreeLine()">{% translate "Toevoegen" %}</button>
+        </div>
+    </div>
+</div>

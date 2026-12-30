@@ -1,0 +1,48 @@
+{% extends "emails/base_email.html" %}
+{# Tenant-branded medewerker-mail (van de bakkerij zelf, niet MadeFlow). #}
+{# Bevat een wachtwoord-set-link: geen e-mailvoorkeuren-/afmeld-knop (footer-matrix). #}
+{% block email_footer_actions %}{% endblock %}
+{% block email_footer_reason %}
+    Je ontvangt deze e-mail omdat {{ bakkerij_naam }} je toegang geeft tot het bestelsysteem.
+{% endblock %}
+{% block preheader %}{{ preheader|default:"Kies een wachtwoord om in te loggen" }}{% endblock %}
+{% block content %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">Hoi {{ name }},</h2>
+    {% if returning %}
+        <p style="margin: 0 0 16px 0;
+                  font-family: {{ font_body }};
+                  font-size: 14px;
+                  line-height: 1.6;
+                  color: {{ text }}">
+            Je hebt weer toegang tot het bestelsysteem van <strong>{{ bakkerij_naam }}</strong>.
+            Kies een wachtwoord om in te loggen.
+        </p>
+    {% else %}
+        <p style="margin: 0 0 16px 0;
+                  font-family: {{ font_body }};
+                  font-size: 14px;
+                  line-height: 1.6;
+                  color: {{ text }}">
+            Je bent toegevoegd als <strong>{{ role }}</strong> bij {{ bakkerij_naam }}.
+            Kies een wachtwoord, dan kun je inloggen op het bestelsysteem.
+        </p>
+    {% endif %}
+{% endblock %}
+{% block cta %}
+    {% include "emails/components/_cta_button.html" with cta_url=set_password_url cta_text="Kies een wachtwoord" %}
+{% endblock %}
+{% block extra_content %}
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 13px;
+              line-height: 1.5;
+              color: {{ text_light }}">Deze link is {{ token_expiry_hours }} uur geldig.</p>
+    <p style="margin: 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              color: {{ text }}">{{ bakkerij_naam }}</p>
+{% endblock %}

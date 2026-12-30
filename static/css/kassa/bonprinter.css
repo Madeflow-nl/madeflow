@@ -1,0 +1,59 @@
+/* Bonprinters op de kassa (docs/features/bonprinters.md, PLAN_BONPRINTERS C7).
+   Eigen bestand zodat pos.css niet groeit (conventie). */
+
+/* Storing: zichtbaar tot hij weg is (papier op, geen printer, geen printbrug). */
+.k-bonprinter-balk {
+  background-color: var(--color-danger-dark);
+  color: var(--color-text-button);
+  padding: var(--space-xs) var(--space-lg);
+  text-align: center;
+  font-weight: 600;
+}
+
+.k-bonprinter-balk ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Korte terugmelding na "Bon printen" of "La open". */
+.k-bonprinter-gemeld {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-lg);
+  transform: translateX(-50%);
+  z-index: var(--k-z-terugmelding);
+  /* Omgekeerd ten opzichte van de pagina: in nachtmodus licht met donkere tekst (productowner 30 nov:
+     de knoptekstkleur was daar zwart op zwart). */
+  background-color: var(--k-ink, var(--color-text));
+  color: var(--k-card, var(--color-surface, white));
+  padding: var(--space-sm) var(--space-lg);
+  border-radius: var(--radius-md);
+  font-weight: 500;
+}
+
+/* Knop "La open" in de topbalk: tekst-chip in de stijl van de uitverkocht-knop. */
+.k-la-btn {
+  height: 48px;
+  padding: 0 var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-background-light);
+  color: var(--color-accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.k-la-btn:hover {
+  border-color: var(--color-accent);
+}
+
+.k-la-btn:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.k-la-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

@@ -1,0 +1,78 @@
+{% extends "webshop/thema/base.html" %}
+{% load static %}
+{% comment %}
+Eén vraagpagina (docs/features/winkelpaginas.md, "Vraagpagina's"). Het antwoord staat direct
+onder de vraag, daarna de producten erbij, andere vragen en artikelen over hetzelfde onderwerp.
+{% endcomment %}
+{% block extra_head %}
+    <link rel="stylesheet"
+          href="{% static 'css/webshop/winkel.css' %}?v={{ static_version }}">
+    <script type="application/ld+json">{{ jsonld|safe }}</script>
+{% endblock %}
+{% block content %}
+    <div class="wrap kennis">
+        <nav class="kruimel" aria-label="Kruimelpad">
+            <ol>
+                <li>
+                    <a href="{% url 'shop-home' %}">{{ tenant_name }}</a>
+                </li>
+                <li>
+                    <a href="{% url 'shop-winkel' %}">Winkel</a>
+                </li>
+                <li>
+                    <a href="{% url 'shop-winkel-kennis-vragen' %}">Vragen</a>
+                </li>
+                <li aria-current="page">{{ pagina.vraag.vraag }}</li>
+            </ol>
+        </nav>
+        <article>
+            <h1>{{ pagina.vraag.vraag }}</h1>
+            {% for alinea in pagina.alineas %}
+                <p {% if forloop.first %}class="kennis__intro"{% endif %}>{{ alinea }}</p>
+            {% endfor %}
+            {% if tenant.winkelpaginas_auteur %}
+                <p class="pp__auteur">
+                    Beantwoord door {{ tenant.winkelpaginas_auteur }}, {{ tenant_name }}
+                    {% if pagina.vraag.bron %}({{ pagina.vraag.bron|lower }}){% endif %}
+                    .
+                </p>
+            {% endif %}
+            {% if pagina.producten %}
+                <h2>Hiermee doe je het</h2>
+                <div class="wk-raster">
+                    {% for product in pagina.producten %}
+                        <a class="wk-kaart" href="{% url 'shop-winkel-product' product.slug %}">
+                            <div class="wk-kaart__foto">
+                                {% if product.image %}
+                                    <img src="{{ product.image_small_url }}"
+                                         alt="{{ product.name }}"
+                                         loading="lazy">
+                                {% else %}
+                                    <span class="wk-kaart__leeg">{{ product.name }}</span>
+                                {% endif %}
+                            </div>
+                            <div class="wk-kaart__label">
+                                <h3>{{ product.name }}</h3>
+                                {% if product.effective_short_description %}<p>{{ product.effective_short_description }}</p>{% endif %}
+                            </div>
+                        </a>
+                    {% endfor %}
+                </div>
+            {% endif %}
+            {% if pagina.verwant %}
+                <h2>Meer vragen hierover</h2>
+                <ul class="recepten">
+                    {% for vraag in pagina.verwant %}
+                        <li>
+                            <a href="{% url 'shop-winkel-kennis-vraag' vraag.slug %}">{{ vraag.vraag }}</a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            {% include "webshop/thema/_kennis_artikelen.html" %}
+            <p>
+                <a href="{% url 'shop-winkel-kennis-vragen' %}">Alle vragen</a>
+            </p>
+        </article>
+    </div>
+{% endblock content %}

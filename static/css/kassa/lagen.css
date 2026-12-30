@@ -1,0 +1,20 @@
+/* Lagenladder van de kassa (PLAN_KASSA_HANDHELD COMMIT_2): elke laag die over het scherm
+ * schuift, krijgt zijn z-index hier en nergens anders. Laag binnen een paneel (1-30) blijft lokaal.
+ * Regel: een venster dat je vanuit een andere laag opent, ligt erboven. Het keuzeblad opent
+ * vanuit het mandje, een tafel of een venster (afhaal-upsell), dus ligt boven al die lagen;
+ * meldingen (offline, reservering, printer) liggen boven alles. Tests: kassa/tests_lagen.py.
+ */
+:root {
+    --k-z-mandje-achter: 91;   /* donkere laag achter het mandje (telefoon) */
+    --k-z-mandje: 92;          /* mandje als uitklap-sheet (telefoon) */
+    --k-z-menu: 93;            /* handheld-menu (hamburger), boven het mandje, onder de tafels */
+    --k-z-tafels-achter: 94;   /* open tafels als schuifpaneel */
+    --k-z-tafels: 95;
+    --k-z-tafels-balk: 96;
+    --k-z-venster-achter: 95;  /* retour-sheet */
+    --k-z-venster: 96;         /* .k-modal-overlay: afhaal-upsell, korting, splitsen, ... */
+    --k-z-blad: 97;            /* keuzeblad: Extra's, Zonder, personen */
+    --k-z-losse-verkoop: 200;  /* paneel Losse verkoop */
+    --k-z-melding: 1000;       /* offline-melding, reserveringsmelding */
+    --k-z-terugmelding: 1001;  /* "Bon geprint" / "Kassalade open" */
+}

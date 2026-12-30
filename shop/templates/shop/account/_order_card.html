@@ -1,0 +1,94 @@
+{% load static i18n herroepen core_tags %}
+<article class="account-order-card{% if data.is_past %} is-past{% endif %}">
+    <div class="aoc-head">
+        <div class="oc-head-info">
+            <span class="oc-date-strong">
+                {% if data.is_past %}
+                    {{ data.past_line }}
+                {% else %}
+                    {{ data.effective_date|taaldatum:"l j F Y"|capfirst }}
+                    {% if data.relative_label %}<span class="oc-relative">{{ data.relative_label }}</span>{% endif %}
+                {% endif %}
+            </span>
+            <span class="oc-location">{{ data.location_label }} <strong>{{ data.location_value }}</strong></span>
+            <span class="oc-sub">
+                {% if data.is_past %}
+                    {% blocktranslate trimmed with nummer=data.order.order_number %}
+                        Bestelling {{ nummer }}
+                    {% endblocktranslate %}
+                {% else %}
+                    {% blocktranslate trimmed with nummer=data.order.order_number datum=data.order.order_date|taaldatum:"j F" %}
+                        Bestelling {{ nummer }} - geplaatst {{ datum }}
+                    {% endblocktranslate %}
+                {% endif %}
+            </span>
+        </div>
+    </div>
+    <div class="aoc-meta">
+        <span class="aoc-amount">&euro;&nbsp;{{ data.order.total|floatformat:2 }}</span>
+        <div class="aoc-status-row">
+            <span class="order-status order-status-{{ data.order.status }}">{{ data.status_label }}</span>
+            {% if data.uit_vaste_bestelling %}
+                <span class="order-recurring-label"
+                      title="{% translate "Uit je vaste bestelling" %}">{% translate "Vaste bestelling" %}</span>
+            {% endif %}
+            {% if data.order.paid_via_split_parent or data.order.payment_method == "not_paid" and data.order.betaald_via_betaalverzoek %}
+                <span class="aoc-payment">{% translate "Betaald" context "betaalstatus" %}</span>
+            {% else %}
+                <span class="aoc-payment">{{ data.order.klant_betaalwijze_label }}</span>
+            {% endif %}
+        </div>
+    </div>
+    {% if callout %}<p class="rec-extra-callout aoc-callout">{{ callout }}</p>{% endif %}
+    <div class="aoc-actions">
+        {% if lade %}
+            {# Uit de vaste bestelling en nog te wijzigen: dezelfde lade als een geplande levering. #}
+            {{ lade|json_script:lade_id }}
+            <button type="button"
+                    class="reorder-btn reorder-btn--primary"
+                    @click="$dispatch('lade-open', '{{ lade_id }}')">{% translate "Bekijken / wijzigen" %}</button>
+        {% else %}
+            <a href="{% url 'shop-order-edit' data.order.id %}"
+               class="reorder-btn reorder-btn--primary"
+               title="{% if data.is_editable %}{% translate "Bekijk of wijzig deze bestelling" %}{% else %}{% translate "Bekijk deze bestelling" %}{% endif %}">
+                {% if data.is_editable %}
+                    {% translate "Bekijken / wijzigen" %}
+                {% else %}
+                    {% translate "Bekijken" %}
+                {% endif %}
+            </a>
+        {% endif %}
+        <button type="button"
+                class="reorder-btn"
+                @click="reorderFromOrder('{{ data.reorder_element_id }}', {{ data.reorder_skipped_count }})">
+            {% translate "Bestel opnieuw" %}
+        </button>
+        {{ data.cart_items|json_script:data.reorder_element_id }}
+        {% if not data.uit_vaste_bestelling %}
+            {% if data.recurring_allowed %}
+                <a href="{% url 'shop-order-edit' data.order.id %}?herhalen=1"
+                   class="reorder-btn reorder-btn--ghost">&#x21BB; {% translate "Herhaal automatisch" %}</a>
+            {% elif data.recurring_reason %}
+                <p class="order-card-recurring-reason">{{ data.recurring_reason }}</p>
+            {% endif %}
+        {% endif %}
+        {% for regel in data.recept_regels %}
+            {# Recept per mail: nog een keer laten mailen (docs/features/digitale-download.md). #}
+            <form method="post" action="{% url 'shop-recept-opnieuw' regel.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="reorder-btn reorder-btn--ghost">
+                    {% blocktranslate trimmed with product=regel.product.name %}
+                        Mail {{ product }} opnieuw
+                    {% endblocktranslate %}
+                </button>
+            </form>
+        {% endfor %}
+        {% with stand=data.order|herroepen_stand %}
+            {% if stand.open %}
+                <a href="{{ stand.url }}" class="reorder-btn reorder-btn--ghost">{% translate "Herroepen" %}</a>
+            {% elif stand %}
+                <p class="order-card-recurring-reason">{% translate "De bedenktijd is voorbij, neem contact op met de bakkerij." %}</p>
+            {% endif %}
+        {% endwith %}
+    </div>
+</article>

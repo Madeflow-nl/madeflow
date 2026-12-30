@@ -1,0 +1,53 @@
+{% load i18n static %}
+{% comment %}
+Winkelkop van het website-thema, bij de rijenweergave (voorstel A,
+(intern plan). Bovenaan het logo, de zoekbalk en het mandje; eronder
+de schappen (de categorieën) met rechts de eigen pagina's en inloggen. Het logo staat er alleen,
+zonder naam ernaast: bij een winkel is het logo het woordmerk. Zonder logo de naam.
+{% endcomment %}
+<header class="winkel-kop{% if show_language_selector %} winkel-kop--taal{% endif %}"
+        id="top">
+    <div class="wrap winkel-kop__balk">
+        <a class="winkel-kop__logo" href="{% url 'shop-home' %}">
+            {% if brandkit_logo %}
+                <img src="{{ brandkit_logo.url }}"
+                     alt="{% blocktranslate %}{{ tenant_name }}, naar de startpagina{% endblocktranslate %}">
+            {% else %}
+                <span class="brand__name">{{ tenant_name }}</span>
+            {% endif %}
+        </a>
+        {% include "webshop/thema/_zoekbalk.html" %}
+        {% if show_language_selector %}
+            {% include "webshop/_language_selector.html" with choices=language_options %}
+        {% endif %}
+        <a class="winkel-kop__mandje" href="{% url 'shop-cart' %}">
+            {% include "webshop/thema/_icoon_mandje.html" %}
+            <span>{% translate "Mandje" %}</span>
+        </a>
+    </div>
+    <nav class="winkel-schappen" aria-label="{% translate "Schappen" %}">
+        <div class="wrap winkel-schappen__rij">
+            {% for cat in zoek.categorieen %}
+                <a href="{% url 'shop-products' %}?browse=1&amp;categorie={{ cat.slug|urlencode }}">{{ cat.name }}</a>
+            {% endfor %}
+            <span class="winkel-schappen__rechts">
+                {% for page in nav_pages %}
+                    {# djlint:off D018 #}
+                    <a href="{% if page.external_url %}{{ page.external_url }}{% else %}/{{ page.slug }}/{% endif %}"
+                       {% if page.slug == huidige_slug and not page.external_url %}aria-current="page"{% endif %}>{{ page.title }}</a>
+                    {# djlint:on #}
+                {% endfor %}
+                {% if request.user.is_authenticated %}
+                    <a href="{% url 'shop-orders' %}">{% translate "Mijn bestellingen" %}</a>
+                {% else %}
+                    <a href="{% url 'shop-login' %}">{% translate "Inloggen" %}</a>
+                {% endif %}
+            </span>
+        </div>
+    </nav>
+    {{ zoek.synoniemen|json_script:"winkel-synoniemen" }}
+    <script src="{% static 'js/webshop/winkel-zoeker.js' %}?v={{ static_version }}"
+            defer></script>
+    <script src="{% static 'js/webshop/winkel-zoeksuggesties.js' %}?v={{ static_version }}"
+            defer></script>
+</header>

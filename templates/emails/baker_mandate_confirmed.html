@@ -1,0 +1,22 @@
+{% extends "emails/base_email.html" %}
+{% block preheader %}Een klant betaalt voortaan automatisch{% endblock %}
+{% block status_banner %}
+    {% include "emails/components/_status_banner.html" with banner_text="Machtiging actief" banner_color=success banner_tint=success_tint %}
+{% endblock %}
+{% block content %}
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">
+        <strong>{{ klant_naam }}</strong> heeft de vaste bestelling bevestigd en de eerste keer via iDEAL betaald. De machtiging staat.
+    </p>
+    <p style="margin: 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">
+        De bestelling staat voortaan vanzelf klaar. Eens per maand gaat de factuur eruit; twee dagen later wordt het bedrag automatisch afgeschreven.
+    </p>
+{% endblock %}
+{% block email_footer_actions %}{% endblock %}

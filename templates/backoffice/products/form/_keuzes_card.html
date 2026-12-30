@@ -1,0 +1,78 @@
+{% load i18n %}
+{# Keuzelijsten aan dit product hangen (PLAN_KEUZELIJSTEN COMMIT_19, ADR-0025). De eigen #}
+{# lijst Opties staat hierboven in de optiekaart; hier komen de gedeelde lijsten bij.    #}
+<template x-if="!product.parent">
+    <div class="pf-prijzen-section" x-data="productKeuzes()" x-init="laad()">
+        <div class="pf-prijzen-section-head">
+            <span class="pf-prijzen-section-title">{% translate "Keuzelijsten" %}</span>
+        </div>
+        <template x-if="isNew">
+            <span class="form-hint">{% translate "Sla het product eerst op om keuzelijsten te koppelen." %}</span>
+        </template>
+        <template x-if="!isNew">
+            <div>
+                <span class="form-hint" x-show="melding" x-text="melding" role="status"></span>
+                <template x-if="koppelingen.length === 0">
+                    <span class="form-hint">{% translate "Nog geen keuzelijst. Koppel er een voor smaken, extra's of het aantal personen." %}</span>
+                </template>
+                <div class="pf-option-list">
+                    <template x-for="k in koppelingen" :key="k.id">
+                        <div class="pf-variant-editor">
+                            <div class="pf-option-row">
+                                <span class="pf-option-name" x-text="k.lijst_naam"></span>
+                                <button type="button"
+                                        class="pf-option-delete"
+                                        @click="ontkoppel(k)"
+                                        title="{% translate "Van dit product halen" %}">&times;</button>
+                            </div>
+                            <div class="pf-setting-row">
+                                <label class="pf-setting-label" :for="'kk-min-' + k.id">{% translate "Minimaal" %}</label>
+                                <input type="number"
+                                       min="0"
+                                       max="99"
+                                       class="form-input"
+                                       :id="'kk-min-' + k.id"
+                                       x-model.number="k.min"
+                                       @change="bewaar(k)">
+                                <label class="pf-setting-label" :for="'kk-max-' + k.id">{% translate "Maximaal" %}</label>
+                                <input type="number"
+                                       min="1"
+                                       max="99"
+                                       class="form-input"
+                                       :id="'kk-max-' + k.id"
+                                       x-model.number="k.max"
+                                       @change="bewaar(k)">
+                            </div>
+                            <label class="pf-check-label">
+                                <input type="checkbox" x-model="k.herhaling_mag" @change="bewaar(k)">
+                                {% translate "Dezelfde keuze mag vaker (bijv. 2x pistache)" %}
+                            </label>
+                            <label class="pf-check-label">
+                                <input type="checkbox" x-model="k.op_klantbon" @change="bewaar(k)">
+                                {% translate "Op de klantbon (uit: alleen op de productiebon)" %}
+                            </label>
+                            <label class="pf-check-label">
+                                <input type="checkbox" x-model="k.niet_aan_balie" @change="bewaar(k)">
+                                {% translate "Niet vragen aan de balie" %}
+                            </label>
+                        </div>
+                    </template>
+                </div>
+                <div class="pf-inline-actions" x-show="vrij().length > 0">
+                    <label class="pf-setting-label" for="kk-nieuw">{% translate "Keuzelijst koppelen" %}</label>
+                    <select id="kk-nieuw" class="form-input" x-model.number="nieuweLijst">
+                        <option value="">{% translate "Kies een lijst" %}</option>
+                        <template x-for="l in vrij()" :key="l.id">
+                            <option :value="l.id" x-text="l.naam"></option>
+                        </template>
+                    </select>
+                    <button type="button"
+                            class="bo-btn bo-btn-secondary bo-btn-sm"
+                            :disabled="!nieuweLijst"
+                            @click="koppel()">{% translate "Koppelen" %}</button>
+                </div>
+                <span class="form-hint">{% translate "Lijsten maak je onder Producten, tab Keuzelijsten." %}</span>
+            </div>
+        </template>
+    </div>
+</template>

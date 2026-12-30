@@ -1,0 +1,35 @@
+# Bekende afwijkingen van het schermharnas: <stand> <proef> <vorm>. Alleen krimpen.
+# Gemeten op 5 dec 2026: uit op 6d7cc5c9d, aan op aff604793 (voorbeeld via de server); 83 recepten. uit = het scherm rekent zelf, aan = rekenblad van de server.
+# 5 dec 2026, vaste gewichten (besluit 5 in het plan, 1a): in beide standen 'bijvangst' erbij voor de zeven procentvormen met een vast koppelgewicht; dat is de bedoelde, eenmalige omrekening naar een percentage van het meel van productie. Stand uit ook 'voorbeeld': het scherm rekent daar zelf en kent die omrekening niet. 'regel' werd groen voor vijf (uit) en zes (aan) vormen. Gemeten op de commit van de omrekening.
+# 5 dec 2026, niet-eenduidige recepten via de server (poort weg, opslaan stuurt de invoer van het voorbeeld): stand aan laden/opslag/batch 15 -> 1, regel 8 -> 1, voorbeeld 2 -> 0; over is 34_variant_pct_en_gram (productie rekent zelf fout). 'bijvangst 24' erbij: de lege koppeling krijgt het gewicht van productie (besluit 5). Stand uit: regel 17 -> 15.
+# 5 dec 2026: de proef 'batch' (37 kg in de bekijkstand) is weg met de kuip (PLAN_RECEPT_STUK_OF_BATCH, besluit 1c); haar regels vervallen.
+# 5 dec 2026, na zonder-kuip (besluit sessie-manager, a): 'aan laden IR11 Cruffin pistache' erbij. De vorm verloor zijn kuip (1450 g) en rekent nu op één stuk van 110 g; toerboter en vulling zijn zwaarder, dus de rest voor het basisdeeg is nul of negatief. Productie en rekenblad 327,63 g, de geërfde deegkaarten houden hun eerste beeld (416,97 g). Op feature 616629838 (met kuip) groen. Rest <= 0 hoort een waarschuwing in het rekenblad en weigeren bij opslaan te krijgen: nalooplijst COMMIT_16.
+# 5 dec 2026, COMMIT_15 (oude rekenweg weg, 41838dc41): het scherm rekent nergens meer zelf, dus beide standen zijn gelijk; gemeten 78 recepten per stand, uitkomst identiek. 'uit' viel van 77 naar 14 regels. Nieuw op de lijst: 'laden IR11 Cruffin pistache' (kaarten 416,97 g, rekenblad en productie 327,63 g); al rood op de basis 32d60b87a (stuk of batch deel B), niet door COMMIT_15.
+uit bijvangst 03_gram_zonder_pct
+uit bijvangst 11_voordeeg_gram_hoofd
+uit bijvangst 11_voordeeg_gram_los
+uit bijvangst 13_koppel_leeg_hoofd
+uit bijvangst 13_koppel_leeg_los
+uit bijvangst 15_twee_koppels_gemengd
+uit bijvangst 24_eigen_plus_legekoppel
+uit bijvangst 34_variant_pct_en_gram
+uit bijvangst 37_variant_eigen_en_soaker_gram
+uit bijvangst 54_batch_invoer_koppel
+uit bijvangst IR11 Cruffin pistache
+uit laden 34_variant_pct_en_gram
+uit laden IR11 Cruffin pistache
+uit regel 34_variant_pct_en_gram
+aan bijvangst 03_gram_zonder_pct
+aan bijvangst 11_voordeeg_gram_hoofd
+aan bijvangst 11_voordeeg_gram_los
+aan bijvangst 13_koppel_leeg_hoofd
+aan bijvangst 13_koppel_leeg_los
+aan bijvangst 15_twee_koppels_gemengd
+aan bijvangst 24_eigen_plus_legekoppel
+aan bijvangst 34_variant_pct_en_gram
+aan bijvangst 37_variant_eigen_en_soaker_gram
+aan bijvangst 54_batch_invoer_koppel
+aan bijvangst IR11 Cruffin pistache
+aan laden 34_variant_pct_en_gram
+aan laden IR11 Cruffin pistache
+aan regel 34_variant_pct_en_gram

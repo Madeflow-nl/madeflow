@@ -1,0 +1,40 @@
+/* Extra open dag in de afhaalkalender (docs/features/extra-openingsdag.md).
+   Lichtgroen vak met groen randje en het label "extra". Vaste semantische tinten,
+   los van het brandkit-accent, net als het rood van .cal-day.closed. De rand is
+   een inset box-shadow (zoals .today en .closed), zodat de celgrootte niet verspringt.
+   Staat bewust niet in pages/_checkout.css: dat bestand mag alleen krimpen (ADR-0007). */
+.cal-day.extra {
+    --cal-extra-bg: #e2efe0;
+    --cal-extra-bg-hover: #cfe5cc;
+    --cal-extra-ring: #2e7d4f;
+}
+.cal-day.extra.available {
+    background: var(--cal-extra-bg);
+    box-shadow: inset 0 0 0 2px var(--cal-extra-ring);
+}
+.cal-day.extra.available:hover {
+    background: var(--cal-extra-bg-hover);
+}
+.cal-day.extra .cal-day-label {
+    color: var(--cal-extra-ring);
+}
+/* Gekozen: de gewone accentvulling, het groene randje blijft zichtbaar. */
+.cal-day.extra.available.selected,
+.cal-day.extra.available.selected:hover {
+    background: var(--color-accent);
+    box-shadow: inset 0 0 0 2px var(--cal-extra-ring);
+}
+.cal-day.extra.selected .cal-day-label {
+    color: var(--color-text-button);
+}
+/* Vandaag én extra: het groene randje wint van het accent-randje van .today. */
+.cal-day.extra.available.today:not(.selected) {
+    box-shadow: inset 0 0 0 2px var(--cal-extra-ring);
+}
+
+/* Gewone open dag: heel licht randje, zodat een open dag duidelijker afsteekt tegen
+   een dag waarop niets kan. Zelfde inset-techniek, dus de celgrootte blijft gelijk.
+   Vandaag, gekozen, gesloten en extra houden hun eigen rand. */
+.cal-day.available:not(.extra):not(.selected):not(.today):not(.closed) {
+    box-shadow: inset 0 0 0 1px var(--color-accent-border);
+}

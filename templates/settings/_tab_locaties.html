@@ -1,0 +1,352 @@
+{% load core_tags i18n %}
+<style>
+    .pac-container {
+        z-index: 10000;
+        font-family: var(--font-ui, system-ui, sans-serif);
+        font-size: 0.9rem;
+        border-radius: 0 0 var(--radius-sm, 8px) var(--radius-sm, 8px);
+        border: 1px solid var(--color-border, #d5d5d0);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    .pac-item {
+        padding: 6px 12px;
+        cursor: pointer;
+    }
+    .pac-item:hover {
+        background: var(--color-background-light, #f5f5f0);
+    }
+</style>
+<div class="locations-header">
+    <h2>{% translate "Afhaallocaties" %}</h2>
+    <button type="button"
+            class="bo-btn bo-btn-primary bo-btn-sm"
+            onclick="document.getElementById('new-location-form').classList.toggle('hidden')">
+        {% translate "+ Locatie toevoegen" %}
+    </button>
+</div>
+<form method="post"
+      id="new-location-form"
+      class="card hidden"
+      enctype="multipart/form-data">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="create">
+    <div class="card-header">
+        <h3 class="card-title">{% translate "Nieuwe locatie" %}</h3>
+    </div>
+    <div class="card-body">
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label" for="new_name">{% translate "Naam" %}</label>
+                <input type="text"
+                       id="new_name"
+                       name="name"
+                       class="form-input"
+                       placeholder="{% translate "Winkel" %}"
+                       autocomplete="off"
+                       data-places-name
+                       required>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="new_type">{% translate "Type" %}</label>
+                <select id="new_type" name="type" class="form-select">
+                    {% for value, label in location_type_choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+                </select>
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="new_address">{% translate "Adres" %}</label>
+            <textarea id="new_address"
+                      name="address"
+                      class="form-textarea"
+                      rows="2"
+                      autocomplete="off"
+                      data-places-address
+                      placeholder="Straat 1, Plaats"></textarea>
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="new_phone">{% translate "Telefoon" %}</label>
+            <input type="tel"
+                   id="new_phone"
+                   name="phone"
+                   class="form-input"
+                   data-places-phone
+                   placeholder="030-1234567">
+        </div>
+        <div class="form-group">
+            <label class="form-label">{% translate "Openingstijden" %}</label>
+            <div class="day-selector" data-schedule-widget>
+                <button type="button" class="day-btn" data-day="1">{% translate "Ma" context "weekdag kort" %}</button>
+                <button type="button" class="day-btn" data-day="2">{% translate "Di" context "weekdag kort" %}</button>
+                <button type="button" class="day-btn" data-day="3">{% translate "Wo" context "weekdag kort" %}</button>
+                <button type="button" class="day-btn" data-day="4">{% translate "Do" context "weekdag kort" %}</button>
+                <button type="button" class="day-btn" data-day="5">{% translate "Vr" context "weekdag kort" %}</button>
+                <button type="button" class="day-btn" data-day="6">{% translate "Za" context "weekdag kort" %}</button>
+                <button type="button" class="day-btn" data-day="7">{% translate "Zo" context "weekdag kort" %}</button>
+            </div>
+            <div class="day-times" data-schedule-times></div>
+            <input type="hidden" name="opening_schedule" data-schedule-input value="{}">
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label" for="new_available_from">{% translate "Beschikbaar vanaf" %}</label>
+                <input type="date"
+                       id="new_available_from"
+                       name="available_from"
+                       class="form-input">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="new_available_until">{% translate "Beschikbaar tot en met" %}</label>
+                <input type="date"
+                       id="new_available_until"
+                       name="available_until"
+                       class="form-input">
+            </div>
+        </div>
+        <div class="form-group">
+            <p class="form-hint">
+                {% blocktranslate trimmed %}
+                    Alleen voor een tijdelijke locatie, zoals een markt of evenement. Leeg laten voor een vaste locatie. Een tijdelijke locatie kan geen vaste bestellingen hebben.
+                {% endblocktranslate %}
+            </p>
+        </div>
+        {% include "settings/_locatie_extra_dagen.html" with rows=None prefix="new" %}
+        {% include "components/_image_upload_field.html" with field_name="image" label=_("Foto") input_id="location_image_new" %}
+        {% if tenant_payment_methods %}
+            <div class="form-group">
+                <label class="form-label">{% translate "Betaalopties" %}</label>
+                <p class="form-hint">{% translate "Vink aan welke betaalmethodes beschikbaar zijn op deze locatie." %}</p>
+                {% for code, label in tenant_payment_methods %}
+                    <label class="toggle on">
+                        <input type="checkbox" name="payment_available_{{ code }}" checked>
+                        <span class="toggle-knob"></span>
+                        <span class="toggle-label">{{ label }}</span>
+                    </label>
+                {% endfor %}
+            </div>
+        {% endif %}
+        <div class="form-group">
+            <label class="toggle on">
+                <input type="checkbox" name="is_active" checked>
+                <span class="toggle-knob"></span>
+                <span class="toggle-label">{% translate "Actief" %}</span>
+            </label>
+        </div>
+        <div class="form-group">
+            <label class="toggle">
+                <input type="checkbox" name="is_eigen_verkooppunt">
+                <span class="toggle-knob"></span>
+                <span class="toggle-label">{% translate "Eigen verkooppunt" %}</span>
+            </label>
+        </div>
+    </div>
+    <div class="card-footer">
+        <button type="submit" class="bo-btn bo-btn-primary">{% translate "Toevoegen" %}</button>
+        <button type="button"
+                class="bo-btn bo-btn-secondary"
+                onclick="document.getElementById('new-location-form').classList.add('hidden')">
+            {% translate "Annuleren" %}
+        </button>
+    </div>
+</form>
+<div class="locations-grid">
+    {% for location in locations %}
+        <div class="location-card" id="location-{{ location.id }}">
+            <div class="location-view">
+                <div class="location-header">
+                    <h3 class="location-name">{{ location.name }}</h3>
+                    <span class="location-type badge badge-{{ location.type }}">{{ location.get_type_display }}</span>
+                    {% if not location.is_active %}
+                        <span class="location-inactive badge badge-muted">{% translate "Inactief" %}</span>
+                    {% endif %}
+                    {% if location.available_until and location.available_until < today %}
+                        <span class="badge badge-muted">{% translate "Verlopen" %}</span>
+                    {% endif %}
+                </div>
+                {% if location.address %}<p class="location-address">{{ location.address }}</p>{% endif %}
+                {% if location.phone %}<p class="location-phone">{{ location.phone }}</p>{% endif %}
+                {% if location.formatted_opening_hours %}
+                    <p class="location-hours">{{ location.formatted_opening_hours }}</p>
+                {% endif %}
+                {% for row in location|upcoming_extra_days:today %}
+                    {% with datum=row.date|date:"D d-m-Y"|lower %}
+                        <p class="location-hours">
+                            {% blocktranslate trimmed with van=row.from tot=row.until %}
+                                Extra open: {{ datum }} {{ van }}-{{ tot }}
+                            {% endblocktranslate %}
+                        </p>
+                    {% endwith %}
+                {% endfor %}
+                {% if location.is_temporary %}
+                    <p class="location-hours">
+                        {% if location.available_from and location.available_until %}
+                            {% blocktranslate trimmed with van=location.available_from|date:"d-m-Y" tot=location.available_until|date:"d-m-Y" %}
+                                Tijdelijk: {{ van }} t/m {{ tot }}
+                            {% endblocktranslate %}
+                        {% elif location.available_from %}
+                            {% blocktranslate trimmed with van=location.available_from|date:"d-m-Y" %}
+                                Tijdelijk: vanaf {{ van }}
+                            {% endblocktranslate %}
+                        {% else %}
+                            {% blocktranslate trimmed with tot=location.available_until|date:"d-m-Y" %}
+                                Tijdelijk: t/m {{ tot }}
+                            {% endblocktranslate %}
+                        {% endif %}
+                    </p>
+                {% endif %}
+                <div class="location-actions">
+                    <button type="button"
+                            class="bo-btn bo-btn-secondary bo-btn-sm location-edit-btn">
+                        {% translate "Bewerken" %}
+                    </button>
+                    <form method="post" style="display: inline;">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="delete">
+                        <input type="hidden" name="location_id" value="{{ location.id }}">
+                        <button type="button"
+                                class="bo-btn bo-btn-danger bo-btn-sm location-delete-btn">
+                            {% translate "Verwijderen" context "definitief verwijderen" %}
+                        </button>
+                    </form>
+                </div>
+            </div>
+            <form method="post"
+                  class="location-edit-form"
+                  enctype="multipart/form-data">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="update">
+                <input type="hidden" name="location_id" value="{{ location.id }}">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">{% translate "Naam" %}</label>
+                        <input type="text"
+                               name="name"
+                               value="{{ location.name }}"
+                               class="form-input"
+                               autocomplete="off"
+                               data-places-name
+                               required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">{% translate "Type" %}</label>
+                        <select name="type" class="form-select">
+                            {% for value, label in location_type_choices %}
+                                <option value="{{ value }}"
+                                        {% if location.type == value %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">{% translate "Adres" %}</label>
+                    <textarea name="address"
+                              class="form-textarea"
+                              rows="2"
+                              autocomplete="off"
+                              data-places-address>{{ location.address }}</textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">{% translate "Telefoon" %}</label>
+                    <input type="tel"
+                           name="phone"
+                           value="{{ location.phone }}"
+                           class="form-input"
+                           data-places-phone>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">{% translate "Openingstijden" %}</label>
+                    <div class="day-selector"
+                         data-schedule-widget
+                         data-schedule-init="{{ location.opening_schedule|to_json }}">
+                        <button type="button" class="day-btn" data-day="1">{% translate "Ma" context "weekdag kort" %}</button>
+                        <button type="button" class="day-btn" data-day="2">{% translate "Di" context "weekdag kort" %}</button>
+                        <button type="button" class="day-btn" data-day="3">{% translate "Wo" context "weekdag kort" %}</button>
+                        <button type="button" class="day-btn" data-day="4">{% translate "Do" context "weekdag kort" %}</button>
+                        <button type="button" class="day-btn" data-day="5">{% translate "Vr" context "weekdag kort" %}</button>
+                        <button type="button" class="day-btn" data-day="6">{% translate "Za" context "weekdag kort" %}</button>
+                        <button type="button" class="day-btn" data-day="7">{% translate "Zo" context "weekdag kort" %}</button>
+                    </div>
+                    <div class="day-times" data-schedule-times></div>
+                    <input type="hidden"
+                           name="opening_schedule"
+                           data-schedule-input
+                           value="{{ location.opening_schedule|to_json }}">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="available_from_{{ location.pk }}">{% translate "Beschikbaar vanaf" %}</label>
+                        <input type="date"
+                               id="available_from_{{ location.pk }}"
+                               name="available_from"
+                               value="{{ location.available_from|date:'Y-m-d'|default:'' }}"
+                               class="form-input">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="available_until_{{ location.pk }}">{% translate "Beschikbaar tot en met" %}</label>
+                        <input type="date"
+                               id="available_until_{{ location.pk }}"
+                               name="available_until"
+                               value="{{ location.available_until|date:'Y-m-d'|default:'' }}"
+                               class="form-input">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <p class="form-hint">
+                        {% blocktranslate trimmed %}
+                            Alleen voor een tijdelijke locatie, zoals een markt of evenement. Leeg laten voor een vaste locatie. Een tijdelijke locatie kan geen vaste bestellingen hebben.
+                        {% endblocktranslate %}
+                    </p>
+                </div>
+                {% with rows=location|upcoming_extra_days:today %}
+                    {% include "settings/_locatie_extra_dagen.html" with rows=rows prefix=location.pk %}
+                {% endwith %}
+                {% with lid=location.pk|stringformat:"s" %}
+                    {% include "components/_image_upload_field.html" with field_name="image" label=_("Foto") current_image=location.image input_id="location_image_"|add:lid %}
+                {% endwith %}
+                {% if tenant_payment_methods %}
+                    <div class="form-group">
+                        <label class="form-label">{% translate "Betaalopties" %}</label>
+                        <p class="form-hint">{% translate "Vink aan welke betaalmethodes beschikbaar zijn op deze locatie." %}</p>
+                        {% for code, label in tenant_payment_methods %}
+                            <label class="toggle {% if code not in location.excluded_payment_methods %}on{% endif %}">
+                                <input type="checkbox"
+                                       name="payment_available_{{ code }}"
+                                       {% if code not in location.excluded_payment_methods %}checked{% endif %}>
+                                <span class="toggle-knob"></span>
+                                <span class="toggle-label">{{ label }}</span>
+                            </label>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+                <div class="form-group">
+                    <label class="toggle {% if location.is_active %}on{% endif %}">
+                        <input type="checkbox"
+                               name="is_active"
+                               {% if location.is_active %}checked{% endif %}>
+                        <span class="toggle-knob"></span>
+                        <span class="toggle-label">{% translate "Actief" %}</span>
+                    </label>
+                </div>
+                <div class="form-group">
+                    <label class="toggle {% if location.is_eigen_verkooppunt %}on{% endif %}">
+                        <input type="checkbox"
+                               name="is_eigen_verkooppunt"
+                               {% if location.is_eigen_verkooppunt %}checked{% endif %}>
+                        <span class="toggle-knob"></span>
+                        <span class="toggle-label">{% translate "Eigen verkooppunt" %}</span>
+                    </label>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="bo-btn bo-btn-primary bo-btn-sm">{% translate "Opslaan" %}</button>
+                    <button type="button"
+                            class="bo-btn bo-btn-secondary bo-btn-sm location-edit-btn">
+                        {% translate "Annuleren" %}
+                    </button>
+                </div>
+            </form>
+        </div>
+    {% empty %}
+        <div class="empty-state">
+            <p>{% translate "Nog geen locaties toegevoegd" %}</p>
+        </div>
+    {% endfor %}
+</div>

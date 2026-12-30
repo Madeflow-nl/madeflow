@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+{% comment %}
+Melding aan de bakker: een afwijkende levering uit een vaste bestelling paste niet helemaal
+(PLAN_HERHAALBESTELLING_BEGRIJPELIJK COMMIT_14). Zelfde eenvoudige opmaak als
+tenant_vacation_skip_notice.html. Context: notifications/context/niet_ingepland.py.
+{% endcomment %}
+<html lang="nl">
+    <head>
+        <meta charset="utf-8">
+        <title>{{ subject }}</title>
+    </head>
+    <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+                 color: #1a1a1a;
+                 background: #fbf9f4;
+                 margin: 0;
+                 padding: 24px">
+        <table role="presentation"
+               cellpadding="0"
+               cellspacing="0"
+               border="0"
+               style="max-width: 600px;
+                      margin: 0 auto;
+                      background: white;
+                      padding: 32px;
+                      border-radius: 8px">
+            <tr>
+                <td>
+                    <h2 style="margin: 0 0 16px 0; font-size: 20px;">{{ subject }}</h2>
+                    <p style="margin: 0 0 16px 0; font-size: 14px; line-height: 1.6;">
+                        {{ klant }} vroeg voor {{ dag_tekst }} eenmalig iets anders in de vaste bestelling. Niet alles paste nog in je planning; wat paste staat in bestelling {{ order_number }}.
+                    </p>
+                    <table role="presentation"
+                           cellpadding="0"
+                           cellspacing="0"
+                           border="0"
+                           style="width: 100%;
+                                  margin: 0 0 16px 0;
+                                  font-size: 14px">
+                        {% for regel in afgevallen %}
+                            <tr>
+                                <td style="padding: 6px 0; border-bottom: 1px solid #eee;">
+                                    <strong>{{ regel.naam }}</strong>: gevraagd {{ regel.gevraagd }}, ingepland {{ regel.ingepland }}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </table>
+                    <p style="margin: 0 0 16px 0; font-size: 14px; line-height: 1.6;">
+                        De klant heeft een mail gekregen met uitleg en kan zelf iets anders kiezen. Je hoeft niets te doen, tenzij je toch ruimte wilt maken.
+                    </p>
+                    <p style="margin: 0; font-size: 13px; color: #8a8a8a;">Je krijgt deze melding eenmalig per bestelling.</p>
+                </td>
+            </tr>
+        </table>
+    </body>
+</html>

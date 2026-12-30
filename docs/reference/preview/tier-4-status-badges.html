@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<title>Tier 4 - status-badges preview (lichtgroen / donkergroen)</title>
+<style>
+  :root {
+    --bg: #faf8f4;
+    --bg-card: #ffffff;
+    --bg-soft: #f5f1eb;
+    --border: #e8ddd0;
+    --text: #3d3526;
+    --text-muted: #7a6f5f;
+    --accent: #c9a961;
+    --code-bg: #f5f2ec;
+
+    /* K5-tokens (default Koekenhuis) */
+    --color-accent: #c9a961;
+    --color-warning: #c49a3c;
+    --color-success: #6b8e5a;
+    --color-error: #b33d35;
+    --color-neutral: #9a8d7e;
+
+    /* Nieuwe afgeleiden voor success-light */
+    --green-dark: #4a6e3f;
+    --green-light-bg: rgba(107, 142, 90, 0.15);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 32px 24px 64px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 26px; font-weight: 600; }
+  .subtitle { color: var(--text-muted); font-size: 14px; margin: 0 0 24px; }
+  h2 { margin: 36px 0 6px; font-size: 18px; font-weight: 600; }
+  h2 .nr { display: inline-flex; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 12px; align-items: center; justify-content: center; margin-right: 8px; vertical-align: 2px; font-weight: 700; }
+  .lead { color: var(--text-muted); font-size: 13px; margin: 0 0 14px; }
+  code { font-family: "SF Mono", Monaco, Consolas, monospace; font-size: 11px; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; color: #a6893f; }
+
+  /* Badge defs */
+  .b {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 4px;
+    border: 1px solid rgba(0,0,0,0.15);
+    font: 700 9px "SF Mono", Monaco, monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    line-height: 1.4;
+  }
+  .b--accent { background: var(--color-accent); color: #fff; }
+  .b--warning { background: var(--color-warning); color: #fff; }
+  .b--info { background: #2b7a9e; color: #fff; }
+  .b--danger { background: var(--color-error); color: #fff; }
+  .b--success { background: var(--color-success); color: #fff; }
+  .b--success-light {
+    background: var(--green-light-bg);
+    color: var(--green-dark);
+    border-color: rgba(107, 142, 90, 0.3);
+  }
+  .b--neutral { background: var(--color-neutral); color: #fff; }
+
+  /* Two-column compare */
+  .vs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin: 14px 0;
+  }
+  @media (max-width: 720px) { .vs { grid-template-columns: 1fr; } }
+  .vs-col {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+  }
+  .vs-col.now { }
+  .vs-col.doel { border-color: #c8dcb8; background: #fbfdf8; }
+  .vs-col h3 {
+    margin: 0 0 4px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--text-muted);
+    font-weight: 700;
+  }
+  .vs-col .what { font-size: 13px; color: var(--text); margin: 0 0 12px; }
+
+  .render {
+    background: var(--bg-soft);
+    border-radius: 6px;
+    padding: 14px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin: 6px 0;
+  }
+  .legend { font-size: 11px; color: var(--text-muted); margin-top: 6px; }
+
+  /* All statuses table */
+  .status-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 14px;
+    font-size: 13px;
+  }
+  .status-table th, .status-table td {
+    padding: 8px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  .status-table th {
+    background: var(--bg-soft);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+  .status-table tr:last-child td { border-bottom: 0; }
+  .status-table .arrow { color: var(--text-muted); }
+  .status-table tr.changed { background: #fbfdf8; }
+
+  /* Order list mock */
+  .orderlist {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin: 8px 0;
+    font-size: 13px;
+  }
+  .orderlist .row {
+    display: grid;
+    grid-template-columns: 60px 1fr 90px 110px 70px;
+    gap: 12px;
+    padding: 10px 12px;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+  }
+  .orderlist .row:last-child { border-bottom: 0; }
+  .orderlist .row.hd {
+    background: var(--bg-soft);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-muted);
+    font-weight: 700;
+  }
+  .orderlist .num { text-align: right; font-variant-numeric: tabular-nums; font-size: 12px; }
+  .orderlist .nm { color: var(--text); }
+
+  .qbox {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin: 16px 0;
+  }
+  .qbox h3 { margin: 0 0 4px; font-size: 14px; font-weight: 600; }
+  .qbox p { margin: 0; font-size: 13px; color: var(--text-muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Status-badges: lichtgroen voor ready, donkergroen voor completed</h1>
+<p class="subtitle">Visueel voorbeeld voor sub-commit 4.4.c. Twee distinct groen-tinten met logica "bijna klaar" en "echt klaar".</p>
+
+<!-- ============================================================ -->
+<h2><span class="nr">1</span>Twee "klaar"-momenten naast elkaar</h2>
+
+<div class="vs">
+  <div class="vs-col now">
+    <h3>NU (huidige codebase)</h3>
+    <p class="what">Twee verschillende kleuren — blauw voor ready, groen voor completed. Geen tint-relatie.</p>
+    <div class="render">
+      <span class="b b--info">klaar voor afhalen</span>
+      <span class="b b--success">afgerond</span>
+    </div>
+    <p class="legend">ready_pickup = <code>badge--info</code> blauw <code>#2b7a9e</code> · completed = <code>badge--success</code> groen <code>#6b8e5a</code></p>
+  </div>
+
+  <div class="vs-col doel">
+    <h3>DOEL (voorstel 4.4.c)</h3>
+    <p class="what">Lichtgroen "bijna klaar" naast donkergroen "echt klaar". Visuele logica: dezelfde kleur-familie, andere tint.</p>
+    <div class="render">
+      <span class="b b--success-light">klaar voor afhalen</span>
+      <span class="b b--success">afgerond</span>
+    </div>
+    <p class="legend">ready_pickup = <code>badge--success-light</code> (nieuw) · completed = <code>badge--success</code> (bestaand)</p>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<h2><span class="nr">2</span>Alle order-statussen op een rij</h2>
+<p class="lead">Wat verandert (rij gemarkeerd) en wat blijft. <code>badge--info</code> verdwijnt voor order-status; blijft bestaan voor reports/integriteit.</p>
+
+<table class="status-table">
+  <thead>
+    <tr><th>Status</th><th>Nu (badge)</th><th>Nu (visueel)</th><th>Doel (badge)</th><th>Doel (visueel)</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>pending (nieuw)</td>
+      <td><code>badge--accent</code></td>
+      <td><span class="b b--accent">nieuw</span></td>
+      <td class="arrow">— (gelijk)</td>
+      <td><span class="b b--accent">nieuw</span></td>
+    </tr>
+    <tr>
+      <td>processing (in behandeling)</td>
+      <td><code>badge--warning</code></td>
+      <td><span class="b b--warning">in behandeling</span></td>
+      <td class="arrow">— (gelijk)</td>
+      <td><span class="b b--warning">in behandeling</span></td>
+    </tr>
+    <tr class="changed">
+      <td><strong>ready_pickup</strong> (klaar afhalen)</td>
+      <td><code>badge--info</code></td>
+      <td><span class="b b--info">klaar</span></td>
+      <td><strong><code>badge--success-light</code></strong></td>
+      <td><span class="b b--success-light">klaar</span></td>
+    </tr>
+    <tr class="changed">
+      <td><strong>ready_shipping</strong> (klaar versturen)</td>
+      <td><code>badge--info</code></td>
+      <td><span class="b b--info">klaar voor verzending</span></td>
+      <td><strong><code>badge--success-light</code></strong></td>
+      <td><span class="b b--success-light">klaar voor verzending</span></td>
+    </tr>
+    <tr>
+      <td>completed (afgerond)</td>
+      <td><code>badge--success</code></td>
+      <td><span class="b b--success">afgerond</span></td>
+      <td class="arrow">— (gelijk)</td>
+      <td><span class="b b--success">afgerond</span></td>
+    </tr>
+    <tr>
+      <td>cancelled</td>
+      <td><code>badge--danger</code></td>
+      <td><span class="b b--danger">geannuleerd</span></td>
+      <td class="arrow">— (gelijk)</td>
+      <td><span class="b b--danger">geannuleerd</span></td>
+    </tr>
+    <tr>
+      <td>refunded</td>
+      <td><code>badge--neutral</code></td>
+      <td><span class="b b--neutral">terugbetaald</span></td>
+      <td class="arrow">— (gelijk)</td>
+      <td><span class="b b--neutral">terugbetaald</span></td>
+    </tr>
+    <tr>
+      <td>failed (betaling)</td>
+      <td><code>badge--danger</code></td>
+      <td><span class="b b--danger">mislukt</span></td>
+      <td class="arrow">— (gelijk)</td>
+      <td><span class="b b--danger">mislukt</span></td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- ============================================================ -->
+<h2><span class="nr">3</span>Wat de bakker straks ziet in de orderlijst</h2>
+<p class="lead">Mini-orderlijst met de nieuwe badges in context. Zie hoe "klaar voor afhalen" en "afgerond" subtiel verschillen maar uit dezelfde kleur-familie komen.</p>
+
+<div class="vs">
+  <div class="vs-col now">
+    <h3>NU</h3>
+    <div class="orderlist">
+      <div class="row hd"><div>#</div><div>Klant</div><div>Bedrag</div><div>Status</div><div></div></div>
+      <div class="row"><div class="num">#1043</div><div class="nm">Jan de Vries</div><div class="num">EUR 24,50</div><div><span class="b b--accent">nieuw</span></div><div></div></div>
+      <div class="row"><div class="num">#1042</div><div class="nm">Cafe 't Plein</div><div class="num">EUR 87,00</div><div><span class="b b--warning">in behandeling</span></div><div></div></div>
+      <div class="row"><div class="num">#1041</div><div class="nm">Marieke Bakker</div><div class="num">EUR 18,75</div><div><span class="b b--info">klaar</span></div><div></div></div>
+      <div class="row"><div class="num">#1040</div><div class="nm">Sandra van Dijk</div><div class="num">EUR 31,25</div><div><span class="b b--success">afgerond</span></div><div></div></div>
+      <div class="row"><div class="num">#1039</div><div class="nm">Restaurant Oude Dorp</div><div class="num">EUR 142,00</div><div><span class="b b--danger">mislukt</span></div><div></div></div>
+    </div>
+  </div>
+
+  <div class="vs-col doel">
+    <h3>DOEL</h3>
+    <div class="orderlist">
+      <div class="row hd"><div>#</div><div>Klant</div><div>Bedrag</div><div>Status</div><div></div></div>
+      <div class="row"><div class="num">#1043</div><div class="nm">Jan de Vries</div><div class="num">EUR 24,50</div><div><span class="b b--accent">nieuw</span></div><div></div></div>
+      <div class="row"><div class="num">#1042</div><div class="nm">Cafe 't Plein</div><div class="num">EUR 87,00</div><div><span class="b b--warning">in behandeling</span></div><div></div></div>
+      <div class="row"><div class="num">#1041</div><div class="nm">Marieke Bakker</div><div class="num">EUR 18,75</div><div><span class="b b--success-light">klaar</span></div><div></div></div>
+      <div class="row"><div class="num">#1040</div><div class="nm">Sandra van Dijk</div><div class="num">EUR 31,25</div><div><span class="b b--success">afgerond</span></div><div></div></div>
+      <div class="row"><div class="num">#1039</div><div class="nm">Restaurant Oude Dorp</div><div class="num">EUR 142,00</div><div><span class="b b--danger">mislukt</span></div><div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<h2><span class="nr">4</span>Reports/integriteit blijft blauw (apart context)</h2>
+<p class="lead"><code>badge--info</code> wordt nog gebruikt in <code>templates/orders/reports_integrity.html</code> voor rapportage-info-meldingen. Daar IS het functioneel "informatie", niet "ready". Die context blijft blauw.</p>
+
+<div class="render">
+  <span class="b b--info">INFO</span>
+  <span style="margin-left:8px;font-size:12px;color:var(--text-muted);">in integriteitsrapport — blijft <code>#2b7a9e</code></span>
+</div>
+
+<!-- ============================================================ -->
+<h2><span class="nr">5</span>Concreet wat 4.4.c doet</h2>
+
+<table class="status-table">
+  <thead>
+    <tr><th>Bestand</th><th>Wat</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>static/css/main.css</code></td>
+      <td>Voeg <code>--green-dark</code> en <code>--green-light-bg</code> toe in <code>:root</code> + nieuwe class <code>.badge--success-light</code></td>
+    </tr>
+    <tr>
+      <td><code>core/constants.py</code></td>
+      <td>STATUS_BADGE_CLASSES: ready_pickup en ready_shipping van <code>badge--info</code> naar <code>badge--success-light</code></td>
+    </tr>
+    <tr>
+      <td><code>core/constants.py</code></td>
+      <td>STATUS_DOT_COLORS: ready van <code>#2b7a9e</code> blauw naar lichte groene tint</td>
+    </tr>
+    <tr>
+      <td><code>templates/orders/reports_integrity.html</code></td>
+      <td>Geen wijziging (info-context blijft blauw)</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="qbox">
+  <h3>Akkoord met deze uitwerking?</h3>
+  <p>Lichtgroen voor ready (<code>badge--success-light</code> nieuw, <code>--green-light-bg</code> + <code>--green-dark</code> tokens), donkergroen voor completed (<code>badge--success</code> bestaand). Reports blijft blauw.</p>
+</div>
+
+<p style="font-size:12px;color:var(--text-muted);margin-top:24px;border-top:1px solid var(--border);padding-top:14px;">
+Bron: <code>docs/plans/baselines/tier-4-kleur-mapping.md</code> sub-commit 4.4.c. K5-tokens uit <code>docs/reference/DESIGN_SYSTEM.md</code> sectie 2. Geen code aangeraakt aan de app.
+</p>
+
+</div>
+</body>
+</html>

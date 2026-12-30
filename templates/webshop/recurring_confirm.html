@@ -1,0 +1,130 @@
+{% extends "webshop/base.html" %}
+{% load core_tags i18n %}
+{% block title %}
+    {% blocktranslate trimmed with bakkerij=tenant_name %}
+        Je vaste bestelling - {{ bakkerij }}
+    {% endblocktranslate %}
+{% endblock %}
+{% block meta_tags %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block logo_banner %}{% endblock %}
+{% block header %}{% endblock %}
+{% block main_layout %}
+    <div class="mandate-page">
+        <div class="mandate-card">
+            <h1 class="mandate-title">{% translate "Je vaste bestelling" %}</h1>
+            <p class="mandate-intro">
+                {% translate "Controleer of dit klopt en bevestig. Daarna staat het brood elke keer voor je klaar." %}
+            </p>
+            <h2 class="mandate-kop">{% translate "Wat" context "bevestigpagina kop" %}</h2>
+            <table class="mandate-regels">
+                {% for regel in regels %}
+                    <tr>
+                        <td class="mandate-regel-naam">{{ regel.aantal }}x {{ regel.naam }}</td>
+                        <td class="mandate-regel-bedrag">
+                            {% if regel.bedrag is not None %}
+                                {{ regel.bedrag|bedrag }}
+                            {% else %}
+                                {% translate "Prijs op aanvraag" %}
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+                <tr class="mandate-totaal">
+                    <td>{{ period_label }}</td>
+                    <td class="mandate-regel-bedrag">{{ period_total|bedrag }}</td>
+                </tr>
+            </table>
+            <h2 class="mandate-kop">{% translate "Wanneer en waar" %}</h2>
+            <dl class="mandate-lijst">
+                <dt>{% translate "Ritme" %}</dt>
+                <dd>
+                    {{ ritme_label }}
+                </dd>
+                <dt>{{ locatie_label }}</dt>
+                <dd>
+                    {{ locatie_waarde }}
+                </dd>
+                {% if eerste_afhaaldag %}
+                    <dt>{% translate "Eerste keer" %}</dt>
+                    <dd>
+                        {{ eerste_afhaaldag }}
+                    </dd>
+                {% endif %}
+            </dl>
+            <h2 class="mandate-kop">{% translate "Zo werkt betalen" %}</h2>
+            <ul class="mandate-uitleg">
+                <li>{% translate "De eerste keer betaal je nu via iDEAL." %}</li>
+                {% if is_bezorging %}
+                    <li>{% translate "Daarna betaal je 1x per maand via automatische incasso, achteraf, voor wat er bezorgd is." %}</li>
+                {% else %}
+                    <li>
+                        {% translate "Daarna betaal je 1x per maand via automatische incasso, achteraf, voor wat je hebt afgehaald." %}
+                    </li>
+                {% endif %}
+                <li>{% translate "Aanpassen, toevoegen, pauzeren of stoppen kan altijd via je account." %}</li>
+            </ul>
+            <form method="post" class="mandate-form">
+                {% csrf_token %}
+                {% if form.errors %}
+                    <p class="mandate-fout">
+                        {% for fout in form.akkoord.errors %}{{ fout }}{% endfor %}
+                        {% if not form.akkoord.errors %}
+                            {% translate "Er ging iets mis. Probeer het opnieuw." %}
+                        {% endif %}
+                    </p>
+                {% endif %}
+                <div class="mandate-akkoord">
+                    <input type="checkbox"
+                           name="akkoord"
+                           id="id_akkoord"
+                           class="mandate-checkbox"
+                           value="on">
+                    <label for="id_akkoord" class="mandate-label">
+                        {# Zelfde zin als het bewijs (mandate_promise_text, 61T030). #}
+                        {{ akkoord_tekst }}
+                    </label>
+                </div>
+                <input type="text"
+                       name="website"
+                       class="mandate-honeypot"
+                       autocomplete="off"
+                       tabindex="-1"
+                       value="">
+                <button type="submit" class="mandate-knop">
+                    {% blocktranslate trimmed with bedrag=period_total|bedrag_heel %}
+                        Bevestig en betaal {{ bedrag }} via iDEAL
+                    {% endblocktranslate %}
+                </button>
+                <p class="mandate-voet">{% translate "Veilig betalen via Mollie" %}</p>
+            </form>
+        </div>
+    </div>
+{% endblock main_layout %}
+{% block page_sidebar %}{% endblock %}
+{% block sticky_bar %}{% endblock %}
+{% block extra_css %}
+    <style>
+        .mandate-page { display: flex; justify-content: center; padding: 24px 16px 48px; }
+        .mandate-card { width: 100%; max-width: 480px; }
+        .mandate-title { font-family: var(--font-heading); font-size: 24px; font-weight: 700; margin: 0 0 8px; }
+        .mandate-intro { font-size: 15px; color: var(--color-text-light); line-height: 1.5; margin: 0 0 24px; }
+        .mandate-kop { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--color-text-light); margin: 24px 0 8px; }
+        .mandate-regels { width: 100%; border-collapse: collapse; font-size: 15px; }
+        .mandate-regels td { padding: 8px 0; border-bottom: 1px solid var(--color-border-light, #e5e0d8); }
+        .mandate-regel-bedrag { text-align: right; white-space: nowrap; }
+        .mandate-totaal td { font-weight: 700; border-bottom: none; padding-top: 12px; }
+        .mandate-lijst { display: flex; flex-wrap: wrap; margin: 0; font-size: 15px; }
+        .mandate-lijst dt { flex: 0 0 40%; padding: 6px 0; color: var(--color-text-light); }
+        .mandate-lijst dd { flex: 0 0 60%; padding: 6px 0; margin: 0; }
+        .mandate-uitleg { margin: 0; padding-left: 18px; font-size: 15px; line-height: 1.6; }
+        .mandate-form { margin-top: 28px; }
+        .mandate-akkoord { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 20px; }
+        .mandate-checkbox { width: 20px; height: 20px; margin-top: 2px; flex-shrink: 0; }
+        .mandate-label { font-size: 14px; line-height: 1.5; }
+        .mandate-honeypot { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+        .mandate-knop { display: block; width: 100%; min-height: 48px; padding: 12px 20px; background: var(--color-button); color: var(--color-text-button); border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; }
+        .mandate-knop:hover { opacity: .9; }
+        .mandate-voet { text-align: center; font-size: 13px; color: var(--color-text-light); margin: 12px 0 0; }
+        .mandate-fout { background: var(--color-danger-tint, #fdecea); color: var(--color-error, #b3261e); padding: 10px 14px; border-radius: 8px; font-size: 14px; margin: 0 0 16px; }
+    </style>
+{% endblock %}

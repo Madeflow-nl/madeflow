@@ -1,0 +1,20 @@
+[project]
+name = "madeflow-mcp"
+version = "0.1.0"
+description = "MCP-server (stdio) voor de agent-ingang van een MadeFlow-backoffice (ADR-0018)."
+requires-python = ">=3.12"
+license = "AGPL-3.0-or-later"
+dependencies = [
+    "mcp>=2.3",      # MIT
+    "keyring>=25",   # MIT
+]
+
+[project.scripts]
+madeflow-mcp = "madeflow_mcp.server:main"
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["madeflow_mcp"]

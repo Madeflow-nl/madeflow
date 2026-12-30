@@ -1,0 +1,21 @@
+{% load i18n %}{% autoescape off %}{% translate "Nog één stap" %}
+
+{% translate "Bevestig je aanmelding." %}
+
+{% if first_name %}{% blocktranslate with naam=first_name %}Hoi {{ naam }}, wat leuk dat je je hebt aangemeld.{% endblocktranslate %}{% else %}{% translate "Hoi, wat leuk dat je je hebt aangemeld." %}{% endif %}
+
+{% translate "Klik op de link hieronder om te bevestigen dat dit jouw e-mailadres is. Daarna sturen we je meteen een tweede mail met je persoonlijke code voor een gratis cadeaubroodje." %}
+
+{% if persoonlijke_alinea %}{% translate "Van mij, voor jou" %}
+{{ persoonlijke_alinea }}
+
+{% endif %}{{ cta_text }}: {{ main_url }}
+
+{% translate "Heb je je niet aangemeld? Dan kun je deze mail negeren. Zonder bevestiging ontvang je niets van ons." %}
+
+{% translate "Een warme groet," %}
+{{ bakkerij_naam }}
+{{ tenant_address }} {{ tenant_city }}
+
+{% blocktranslate with bakkerij=bakkerij_naam %}Je ontvangt deze mail omdat dit adres is aangemeld via de website van {{ bakkerij }}.{% endblocktranslate %}
+{% endautoescape %}

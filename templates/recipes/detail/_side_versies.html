@@ -1,0 +1,82 @@
+{# Receptversies (ADR-0023, B9): versielijst als status-track van een bestelling, nieuwste boven. #}
+{# CSS: static/css/backoffice/_recipe_versies.css. Een kaart opent met één klik (UI-anker rij 6). #}
+{% load i18n %}
+{% translate "in gebruik" as t_in_gebruik %}
+{% blocktranslate asvar t_op_basis with nummer="%(nummer)s" %}op basis van v{{ nummer }}{% endblocktranslate %}
+{% blocktranslate asvar t_gaat_in with datum="%(datum)s" %}gaat in op {{ datum }}{% endblocktranslate %}
+{% translate "1 wijziging" as t_een_wijziging %}
+{% blocktranslate asvar t_wijzigingen with n="%(n)s" %}{{ n }} wijzigingen{% endblocktranslate %}
+{% blocktranslate asvar t_hoort_bij with recept="%(recept)s" %}hoort bij een proef van {{ recept }}{% endblocktranslate %}
+<div class="card status-track-card rd-versies" x-show="versiesAan" x-cloak>
+    <div class="card-header">{% translate "Versies" %}</div>
+    <div class="card-body">
+        <ol class="status-track" role="list">
+            <template x-for="v in versieLijst()" :key="v.id">
+                <li class="status-track__step vt-step"
+                    :class="['status-track__step--' + v.staat, v.status === 'gepland' ? 'vt-step--gepland' : '']"
+                    :aria-current="v.status === 'in_gebruik' ? 'step' : null">
+                    {# Kaart (wens productowner 5 dec 2026): dicht is het één regel; een klik op de kaart klapt hem #}
+                    {# open of dicht (de titelknop dekt met ::after de hele kaart). Open staat er een knop #}
+                    {# Details die de quickview opent. #}
+                    <div class="vt-box"
+                         :class="{ 'is-open': v.isOpen, 'is-qv': qvId === v.id, 'vt-box--nieuw': v.nieuw, 'is-dicht': !v.uitgeklapt }">
+                        <span class="status-track__dot" aria-hidden="true"></span>
+                        <span class="vt-box__body">
+                            <span class="vt-head">
+                                <span class="status-track__label">
+                                    <template x-if="!v.nieuw">
+                                        <button type="button"
+                                                class="vt-open"
+                                                :aria-expanded="v.uitgeklapt ? 'true' : 'false'"
+                                                @click="wisselVersie(v.id)"
+                                                x-text="v.status === 'proef' ? v.naam : 'v' + v.nummer"></button>
+                                    </template>
+                                    <span x-show="v.nieuw" x-text="v.naam"></span>
+                                    <span class="badge badge--warning" x-show="v.status === 'proef'">{% translate "proef" %}</span>
+                                    <span class="badge badge--accent" x-show="v.isOpen">{% translate "open" %}</span>
+                                    <span class="badge badge--neutral" x-show="v.status === 'gepland'">{% translate "gepland" %}</span>
+                                    <span class="vt-kort"
+                                          x-show="!v.uitgeklapt"
+                                          x-text="[v.status !== 'proef' ? v.naam : '', v.zinnen.length === 1 ? '{{ t_een_wijziging|escapejs }}' : (v.zinnen.length ? '{{ t_wijzigingen|escapejs }}'.replace('%(n)s', v.zinnen.length) : '')].filter(Boolean).join(' · ')"></span>
+                                </span>
+                                <span class="status-track__time"
+                                      x-text="v.status === 'in_gebruik' ? '{{ t_in_gebruik|escapejs }}' : (v.status === 'gepland' ? '{{ t_gaat_in|escapejs }}'.replace('%(datum)s', v.datum) : v.datum)"></span>
+                            </span>
+                            <template x-if="v.uitgeklapt">
+                                <span class="vt-uit">
+                                    <span class="vt-niet-opgeslagen" x-show="v.nietOpgeslagen">
+                                        <span x-show="v.nieuw">{% translate "niet opgeslagen versie" %}</span>
+                                        <span x-show="!v.nieuw">{% translate "niet opgeslagen wijzigingen" %}</span>
+                                    </span>
+                                    <span class="vt-by" x-show="v.status !== 'proef' && v.naam" x-text="v.naam"></span>
+                                    <span class="vt-changes" x-show="v.zinnen.length">
+                                        <template x-for="(z, i) in v.zinnen" :key="i">
+                                            <span class="vt-change" x-text="z"></span>
+                                        </template>
+                                    </span>
+                                    <span class="vt-meta"
+                                          x-show="v.basis_nummer && v.status !== 'in_gebruik' && v.status !== 'eerder'"
+                                          x-text="'{{ t_op_basis|escapejs }}'.replace('%(nummer)s', v.basis_nummer)"></span>
+                                    <span class="vt-meta" x-show="vergelijkId === v.id">{% translate "staat in de grijze kolom" %}</span>
+                                    <span class="vt-meta"
+                                          x-show="v.hoort_bij"
+                                          x-text="v.hoort_bij && '{{ t_hoort_bij|escapejs }}'.replace('%(recept)s', v.hoort_bij.recept)"></span>
+                                    <button type="button"
+                                            class="vt-details"
+                                            x-show="!v.nieuw"
+                                            @click="openQv(v.id)">{% translate "Details" %} ›</button>
+                                </span>
+                            </template>
+                        </span>
+                    </div>
+                </li>
+            </template>
+        </ol>
+        <p class="rd-side-note" x-show="!versies.length">
+            {% translate "Nog geen versies. Wijzig het recept en sla op: dan wordt het een proef, en de huidige stand v1." %}
+        </p>
+        <p class="rd-side-note" x-show="versies.length">
+            {% translate "Bovenaan je proeven, daaronder de versie die nu gebakken wordt (goud) en de eerdere versies (groen). Tik op een versie om hem open te klappen; via Details kun je vergelijken of terugzetten." %}
+        </p>
+    </div>
+</div>

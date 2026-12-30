@@ -1,0 +1,201 @@
+{% comment %}
+Bevestigingen bij Sla over en Stoppen (PLAN_EENMALIG_IN_KLAARSTAANDE_BESTELLING, beslissingen 3, 4 en 6,
+mockup docs/mockups/herhaling_knoppen_en_mail.html blok 1). Inhoud uit GET skip-preview:
+soort "klaarstaand" (E1), "vast" (E2) of "run" (E3). De klik beslist op de server opnieuw.
+{% endcomment %}
+{% load i18n core_tags %}
+{% blocktranslate trimmed asvar sla_levering_over with datum="" %}
+    Je slaat de levering van <strong>{{ datum }}</strong> over.
+{% endblocktranslate %}
+{% blocktranslate trimmed asvar extra_schuift with datum="" %}
+    Je eenmalige extra schuift mee naar <strong>{{ datum }}</strong>.
+{% endblocktranslate %}
+{% blocktranslate trimmed asvar kon_tot with moment="" %}
+    Wijzigen kon tot <strong>{{ moment }}</strong>.
+{% endblocktranslate %}
+{% blocktranslate trimmed asvar keer_erna with datum="" %}
+    Wel kun je de keer erna overslaan: <strong>{{ datum }}</strong>.
+{% endblocktranslate %}
+{% blocktranslate trimmed asvar door_betaald with dag="" %}
+    Je bestelling voor <strong>{{ dag }}</strong> is al online betaald en gaat nog door.
+{% endblocktranslate %}
+{% blocktranslate trimmed asvar door_vast with dag="" %}
+    Je bestelling voor <strong>{{ dag }}</strong> ligt al vast en gaat nog door.
+{% endblocktranslate %}
+{% translate "Aanvraag intrekken?" as stop_titel_intrekken %}
+{% translate "Vaste bestelling stoppen?" as stop_titel %}
+{% translate "Niet intrekken" as stop_terug_intrekken %}
+{% translate "Niet stoppen" as stop_terug %}
+{% translate "Trek mijn aanvraag in" as stop_knop_intrekken %}
+{% translate "Stop mijn vaste bestelling" as stop_knop %}
+<div x-show="skipModal.open"
+     x-cloak
+     class="rec-modal-overlay"
+     @click.self="closeSkip()"
+     @keydown.escape.window="closeSkip()">
+    <div class="rec-modal-card rec-bev-card"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="rec-skip-titel"
+         @click.stop>
+        <p x-show="skipModal.laden" class="rec-modal-hint">{% translate "Even kijken welke levering het is…" %}</p>
+        <template x-if="skipModal.data">
+            <div>
+                <h2 id="rec-skip-titel" class="rec-modal-title" x-text="skipTitel()"></h2>
+                <template x-if="skipModal.data.order">
+                    <div x-data="{ kaart: skipModal.data.order }">{% include "shop/account/_levering_orderkaart.html" %}</div>
+                </template>
+                <p x-show="skipModal.data.soort === 'run'" class="rec-bev-note">
+                    {% with delen=sla_levering_over|strong_delen %}
+                        {{ delen.0 }}<strong x-text="skipModal.data.datum_tekst"></strong>{{ delen.2 }}
+                    {% endwith %}
+                </p>
+                <div x-show="skipModal.data.soort === 'vast'"
+                     class="rec-extra-callout"
+                     role="status">
+                    <span x-show="skipModal.data.vast_betaald">{% translate "Deze bestelling is al online betaald en gaat door." %}</span>
+                    <span x-show="!skipModal.data.vast_betaald">{% translate "Deze bestelling kun je niet meer overslaan." %}</span>
+                    {% with delen=kon_tot|strong_delen %}
+                        <span x-show="!skipModal.data.vast_betaald && skipModal.data.wijzigen_tot_tekst">{{ delen.0 }}<span x-text="skipModal.data.wijzigen_tot_tekst"></span>{{ delen.2 }}</span>
+                    {% endwith %}
+                </div>
+                <p x-show="skipModal.data.soort === 'klaarstaand' && skipModal.data.extras.length"
+                   class="rec-bev-note">
+                    {% with delen=extra_schuift|strong_delen %}
+                        {{ delen.0 }}<span x-text="skipModal.data.volgende_tekst"></span>{{ delen.2 }}
+                    {% endwith %}
+                </p>
+                <p class="rec-daarna">
+                    <span class="rec-daarna-label">{% translate "Daarna" %}</span>
+                    {% with delen=volgende_wordt|strong_delen %}
+                        <span x-show="skipModal.data.soort !== 'vast'">{{ delen.0 }}<strong x-text="skipModal.data.volgende_tekst"></strong>{{ delen.2 }}</span>
+                    {% endwith %}
+                    {% with delen=keer_erna|strong_delen %}
+                        <span x-show="skipModal.data.soort === 'vast'">{{ delen.0 }}<strong x-text="skipModal.data.datum_tekst"></strong>{{ delen.2 }}</span>
+                    {% endwith %}
+                </p>
+                <div class="rec-modal-actions rec-bev-actions">
+                    <button type="button"
+                            class="reorder-btn reorder-btn--ghost"
+                            @click="closeSkip()"
+                            x-text="skipTerug()"></button>
+                    <button type="button"
+                            class="reorder-btn reorder-btn--primary"
+                            @click="confirmSkip()"
+                            :disabled="skipModal.bezig"
+                            x-text="skipKnop()"></button>
+                </div>
+            </div>
+        </template>
+        <p x-show="skipModal.error"
+           x-text="skipModal.error"
+           class="rec-modal-error"
+           role="alert"></p>
+    </div>
+</div>
+<div x-show="stopModal.open"
+     x-cloak
+     class="rec-modal-overlay"
+     @click.self="closeStop()"
+     @keydown.escape.window="closeStop()">
+    <div class="rec-modal-card rec-bev-card"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="rec-stop-titel"
+         @click.stop>
+        <p x-show="stopModal.laden" class="rec-modal-hint">{% translate "Even kijken wat er al klaarstaat…" %}</p>
+        <template x-if="stopModal.data">
+            <div>
+                <h2 id="rec-stop-titel"
+                    class="rec-modal-title"
+                    x-text="stopModal.intrekken ? '{{ stop_titel_intrekken|escapejs }}' : '{{ stop_titel|escapejs }}'">
+                </h2>
+                <template x-if="stopModal.data.vervalt.length">
+                    <div>
+                        <p class="rec-bev-kop">{% translate "Dit vervalt" %}</p>
+                        <template x-for="k in stopModal.data.vervalt">
+                            <div x-data="{ kaart: Object.assign({}, k, { status: '{{ vervalt_woord|escapejs }}', status_code: 'cancelled' }) }">
+                                {% include "shop/account/_levering_orderkaart.html" %}
+                            </div>
+                        </template>
+                    </div>
+                </template>
+                <template x-if="stopModal.data.gaat_door.length">
+                    <div>
+                        <p class="rec-bev-kop">{% translate "Dit gaat nog door" %}</p>
+                        <template x-for="k in stopModal.data.gaat_door">
+                            <div x-data="{ kaart: Object.assign({}, k, { status: '{{ gaat_door_woord|escapejs }}', status_code: 'processing' }) }">
+                                {% include "shop/account/_levering_orderkaart.html" %}
+                                <div class="rec-extra-callout" role="status">
+                                    {% with delen=door_betaald|strong_delen %}
+                                        <span x-show="k.online_betaald">{{ delen.0 }}<span x-text="k.datum_zin"></span>{{ delen.2 }}</span>
+                                    {% endwith %}
+                                    {% with delen=door_vast|strong_delen %}
+                                        <span x-show="!k.online_betaald">{{ delen.0 }}<span x-text="k.datum_zin"></span>{{ delen.2 }}</span>
+                                    {% endwith %}
+                                    {% with delen=kon_tot|strong_delen %}
+                                        <span x-show="!k.online_betaald && k.wijzigen_tot_tekst">{{ delen.0 }}<span x-text="k.wijzigen_tot_tekst"></span>{{ delen.2 }}</span>
+                                    {% endwith %}
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+                <p class="rec-daarna">
+                    <span class="rec-daarna-label">{% translate "Daarna" %}</span>
+                    <span x-text="stopDaarna()"></span>
+                </p>
+                <div class="rec-modal-actions rec-bev-actions">
+                    <button type="button"
+                            class="reorder-btn reorder-btn--ghost"
+                            @click="closeStop()"
+                            x-text="stopModal.intrekken ? '{{ stop_terug_intrekken|escapejs }}' : '{{ stop_terug|escapejs }}'">
+                    </button>
+                    <button type="button"
+                            class="reorder-btn reorder-btn--primary"
+                            @click="bevestigStop()"
+                            :disabled="stopModal.bezig"
+                            x-text="stopModal.intrekken ? '{{ stop_knop_intrekken|escapejs }}' : '{{ stop_knop|escapejs }}'">
+                    </button>
+                </div>
+            </div>
+        </template>
+        <p x-show="stopModal.error"
+           x-text="stopModal.error"
+           class="rec-modal-error"
+           role="alert"></p>
+    </div>
+</div>
+<div x-show="resumeModal.open"
+     x-cloak
+     class="rec-modal-overlay"
+     @click.self="closeResume()"
+     @keydown.escape.window="closeResume()">
+    <div class="rec-modal-card rec-bev-card"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="rec-resume-titel"
+         @click.stop>
+        <h2 id="rec-resume-titel" class="rec-modal-title">{% translate "Vaste bestelling hervatten?" %}</h2>
+        <p class="rec-daarna">
+            <span class="rec-daarna-label">{% translate "Daarna" %}</span>
+            {% with delen=volgende_wordt|strong_delen %}
+                <span x-show="resumeModal.datum">{{ delen.0 }}<strong x-text="resumeModal.datum"></strong>{{ delen.2 }}</span>
+            {% endwith %}
+            <span x-show="!resumeModal.datum">{% translate "Je vaste bestelling loopt weer zoals voor de pauze." %}</span>
+        </p>
+        <div class="rec-modal-actions rec-bev-actions">
+            <button type="button"
+                    class="reorder-btn reorder-btn--ghost"
+                    @click="closeResume()">{% translate "Nog niet" %}</button>
+            <button type="button"
+                    class="reorder-btn reorder-btn--primary"
+                    @click="bevestigResume()"
+                    :disabled="resumeModal.bezig">{% translate "Hervat mijn vaste bestelling" %}</button>
+        </div>
+        <p x-show="resumeModal.error"
+           x-text="resumeModal.error"
+           class="rec-modal-error"
+           role="alert"></p>
+    </div>
+</div>

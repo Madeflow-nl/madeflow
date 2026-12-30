@@ -1,0 +1,94 @@
+{% extends "webshop/winkel/basis.html" %}
+{% load static i18n %}
+{% comment %}
+Winkeloverzicht /winkel/ in het webshopjasje (ADR-0016): hetzelfde als "Alle producten" in het
+assortiment (webshop/products/_rijen.html): categorievak en zoekbalk bovenaan, per categorie een
+schuifrij met dezelfde kaarten. Server-gerenderd, dus alle productlinks staan in de HTML voor
+zoekmachines. Context: rijen, jsonld.
+{% endcomment %}
+{% block extra_head %}<script type="application/ld+json">{{ jsonld|safe }}</script>{% endblock %}
+{% block content %}
+    {% include "webshop/winkel/_zoekkop.html" %}
+    <div class="winkel">
+        <h1 class="wp-verborgen">{% translate "Winkel" %}</h1>
+        <div class="winkel-rijen">
+            {% for categorie, kaarten in rijen %}
+                {% if kaarten %}
+                    <section class="winkel-rij{% if kaarten|length <= 3 %} winkel-rij--klein{% endif %}"
+                             aria-label="{{ categorie.name }}"
+                             data-winkel-rij>
+                        <div class="winkel-rij__kop">
+                            <h2 class="winkel-titel">
+                                <a class="winkel-rij__titelknop"
+                                   href="{% url 'shop-winkel-product' categorie.slug %}">{{ categorie.name }}</a>
+                            </h2>
+                            {% if kaarten|length > 3 %}
+                                <a class="winkel-rij__naar"
+                                   href="{% url 'shop-winkel-product' categorie.slug %}">
+                                    <span>
+                                        <span class="winkel-rij__naar-kort">
+                                            {% blocktranslate count aantal=kaarten|length trimmed %}
+                                                Bekijk {{ aantal }} product
+                                            {% plural %}
+                                                Bekijk alle {{ aantal }} producten
+                                            {% endblocktranslate %}
+                                        </span>
+                                        <span class="winkel-rij__naar-cat">
+                                            {% blocktranslate count aantal=kaarten|length with categorie=categorie.name trimmed %}
+                                                Bekijk {{ aantal }} product in {{ categorie }}
+                                            {% plural %}
+                                                Bekijk alle {{ aantal }} producten in {{ categorie }}
+                                            {% endblocktranslate %}
+                                        </span>
+                                    </span>
+                                    <span aria-hidden="true">&#8594;</span>
+                                </a>
+                            {% endif %}
+                        </div>
+                        <div class="winkel-rij__venster">
+                            {% if kaarten|length > 3 %}
+                                <button type="button"
+                                        class="winkel-stuiter winkel-stuiter--links"
+                                        data-dir="-1"
+                                        aria-label="{% translate "Terug naar vorige producten" %}">&#8249;</button>
+                                <button type="button"
+                                        class="winkel-stuiter winkel-stuiter--rechts"
+                                        data-dir="1"
+                                        aria-label="{% translate "Meer producten" %}">&#8250;</button>
+                            {% endif %}
+                            <div class="winkel-rij__baan">
+                                {% for kaart in kaarten %}
+                                    {% include "webshop/winkel/_kaart.html" %}
+                                {% endfor %}
+                                {% if kaarten|length > 3 %}
+                                    <a class="winkel-eind"
+                                       href="{% url 'shop-winkel-product' categorie.slug %}">
+                                        <span>
+                                            {% blocktranslate count aantal=kaarten|length trimmed %}
+                                                Bekijk {{ aantal }}
+                                            {% plural %}
+                                                Bekijk alle {{ aantal }}
+                                            {% endblocktranslate %}
+                                        </span>
+                                        <span class="winkel-eind__pijl" aria-hidden="true">&#8594;</span>
+                                    </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </section>
+                {% endif %}
+            {% empty %}
+                <section class="winkel-blok">
+                    <p class="winkel-blok__tel">{% translate "Hier staat nu niets." %}</p>
+                </section>
+            {% endfor %}
+        </div>
+    </div>
+{% endblock content %}
+{% block extra_scripts %}
+    <script src="{% static 'js/webshop/winkel-rijen.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/winkel-overzicht.js' %}?v={{ static_version }}"></script>
+{% endblock extra_scripts %}
+{% block bloemkiezer_knop %}
+    {% include "webshop/includes/_bloemkiezer_knop.html" %}
+{% endblock bloemkiezer_knop %}

@@ -1,0 +1,36 @@
+/* ========================================
+   PM (production-matrix) badge component (page-scoped)
+
+   Moved from static/css/backoffice/matrix.css (regels 8-33) als onderdeel
+   van PLAN_FRONTEND_GODFILES COMMIT_9. Page-scope via .pm prefix - geen
+   merge met platformbrede _badges.css uit COMMIT_8b.
+
+   Geladen via matrix_v2.html in dezelfde cascade-volgorde als matrix.css.
+   ======================================== */
+
+    /* ── Badge component ── */
+    .pm .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 5.5ch;
+      height: 26px;
+      border-radius: 5px;
+      border: 1px solid var(--badge-border);
+      background: var(--badge-bg);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--badge-text);
+    }
+
+    .pm .badge--totaal {
+      border-color: var(--color-accent);
+      background: var(--color-accent-light);
+      color: var(--color-accent);
+    }
+
+    .pm .badge--empty {
+      color: var(--color-border);
+    }

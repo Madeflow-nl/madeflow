@@ -1,0 +1,781 @@
+<style>
+        /* POS-shell layout. Scoped op .kassa zodat het niet met andere
+           templates botst. Gebruikt uitsluitend bestaande K5-tokens.
+           De onderkant blijft vrij: die is gereserveerd voor de mandje-
+           onderbalk (COMMIT_2). De modi-switch zit daarom bovenin. */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body.kassa {
+            font-family: var(--font-ui, system-ui, sans-serif);
+            color: var(--color-text, #3d3526);
+            background: var(--color-background-dark, #f5f1eb);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            -webkit-font-smoothing: antialiased;
+        }
+        /* Viewport-lock vanaf tablet (iPad-landschap + -portret): de schil past in
+           100dvh en alleen de panelen scrollen intern, geen paginascroll. Bewust
+           NIET op de telefoon (<=768px): die houdt de bestaande single-column +
+           vaste mandje-onderbalk met normale paginascroll. 100vh-fallback voor
+           oudere Safari; dvh = zichtbare viewport (adresbalk telt niet mee). */
+        @media (min-width: 769px) {
+            body.kassa {
+                height: 100vh;
+                height: 100dvh;
+                overflow: hidden;
+            }
+            /* clip i.p.v. alleen hidden: een verborgen overloop kan nog verschuiven (scrollIntoView
+               na Meer), clip niet. Safari ouder dan 16 kent clip niet en houdt hidden. */
+            .k-content { overflow: hidden; overflow: clip; }
+            /* Verkoop fit intern (productraster scrollt, .k-pos-fit). De form-zware
+               Bestelling-modus past niet in één viewport -> dat hele paneel scrollt. */
+            .k-panel[data-panel="bestelling"] { overflow-y: auto; }
+        }
+
+        /* ---- Topbar ---- */
+        .k-topbar {
+            display: flex;
+            align-items: center;
+            gap: var(--space-lg, 20px);
+            padding: var(--space-md, 12px) var(--space-lg, 20px);
+            background: var(--color-background-light, #fff);
+            border-bottom: 1px solid var(--color-border-light, #e8ddd0);
+        }
+        .k-brand {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm, 8px);
+            font-family: var(--font-heading, serif);
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--color-text-accent, #a6893f);
+            white-space: nowrap;
+        }
+        .k-brand-logo {
+            width: 34px;
+            height: 34px;
+            border-radius: var(--radius-md, 8px);
+            background: var(--color-accent, #c9a961);
+            color: var(--color-text-button, #fff);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+        }
+        .k-topbar-spacer { flex: 1; }
+
+        /* ---- Modi-switch (Verkoop / Bestelling / Afhalen) ---- */
+        .k-modeseg {
+            display: inline-flex;
+            border: 1px solid var(--color-border-light, #e8ddd0);
+            border-radius: var(--radius-md, 8px);
+            overflow: hidden;
+            background: var(--color-background-light, #fff);
+        }
+        .k-modetab {
+            min-height: 44px;
+            padding: 0 22px;
+            border: none;
+            border-right: 1px solid var(--color-border-light, #e8ddd0);
+            background: transparent;
+            font: 600 0.95rem var(--font-ui, sans-serif);
+            color: var(--color-text, #3d3526);
+            cursor: pointer;
+        }
+        .k-modetab:last-child { border-right: none; }
+        .k-modetab.is-active {
+            background: var(--color-accent, #c9a961);
+            color: var(--color-text-button, #fff);
+        }
+
+        /* Cashier-vakje: voornaam links, poppetje (avatar) rechts, normale radius.
+           Het hele vakje is een link naar het eigen Profiel (COMMIT_4). */
+        .k-cashier {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 5px 6px 5px 16px;
+            border: 1px solid var(--color-border-light, #e8ddd0);
+            border-radius: var(--radius-md, 8px);
+            background: var(--color-background-light, #fff);
+            white-space: nowrap;
+            text-decoration: none;
+            color: inherit;
+            transition: background 0.15s ease, border-color 0.15s ease;
+        }
+        .k-cashier:hover {
+            background: var(--color-background, #faf8f4);
+            border-color: var(--color-accent, #c9a961);
+        }
+        .k-cashier:focus-visible {
+            outline: 2px solid var(--color-accent, #c9a961);
+            outline-offset: 2px;
+        }
+        .k-cashier-name {
+            color: var(--color-text, #3d3526);
+            font-weight: 600;
+            font-size: 0.95rem;
+            white-space: nowrap;
+        }
+        /* Avatar = gevuld accent-vierkant (radius-md) met persoon-SVG. Decoratief
+           binnen de vakje-link (het vakje zelf draagt de Profiel-link + focus). */
+        .k-cashier-avatar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            flex: 0 0 auto;
+            padding: 0;
+            border: none;
+            border-radius: var(--radius-md, 8px);
+            background: var(--color-accent, #c9a961);
+            color: var(--color-text-button, #fff);
+            cursor: pointer;
+        }
+        .k-cashier-avatar svg { width: 22px; height: 22px; }
+        .k-cashier-avatar:focus-visible {
+            outline: 2px solid var(--color-accent, #c9a961);
+            outline-offset: 2px;
+        }
+
+        /* ---- Content ---- */
+        /* Vult de hoogte onder de topbar en laat zijn kinderen krimpen (min-height:0)
+           zodat het actieve paneel intern kan scrollen. De overflow-clip zelf zit in
+           de tablet-media-query hierboven; op telefoon scrollt de pagina gewoon. */
+        .k-content { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: var(--space-sm, 8px) var(--space-lg, 20px) var(--space-lg, 20px); }
+        .k-panel { display: none; min-height: 0; }
+        /* Actief paneel vult de resterende hoogte; zijn kind (rooster/lijst) scrollt intern. */
+        .k-panel.is-active { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+
+        .k-empty {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: var(--space-sm, 8px);
+            min-height: 50vh;
+            text-align: center;
+            color: var(--color-text-light, #7a6f5f);
+        }
+        .k-empty-icon { font-size: 2.5rem; }
+        .k-empty-title {
+            font-family: var(--font-heading, serif);
+            font-size: 1.3rem;
+            color: var(--color-text-accent, #a6893f);
+        }
+
+        /* Taalvlaggetje even groot als de uitverkocht-knop ernaast. */
+        .k-topbar > .language-selector { width: 48px; height: 48px; border-color: var(--color-border); }
+
+        /* Met taalvlaggetje passen de modi-tabs op een staande tablet alleen zonder de
+           bakkerijnaam naast het logo (de logoletter blijft), net als op de telefoon. */
+        @media (min-width: 641px) and (max-width: 899px) {
+            .k-topbar--taal { gap: var(--space-md, 12px); }
+            .k-topbar--taal .k-brand span:not(.k-brand-logo) { display: none; }
+        }
+
+        /* ---- Telefoon: topbar wrapt, modi-switch op eigen volle regel.
+           De onderkant blijft expres vrij voor de mandje-onderbalk. ---- */
+        @media (max-width: 640px) {
+            .k-topbar {
+                flex-wrap: wrap;
+                gap: var(--space-sm, 8px);
+                row-gap: var(--space-sm, 8px);
+            }
+            /* Vakje blijft zichtbaar en staat rechtsboven naast het logo; de tabs
+               schuiven op een eigen volle regel eronder. DOM-volgorde ongewijzigd
+               (we sturen met flex 'order'). */
+            .k-topbar-spacer { display: none; }
+            .k-brand { order: 1; }
+            /* Alleen de wordmark verbergen, NIET de logo-letter-fallback (.k-brand-logo). */
+            .k-brand span:not(.k-brand-logo) { display: none; }
+            .k-cashier { order: 2; margin-left: auto; }
+            /* Taalvlaggetje direct links van het vakje (docs/features/meertaligheid.md). */
+            .k-topbar > .language-selector { order: 2; margin-left: auto; }
+            .k-topbar > .language-selector + .k-cashier { margin-left: 0; }
+            .k-modeseg {
+                order: 3;
+                display: flex;
+                width: 100%;
+            }
+            .k-modetab { flex: 1; padding: 0 8px; }
+            .k-content { padding: var(--space-md, 12px); }
+        }
+
+        /* ---- Verkoop-scherm: telefoon-uitklap ---- */
+        /* Het 44px touch-target op het verwijder-kruis zit nu op
+           .pos-order-line--flat .pos-remove-btn (cluster_b.css, Variant A). */
+        .k-cart-toggle {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: var(--space-sm, 8px);
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            font: inherit;
+            color: var(--color-text, #3d3526);
+            text-align: left;
+            padding: 0;
+        }
+        .k-cart-chevron { color: var(--color-text-light, #7a6f5f); }
+
+        /* Productblok als card (lijn met het mandje) + nettere zoekbalk.
+           pos.css cardt alleen onder .pos-picker; de kassa gebruikt .pos-main. */
+        .k-verkoop .pos-product-picker {
+            background: var(--color-background-light, #fff);
+            border: 1px solid var(--color-border-light, #e8ddd0);
+            border-radius: var(--radius-lg, 10px);
+            padding: var(--space-md, 12px);
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-md, 12px);
+            box-shadow: var(--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.05));
+        }
+        .k-verkoop .pos-search {
+            width: 100%;
+            height: 44px;
+            border: 1px solid var(--color-border, #d4c5b0);
+            border-radius: var(--radius-md, 8px);
+            padding: 0 14px;
+            font: 400 0.95rem var(--font-ui, sans-serif);
+            background: var(--color-background, #faf8f4);
+            color: var(--color-text, #3d3526);
+        }
+        .k-verkoop .pos-search::placeholder { color: var(--color-text-light, #7a6f5f); }
+        .k-verkoop .pos-search:focus {
+            outline: none;
+            border-color: var(--color-accent, #c9a961);
+            background: var(--color-background-light, #fff);
+        }
+
+        /* Bestelling-blokken (klant / levering) als cards */
+        .k-block {
+            background: var(--color-background-light, #fff);
+            border: 1px solid var(--color-border-light, #e8ddd0);
+            border-radius: var(--radius-lg, 10px);
+            padding: var(--space-md, 12px);
+            box-shadow: var(--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.05));
+        }
+        .k-block-cap {
+            display: block;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--color-text-light, #7a6f5f);
+            font-weight: 600;
+            margin-bottom: var(--space-sm, 8px);
+        }
+        .k-seg2 {
+            display: flex;
+            gap: var(--space-xs, 4px);
+            margin-bottom: var(--space-sm, 8px);
+            flex-wrap: wrap;
+        }
+        .k-seg2 button {
+            flex: 1;
+            min-width: 90px;
+            min-height: 44px;
+            border: 1px solid var(--color-border-light, #e8ddd0);
+            border-radius: var(--radius-md, 8px);
+            background: var(--color-background-light, #fff);
+            font: 600 0.85rem var(--font-ui, sans-serif);
+            color: var(--color-text, #3d3526);
+            cursor: pointer;
+        }
+        .k-seg2 button.is-active {
+            background: var(--color-accent, #c9a961);
+            color: var(--color-text-button, #fff);
+            border-color: var(--color-accent, #c9a961);
+        }
+        .k-verkoop .k-input {
+            width: 100%;
+            height: 44px;
+            border: 1px solid var(--color-border, #d4c5b0);
+            border-radius: var(--radius-md, 8px);
+            padding: 0 12px;
+            font: 400 0.95rem var(--font-ui, sans-serif);
+            background: var(--color-background, #faf8f4);
+            color: var(--color-text, #3d3526);
+            margin-bottom: var(--space-sm, 8px);
+        }
+        .k-verkoop .k-input::placeholder { color: var(--color-text-light, #7a6f5f); }
+        .k-verkoop .k-input:focus {
+            outline: none;
+            border-color: var(--color-accent, #c9a961);
+            background: var(--color-background-light, #fff);
+        }
+        .k-cust-results {
+            border: 1px solid var(--color-border-light, #e8ddd0);
+            border-radius: var(--radius-md, 8px);
+            overflow: hidden;
+        }
+        .k-cust-result {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            width: 100%;
+            min-height: 44px;
+            text-align: left;
+            padding: 10px 12px;
+            border: none;
+            border-bottom: 1px solid var(--color-border-light, #e8ddd0);
+            background: var(--color-background-light, #fff);
+            font: 400 0.9rem var(--font-ui, sans-serif);
+            color: var(--color-text, #3d3526);
+            cursor: pointer;
+        }
+        .k-cust-result:last-child { border-bottom: none; }
+        .k-cust-result:hover { background: var(--color-background-dark, #f5f1eb); }
+        .k-cust-selected {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: var(--space-sm, 8px);
+            padding: 10px 12px;
+            border: 1px solid var(--color-accent-light, #e5d4a8);
+            border-radius: var(--radius-md, 8px);
+            background: var(--color-background, #faf8f4);
+            font-weight: 600;
+        }
+        .k-cust-selected button {
+            border: none;
+            background: transparent;
+            color: var(--color-text-accent, #a6893f);
+            font: 600 0.85rem var(--font-ui, sans-serif);
+            cursor: pointer;
+        }
+        .k-verkoop .pos-summary-footer .form-input,
+        .k-verkoop .pos-summary-footer select.form-input {
+            width: 100%;
+        }
+
+        /* Betaalpaneel (stap 'pay') */
+        .k-pay-q {
+            font-family: var(--font-heading, serif);
+            font-size: 1.05rem;
+            color: var(--color-text-accent, #a6893f);
+            margin-bottom: var(--space-sm, 8px);
+        }
+        .k-pay-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: var(--space-sm, 8px);
+            margin-bottom: var(--space-md, 12px);
+        }
+        .k-btn-pay {
+            min-height: 56px;
+            border: 1px solid var(--color-border, #d4c5b0);
+            border-radius: var(--radius-md, 8px);
+            background: var(--color-background-light, #fff);
+            font: 600 1rem var(--font-ui, sans-serif);
+            color: var(--color-text, #3d3526);
+            cursor: pointer;
+        }
+        .k-btn-pay:disabled { opacity: 0.5; cursor: default; }
+        .k-btn-pay--full { grid-column: 1 / -1; }
+        .k-btn-pay--accent {
+            border-color: var(--color-accent);
+            color: var(--color-text-accent);
+            background: color-mix(in srgb, var(--color-accent) 6%, var(--color-background-light));
+        }
+        /* QR is met een pinapparaat zeldzaam: kleiner en subtieler dan Pin/Contant. */
+        .k-btn-pay--qr {
+            min-height: 44px;
+            font-size: 0.9rem;
+            color: var(--color-text-light);
+            background: var(--color-background-dark);
+        }
+        /* Geen dubbel-tik-zoom op de kassa-tap-doelen (zelfde fix als de
+           pincode-toetsen, v2.34.3): snel tweemaal tikken zoomt de iPad niet in. */
+        body.kassa button,
+        body.kassa .pos-tile { touch-action: manipulation; }
+        .k-emergency-pin {
+            margin-top: 6px;
+            font-size: 0.9rem;
+            color: var(--color-text-light);
+        }
+
+        /* QR-betaling (stap 'qr') */
+        .k-qr {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: var(--space-sm, 8px);
+            padding: var(--space-sm, 8px) 0;
+        }
+        .k-qr-lead { font-size: 0.9rem; color: var(--color-text, #3d3526); max-width: 260px; }
+        .k-qr-img {
+            width: 200px;
+            height: 200px;
+            /* 11-06: accent-rand om de QR, was 1px border-light */
+            border: 2px solid var(--color-accent, #c9a961);
+            border-radius: var(--radius-md, 8px);
+            background: #fff;
+            padding: var(--space-sm, 8px);
+        }
+        .k-qr-amt {
+            font-weight: 700;
+            font-size: 1.4rem;
+            color: var(--color-text-accent, #a6893f);
+        }
+        .k-qr-wait { font-size: 0.85rem; color: var(--color-text-light, #7a6f5f); }
+        /* Rustige regel onder de wachttekst als de terminal stil blijft. Bewust geen
+           waarschuwingskleur: er is niets mis, er valt alleen iets te kiezen. */
+        .k-pin-hint {
+            font-size: 0.85rem;
+            color: var(--color-text-light, #7a6f5f);
+            max-width: 260px;
+            margin: var(--space-xs, 4px) auto var(--space-sm, 8px);
+        }
+        .k-pay-label {
+            display: block;
+            font-size: 0.85rem;
+            color: var(--color-text, #3d3526);
+            margin-bottom: var(--space-xs, 4px);
+        }
+        .k-pay-optional { color: var(--color-text-light, #7a6f5f); font-weight: 400; }
+        .k-verkoop .pos-summary-footer .form-input {
+            width: 100%;
+            height: 44px;
+            border: 1px solid var(--color-border, #d4c5b0);
+            border-radius: var(--radius-md, 8px);
+            padding: 0 12px;
+            font: 400 0.95rem var(--font-ui, sans-serif);
+            background: var(--color-background, #faf8f4);
+            color: var(--color-text, #3d3526);
+            margin-bottom: var(--space-md, 12px);
+        }
+        .k-verkoop .pos-summary-footer .form-input::placeholder { color: var(--color-text-light, #7a6f5f); }
+        .k-verkoop .pos-summary-footer .form-input:focus {
+            outline: none;
+            border-color: var(--color-accent, #c9a961);
+            background: var(--color-background-light, #fff);
+        }
+        .k-pay-busy { font-size: 0.85rem; color: var(--color-text-light, #7a6f5f); margin: var(--space-sm, 8px) 0; }
+        .k-pay-error { text-align: center; color: var(--color-error, #c17a6b); }
+        .k-pay-error p { margin-bottom: var(--space-md, 12px); }
+        .k-pay-error-msg {
+            border: 1px solid var(--color-error, #c17a6b);
+            background: var(--color-error-light-bg, rgba(193, 122, 107, 0.12));
+            border-radius: var(--radius-md, 8px);
+            padding: var(--space-sm, 8px) var(--space-md, 12px);
+        }
+
+        /* Pinterminal-keuze: eerste pin op een toestel zonder gekozen terminal. */
+        .k-term-lead {
+            font-family: var(--font-heading, serif);
+            font-size: 1.05rem;
+            color: var(--color-text-accent);
+            margin: 0 0 var(--space-xs, 4px);
+        }
+        .k-term-hint {
+            font-size: 0.8rem;
+            color: var(--color-text-light);
+            margin: 0 0 var(--space-md, 12px);
+        }
+        .k-term-loc {
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--color-text-light);
+            margin: var(--space-md, 12px) 0 6px;
+        }
+        .k-term-btn {
+            width: 100%;
+            min-height: 52px;
+            text-align: left;
+            padding: 8px 14px;
+            margin-bottom: var(--space-sm, 8px);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-md, 8px);
+            background: var(--color-background-light);
+            font: 600 0.98rem var(--font-ui, sans-serif);
+            color: var(--color-text);
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+        }
+        .k-term-btn small {
+            font-weight: 400;
+            font-size: 0.78rem;
+            color: var(--color-text-light);
+        }
+        .k-term-btn--off { opacity: 0.55; }
+
+        /* Wachten op terminal: QR-paneel hergebruikt dezelfde plek/flow. */
+        .k-pin-spin {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            border: 4px solid var(--color-border-light);
+            border-top-color: var(--color-accent);
+            animation: kspin 0.9s linear infinite;
+        }
+        @keyframes kspin { to { transform: rotate(360deg); } }
+        .pos-btn--cancel { min-height: 52px; font-size: 1.05rem; }
+
+        /* Webshop-statusplaatjes: dezelfde stempelvorm als bestelling gelukt/mislukt. */
+        .status-icon {
+            width: 84px;
+            height: 84px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 24px;
+        }
+        .status-icon svg { width: 46px; height: 46px; stroke-width: 3; }
+        .status-icon.success {
+            background: var(--color-success-light-bg);
+            border: 2.5px solid var(--color-success);
+            color: var(--color-success);
+            box-shadow: 0 4px 12px color-mix(in srgb, var(--color-success) 22%, transparent);
+            transform: rotate(-5deg);
+        }
+        .status-icon.success svg { transform: rotate(5deg); }
+        .status-icon.error {
+            background: var(--color-error-light-bg);
+            border: 2.5px solid var(--color-error);
+            color: var(--color-error);
+            box-shadow: 0 4px 12px color-mix(in srgb, var(--color-error) 22%, transparent);
+            transform: rotate(-4deg);
+        }
+        .status-icon.error svg { transform: rotate(4deg); }
+        .status-icon.warning {
+            background: var(--color-accent-light-bg);
+            border: 2.5px solid var(--color-warning);
+            color: var(--color-warning);
+            box-shadow: 0 4px 12px color-mix(in srgb, var(--color-warning) 28%, transparent);
+            transform: rotate(4deg);
+        }
+        .status-icon.warning svg { transform: rotate(-4deg); }
+
+        /* Bevestiging (stap 'paid') */
+        .k-paid {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: var(--space-sm, 8px);
+            padding: var(--space-md, 12px) 0;
+        }
+        /* Succes-vinkje: witte SVG-check in een goud afgerond vierkant
+           (accent + radius-lg, geen 50%-cirkel meer). Wit via het
+           contrast-gecorrigeerde on-accent-token. */
+        .k-paid-check {
+            width: 56px;
+            height: 56px;
+            border-radius: var(--radius-lg, 10px);
+            background: var(--color-accent, #c9a961);
+            color: var(--color-text-button, #fff);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .k-paid-check svg { width: 30px; height: 30px; }
+        .k-paid-big { font: 700 1.05rem var(--font-ui, sans-serif); color: var(--color-text); }
+        .k-paid-amt { font-weight: 700; font-size: 1.6rem; color: var(--color-success, #6b8e5a); }
+        .k-paid-sub { font-size: 0.9rem; color: var(--color-text-light, #7a6f5f); }
+
+        /* ---- Afhaal-modus: zoekbalk + klikbare kaartlijst ---- */
+        /* width:100% nodig: als flex-item (in de .k-panel-kolom) met margin:0 auto
+           krimpt het anders naar inhoud-breedte i.p.v. te vullen tot max-width. */
+        .k-afhaal { width: 100%; max-width: 1024px; margin: 0 auto; }
+        .k-afhaal-search {
+            width: 100%;
+            height: 46px;
+            border: 1px solid var(--color-border, #d4c5b0);
+            border-radius: var(--radius-md, 8px);
+            padding: 0 14px;
+            margin-bottom: var(--space-md, 12px);
+            font: 400 0.95rem var(--font-ui, sans-serif);
+            background: var(--color-background-light, #fff);
+            color: var(--color-text, #3d3526);
+        }
+        .k-afhaal-search::placeholder { color: var(--color-text-light, #7a6f5f); }
+        .k-afhaal-search:focus {
+            outline: none;
+            border-color: var(--color-accent, #c9a961);
+        }
+        .k-afhaal-status { color: var(--color-text-light, #7a6f5f); padding: var(--space-md, 12px) 0; }
+        .k-afhaal-status--error { color: var(--color-error, #c17a6b); }
+        .k-afhaal-list { display: flex; flex-direction: column; gap: var(--space-sm, 8px); }
+        .k-afhaal-card {
+            background: var(--color-background-light, #fff);
+            border: 1px solid var(--color-border-light, #e8ddd0);
+            border-left: 4px solid var(--color-success, #6b8e5a);
+            border-radius: var(--radius-lg, 10px);
+            padding: var(--space-md, 12px) var(--space-md, 14px);
+            box-shadow: var(--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.05));
+        }
+        .k-afhaal-card.is-due { border-left-color: var(--color-accent, #c9a961); }
+        /* Op rekening: neutrale rand (geen groen=betaald-signaal; loopt via factuur). */
+        .k-afhaal-card.is-account { border-left-color: var(--color-text-light, #7a6f5f); }
+        .k-afhaal-card.is-open { border-color: var(--color-accent, #c9a961); }
+        .k-afhaal-card.is-done { border-left-color: var(--color-success, #6b8e5a); }
+        /* Naam-hero-tegel: klantnaam groot bovenaan over de volle breedte (links),
+           bedrag/status rechts ernaast; bestelnummer + sub + pill op een meta-regel
+           eronder. Voorkomt dat lange namen per woord afbreken op telefoon. Gedeeld
+           door de Orders- (afhalen) en Geschiedenis-tab. */
+        .k-afhaal-row {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-xs, 4px);
+            cursor: pointer;
+        }
+        .k-tile-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: var(--space-sm, 10px);
+        }
+        .k-tile-top .k-afhaal-name { flex: 1; min-width: 0; font-weight: 700; font-size: 1.02rem; }
+        .k-tile-top .k-afhaal-badge,
+        .k-tile-top .k-hist-amount { flex-shrink: 0; }
+        .k-tile-meta {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: var(--space-xs, 4px) var(--space-sm, 8px);
+            font-size: 0.82rem;
+            color: var(--color-text-light, #7a6f5f);
+        }
+        .k-tile-meta .k-afhaal-chev { margin-left: auto; }
+        .k-afhaal-num { font-weight: 700; color: var(--color-text-accent, #a6893f); white-space: nowrap; }
+        .k-afhaal-name { font-weight: 600; color: var(--color-text, #3d3526); }
+        .k-afhaal-sub { color: var(--color-text-light, #7a6f5f); }
+        .k-afhaal-badge {
+            padding: 4px 10px;
+            border-radius: var(--radius-md, 8px);
+            font-size: 0.78rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .k-afhaal-badge.is-ok { background: var(--color-success-light-bg, rgba(107, 142, 90, 0.14)); color: var(--color-success-dark, #3f5a34); }
+        .k-afhaal-badge.is-due { background: var(--color-accent-light-bg, rgba(199, 154, 74, 0.18)); color: var(--color-text-accent, #a6893f); }
+        /* Op rekening: rustig/neutraal (loopt via de factuur, geen actie-urgentie). */
+        .k-afhaal-badge.is-account { background: var(--color-border-light, #e8ddd0); color: var(--color-text, #3d3526); }
+        .k-afhaal-chev { color: var(--color-text-light, #7a6f5f); font-size: 1.2rem; }
+        .k-afhaal-action {
+            margin-top: var(--space-md, 12px);
+            border-top: 1px solid var(--color-border-light, #e8ddd0);
+            padding-top: var(--space-md, 12px);
+        }
+        .k-afhaal-primary {
+            width: 100%;
+            min-height: 52px;
+            border: none;
+            border-radius: var(--radius-md, 8px);
+            background: var(--color-accent, #c9a961);
+            color: var(--color-text-button, #fff);
+            font: 700 1rem var(--font-ui, sans-serif);
+            cursor: pointer;
+        }
+        .k-afhaal-primary:disabled { opacity: 0.5; cursor: default; }
+        .k-afhaal-email {
+            width: 100%;
+            height: 44px;
+            border: 1px solid var(--color-border, #d4c5b0);
+            border-radius: var(--radius-md, 8px);
+            padding: 0 12px;
+            font: 400 0.95rem var(--font-ui, sans-serif);
+            background: var(--color-background, #faf8f4);
+            color: var(--color-text, #3d3526);
+            margin-bottom: var(--space-sm, 8px);
+        }
+        .k-afhaal-email::placeholder { color: var(--color-text-light, #7a6f5f); }
+        .k-afhaal-email:focus {
+            outline: none;
+            border-color: var(--color-accent, #c9a961);
+            background: var(--color-background-light, #fff);
+        }
+        .k-afhaal-hint { font-size: 0.78rem; color: var(--color-text-light, #7a6f5f); }
+
+        /* Sluitknop op het mandje-sheet: alleen op telefoon (waar het sheet een
+           overlay is). Op desktop/tablet is het mandje een vaste zijbalk. */
+        .k-sheet-close { display: none; }
+        .k-cart-backdrop { display: none; }
+
+        @media (max-width: 768px) {
+            /* Mandje-header (telefoon): titel links, teller met lucht
+               (margin-left:auto), sluit-X als 44px-knop rechts IN de flex-flow
+               (niet meer absoluut) zodat de X de regelteller niet overlapt. */
+            .k-verkoop .pos-summary-header { gap: var(--space-sm, 8px); }
+            .k-verkoop .pos-line-count { margin-left: auto; white-space: nowrap; }
+            .k-verkoop .pos-summary.is-open .k-sheet-close {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                flex-shrink: 0;
+                width: 44px;
+                height: 44px;
+                border: none;
+                background: transparent;
+                color: var(--color-text-light, #7a6f5f);
+                line-height: 1;
+                cursor: pointer;
+            }
+            .k-verkoop .pos-summary.is-open .k-sheet-close svg {
+                width: 22px;
+                height: 22px;
+            }
+            .k-sheet-close:focus-visible {
+                outline: 2px solid var(--color-accent, #c9a961);
+                outline-offset: 2px;
+            }
+            /* Mandje als bottom-drawer (telefoon). De aside is altijd gerenderd
+               (override pos.css display:none) en schuift omhoog op .is-open.
+               KRITISCH: top:auto resetten - de base .pos-summary heeft top:72px
+               (sticky-sidebar), wat de fixed sheet anders bovenin plakt. */
+            .k-verkoop .pos-summary {
+                display: block;
+                position: fixed;
+                top: auto;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                z-index: var(--k-z-mandje);
+                margin: 0;
+                padding: 0;
+                background: var(--color-background-light, #fff);
+                border-radius: var(--radius-lg, 10px) var(--radius-lg, 10px) 0 0;
+                box-shadow: 0 -8px 30px var(--color-shadow, rgba(0, 0, 0, 0.18));
+                transform: translateY(100%);
+                transition: transform 0.18s cubic-bezier(0.2, 0, 0, 1);
+            }
+            .k-verkoop .pos-summary.is-open {
+                transform: translateY(0);
+            }
+            .k-verkoop .pos-summary .pos-summary-inner {
+                max-height: 75vh;
+                border: none;
+                border-radius: 0;
+                box-shadow: none;
+                background: transparent;
+            }
+            /* Donkere backdrop achter de drawer (klikbaar = sluiten via @click). */
+            .k-cart-backdrop {
+                display: block;
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0, 0, 0, 0.4);
+                z-index: var(--k-z-mandje-achter);
+                opacity: 0;
+                pointer-events: none;
+                transition: opacity 0.18s ease-out;
+            }
+            .k-cart-backdrop.is-open {
+                opacity: 1;
+                pointer-events: auto;
+            }
+        }
+</style>

@@ -1,0 +1,157 @@
+{# Shared footer partial for all webshop pages #}
+{% load i18n herroepen footer_merken static %}
+<footer class="footer">
+    <div class="footer-grid">
+        {# Column 1: Logo + tagline + social #}
+        <div class="footer-col footer-col-brand">
+            {% if brandkit_logo %}
+                <a href="{% url 'shop-home' %}" class="footer-logo-link">
+                    <img src="{{ brandkit_logo.url }}"
+                         alt="{{ tenant_name }}"
+                         class="footer-logo-img"
+                         loading="lazy">
+                </a>
+            {% endif %}
+            <a href="{% url 'shop-home' %}" class="footer-brand-name">{{ tenant_name }}</a>
+            {% if brandkit_tagline %}<p class="footer-tagline">{{ brandkit_tagline }}</p>{% endif %}
+            {% if tenant.social_instagram or tenant.social_facebook or tenant.social_tiktok %}
+                <div class="footer-social">
+                    {% if tenant.social_instagram %}
+                        <a href="{{ tenant.social_instagram }}"
+                           target="_blank"
+                           rel="noopener"
+                           aria-label="Instagram">
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.5"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round">
+                                <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+                                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                                <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+                            </svg>
+                        </a>
+                    {% endif %}
+                    {% if tenant.social_facebook %}
+                        <a href="{{ tenant.social_facebook }}"
+                           target="_blank"
+                           rel="noopener"
+                           aria-label="Facebook">
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.5"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round">
+                                <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path>
+                            </svg>
+                        </a>
+                    {% endif %}
+                    {% if tenant.social_tiktok %}
+                        <a href="{{ tenant.social_tiktok }}"
+                           target="_blank"
+                           rel="noopener"
+                           aria-label="TikTok">
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.5"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round">
+                                <path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"></path>
+                            </svg>
+                        </a>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+        {# Column 2: Contact info from Tenant #}
+        <div class="footer-col footer-col-contact">
+            {% if tenant.company_name or tenant.company_address or tenant.company_phone or tenant.notification_email or tenant.kvk_number or tenant.btw_number %}
+                <p class="footer-col-title">{% translate "Contact" %}</p>
+                {% if tenant.company_name %}<p class="footer-contact-line">{{ tenant.company_name }}</p>{% endif %}
+                {% if tenant.company_address %}<p class="footer-contact-line">{{ tenant.company_address }}</p>{% endif %}
+                {% if tenant.company_phone %}
+                    <p class="footer-contact-line">
+                        <a href="tel:{{ tenant.company_phone|urlencode }}">{{ tenant.company_phone }}</a>
+                    </p>
+                {% endif %}
+                {% if tenant.notification_email %}
+                    <p class="footer-contact-line">
+                        <a href="mailto:{{ tenant.notification_email }}">{{ tenant.notification_email }}</a>
+                    </p>
+                {% endif %}
+                {% if tenant.kvk_number %}
+                    <p class="footer-contact-line">
+                        {% blocktranslate with nummer=tenant.kvk_number %}KvK {{ nummer }}{% endblocktranslate %}
+                    </p>
+                {% endif %}
+                {% if tenant.btw_number %}
+                    <p class="footer-contact-line">
+                        {% blocktranslate with nummer=tenant.btw_number %}BTW {{ nummer }}{% endblocktranslate %}
+                    </p>
+                {% endif %}
+            {% elif footer_location %}
+                <p class="footer-col-title">{% translate "Contact" %}</p>
+                {% if footer_location.address %}<p class="footer-contact-line">{{ footer_location.address }}</p>{% endif %}
+                {% if footer_location.phone %}
+                    <p class="footer-contact-line">
+                        <a href="tel:{{ footer_location.phone|urlencode }}">{{ footer_location.phone }}</a>
+                    </p>
+                {% endif %}
+                {% if footer_location.formatted_opening_hours %}
+                    <p class="footer-contact-line footer-hours">{{ footer_location.formatted_opening_hours }}</p>
+                {% endif %}
+            {% endif %}
+        </div>
+        {# Column 3: Legal links #}
+        <div class="footer-col footer-col-legal">
+            <p class="footer-col-title">{% translate "Informatie" %}</p>
+            <nav class="footer-legal-nav">
+                <a href="{% url 'shop-privacy' %}">{% translate "Privacy" %}</a>
+                <a href="{% url 'shop-terms' %}">{% translate "Voorwaarden" %}</a>
+                <a href="{% url 'shop-cookies' %}">{% translate "Cookies" %}</a>
+                {% toon_herroepen_link as toon_herroepen %}
+                {% if toon_herroepen %}
+                    <a href="{% url 'shop-herroepen' %}">{% translate "Bestelling herroepen" %}</a>
+                {% endif %}
+            </nav>
+        </div>
+    </div>
+    {# Copyright bar #}
+    <div class="footer-copyright">
+        <span>&copy; {% now "Y" %} {{ tenant_name }}</span>
+        {# Logo-rij (docs/mockups/bitcoin_betaalblok_footer/): bitcoin alleen als de bakker het aan heeft. #}
+        {% toon_bitcoin_in_footer as toon_bitcoin %}
+        <ul class="footer-merken">
+            {% if toon_bitcoin %}
+                <li>
+                    <span class="footer-merken-label">{% translate "Betalen met" %}</span>
+                    <a href="https://l3and3r.org/" target="_blank" rel="noopener noreferrer">
+                        <img src="{% static 'img/payment/bitcoin.svg' %}"
+                             alt=""
+                             width="18"
+                             height="18"
+                             loading="lazy">
+                        Bitcoin
+                    </a>
+                </li>
+            {% endif %}
+            <li>
+                <span class="footer-merken-label">{% translate "Powered by" %}</span>
+                <a href="https://madeflow.nl" target="_blank" rel="noopener">
+                    {% madeflow_logo_url as madeflow_logo %}
+                    {% if madeflow_logo %}
+                        <img src="{{ madeflow_logo }}"
+                             alt=""
+                             width="18"
+                             height="18"
+                             loading="lazy">
+                    {% endif %}
+                    MadeFlow
+                </a>
+            </li>
+        </ul>
+    </div>
+</footer>

@@ -1,0 +1,620 @@
+{% load i18n %}
+{% blocktranslate asvar t_gebruikt_een with aantal="%(aantal)s" %}Gebruikt in {{ aantal }} recept{% endblocktranslate %}
+{% blocktranslate asvar t_gebruikt_meer with aantal="%(aantal)s" %}Gebruikt in {{ aantal }} recepten{% endblocktranslate %}
+<!-- QuickView overlay -->
+<div class="qv-overlay"
+     :class="{ 'is-open': qvOpen }"
+     @click="closeQuickView()"></div>
+<!-- QuickView panel -->
+<div class="qv-panel" :class="{ 'is-open': qvOpen }">
+    <div class="qv-handle"></div>
+    <div class="qv-head">
+        <div class="qv-head-left">
+            <!-- Detail modus -->
+            <template x-if="qvMode === 'detail' && qvData">
+                <h3 x-text="qvData.name"></h3>
+            </template>
+            <template x-if="qvMode === 'detail' && qvData">
+                <span class="badge--neutral qv-badge"
+                      x-text="categorieNaam(qvData.category)"></span>
+            </template>
+            <!-- Edit modus -->
+            <template x-if="qvMode === 'edit' && qvData">
+                <h3>{% translate "Bewerken" %}</h3>
+            </template>
+            <!-- Create modus -->
+            <template x-if="qvMode === 'create'">
+                <h3>{% translate "Nieuw ingrediënt" %}</h3>
+            </template>
+            <template x-if="qvMode === 'create'">
+                <span class="badge--accent qv-badge">{% translate "NIEUW" %}</span>
+            </template>
+        </div>
+        <div class="qv-head-right">
+            <button class="qv-nav-btn"
+                    :disabled="!qvHasPrev"
+                    @click="qvNav(-1)"
+                    x-show="qvMode === 'detail'">
+                <svg width="14"
+                     height="14"
+                     viewBox="0 0 16 16"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2"
+                     stroke-linecap="round">
+                    <polyline points="10,3 5,8 10,13" />
+                </svg>
+            </button>
+            <span class="qv-counter" x-show="qvMode === 'detail'" x-text="qvCounter"></span>
+            <button class="qv-nav-btn"
+                    :disabled="!qvHasNext"
+                    @click="qvNav(1)"
+                    x-show="qvMode === 'detail'">
+                <svg width="14"
+                     height="14"
+                     viewBox="0 0 16 16"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2"
+                     stroke-linecap="round">
+                    <polyline points="6,3 11,8 6,13" />
+                </svg>
+            </button>
+            <button class="qv-close" @click="closeQuickView()">
+                <svg width="20"
+                     height="20"
+                     viewBox="0 0 16 16"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2"
+                     stroke-linecap="round">
+                    <line x1="4" y1="4" x2="12" y2="12" />
+                    <line x1="12" y1="4" x2="4" y2="12" />
+                </svg>
+            </button>
+        </div>
+    </div>
+    {# Nieuw ingrediënt waarvan de allergenen nog niemand bevestigde: dezelfde modal als bij het aanmaken. #}
+    <template x-if="qvMode === 'detail' && qvOnbevestigd()">
+        <div class="nim-qv-melding" role="status">
+            <span>{% translate "Allergenen nog niet bevestigd." %}</span>
+            <button type="button"
+                    class="bo-btn bo-btn-primary"
+                    @click="aanvullen(qvOnbevestigd())">{% translate "Aanvullen" %}</button>
+        </div>
+    </template>
+    <div class="qv-body">
+        <!-- Create modus -->
+        <template x-if="qvMode === 'create'">
+            <div>
+                <div class="form-group">
+                    <label class="form-label">{% translate "Naam" %}</label>
+                    <input type="text"
+                           class="form-input"
+                           x-model="createForm.name"
+                           placeholder="{% translate "Bijv. Kamutmeel" %}">
+                </div>
+                <div class="form-group qvi-form-row">
+                    <div class="qvi-form-col">
+                        <label class="form-label">{% translate "Categorie" %}</label>
+                        <select class="form-input" x-model="createForm.category">
+                            <option value="bloem">{% translate "Bloem/Meel" %}</option>
+                            <option value="vloeistof">{% translate "Vloeistof" %}</option>
+                            <option value="vet">{% translate "Vet" %}</option>
+                            <option value="zout">{% translate "Zout" %}</option>
+                            <option value="gist_desem">{% translate "Gist/Desem" %}</option>
+                            <option value="overig">{% translate "Overig" %}</option>
+                        </select>
+                    </div>
+                    <div class="qvi-form-col">
+                        <label class="form-label">{% translate "Eenheid" %}</label>
+                        <select class="form-input" x-model="createForm.unit">
+                            <option value="kg">kg</option>
+                            <option value="g">g</option>
+                            <option value="L">L</option>
+                            <option value="ml">ml</option>
+                            <option value="stuks">stuks</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group qvi-cost-group">
+                    <label class="form-label">{% translate "Kostprijs per kg" %}</label>
+                    <div class="qvi-cost-input">
+                        <span>&euro;</span>
+                        <input type="number"
+                               class="form-input"
+                               step="0.01"
+                               min="0"
+                               x-model="createForm.cost_per_kg">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">{% translate "Allergenen" %}</label>
+                    <div class="pf-allergen-pills pf-allergen-pills--edit">
+                        <template x-for="a in allAllergens" :key="a.code">
+                            <button type="button"
+                                    class="pf-allergen-pill"
+                                    :class="{ 'is-selected': isQvAllergenSelected(a.code) }"
+                                    @click="toggleQvAllergen(a.code)"
+                                    x-text="a.label"></button>
+                        </template>
+                    </div>
+                    <div class="pf-allergen-warning qvi-allergen-warning"
+                         x-show="getQvSuggestions().length > 0">
+                        <strong>{% translate "Suggestie:" %}</strong>
+                        <template x-for="s in getQvSuggestions()" :key="s.code">
+                            <span>
+                                &ldquo;<span x-text="s.matched_term"></span>&rdquo; &rarr;
+                                <span x-text="s.label"></span>
+                                <button type="button"
+                                        class="qvi-suggest-add-btn"
+                                        @click="addSuggestedAllergen(s.code)">{% translate "+ Voeg toe" %}</button>
+                            </span>
+                        </template>
+                    </div>
+                </div>
+                <!-- Voedingswaarden per 100g -->
+                <div class="form-group">
+                    <label class="form-label">{% translate "Voedingswaarden per 100g" %}</label>
+                    <button type="button" class="qvi-suggest-add-btn" @click="clearNutrition()">
+                        {% translate "Geen voedingswaarden" %}
+                    </button>
+                    <div class="qvi-nutrition-grid">
+                        <div class="qvi-nutrition-row">
+                            <label>{% translate "Energie" %}</label>
+                            <div class="qvi-nutrition-input">
+                                <input type="number"
+                                       class="form-input"
+                                       step="1"
+                                       min="0"
+                                       x-model="createForm.energy_kj">
+                                <span class="qvi-nutrition-unit">kJ</span>
+                            </div>
+                        </div>
+                        <div class="qvi-nutrition-row">
+                            <label>{% translate "Vetten" %}</label>
+                            <div class="qvi-nutrition-input">
+                                <input type="number"
+                                       class="form-input"
+                                       step="0.1"
+                                       min="0"
+                                       x-model="createForm.fat">
+                                <span class="qvi-nutrition-unit">g</span>
+                            </div>
+                        </div>
+                        <div class="qvi-nutrition-row qvi-nutrition-sub">
+                            <label>{% translate "waarvan verzadigd vet" %}</label>
+                            <div class="qvi-nutrition-input">
+                                <input type="number"
+                                       class="form-input"
+                                       step="0.01"
+                                       min="0"
+                                       x-model="createForm.saturated_fat">
+                                <span class="qvi-nutrition-unit">g</span>
+                            </div>
+                        </div>
+                        <div class="qvi-nutrition-row">
+                            <label>{% translate "Koolhydraten" %}</label>
+                            <div class="qvi-nutrition-input">
+                                <input type="number"
+                                       class="form-input"
+                                       step="0.1"
+                                       min="0"
+                                       x-model="createForm.carbohydrates">
+                                <span class="qvi-nutrition-unit">g</span>
+                            </div>
+                        </div>
+                        <div class="qvi-nutrition-row qvi-nutrition-sub">
+                            <label>{% translate "waarvan suikers" %}</label>
+                            <div class="qvi-nutrition-input">
+                                <input type="number"
+                                       class="form-input"
+                                       step="0.1"
+                                       min="0"
+                                       x-model="createForm.sugars">
+                                <span class="qvi-nutrition-unit">g</span>
+                            </div>
+                        </div>
+                        <div class="qvi-nutrition-row">
+                            <label>{% translate "Eiwitten" %}</label>
+                            <div class="qvi-nutrition-input">
+                                <input type="number"
+                                       class="form-input"
+                                       step="0.1"
+                                       min="0"
+                                       x-model="createForm.protein">
+                                <span class="qvi-nutrition-unit">g</span>
+                            </div>
+                        </div>
+                        <div class="qvi-nutrition-row">
+                            <label>{% translate "Zout" %}</label>
+                            <div class="qvi-nutrition-input">
+                                <input type="number"
+                                       class="form-input"
+                                       step="0.01"
+                                       min="0"
+                                       x-model="createForm.salt">
+                                <span class="qvi-nutrition-unit">g</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </template>
+        <!-- Detail modus: read-only weergave -->
+        <template x-if="qvMode === 'detail' && qvData">
+            <div class="qv-ingredient-detail">
+                <!-- 1. Hero -->
+                <div class="qvp-hero">
+                    <div class="qv-hero-icon"
+                         :class="'qv-hero-icon--' + qvData.category"
+                         x-text="qvData.name.charAt(0).toUpperCase()"></div>
+                    <div class="qvp-hero-info">
+                        <h4 class="qvp-hero-name" x-text="qvData.name"></h4>
+                        <span class="badge--neutral" x-text="categorieNaam(qvData.category)"></span>
+                    </div>
+                </div>
+                <!-- 2. Info grid -->
+                <div class="qvp-section qvp-info-grid">
+                    <div class="qvp-info-item">
+                        <span class="qvp-info-label">{% translate "Kostprijs/kg" %}</span>
+                        <span class="qvp-info-value"
+                              x-show="qvData.cost_per_kg"
+                              x-text="BoBedrag.bedrag(parseFloat(qvData.cost_per_kg))"></span>
+                        <span class="qvp-muted" x-show="!qvData.cost_per_kg"><em>{% translate "Niet ingesteld" %}</em></span>
+                    </div>
+                    <div class="qvp-info-item">
+                        <span class="qvp-info-label">{% translate "Eenheid" %}</span>
+                        <span class="qvp-info-value" x-text="qvData.unit || 'g'"></span>
+                    </div>
+                    <div class="qvp-info-item">
+                        <span class="qvp-info-label">{% translate "Aangemaakt" context "datum van aanmaken" %}</span>
+                        <span class="qvp-info-value"
+                              x-text="qvData.created_at ? new Date(qvData.created_at).toLocaleDateString('nl-NL') : '\u2013'"></span>
+                    </div>
+                    <div class="qvp-info-item">
+                        <span class="qvp-info-label">{% translate "Gewijzigd" %}</span>
+                        <span class="qvp-info-value"
+                              x-text="qvData.updated_at ? new Date(qvData.updated_at).toLocaleDateString('nl-NL') : '\u2013'"></span>
+                    </div>
+                </div>
+                <!-- 3. Allergenen -->
+                <div class="qvp-section">
+                    <div class="qvp-section-title">{% translate "Allergenen" %}</div>
+                    <div class="qvp-allergens"
+                         x-show="qvData.allergens && qvData.allergens.length > 0">
+                        <template x-for="code in qvData.allergens" :key="code">
+                            <span class="qvp-allergen" x-text="allergenLabel(code)"></span>
+                        </template>
+                    </div>
+                    <div class="qvp-allergens"
+                         x-show="qvData.allergen_free && !qvData.allergenen_onbevestigd">
+                        <span class="qvp-allergen qvp-allergen-vrij">{% translate "Allergeenvrij" %}</span>
+                    </div>
+                    <div class="qvp-allergens" x-show="qvData.allergenen_onbevestigd">
+                        <span class="qvp-allergen">{% translate "Nog bevestigen" context "allergenen" %}</span>
+                    </div>
+                    <div class="qvp-muted"
+                         x-show="!qvData.allergen_free && !qvData.allergenen_onbevestigd && (!qvData.allergens || qvData.allergens.length === 0)">
+                        {% translate "Geen allergenen ingesteld" %}
+                    </div>
+                    <div class="pf-allergen-warning qvi-allergen-warning"
+                         x-show="getQvSuggestions().length > 0">
+                        <strong>{% translate "Suggestie:" %}</strong>
+                        <template x-for="s in getQvSuggestions()" :key="s.code">
+                            <span>
+                                &ldquo;<span x-text="s.matched_term"></span>&rdquo; &rarr;
+                                <span x-text="s.label"></span>
+                                <button type="button"
+                                        class="qvi-suggest-add-btn"
+                                        @click="addSuggestedAllergen(s.code)">{% translate "+ Voeg toe" %}</button>
+                            </span>
+                        </template>
+                    </div>
+                </div>
+                <!-- 4. Voedingswaarden (EU-format) -->
+                <div class="qvp-section" x-show="qvData.energy_kj != null">
+                    <div class="qvp-section-title">{% translate "Voedingswaarden per 100g" %}</div>
+                    <table class="qvp-nutrition-table">
+                        <tr>
+                            <td>{% translate "Energie" %}</td>
+                            <td x-text="qvData.energy_kj + ' kJ / ' + (parseFloat(qvData.energy_kj) / 4.184).toFixed(1).replace('.', ',') + ' kcal'">
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>{% translate "Vetten" %}</td>
+                            <td x-text="parseFloat(qvData.fat).toFixed(1).replace('.', ',') + ' g'"></td>
+                        </tr>
+                        <tr class="qvp-nutrition-sub">
+                            <td>{% translate "waarvan verzadigd vet" %}</td>
+                            <td x-text="parseFloat(qvData.saturated_fat).toFixed(2).replace('.', ',') + ' g'"></td>
+                        </tr>
+                        <tr>
+                            <td>{% translate "Koolhydraten" %}</td>
+                            <td x-text="parseFloat(qvData.carbohydrates).toFixed(1).replace('.', ',') + ' g'"></td>
+                        </tr>
+                        <tr class="qvp-nutrition-sub">
+                            <td>{% translate "waarvan suikers" %}</td>
+                            <td x-text="parseFloat(qvData.sugars).toFixed(1).replace('.', ',') + ' g'"></td>
+                        </tr>
+                        <tr>
+                            <td>{% translate "Eiwitten" %}</td>
+                            <td x-text="parseFloat(qvData.protein).toFixed(1).replace('.', ',') + ' g'"></td>
+                        </tr>
+                        <tr>
+                            <td>{% translate "Zout" %}</td>
+                            <td x-text="parseFloat(qvData.salt).toFixed(2).replace('.', ',') + ' g'"></td>
+                        </tr>
+                    </table>
+                </div>
+                <!-- 5. Gebruik -->
+                <div class="qvp-section" x-show="qvData.used_in_recipes">
+                    <div class="qvp-section-title">{% translate "Gebruik" %}</div>
+                    <template x-if="qvData.used_in_recipes && qvData.used_in_recipes.length > 0">
+                        <div>
+                            <div class="qvp-muted"
+                                 x-text="(qvData.active_recipe_count !== 1 ? '{{ t_gebruikt_meer|escapejs }}' : '{{ t_gebruikt_een|escapejs }}').split('%(aantal)s').join(qvData.active_recipe_count)">
+                            </div>
+                            <div class="qvi-recipe-badges">
+                                <template x-for="r in qvData.used_in_recipes" :key="r.id">
+                                    <a :href="'/recipes/' + r.id + '/'"
+                                       class="badge--neutral qvi-recipe-badge"
+                                       x-text="r.name"></a>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+                    <template x-if="!qvData.used_in_recipes || qvData.used_in_recipes.length === 0">
+                        <div class="qvp-muted">{% translate "Niet gebruikt in recepten" %}</div>
+                    </template>
+                </div>
+                <!-- 5. Changelog -->
+                <div class="qvp-section qvp-changelog" x-show="qvData.changelog">
+                    <button class="qvp-changelog-header"
+                            @click="qvChangelogOpen = !qvChangelogOpen">
+                        <span>{% translate "Geschiedenis" %}</span>
+                        <svg class="qvp-changelog-chevron"
+                             :class="{ 'is-open': qvChangelogOpen }"
+                             width="12"
+                             height="12"
+                             viewBox="0 0 16 16"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="2"
+                             stroke-linecap="round">
+                            <polyline points="6,3 11,8 6,13" />
+                        </svg>
+                    </button>
+                    <div class="qvp-changelog-body" x-show="qvChangelogOpen" x-collapse>
+                        <template x-if="qvData.changelog && qvData.changelog.length === 0">
+                            <div class="qvp-muted">{% translate "Geen wijzigingen" %}</div>
+                        </template>
+                        <template x-for="entry in qvData.changelog" :key="entry.created_at">
+                            <div class="qvp-changelog-entry">
+                                <span class="qvp-changelog-text" x-text="entry.action"></span>
+                                <span class="qvp-changelog-meta">
+                                    <span x-show="entry.user_name" x-text="entry.user_name"></span>
+                                    &middot;
+                                    <span x-text="qvTimeAgo(entry.created_at)"></span>
+                                </span>
+                                <template x-for="line in formatDelta(entry.changes)" :key="line">
+                                    <span class="qvp-changelog-meta" x-text="line"></span>
+                                </template>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+        </template>
+        <!-- Edit modus -->
+        <template x-if="qvMode === 'edit' && qvData">
+            <div>
+                <div class="form-group">
+                    <label class="form-label">{% translate "Naam" %}</label>
+                    <input type="text" class="form-input" x-model="qvData.name">
+                </div>
+                <div class="form-group qvi-form-row">
+                    <div class="qvi-form-col">
+                        <label class="form-label">{% translate "Categorie" %}</label>
+                        <select class="form-input" x-model="qvData.category">
+                            <option value="bloem">{% translate "Bloem/Meel" %}</option>
+                            <option value="vloeistof">{% translate "Vloeistof" %}</option>
+                            <option value="vet">{% translate "Vet" %}</option>
+                            <option value="zout">{% translate "Zout" %}</option>
+                            <option value="gist_desem">{% translate "Gist/Desem" %}</option>
+                            <option value="overig">{% translate "Overig" %}</option>
+                        </select>
+                        {# Van of naar bloem: bestaande recepten veranderen pas als je het daar opnieuw kiest (R13b). #}
+                        <p class="form-hint"
+                           role="status"
+                           x-show="qvBloemMelding()"
+                           x-text="qvBloemMelding()"></p>
+                    </div>
+                    <div class="qvi-form-col">
+                        <label class="form-label">{% translate "Eenheid" %}</label>
+                        <select class="form-input" x-model="qvData.unit">
+                            <option value="kg">kg</option>
+                            <option value="g">g</option>
+                            <option value="L">L</option>
+                            <option value="ml">ml</option>
+                            <option value="stuks">stuks</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group qvi-cost-group">
+                    <label class="form-label">{% translate "Kostprijs per kg" %}</label>
+                    <div class="qvi-cost-input">
+                        <span>&euro;</span>
+                        <input type="number"
+                               class="form-input"
+                               step="0.01"
+                               min="0"
+                               :value="qvData.cost_per_kg || ''"
+                               @input="qvData.cost_per_kg = $event.target.value || null">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">{% translate "Allergenen" %}</label>
+                    <div class="pf-allergen-pills pf-allergen-pills--edit"
+                         x-show="!qvData.allergen_free">
+                        <template x-for="a in allAllergens" :key="a.code">
+                            <button type="button"
+                                    class="pf-allergen-pill"
+                                    :class="{ 'is-selected': isQvAllergenSelected(a.code) }"
+                                    @click="toggleQvAllergen(a.code)"
+                                    x-text="a.label"></button>
+                        </template>
+                    </div>
+                    <div class="pf-allergen-warning qvi-allergen-warning"
+                         x-show="!qvData.allergen_free && getQvSuggestions().length > 0">
+                        <strong>{% translate "Suggestie:" %}</strong>
+                        <template x-for="s in getQvSuggestions()" :key="s.code">
+                            <span>
+                                &ldquo;<span x-text="s.matched_term"></span>&rdquo; &rarr;
+                                <span x-text="s.label"></span>
+                                <button type="button"
+                                        class="qvi-suggest-add-btn"
+                                        @click="addSuggestedAllergen(s.code)">{% translate "+ Voeg toe" %}</button>
+                            </span>
+                        </template>
+                    </div>
+                    <div class="qv-form-group">
+                        <label class="qv-form-check">
+                            <input type="checkbox" x-model="qvData.allergen_free">
+                            <span>{% translate "Allergeenvrij – bewust geen allergenen van toepassing" %}</span>
+                        </label>
+                    </div>
+                </div>
+                <!-- Voedingswaarden per 100g (EU-groepering) -->
+                <div class="form-group">
+                    <label class="form-label">{% translate "Voedingswaarden per 100g" %}</label>
+                    <button type="button" class="qvi-suggest-add-btn" @click="clearNutrition()">
+                        {% translate "Geen voedingswaarden" %}
+                    </button>
+                    <div class="qvi-nutrition-grid">
+                        <div class="qvi-nutrition-row">
+                            <label>{% translate "Energie" %}</label>
+                            <div class="qvi-nutrition-input">
+                                <input type="number"
+                                       class="form-input"
+                                       step="1"
+                                       min="0"
+                                       :value="qvData.energy_kj || ''"
+                                       @input="qvData.energy_kj = $event.target.value || null">
+                                <span class="qvi-nutrition-unit">kJ</span>
+                            </div>
+                        </div>
+                        <div class="qvi-nutrition-row">
+                            <label>{% translate "Vetten" %}</label>
+                            <div class="qvi-nutrition-input">
+                                <input type="number"
+                                       class="form-input"
+                                       step="0.1"
+                                       min="0"
+                                       :value="qvData.fat || ''"
+                                       @input="qvData.fat = $event.target.value || null">
+                                <span class="qvi-nutrition-unit">g</span>
+                            </div>
+                        </div>
+                        <div class="qvi-nutrition-row qvi-nutrition-sub">
+                            <label>{% translate "waarvan verzadigd vet" %}</label>
+                            <div class="qvi-nutrition-input">
+                                <input type="number"
+                                       class="form-input"
+                                       step="0.01"
+                                       min="0"
+                                       :value="qvData.saturated_fat || ''"
+                                       @input="qvData.saturated_fat = $event.target.value || null">
+                                <span class="qvi-nutrition-unit">g</span>
+                            </div>
+                        </div>
+                        <div class="qvi-nutrition-row">
+                            <label>{% translate "Koolhydraten" %}</label>
+                            <div class="qvi-nutrition-input">
+                                <input type="number"
+                                       class="form-input"
+                                       step="0.1"
+                                       min="0"
+                                       :value="qvData.carbohydrates || ''"
+                                       @input="qvData.carbohydrates = $event.target.value || null">
+                                <span class="qvi-nutrition-unit">g</span>
+                            </div>
+                        </div>
+                        <div class="qvi-nutrition-row qvi-nutrition-sub">
+                            <label>{% translate "waarvan suikers" %}</label>
+                            <div class="qvi-nutrition-input">
+                                <input type="number"
+                                       class="form-input"
+                                       step="0.1"
+                                       min="0"
+                                       :value="qvData.sugars || ''"
+                                       @input="qvData.sugars = $event.target.value || null">
+                                <span class="qvi-nutrition-unit">g</span>
+                            </div>
+                        </div>
+                        <div class="qvi-nutrition-row">
+                            <label>{% translate "Eiwitten" %}</label>
+                            <div class="qvi-nutrition-input">
+                                <input type="number"
+                                       class="form-input"
+                                       step="0.1"
+                                       min="0"
+                                       :value="qvData.protein || ''"
+                                       @input="qvData.protein = $event.target.value || null">
+                                <span class="qvi-nutrition-unit">g</span>
+                            </div>
+                        </div>
+                        <div class="qvi-nutrition-row">
+                            <label>{% translate "Zout" %}</label>
+                            <div class="qvi-nutrition-input">
+                                <input type="number"
+                                       class="form-input"
+                                       step="0.01"
+                                       min="0"
+                                       :value="qvData.salt || ''"
+                                       @input="qvData.salt = $event.target.value || null">
+                                <span class="qvi-nutrition-unit">g</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </template>
+    </div>
+    <!-- Acties -->
+    <div class="qv-actions">
+        <!-- Create modus -->
+        <template x-if="qvMode === 'create'">
+            <button class="qv-btn-primary" @click="saveIngredient()">{% translate "Aanmaken" %}</button>
+        </template>
+        <template x-if="qvMode === 'create'">
+            <button class="qv-btn-secondary" @click="closeQuickView()">{% translate "Annuleren" %}</button>
+        </template>
+        <!-- Detail modus -->
+        <template x-if="qvMode === 'detail'">
+            <div class="qv-actions">
+                <button class="qv-btn-primary" @click="startEditing()">
+                    <svg width="14"
+                         height="14"
+                         viewBox="0 0 16 16"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="2"
+                         stroke-linecap="round"
+                         stroke-linejoin="round">
+                        <path d="M11.5 1.5l3 3L5 14H2v-3z" />
+                    </svg>
+                    {% translate "Bewerken" %}
+                </button>
+                <button class="qv-btn-danger" @click="archiveIngredient()">{% translate "Archiveren" %}</button>
+            </div>
+        </template>
+        <!-- Edit modus -->
+        <template x-if="qvMode === 'edit'">
+            <button class="qv-btn-primary" @click="saveIngredient()">{% translate "Opslaan" %}</button>
+        </template>
+        <template x-if="qvMode === 'edit'">
+            <button class="qv-btn-secondary" @click="cancelEditing()">{% translate "Annuleren" %}</button>
+        </template>
+    </div>
+</div>

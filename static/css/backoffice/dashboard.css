@@ -1,0 +1,141 @@
+/* ========================================
+   Backoffice Dashboard (templates/orders/dashboard.html)
+   - Sub-inbox collapsible sections
+   - Opmerkingen-toggle button
+   ======================================== */
+
+.sub-inbox {
+  background: var(--color-background-light);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: 0 1px 3px var(--color-shadow);
+  margin-bottom: 20px;
+  overflow: hidden;
+}
+
+.sub-inbox-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 24px;
+  cursor: pointer;
+  user-select: none;
+  transition: background var(--transition-fast);
+  border-bottom: 1px solid transparent;
+}
+
+.sub-inbox-header:hover {
+  background: var(--color-hover-tint);
+}
+
+.sub-inbox.open .sub-inbox-header {
+  border-bottom-color: var(--color-border-light);
+}
+
+.sub-inbox-chevron {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  transition: transform var(--transition-base);
+  color: var(--color-text-light);
+}
+
+.sub-inbox.open .sub-inbox-chevron {
+  transform: rotate(90deg);
+}
+
+.sub-inbox-info {
+  flex: 1;
+}
+
+.sub-inbox-title {
+  font-family: var(--font-heading);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-text-accent);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sub-inbox-count {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 10px;
+  border-radius: 4px;
+}
+
+.sub-inbox-count.count-accent {
+  background: var(--color-accent-light);
+  color: var(--color-accent);
+}
+
+.sub-inbox-count.count-error {
+  background: rgba(176, 90, 74, 0.1);
+  color: var(--color-error);
+}
+
+.sub-inbox-count.count-neutral {
+  background: var(--color-background-dark);
+  color: var(--color-text-light);
+}
+
+.sub-inbox-desc {
+  font-size: 13px;
+  color: var(--color-text-light);
+  margin-top: 4px;
+  line-height: 1.4;
+}
+
+/* Sub-inbox actions (button group in header) */
+.sub-inbox-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.sub-inbox-body {
+  display: none;
+}
+
+.sub-inbox.open .sub-inbox-body {
+  display: block;
+}
+
+/* Opmerkingen-toggle (button next to connected-btn-group) */
+.btn-opm-toggle {
+  padding: 5px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: none;
+  cursor: pointer;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--color-text-light);
+  transition: all var(--transition-fast);
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.btn-opm-toggle:hover:not(.is-active) {
+  background: var(--color-background-dark);
+}
+
+.btn-opm-toggle.is-active {
+  background: var(--color-accent);
+  color: var(--color-text-button);
+  border-color: var(--color-accent);
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .btn-opm-toggle {
+    font-size: 10px;
+    padding: 4px 8px;
+  }
+}

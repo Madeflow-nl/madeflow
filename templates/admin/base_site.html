@@ -1,0 +1,95 @@
+{% extends "admin/base.html" %}
+{% load static %}
+{% block title %}{{ title }} | {{ brandkit_app_title }}{% endblock %}
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'css/admin_custom.css' %}">
+{% endblock %}
+{% block extrahead %}
+    {{ block.super }}
+    {# BrandKit CSS variable overrides — MUST be in extrahead (not extrastyle) #}
+    {# Reason: extrahead loads after dark_mode.css in Django's base.html. #}
+    {# #}
+    {# CRITICAL: Django 5.x uses data-theme attribute on <html> for theming. #}
+    {# base.css sets: html[data-theme="light"], :root { --primary: ... } #}
+    {# dark_mode.css sets: html[data-theme="dark"] { --primary: ... } #}
+    {# These selectors are MORE SPECIFIC than bare :root or @media queries. #}
+    {# So we MUST use the same selectors to override them. #}
+    {% if brandkit_enabled %}
+        <style>
+  /* Light mode + fallback (matches Django's base.css selector) */
+  html[data-theme="light"], :root {
+    /* Design tokens — used by admin_custom.css */
+    --color-accent: {{ brandkit_colors.accent }};
+    --color-accent-light: {{ brandkit_colors.accent_light }};
+    --color-background: {{ brandkit_colors.background }};
+    --color-background-light: {{ brandkit_colors.background_light }};
+    --color-background-dark: {{ brandkit_colors.background_dark }};
+    --color-text-accent: {{ brandkit_colors.text_accent }};
+    --color-text: {{ brandkit_colors.text }};
+    --color-text-light: {{ brandkit_colors.text_light }};
+    --color-border: {{ brandkit_colors.border }};
+    --color-border-light: {{ brandkit_colors.border_light }};
+    --color-success: {{ brandkit_colors.success }};
+    --color-warning: {{ brandkit_colors.warning }};
+    --color-error: {{ brandkit_colors.danger }};
+    --color-text-button: {{ brandkit_colors.text_button }};
+    --color-button: {{ brandkit_colors.button }};
+    --color-button-hover: {{ brandkit_colors.button_hover }};
+
+    /* Django built-in variables */
+    --primary: {{ brandkit_colors.accent }};
+    --secondary: {{ brandkit_colors.text_accent }};
+    --accent: {{ brandkit_colors.accent_light }};
+    --primary-fg: {{ brandkit_colors.text_button }};
+    --header-color: {{ brandkit_colors.text_button }};
+    --header-bg: {{ brandkit_colors.text_accent }};
+    --breadcrumbs-fg: {{ brandkit_colors.text_button }};
+    --breadcrumbs-bg: {{ brandkit_colors.text_accent }};
+    --link-fg: {{ brandkit_colors.text_accent }};
+    --link-hover-color: {{ brandkit_colors.accent }};
+    --link-selected-fg: {{ brandkit_colors.accent }};
+    --button-bg: {{ brandkit_colors.button_hover }};
+    --button-hover-bg: {{ brandkit_colors.button }};
+    --default-button-bg: {{ brandkit_colors.button }};
+    --default-button-hover-bg: {{ brandkit_colors.button_hover }};
+    --body-fg: {{ brandkit_colors.text }};
+    --body-quiet-color: {{ brandkit_colors.text_light }};
+    --body-medium-color: {{ brandkit_colors.text }};
+    --body-bg: {{ brandkit_colors.background_dark }};
+    --darkened-bg: {{ brandkit_colors.background_dark }};
+    --selected-row: {{ brandkit_colors.accent_light }};
+    {# brandkit_font_body is aan de bron gesaniteerd (branding.services.fonts._safe_font, B6); |safe is hier nodig omdat het een CSS-font-stack met quotes/komma's is #}
+    --font-family-primary: {{ brandkit_font_body|safe }};
+  }
+
+  /* Dark mode (matches Django's dark_mode.css selector) */
+  html[data-theme="dark"] {
+    --primary: {{ brandkit_colors.accent }};                /* A */
+    --secondary: {{ brandkit_colors.text_accent }};         /* F */
+    --accent: {{ brandkit_colors.accent_light }};           /* B */
+    --primary-fg: {{ brandkit_colors.text_button }};        /* N */
+    --header-color: {{ brandkit_colors.text_button }};      /* N */
+    --header-bg: {{ brandkit_colors.text_accent }};         /* F */
+    --breadcrumbs-fg: {{ brandkit_colors.text_button }};    /* N */
+    --breadcrumbs-bg: {{ brandkit_colors.text_accent }};    /* F */
+    --link-fg: {{ brandkit_colors.accent_light }};          /* B */
+    --link-hover-color: {{ brandkit_colors.accent }};       /* A */
+    --link-selected-fg: {{ brandkit_colors.accent }};       /* A */
+    --button-bg: {{ brandkit_colors.button_hover }};        /* P */
+    --button-hover-bg: {{ brandkit_colors.button }};        /* O */
+    --default-button-bg: {{ brandkit_colors.button }};      /* O */
+    --default-button-hover-bg: {{ brandkit_colors.button_hover }}; /* P */
+    --selected-row: {{ brandkit_colors.accent_light }};     /* B */
+  }
+        </style>
+    {% endif %}
+{% endblock %}
+{% block branding %}
+    <h1 id="site-name">
+        <a href="{% url 'admin:index' %}">
+            {% if brandkit_enabled and brandkit_logo %}<img src="{{ brandkit_logo.url }}" alt="" class="admin-logo">{% endif %}
+            {{ brandkit_app_title }}
+        </a>
+    </h1>
+{% endblock %}

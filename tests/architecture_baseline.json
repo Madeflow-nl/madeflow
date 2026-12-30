@@ -1,0 +1,48 @@
+{
+  "_comment": "Size-backstop voor de architecture file-size check. Zie tests/test_architecture.py en docs/adr/0007 (vervangt het per-file ledger-mechanisme van ADR-0001). Elke file valt onder default_max_lines_by_ext[ext]; voor onbekende extensies geldt default_max_lines (400). Dit is een HARD plafond: een file die erboven komt moet gesplitst worden, niet via een baseline-bump toegestaan. 'worklist' is de bevroren set legacy-files die nu al boven hun backstop zitten; die lijst mag alleen krimpen (split een file = haal hem eraf), nooit groeien en geen nieuwe entries krijgen. 'exemptions' is uitsluitend voor echt gegenereerde of vendored files (JS-bundles, scrapers, demo-seed, vendor/admin CSS). Een nieuwe te-grote file hoort in geen van beide lijsten: splitsen.",
+  "default_max_lines": 400,
+  "default_max_lines_by_ext": {
+    ".py": 1000,
+    ".css": 1200,
+    ".html": 800,
+    ".js": 800
+  },
+  "exemptions": [
+    "platform_admin/scraper.py",
+    "recipes/fun_facts.py",
+    "core/management/commands/seed_demo_data.py",
+    "scripts/generate_golden_pdf_samples.py",
+    "static/js/sheets/recipe-wizard.bundle.js",
+    "static/js/sheets/recipe-detail.bundle.js",
+    "static/js/sheets/recipe-sheet.bundle.js",
+    "static/js/products-form.bundle.js",
+    "static/js/products-list.bundle.js",
+    "static/css/admin_changelist.css",
+    "static/css/admin_custom.css",
+    "static/css/recipe-sheet.css",
+    "demo_tour/static/js/demo-guide.js",
+    "playwright.config.js"
+  ],
+  "worklist": [
+    "branding/tests.py",
+    "recipes/tests/test_calc.py",
+    "orders/tests_packing_slip.py",
+    "customers/tests.py",
+    "shop/tests.py",
+    "branding/tests_integration.py",
+    "payments/tests.py",
+    "orders/tests_reports.py",
+    "orders/tests_order_create.py",
+    "recipes/tests/test_save_linked_edit.py",
+    "customers/tests_views.py",
+    "static/css/main.css",
+    "static/webshop/css/pages/_checkout.css",
+    "demo_tour/static/css/demo-guide.css",
+    "static/css/backoffice/order-detail.css",
+    "static/css/recipe-wizard.css",
+    "static/css/backoffice/_quickview-product.css",
+    "static/css/backoffice/pos.css",
+    "static/webshop/css/style.css",
+    "templates/webshop/checkout/_form.html"
+  ]
+}

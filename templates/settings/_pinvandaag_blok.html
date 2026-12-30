@@ -1,0 +1,145 @@
+{% load i18n %}
+{# Pin Vandaag-blok in de pinterminal-kaart (PV_7b, anker: het CCV-blok _ccv_blok.html). #}
+{# De sleutel wordt nooit terug-gerenderd: alleen of hij er is en wanneer Pin Vandaag hem aannam. #}
+<div class="mt-lg"
+     x-data="pinvandaagBlok"
+     data-sleutel-url="{% url 'core:pinvandaag_sleutel_opslaan' %}"
+     data-koppel-url="{% url 'core:pinvandaag_terminal_koppel' %}">
+    <div class="location-header">
+        <h3 class="location-name">Pin Vandaag</h3>
+        {% if pinvandaag_key_set %}
+            <span class="badge--success">{% translate "Sleutel gecontroleerd" %}</span>
+        {% else %}
+            <span class="badge--neutral">{% translate "Geen sleutel" %}</span>
+        {% endif %}
+    </div>
+    {% if not pinvandaag_live_allowed %}
+        <p class="form-hint mb-md">
+            {% translate "Echt pinnen via Pin Vandaag staat nog uit. Je kunt de sleutel en terminals al instellen." %}
+        </p>
+    {% endif %}
+    <div class="form-group">
+        <label class="form-label" for="pv-sleutel">{% translate "Pin Vandaag-sleutel" %}</label>
+        <input type="password"
+               id="pv-sleutel"
+               class="form-input"
+               :class="{ 'is-error': fout }"
+               autocomplete="off"
+               x-model="sleutel"
+               @input="fout = ''"
+               @keydown.enter.prevent="opslaan()"
+               {% if pinvandaag_key_set %} placeholder="{% translate 'Ingesteld, vul in om te vervangen' %}" {% else %} placeholder="{% translate 'Nog niet ingesteld' %}" {% endif %}>
+    </div>
+    <div class="form-group">
+        <label class="form-label" for="pv-controle-terminal">{% translate "Terminal-ID om mee te controleren" %}</label>
+        <input type="text"
+               id="pv-controle-terminal"
+               class="form-input"
+               maxlength="64"
+               autocomplete="off"
+               x-model="controleTerminal"
+               @input="fout = ''"
+               @keydown.enter.prevent="opslaan()">
+        <p class="form-error" x-show="fout" x-text="fout" x-cloak role="alert"></p>
+        {% if pinvandaag_key_set %}
+            <p class="form-hint">
+                {% blocktranslate trimmed with moment=pinvandaag_key_checked_at|date:"j F Y, H:i" %}
+                    Gecontroleerd bij Pin Vandaag op {{ moment }}. De sleutel is versleuteld opgeslagen en wordt nooit meer getoond.
+                {% endblocktranslate %}
+            </p>
+        {% else %}
+            <p class="form-hint">
+                {% translate "Je vindt de sleutel en het terminal-ID in PinPortal. Zonder sleutel kan er niet via Pin Vandaag gepind worden." %}
+            </p>
+        {% endif %}
+        <div class="location-actions">
+            <button type="button"
+                    class="bo-btn {% if pinvandaag_key_set %}bo-btn-secondary{% else %}bo-btn-primary{% endif %}"
+                    :disabled="bezig || !sleutel || !controleTerminal"
+                    @click="opslaan()">
+                <span x-show="!bezig">
+                    {% if pinvandaag_key_set %}
+                        {% translate "Sleutel vervangen" %}
+                    {% else %}
+                        {% translate "Opslaan en controleren" %}
+                    {% endif %}
+                </span>
+                <span x-show="bezig" x-cloak>{% translate "Controleren bij Pin Vandaag…" %}</span>
+            </button>
+        </div>
+    </div>
+    {% if pinvandaag_key_set %}
+        <h4 class="form-label mt-lg">{% translate "Gekoppelde Pin Vandaag-terminals" %}</h4>
+        {% if pinvandaag_terminals %}
+            <div class="locations-grid">
+                {% for t in pinvandaag_terminals %}
+                    <div class="location-card">
+                        <div class="location-view">
+                            <div class="location-header">
+                                <h3 class="location-name">{{ t.label|default:t.mollie_terminal_id }}</h3>
+                                <span class="badge--neutral">Pin Vandaag</span>
+                            </div>
+                            <p class="form-hint">
+                                {% blocktranslate trimmed with terminal_id=t.mollie_terminal_id locatie=t.location.name %}
+                                    Terminal-ID {{ terminal_id }} · Locatie: {{ locatie }}
+                                {% endblocktranslate %}
+                            </p>
+                            <div class="location-actions">
+                                <button type="button"
+                                        class="bo-btn bo-btn-danger"
+                                        data-url="{% url 'core:pinvandaag_terminal_ontkoppel' pk=t.pk %}"
+                                        @click="ontkoppel($event)">{% translate "Ontkoppelen" %}</button>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="form-hint">{% translate "Nog geen Pin Vandaag-terminal gekoppeld." %}</p>
+        {% endif %}
+        <h4 class="form-label mt-lg">{% translate "Pin Vandaag-terminal koppelen" %}</h4>
+        <p class="form-hint mb-md">{% translate "Vul het terminal-ID in zoals het in PinPortal staat." %}</p>
+        <div class="form-group">
+            <label class="form-label" for="pv-terminal-id">{% translate "Terminal-ID" %}</label>
+            <input type="text"
+                   id="pv-terminal-id"
+                   class="form-input"
+                   maxlength="64"
+                   autocomplete="off"
+                   x-model="terminal.terminal_id">
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label" for="pv-naam">{% translate "Naam" %}</label>
+                <input type="text"
+                       id="pv-naam"
+                       class="form-input"
+                       maxlength="200"
+                       x-model="terminal.label">
+                <p class="form-hint">{% translate "Zo heet hij aan de kassa." %}</p>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="pv-locatie">{% translate "Locatie" %}</label>
+                <select id="pv-locatie" class="form-input" x-model="terminal.location">
+                    <template x-for="loc in locations" :key="loc.id">
+                        <option :value="loc.id" x-text="loc.name"></option>
+                    </template>
+                </select>
+            </div>
+        </div>
+        <p class="form-error"
+           x-show="koppelFout"
+           x-text="koppelFout"
+           x-cloak
+           role="alert"></p>
+        <p class="form-hint" x-show="!locations.length" x-cloak>
+            {% translate "Maak eerst een ophaallocatie aan om een terminal te kunnen koppelen." %}
+        </p>
+        <button type="button"
+                class="bo-btn bo-btn-primary"
+                :disabled="koppelBezig || !locations.length || !terminal.terminal_id || !terminal.label"
+                @click="koppel()">{% translate "Terminal koppelen" %}</button>
+    {% else %}
+        <p class="form-hint">{% translate "Sla eerst een sleutel op. Daarna kun je hier een terminal koppelen." %}</p>
+    {% endif %}
+</div>

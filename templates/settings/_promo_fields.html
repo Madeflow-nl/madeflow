@@ -1,0 +1,181 @@
+{% comment %}
+Velden voor een actiecode. row=None voor nieuw; anders row.promo, row.starts_on, row.ends_on.
+Soort (cadeau, euro, procent, sats): alleen het bijbehorende veld staat aan; de server leegt
+de rest (docs/features/actiecodes.md, Korting).
+{% endcomment %}
+{% load i18n %}
+{% with kind=row.promo.kind|default:"product" %}
+    <div x-data="{ kind: '{{ kind }}' }">
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label" for="{{ prefix }}_code">{% translate "Code" %}</label>
+                <input type="text"
+                       id="{{ prefix }}_code"
+                       name="code"
+                       class="form-input"
+                       maxlength="40"
+                       autocapitalize="characters"
+                       value="{{ row.promo.code|default:'' }}"
+                       placeholder="GRAANBROEDERS5"
+                       required>
+                <p class="form-hint">{% translate "Letters en cijfers; spaties vallen weg, kleine letters worden hoofdletters." %}</p>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="{{ prefix }}_kind">{% translate "Wat krijgt de klant" %}</label>
+                <select id="{{ prefix }}_kind" name="kind" class="form-input" x-model="kind">
+                    {% for value, label in promo_kinds %}
+                        <option value="{{ value }}" {% if value == kind %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group" x-show="kind === 'product'">
+                <label class="form-label" for="{{ prefix }}_product">{% translate "Cadeauproduct" %}</label>
+                <select id="{{ prefix }}_product"
+                        name="reward_product"
+                        class="form-input"
+                        :disabled="kind !== 'product'"
+                        :required="kind === 'product'">
+                    <option value="">{% translate "Kies een product" %}</option>
+                    {% for product in promo_products %}
+                        <option value="{{ product.pk }}"
+                                {% if row.promo.reward_product_id == product.pk %}selected{% endif %}>
+                            {{ product.name }}
+                            {% if product.variant_name %}({{ product.variant_name }}){% endif %}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group" x-show="kind === 'product'">
+                <label class="form-label" for="{{ prefix }}_quantity">{% translate "Aantal stuks" %}</label>
+                <input type="number"
+                       id="{{ prefix }}_quantity"
+                       name="reward_quantity"
+                       class="form-input"
+                       min="1"
+                       max="12"
+                       step="1"
+                       inputmode="numeric"
+                       value="{{ row.promo.reward_quantity|default:1 }}"
+                       :disabled="kind !== 'product'">
+                <p class="form-hint">
+                    {% translate "Zoveel stuks krijgt de klant gratis; ze tellen zo mee in productie en voorraad." %}
+                </p>
+            </div>
+            <div class="form-group" x-show="kind === 'eur'" x-cloak>
+                <label class="form-label" for="{{ prefix }}_eur">{% translate "Korting in euro (incl. btw)" %}</label>
+                <input type="number"
+                       id="{{ prefix }}_eur"
+                       name="discount_amount"
+                       class="form-input"
+                       min="0.01"
+                       step="0.01"
+                       inputmode="decimal"
+                       value="{{ row.promo.discount_amount|default_if_none:''|stringformat:'s' }}"
+                       :disabled="kind !== 'eur'"
+                       :required="kind === 'eur'">
+                <p class="form-hint">{% translate "Gaat van de producten af, nooit van de verzendkosten." %}</p>
+            </div>
+            <div class="form-group" x-show="kind === 'pct'" x-cloak>
+                <label class="form-label" for="{{ prefix }}_pct">{% translate "Korting in procent" %}</label>
+                <input type="number"
+                       id="{{ prefix }}_pct"
+                       name="discount_percentage"
+                       class="form-input"
+                       min="0.01"
+                       max="100"
+                       step="0.01"
+                       inputmode="decimal"
+                       value="{{ row.promo.discount_percentage|default_if_none:''|stringformat:'s' }}"
+                       :disabled="kind !== 'pct'"
+                       :required="kind === 'pct'">
+                <p class="form-hint">{% translate "Van het bedrag van de producten, zonder verzendkosten." %}</p>
+            </div>
+            <div class="form-group" x-show="kind === 'sats'" x-cloak>
+                <label class="form-label" for="{{ prefix }}_sats">{% translate "Korting in sats" %}</label>
+                <input type="number"
+                       id="{{ prefix }}_sats"
+                       name="discount_sats"
+                       class="form-input"
+                       min="1"
+                       step="1"
+                       inputmode="numeric"
+                       value="{{ row.promo.discount_sats|default_if_none:'' }}"
+                       :disabled="kind !== 'sats'"
+                       :required="kind === 'sats'">
+                <p class="form-hint">
+                    {% translate "Alleen bij betalen met bitcoin. Bij het bestellen omgerekend naar euro met de koers van je BTCPay-winkel." %}
+                    {% if not promo_bitcoin_ready %}
+                        {% translate "Let op: bitcoin staat nog niet aan of BTCPay is niet ingesteld." %}
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label" for="{{ prefix }}_min">{% translate "Vanaf bedrag (incl. btw)" %}</label>
+                <input type="number"
+                       id="{{ prefix }}_min"
+                       name="min_amount_incl"
+                       class="form-input"
+                       min="0"
+                       step="0.01"
+                       inputmode="decimal"
+                       value="{% if row %}{{ row.promo.min_amount_incl|stringformat:'s' }}{% else %}50{% endif %}"
+                       required>
+                <p class="form-hint">{% translate "Telt de producten in het mandje, zonder verzendkosten." %}</p>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="{{ prefix }}_start">{% translate "Geldig vanaf" %}</label>
+                <input type="date"
+                       id="{{ prefix }}_start"
+                       name="starts_on"
+                       class="form-input"
+                       value="{{ row.starts_on|date:'Y-m-d' }}"
+                       required>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="{{ prefix }}_end">{% translate "Geldig tot en met" %}</label>
+                <input type="date"
+                       id="{{ prefix }}_end"
+                       name="ends_on"
+                       class="form-input"
+                       value="{{ row.ends_on|date:'Y-m-d' }}"
+                       required>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label" for="{{ prefix }}_max">{% translate "Maximaal aantal keer" %}</label>
+                <input type="number"
+                       id="{{ prefix }}_max"
+                       name="max_uses"
+                       class="form-input"
+                       min="1"
+                       step="1"
+                       inputmode="numeric"
+                       value="{{ row.promo.max_uses|default_if_none:'' }}">
+                <p class="form-hint">{% translate "Leeg = onbeperkt. Is het op, dan meldt de webshop dat de actie op is." %}</p>
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="toggle {% if row is None or row.promo.allows_post %}on{% endif %}">
+                <input type="checkbox"
+                       name="allows_post"
+                       {% if row is None or row.promo.allows_post %}checked{% endif %}>
+                <span class="toggle-knob"></span>
+                <span class="toggle-label">{% translate "Ook per post (de klant betaalt de verzending)" %}</span>
+            </label>
+        </div>
+        <div class="form-group">
+            <label class="toggle {% if row.promo.is_active %}on{% endif %}">
+                <input type="checkbox"
+                       name="is_active"
+                       {% if row.promo.is_active %}checked{% endif %}>
+                <span class="toggle-knob"></span>
+                <span class="toggle-label">{% translate "Aan: klanten kunnen de code nu gebruiken" %}</span>
+            </label>
+        </div>
+    </div>
+{% endwith %}

@@ -1,0 +1,30 @@
+{% comment %}
+Wat de SnelStart-koppeling mag (SCOPES in orders/services/snelstart_coupling.py, zelfde volgorde).
+SnelStart eist dat de klant dit ziet voor het koppelen. Ge-include op de koppelknop (met vinkje)
+en bij een actieve koppeling (vinkje alleen in _snelstart_opnieuw_koppelen.html).
+{% endcomment %}
+{% load i18n %}
+<p class="form-hint">{% translate "Deze koppeling mag in je SnelStart-administratie:" %}</p>
+<ul class="form-hint form-hint-list">
+    <li>
+        {% translate "Je bedrijfsgegevens en btw-tarieven lezen" %} <small>settings:read</small>
+    </li>
+    <li>
+        {% translate "Je grootboekrekeningen, dagboeken en boekingen lezen, ook voor de maandcontrole" %} <small>boekhouden:read</small>
+    </li>
+    <li>
+        {% translate "Verkoopboekingen voor je facturen maken, met de pdf erbij" %} <small>boekhouden:write, documenten:read, documenten:write</small>
+    </li>
+    <li>
+        {% translate "De dagomzet in je kasboek boeken en die boekingen lezen" %} <small>kas:read, kas:write</small>
+    </li>
+    <li>
+        {% translate "Je klanten opzoeken en een klant aanmaken bij een factuur" %} <small>relaties:read, relaties:write</small>
+    </li>
+    <li>
+        {% translate "Ontvangsten van betaalde facturen boeken in het memoriaal" %} <small>memoriaal:write</small>
+    </li>
+    <li>
+        {% translate "Je verkoopfacturen lezen, om dubbel boeken te voorkomen en voor de maandcontrole" %} <small>orders:read</small>
+    </li>
+</ul>

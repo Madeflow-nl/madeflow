@@ -1,0 +1,100 @@
+{% extends beheer_base %}
+{% load static %}
+{% block title %}Recepten importeren{% endblock %}
+{% block extra_head %}
+    <link rel="stylesheet" href="{% static 'css/beheer/recepten_import.css' %}">
+{% endblock %}
+{% block content %}
+    <div class="ri-wrap"
+         x-data="recipeImportStart('{% url 'recipes:recipe_import_upload' %}', '{% url 'recipes:recipe_import_page' import_id=0 %}')">
+        <div class="pa-card">
+            <div>
+                <h1 class="ri-title">Recepten importeren</h1>
+                <p class="ri-sub">
+                    Kies een bakker en upload een receptenbestand. De AI leest het, jij
+                    controleert de twijfels en bevestigt.
+                </p>
+            </div>
+            <div class="pa-card-body">
+                {% include "recipes/import/_notice.html" %}
+                <form class="ri-upload-form" @submit.prevent="submit()">
+                    <label class="ri-field">
+                        <span class="ri-field-label">Bakker (waar de recepten landen)</span>
+                        <select class="ri-select" x-ref="tenant" required>
+                            <option value="">- kies een bakker -</option>
+                            {% for t in tenants %}<option value="{{ t.pk }}">{{ t.name }}</option>{% endfor %}
+                        </select>
+                    </label>
+                    <label class="ri-field">
+                        <span class="ri-field-label">Bestand(en)</span>
+                        <input type="file"
+                               class="ri-file-input"
+                               x-ref="file"
+                               accept=".xlsx,.xls,.jpg,.jpeg,.png,.pdf"
+                               multiple
+                               required>
+                        <span class="ri-field-hint">
+                            Excel (.xlsx), foto (.jpg/.png) of PDF. Je kunt <strong>meerdere
+                            bestanden tegelijk</strong> kiezen; elk bestand wordt een eigen
+                            import die je apart nakijkt. <strong>Heb je een spreadsheet (Google
+                            Sheets / Excel)? Upload 'm als Excel, niet als PDF-export</strong> -
+                            de AI leest de celdata dan nauwkeuriger en sneller dan een
+                            PDF-plaatje. Een foto van getypte of net geschreven recepten werkt
+                            het best.
+                        </span>
+                    </label>
+                    <p class="ri-msg-error" x-show="error" x-cloak x-text="error"></p>
+                    <p class="ri-sub" x-show="progress" x-cloak x-text="progress"></p>
+                    <button type="submit"
+                            class="ri-btn ri-btn-primary"
+                            :disabled="busy"
+                            x-text="busy ? 'Bezig met uploaden...' : 'Uploaden en lezen'"></button>
+                </form>
+                {# Fan-out-resultaat: per bestand een eigen import (link naar het controlescherm) of de foutreden. #}
+                <div class="ri-recent" x-show="results.length" x-cloak>
+                    <h2 class="ri-subs-title">Uploadresultaat</h2>
+                    <ul class="ri-list">
+                        <template x-for="r in results" :key="r.name">
+                            <li class="ri-row">
+                                <template x-if="r.ok">
+                                    <a class="ri-recent-link" :href="schermUrl(r.importId)">
+                                        <span class="ri-row-name" x-text="r.name"></span>
+                                        <span class="ri-tag ri-tag-ok">Openen</span>
+                                    </a>
+                                </template>
+                                <template x-if="!r.ok">
+                                    <div class="ri-recent-link">
+                                        <span class="ri-row-name" x-text="r.name"></span>
+                                        <span class="ri-tag ri-tag-warn">Mislukt</span>
+                                    </div>
+                                </template>
+                                <p class="ri-msg-error" x-show="!r.ok" x-text="r.error"></p>
+                            </li>
+                        </template>
+                    </ul>
+                </div>
+                {# Recente imports: terugvinden na wegklikken (de import blijft als record bestaan) #}
+                {% if recent_imports %}
+                    <div class="ri-recent">
+                        <h2 class="ri-subs-title">Recente imports</h2>
+                        <ul class="ri-list">
+                            {% for imp in recent_imports %}
+                                <li class="ri-row">
+                                    <a class="ri-recent-link"
+                                       href="{% url 'recipes:recipe_import_page' import_id=imp.pk %}">
+                                        <span class="ri-row-name">{{ imp.source_filename }}</span>
+                                        <span class="ri-tag {% if imp.status == 'confirmed' %}ri-tag-ok{% else %}ri-tag-warn{% endif %}">{{ imp.get_status_display }}</span>
+                                    </a>
+                                    <p class="ri-sub">{{ imp.tenant.name }} &middot; {{ imp.created_at|date:"j M H:i" }}</p>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+{% endblock %}
+{% block extra_js %}
+    <script src="{% static 'js/recepten_import/start.js' %}"></script>
+{% endblock %}

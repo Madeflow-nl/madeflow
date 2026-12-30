@@ -1,0 +1,46 @@
+/* Orders (afhalen en geschiedenis) in de vorm van de Ventoso-demo (PLAN_KASSA_ZOALS_DE_DEMO
+ * COMMIT_22): kaarten met ronde hoeken en een zachte schaduw, naam en bedrag duidelijk,
+ * status als chip. Gedrag ongewijzigd; kleuren uit de --k-* tokens.
+ */
+
+body.kassa .k-afhaal-card {
+    border: 1px solid var(--k-line);
+    border-radius: var(--k-radius-tegel);
+    background: var(--k-card);
+    box-shadow: var(--k-schaduw-tegel);
+}
+
+body.kassa .k-afhaal-card.is-due {
+    border-left: 4px solid var(--k-warn);
+}
+
+body.kassa .k-afhaal-card.is-account {
+    border-left: 4px solid var(--k-accent);
+}
+
+body.kassa .k-afhaal-name {
+    font: 600 16px var(--k-font-ui);
+    color: var(--k-ink);
+}
+
+body.kassa .k-hist-amount {
+    font: 700 17px var(--k-font-kop);
+    font-variant-numeric: tabular-nums;
+    color: var(--k-ink);
+}
+
+body.kassa .k-afhaal-num,
+body.kassa .k-afhaal-sub {
+    color: var(--k-soft);
+}
+
+body.kassa .k-afhaal-badge {
+    border-radius: var(--k-radius-chip);
+    font-family: var(--k-font-ui);
+    font-weight: 700;
+}
+
+body.kassa .k-hist-daglabel {
+    font: 700 15px var(--k-font-kop);
+    color: var(--k-accent-ink);
+}

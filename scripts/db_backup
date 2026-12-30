@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Minimal Postgres backup script for bakery_backoffice.
+# Usage:
+#   ENV_FILE=.env BACKUP_DIR=backups ./scripts/db_backup
+# Expects either DATABASE_URL OR standard PG* env vars (PGHOST/PGPORT/PGDATABASE/PGUSER[/PGPASSWORD]).
+#
+# Output:
+#   BACKUP_DIR/pgdump_<dbname>_<UTC timestamp>.dump  (custom format, for pg_restore)
+#   BACKUP_DIR/pgdump_<dbname>_<UTC timestamp>.dump.sha256
+
+ENV_FILE="${ENV_FILE:-.env}"
+BACKUP_DIR="${BACKUP_DIR:-backups}"
+
+if [[ -f "$ENV_FILE" ]]; then
+  set -a
+  # shellcheck disable=SC1090
+  . "$ENV_FILE"
+  set +a
+fi
+
+DBNAME="database"
+CONN=""
+
+if [[ -n "${DATABASE_URL:-}" ]]; then
+  CONN="${DATABASE_URL}"
+else
+  : "${PGDATABASE:?Missing PGDATABASE (or set DATABASE_URL)}"
+  : "${PGUSER:?Missing PGUSER (or set DATABASE_URL)}"
+  : "${PGPORT:=5432}"
+
+  # PGHOST is optional (empty => default local socket)
+  export PGDATABASE PGUSER PGPORT
+  if [[ -n "${PGHOST:-}" ]]; then export PGHOST; fi
+  if [[ -n "${PGPASSWORD:-}" ]]; then export PGPASSWORD; fi
+
+  CONN="${PGDATABASE}"
+  DBNAME="${PGDATABASE}"
+fi
+
+mkdir -p "$BACKUP_DIR"
+TS="$(date -u +"%Y%m%dT%H%M%SZ")"
+OUT="$BACKUP_DIR/pgdump_${DBNAME}_${TS}.dump"
+
+echo "Backing up to: $OUT"
+pg_dump --format=custom --no-owner --no-acl --file "$OUT" "$CONN"
+
+# Integrity checksum (Linux: sha256sum, macOS: shasum)
+if command -v sha256sum >/dev/null 2>&1; then
+  sha256sum "$OUT" > "${OUT}.sha256"
+else
+  shasum -a 256 "$OUT" > "${OUT}.sha256"
+fi
+
+echo "OK: $(cat "${OUT}.sha256")"

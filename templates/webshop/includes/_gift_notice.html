@@ -1,0 +1,16 @@
+{% comment %}
+Melding als het cadeau uit deze tab vervallen is (ongeldig, verlopen, gebruikt of
+hier niet te bestellen). Staat los van het mandje, zodat hij ook op telefoon en
+bij een verder lege mand zichtbaar is. Eigen lege x-data: werkt overal.
+{% endcomment %}
+{% load i18n %}
+{% translate "Je cadeaubroodje staat niet meer in je mandje." as t_niet_meer %}
+<div x-data class="gift-notice-wrap">
+    <template x-if="$store.gift && $store.gift.notice">
+        <div class="gift-notice" role="status">
+            <p class="gift-notice-text"
+               x-text="'{{ t_niet_meer|escapejs }} ' + $store.gift.notice"></p>
+            <button type="button" class="gift-cart-remove" @click="$store.gift.dismiss()">{% translate "Sluiten" %}</button>
+        </div>
+    </template>
+</div>

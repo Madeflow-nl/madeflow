@@ -1,0 +1,33 @@
+/* ========================================
+   Page Header (bo-page-header)
+   ======================================== */
+
+.bo-page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: var(--space-lg, 1.5rem);
+  gap: var(--space-md, 1rem);
+}
+
+.bo-page-title {
+  font-family: var(--font-heading);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--color-text);
+  margin: 0;
+}
+
+.bo-page-count {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--color-text-light);
+  margin-top: 0.25rem;
+}
+
+/* Mobile: stack title above count */
+@media (max-width: 768px) {
+  .bo-page-header {
+    flex-direction: column;
+  }
+}

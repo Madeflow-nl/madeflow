@@ -1,0 +1,193 @@
+{% extends "webshop/thema/base.html" %}
+{% comment %}
+Homepage in het thema. Dezelfde context als webshop/homepage.html, dus
+build_shop_home_context blijft de enige bron; alleen de opmaak verschilt.
+Elke sectie valt weg als de bakkerij hem niet gevuld heeft, zodat een lege
+plek geen lege kop oplevert.
+{% endcomment %}
+{% load i18n core_tags %}
+{% block body_class %}thema-home{% endblock %}
+{% block content %}
+    {% if announcement_text %}<p class="melding">{{ announcement_text }}</p>{% endif %}
+    <section class="hero hero--home{% if brandkit.hero_layout == "onder_foto" %} hero--onder{% endif %}">
+        {% if brandkit_hero_image %}
+            <img class="hero__img"
+                 src="{{ brandkit_hero_image.url }}"
+                 alt=""
+                 fetchpriority="high">
+        {% endif %}
+        <div class="wrap hero__inner">
+            <h1>{{ hero_title|default:tenant_name }}</h1>
+            {% if brandkit_tagline %}<p class="hero__tag">{{ brandkit_tagline }}</p>{% endif %}
+            <div class="btn-row">
+                <a class="btn btn-bread" href="{% url 'shop-products' %}">{% translate "Naar het assortiment" %}</a>
+                {% if pickup_locations %}
+                    <a class="btn btn-outline--light" href="#locaties">{% translate "Waar je ons vindt" %}</a>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+    {% if show_delivery_banner %}
+        <section class="section section--tight">
+            <div class="wrap">
+                <p class="notice">
+                    <span {% if bezorgtekst_nl %}lang="nl"{% endif %}>{{ delivery_area_text }}</span>
+                    {% if delivery_day_text %}&middot; {{ delivery_day_text }}{% endif %}
+                    {% if free_shipping_display %}
+                        &middot;
+                        {% blocktranslate trimmed with bedrag=free_shipping_display %}
+                            gratis bezorgd vanaf {{ bedrag }}
+                        {% endblocktranslate %}
+                    {% endif %}
+                </p>
+            </div>
+        </section>
+    {% endif %}
+    {% if about_text %}
+        <section class="section">
+            <div class="wrap split">
+                <div class="prose prose--big">
+                    <span class="kicker">{% translate "Uit de bakkerij" %}</span>
+                    {% translate "Over ons" as over_ons %}
+                    <h2>{{ about_heading|default:over_ons }}</h2>
+                    <p {% if about_text_nl %}lang="nl"{% endif %}>{{ about_text|linebreaksbr }}</p>
+                    {% if about_link_url %}
+                        <p>
+                            <a href="{{ about_link_url }}">{{ about_link_text }}</a>
+                        </p>
+                    {% endif %}
+                </div>
+                {% if about_photo %}
+                    <div class="split__media">
+                        <img src="{{ about_photo.url }}"
+                             alt="{{ about_photo_caption|default:'' }}"
+                             loading="lazy">
+                    </div>
+                {% endif %}
+            </div>
+        </section>
+    {% endif %}
+    {% if featured_products %}
+        <section class="section section--paper" id="assortiment">
+            <div class="wrap">
+                <div class="section__head">
+                    <span class="kicker">{% translate "Uit de webshop" %}</span>
+                    <h2>{% translate "Onze favorieten" %}</h2>
+                </div>
+                <div class="prods">
+                    {% for product in featured_products %}
+                        {% comment %}
+                        Zelfde link als de bestaande homepage: naar het
+                        assortiment met het product open, niet naar een eigen
+                        productpagina.
+                        {% endcomment %}
+                        <a class="prod"
+                           href="{% url 'shop-products' %}?product={{ product.id }}">
+                            {% if product.image %}<img class="prod__img" src="{{ product.image.url }}" alt="" loading="lazy">{% endif %}
+                            <span class="prod__body">
+                                <span class="prod__name">{{ product.name }}</span>
+                                {% if product.effective_short_description %}
+                                    <span class="prod__desc"
+                                          {% if "short_description" in product.nl_terugval %}lang="nl"{% endif %}>{{ product.effective_short_description }}</span>
+                                {% endif %}
+                                <span class="prod__foot">
+                                    <span class="prod__price">{{ product.retail_price|default:0|bedrag }}</span>
+                                    <span class="prod__per">{% translate "per stuk" context "prijs" %}</span>
+                                </span>
+                            </span>
+                        </a>
+                    {% endfor %}
+                </div>
+                <div class="btn-row" style="margin-top:2rem">
+                    <a class="btn btn-outline" href="{% url 'shop-products' %}">{% translate "Bekijk het hele assortiment" %}</a>
+                </div>
+            </div>
+        </section>
+    {% endif %}
+    {% if pickup_locations %}
+        <section class="section" id="locaties">
+            <div class="wrap">
+                <div class="section__head">
+                    <span class="kicker">{% translate "Langskomen" %}</span>
+                    <h2>{% translate "Waar je ons vindt" %}</h2>
+                </div>
+                <div class="info-grid">
+                    {% for locatie in pickup_locations %}
+                        <div class="info">
+                            <span class="info__label">{{ locatie.get_type_display }}</span>
+                            <h3>{{ locatie.name }}</h3>
+                            {% if locatie.address %}<p>{{ locatie.address|linebreaksbr }}</p>{% endif %}
+                            {% if locatie.opening_hours %}<p>{{ locatie.opening_hours }}</p>{% endif %}
+                            {% if locatie.phone %}
+                                <p>
+                                    <a href="tel:{{ locatie.phone|urlencode }}">{{ locatie.phone }}</a>
+                                </p>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </section>
+    {% endif %}
+    {% if reviews %}
+        <section class="section section--sand">
+            <div class="wrap">
+                <div class="rev-head">
+                    {% if review_score %}<span class="rev-score">{{ review_score|floatformat:1 }}</span>{% endif %}
+                    {% if review_count %}
+                        <span class="rev-meta">
+                            {% blocktranslate trimmed count count=review_count %}
+                                op {{ count }} Google-recensie
+                            {% plural %}
+                                op {{ count }} Google-recensies
+                            {% endblocktranslate %}
+                        </span>
+                    {% endif %}
+                </div>
+                <div class="testimonials">
+                    {% for review in reviews %}
+                        <blockquote class="testimonial">
+                            <div class="testimonial__top">
+                                <span class="stars">{{ review.stars_display }}</span>
+                                {% if review.relative_time %}<span class="testimonial__when">{{ review.relative_time }}</span>{% endif %}
+                            </div>
+                            <p>{{ review.text }}</p>
+                            <cite>{{ review.name }}</cite>
+                        </blockquote>
+                    {% endfor %}
+                </div>
+            </div>
+        </section>
+    {% endif %}
+    {% if faq_items %}
+        <section class="section section--paper">
+            <div class="wrap">
+                <div class="section__head">
+                    <span class="kicker">{% translate "Goed om te weten" %}</span>
+                    <h2>{% translate "Veelgestelde vragen" %}</h2>
+                </div>
+                <div class="faq">
+                    {% for item in faq_items %}
+                        <details {% if "question" in item.nl_terugval %}lang="nl"{% endif %}>
+                            <summary>{{ item.question }}</summary>
+                            <p>{{ item.answer|linebreaksbr }}</p>
+                        </details>
+                    {% endfor %}
+                </div>
+            </div>
+        </section>
+    {% endif %}
+    <section class="section section--tight">
+        <div class="wrap">
+            <div class="cta">
+                <div>
+                    <h2>{% translate "Vers op tafel?" %}</h2>
+                    <p>{% translate "Bestel online, dan staat het voor je klaar." %}</p>
+                </div>
+                <div class="btn-row">
+                    <a class="btn btn-light" href="{% url 'shop-products' %}">{% translate "Naar de webshop" %}</a>
+                </div>
+            </div>
+        </div>
+    </section>
+{% endblock content %}

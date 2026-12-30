@@ -1,0 +1,282 @@
+{# Structuur: platte secties in productie-volgorde (v4-anker), Alpine-rendered #}
+{# door de recipeDetail-component (data via common-laag, engine leidend). #}
+{# Zelfde rd/bk-classes als COMMIT_3; read-only, bewerken komt in COMMIT_5. #}
+{# djlint:off H020 - lege spans zijn grid-plaatshouders: het stramien eist 4 cellen per rij (naam/gram/%/acties) #}
+{% load i18n %}
+{% translate "Sleep om te herschikken" as t_sleep %}
+{% translate "Open recept" as t_open_recept %}
+{% blocktranslate asvar t_via with naam="%(naam)s" %}via {{ naam }}{% endblocktranslate %}
+{% blocktranslate asvar t_ing_aantal with aantal="%(aantal)s" %}{{ aantal }} ing.{% endblocktranslate %}
+{% blocktranslate asvar t_gebruikt_title with aantal="%(aantal)s" %}Dit subrecept wordt door {{ aantal }} recepten gebruikt; wijzigingen gelden overal. Aanpassen via de link apart openen.{% endblocktranslate %}
+{% blocktranslate asvar t_gebruikt_in with aantal="%(aantal)s" %}gebruikt in {{ aantal }} recepten{% endblocktranslate %}
+{% blocktranslate asvar t_gebruikt_in_een with aantal="%(aantal)s" %}gebruikt in {{ aantal }} recept{% endblocktranslate %}
+{% translate "meel" context "label bij een meelsoort" as t_meel %}
+{% translate "Ingrediënt" as t_ingredient %}
+{% translate "nieuw ingrediënt" as t_nieuw_ingredient %}
+{% translate "Weekwater: telt niet mee voor de hydratatie" as t_weekwater_telt_niet %}
+{% translate "Weekwater: telt niet mee voor de hydratatie (klik om terug te zetten)" as t_weekwater_terug %}
+{% translate "Markeer als weekwater (telt dan niet mee voor de hydratatie)" as t_weekwater_markeer %}
+{% translate "week" context "label bij weekwater" as t_week %}
+{% translate "Geen meel-anker: percentage niet beschikbaar" as t_geen_anker %}
+{% translate "Kies eerst een ingrediënt" as t_kies_eerst %}
+{% blocktranslate asvar t_gram_voor with naam="%(naam)s" %}Gram voor {{ naam }}{% endblocktranslate %}
+{% blocktranslate asvar t_pct_voor with naam="%(naam)s" %}Percentage voor {{ naam }}{% endblocktranslate %}
+{% blocktranslate asvar t_meel_anker %}Meel is het anker (samen 100%){% endblocktranslate %}
+{% blocktranslate asvar t_sub_weg with naam="%(naam)s" %}{{ naam }} uit dit recept halen{% endblocktranslate %}
+{% blocktranslate asvar t_meel_klopt %}Meel telt op tot 100% - klopt{% endblocktranslate %}
+{% blocktranslate asvar t_meel_check with som="%(som)s" %}Meel telt op tot {{ som }}% - check je meel-anker{% endblocktranslate %}
+{% blocktranslate asvar t_subtotaal with naam="%(naam)s" %}Subtotaal {{ naam }}{% endblocktranslate %}
+{% blocktranslate asvar t_gewicht_sub with naam="%(naam)s" %}Gewicht van subrecept {{ naam }}{% endblocktranslate %}
+{% blocktranslate asvar t_was with gewicht="%(gewicht)s" %}was {{ gewicht }}{% endblocktranslate %}
+{% blocktranslate asvar t_terug_op with gewicht="%(gewicht)s" %}Zet terug op {{ gewicht }}{% endblocktranslate %}
+{% translate "Haal deze regel weer weg" as t_haal_weg %}
+{% translate "nieuw" as t_nieuw %}
+<div class="card rd-structuurkaart">
+    <div class="card-header rd-card-kop">
+        <span>{% translate "Structuur" %}</span>
+        {# Terug (R4, terug.js): vorige stand of alles terug naar hoe het scherm opende. #}
+        <span class="rd-terug" x-show="recipeId && !inLeesStand()">
+            <button type="button"
+                    class="rd-link-btn"
+                    :disabled="!kanTerug()"
+                    @click="stapTerug()">{% translate "↶ Stap terug" %}</button>
+            <button type="button"
+                    class="rd-link-btn"
+                    :disabled="!kanTerug()"
+                    @click="allesTerug()">{% translate "Alles terug" %}</button>
+        </span>
+    </div>
+    <div class="card-body">
+        {# Vorm 1b (R7c): een voordeeg dat 0 % kreeg omdat het niets woog; 0 g blijft 0 g. #}
+        {% if voordeeg_zonder_getal %}
+            {# De gele band van "nog aanvullen", niet klein en grijs (klikproef 9 dec 2026). #}
+            <p class="rd-aanvullen" role="status">
+                <span><strong>{% translate "Geef dit voordeeg een percentage" %}: {{ voordeeg_zonder_getal|join:", " }}.</strong>
+                {% translate "Het staat nu op 0 g en gaat niet mee in het deeg." %}</span>
+            </p>
+        {% endif %}
+        {# Nieuwe ingrediënten waarvan de allergenen nog niemand bevestigde (nieuw-ingrediënt-modal). #}
+        <template x-if="sideAanvullen().length">
+            <p class="rd-aanvullen" role="status">
+                <span x-text="aanvullenTekst()"></span>
+                <a class="rd-link-btn"
+                   href="{% url 'recipes:ingredient_list' %}?tab=aandacht">{% translate "Naar ingrediënten" %}</a>
+            </p>
+        </template>
+        {% include "recipes/detail/_maak.html" %}
+        {% include "recipes/detail/_weergave.html" %}
+        {# Het slot van de bekijkstand zit om de ingrediënten, niet om de hele kaart. Een fieldset #}
+        {# in plaats van een div, zonder eigen opmaak. #}
+        {# Samen met de weergave-keuze erboven één kader (rd-tree--kader); de keuze is de kopstrook #}
+        {# (rd-tree--kop als die er staat). Zie _recipe_weergave.css (productowner 6 dec 2026). #}
+        <fieldset class="rd-tree rd-slot rd-tree--kader"
+                  :class="{ 'rd-tree--vgl': vergelijkActief(), 'rd-tree--kop': weergaveAan() }"
+                  :disabled="inLeesStand()">
+            <div class="rd-cols">
+                <span class="rd-cols__name">{% translate "Ingrediënt" %}</span>
+                <span class="rd-cols__num rd-vgl" x-text="vergelijkLabel"></span>
+                {# De standaard g of kg van het recept (eenheid.js); in de bekijkstand dicht (fieldset). #}
+                <span class="rd-cols__num rd-eenheid">
+                    {% translate "Gewicht" %}
+                    <span class="rd-eenheid__keuze"
+                          role="group"
+                          aria-label="{% translate "Gewichten in" %}">
+                        <button type="button"
+                                class="rd-eenheid__knop"
+                                :class="{ 'is-active': eenheidStandaard() === 'g' }"
+                                :aria-pressed="eenheidStandaard() === 'g'"
+                                @click="zetStandaardEenheid('g')">g</button>
+                        <button type="button"
+                                class="rd-eenheid__knop"
+                                :class="{ 'is-active': eenheidStandaard() === 'kg' }"
+                                :aria-pressed="eenheidStandaard() === 'kg'"
+                                @click="zetStandaardEenheid('kg')">kg</button>
+                    </span>
+                </span>
+                <span class="rd-cols__num rd-cols__num--pct">{% translate "% van bloem" %}</span>
+                <span></span>
+            </div>
+            {# Variant: wat alleen dit brood krijgt, naast het gedeelde deeg (productowner 11 dec 2026, "1 ok" = a). #}
+            {# Een losse regel (Rozijnen 250 g) telt mee in de batch; een subrecept krijgt zijn eigen blok. #}
+            {# De regels staan in de kaart van het hoofddeeg; daar zijn ze verborgen (variantExtraRij). #}
+            <template x-for="section in variantExtraBlok()" :key="'extra-' + section.id">
+                <div class="rd-block">
+                    <div class="rd-r rd-r--head">
+                        <div class="rd-name rd-d0">
+                            <span class="bk-block-name">{% translate "Extra voor dit brood" %}</span>
+                        </div>
+                        <span class="rd-vgl"></span>
+                        <span class="rd-num"></span>
+                        <span class="rd-num rd-num--pct"></span>
+                        <span></span>
+                    </div>
+                    <template x-for="(ing, idx) in section.ingredients" :key="ing.uid">
+                        {% include "recipes/detail/_structuur_rij.html" with rij_toon="variantLosseExtra(section, ing)" %}
+                    </template>
+                    <template x-if="canEditRows(section) && legeRegelOpSlot(section)">
+                        <div class="rd-r rd-r--check">
+                            <span class="rd-check">{% translate "Kies eerst een ingrediënt; daarna typ je het gewicht of het percentage." %}</span>
+                        </div>
+                    </template>
+                    <template x-if="canEditRows(section)">
+                        {% include "recipes/detail/_structuur_knoppen.html" %}
+                    </template>
+                </div>
+            </template>
+            <template x-for="section in sections()" :key="section.id">
+                <div class="rd-block" :class="blockClass(section)">
+                    <div class="rd-r rd-r--head"
+                         :class="{ 'rd-r--head-toggle': isSub(section) }"
+                         @click="toggleSection(section)">
+                        <div class="rd-name rd-d0">
+                            <template x-if="isSub(section)">
+                                <svg class="bk-chevron"
+                                     :class="{ 'is-open': !section.collapsed }"
+                                     viewBox="0 0 24 24"
+                                     fill="none"
+                                     stroke="currentColor"
+                                     stroke-width="2"
+                                     stroke-linecap="round"
+                                     stroke-linejoin="round"
+                                     :aria-expanded="(!section.collapsed).toString()">
+                                    <polyline points="9 18 15 12 9 6" />
+                                </svg>
+                            </template>
+                            <span class="bk-block-name" x-text="blokNaam(section)"></span>
+                            <span class="bk-role-label" x-text="roleLabel(section)"></span>
+                            <template x-if="section.via">
+                                <span class="rd-via"
+                                      x-text="'{{ t_via|escapejs }}'.split('%(naam)s').join(section.via)"></span>
+                            </template>
+                            <span class="bk-count"
+                                  x-text="'{{ t_ing_aantal|escapejs }}'.split('%(aantal)s').join(aantalRegels(section))"></span>
+                            <template x-if="isLocked(section)">
+                                <span class="rd-lock"
+                                      :title="'{{ t_gebruikt_title|escapejs }}'.split('%(aantal)s').join(section.used_in_count)"
+                                      x-text="(section.used_in_count === 1 ? '{{ t_gebruikt_in_een|escapejs }}' : '{{ t_gebruikt_in|escapejs }}').split('%(aantal)s').join(section.used_in_count)"></span>
+                            </template>
+                            <template x-if="isSub(section)">
+                                <a class="rd-open-link"
+                                   :href="openUrl(section)"
+                                   @click.stop
+                                   title="{% translate "Je verlaat dit recept en gaat naar het subrecept zelf" %}"
+                                   x-text="openLinkTekst(section)">{{ t_open_recept }}</a>
+                            </template>
+                        </div>
+                        <span class="rd-vgl">
+                            <span class="rd-vgl__g" x-text="vglSectieGram(section)"></span>
+                            <span class="rd-vgl__pil"
+                                  x-show="vglSectieVerschil(section)"
+                                  x-text="vglSectieVerschil(section)"></span>
+                        </span>
+                        <span class="rd-num">
+                            {# Koppel-gewicht: parent-eigendom, ook bij slot bewerkbaar; afgeleid bij nesting. #}
+                            <template x-if="isSub(section) && sectionMode(section) !== 'derived'">
+                                <input type="text"
+                                       class="rd-num__in"
+                                       :class="{ 'rd-num__in--derived': grijsRij(_koppelRijVan(section)) }"
+                                       :value="compositionValue(section)"
+                                       :disabled="koppelDicht(section)"
+                                       :title="koppelDichtUitleg(section)"
+                                       :aria-label="'{{ t_gewicht_sub|escapejs }}'.split('%(naam)s').join(section.name)"
+                                       @click.stop
+                                       @change="(w => { if (w === null) { $event.target.value = compositionValue(section); return; } typUitlegNaWijziging(typSoortKoppel(section), koppelGram(section), w, section.name); onCompositionInput(section, w) })(gewichtInvoer($event.target.value, koppelGram(section), null, section))">
+                            </template>
+                            <template x-if="!(isSub(section) && sectionMode(section) !== 'derived')">
+                                <span class="rd-num__ro rd-num__ro--strong"
+                                      :class="{ 'rd-num__ro--derived': isDerived(section) }"
+                                      x-text="sectionTotal(section)"></span>
+                            </template>
+                            <span class="rd-num__u"
+                                  x-show="sectionTotal(section) || isSub(section)"
+                                  x-text="sectieEenheid(section)"></span>
+                            {# Terug op het subrecept-gewicht (testbakkerij R7, A). #}
+                            <template x-if="isSub(section) && sectionMode(section) !== 'derived' && wasKoppel(section)">
+                                <span class="rd-was" @click.stop>
+                                    <span x-text="'{{ t_was|escapejs }}'.replace('%(gewicht)s', wasKoppel(section).tekst)"></span>
+                                    <button type="button"
+                                            class="rd-was__knop"
+                                            :title="'{{ t_terug_op|escapejs }}'.replace('%(gewicht)s', wasKoppel(section).tekst)"
+                                            :aria-label="'{{ t_terug_op|escapejs }}'.replace('%(gewicht)s', wasKoppel(section).tekst)"
+                                            @click="terugKoppel(section)">↺</button>
+                                </span>
+                            </template>
+                        </span>
+                        <span class="rd-num rd-num--pct"></span>
+                        <span></span>
+                        {# Kruisje in de hoek, zoals bij een artikel in het kassamandje (productowner 8 dec 2026). #}
+                        <template x-if="kanSubreceptWeg(section)">
+                            <button type="button"
+                                    class="rd-sub-x"
+                                    :aria-label="'{{ t_sub_weg|escapejs }}'.split('%(naam)s').join(section.name)"
+                                    :title="'{{ t_sub_weg|escapejs }}'.split('%(naam)s').join(section.name)"
+                                    @click.stop="subreceptWeg(section)">&times;</button>
+                        </template>
+                    </div>
+                    <template x-if="!section.collapsed">
+                        <div>
+                            <template x-for="(ing, idx) in section.ingredients" :key="ing.uid">
+                                {# Een eigen extra van een variant staat alleen in zijn eigen blok (variantExtraRij). #}
+                                {% include "recipes/detail/_structuur_rij.html" with rij_toon="!variantExtraRij(section, ing)" %}
+                            </template>
+                            {# Meel-vangnet: voordeur-hint, de server blijft de waarheid. #}
+                            <template x-if="canEditRows(section) && meelStatus(section)">
+                                <div class="rd-r rd-r--check"
+                                     :class="{ 'rd-r--check-error': !meelStatus(section).ok }">
+                                    <span class="rd-check"
+                                          :class="{ 'rd-check--error': !meelStatus(section).ok }"
+                                          x-text="meelStatus(section).ok ? '{{ t_meel_klopt|escapejs }}' : '{{ t_meel_check|escapejs }}'.split('%(som)s').join(meelStatus(section).sum)"></span>
+                                </div>
+                            </template>
+                            {# Leeg subrecept: het gewichtveld staat dicht tot er een regel in staat (oranje 10 dec). #}
+                            <template x-if="isSub(section) && koppelDicht(section)">
+                                <div class="rd-r rd-r--check">
+                                    <span class="rd-check" x-text="koppelDichtUitleg(section)"></span>
+                                </div>
+                            </template>
+                            {# Variant op slot: een nieuwe regel zonder ingrediënt neemt nog geen getal (productowner 10 dec 2026, "4a"). #}
+                            <template x-if="canEditRows(section) && legeRegelOpSlot(section) && !isVariantDeeg(section)">
+                                <div class="rd-r rd-r--check">
+                                    <span class="rd-check">{% translate "Kies eerst een ingrediënt; daarna typ je het gewicht of het percentage." %}</span>
+                                </div>
+                            </template>
+                            {# Gewicht zonder meel: waarom er geen % komt (bakkersproef hertest 10 dec, oranje 3). #}
+                            <template x-if="canEditRows(section) && meelOntbreekt(section)">
+                                <div class="rd-r rd-r--check">
+                                    <span class="rd-check">{% translate "Nog geen meel in dit deeg: procenten rekenen vanaf het meel, daarom staat er nog geen percentage. Komt er meel in, typ dat dan eerst in gram." %}</span>
+                                </div>
+                            </template>
+                            <template x-if="canEditRows(section) && !isVariantDeeg(section)">
+                                {% include "recipes/detail/_structuur_knoppen.html" %}
+                            </template>
+                            {# Variant: het deeg is gedeeld; een extra voor dit brood hoort ernaast (productowner 11 dec 2026, "1 ok" = a). #}
+                            <template x-if="canEditRows(section) && isVariantDeeg(section)">
+                                <div class="rd-r rd-r--check">
+                                    <span class="rd-check">{% translate "Extra voor dit brood? Voeg het toe naast het deeg." %}</span>
+                                </div>
+                            </template>
+                            <div class="rd-r rd-r--sub"
+                                 :class="subtotalClass(section)"
+                                 x-show="sectionTotal(section)">
+                                <div class="rd-name rd-d0"
+                                     x-text="'{{ t_subtotaal|escapejs }}'.split('%(naam)s').join(blokNaam(section))">
+                                </div>
+                                <span class="rd-vgl">
+                                    <span class="rd-vgl__g" x-text="vglSectieGram(section)"></span>
+                                </span>
+                                <span class="rd-num">
+                                    <span class="rd-num__ro rd-num__ro--strong" x-text="sectionTotal(section)"></span>
+                                    <span class="rd-num__u" x-text="gewichtEenheidVan(toonBlokTotaal(section))"></span>
+                                </span>
+                                <span class="rd-num rd-num--pct"></span>
+                                <span></span>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </template>
+        </fieldset>
+        {% include "recipes/detail/_gevolg.html" %}
+    </div>
+</div>
+{# djlint:on #}

@@ -1,0 +1,151 @@
+{% load i18n %}
+{% translate "Weet je zeker dat je de BTCPay-koppeling wilt verwijderen?" as t_verwijder %}
+{% translate "Verbinding succesvol!" as t_succes %}
+{% translate "Verbinding mislukt" as t_mislukt %}
+{% translate "Test mislukt" as t_test_mislukt %}
+{# BTCPay-koppelkaart op de Betalingen-tab (PLAN_BITCOIN_BETAALMETHODE COMMIT_3). #}
+{# Patroon _card_mollie_connect.html. Alleen ge-include achter show_btcpay_card #}
+{# (feature gate bitcoin_enabled). Secrets worden NOOIT terug-gerenderd: bij een #}
+{# gekoppelde staat toont de card alleen status + server-URL; wijzigen = eerst #}
+{# ontkoppelen, dan opnieuw koppelen (geen halve staat). #}
+<div class="card"
+     x-data="btcpayCard"
+     data-test-url="{% url 'payments:btcpay_test' %}">
+    <div class="card-header">
+        <h2 class="card-title">Bitcoin (BTCPay)</h2>
+        {% if btcpay_configured %}
+            <span class="badge--success">{% translate "Gekoppeld" %}</span>
+        {% else %}
+            <span class="badge--neutral">{% translate "Niet gekoppeld" %}</span>
+        {% endif %}
+    </div>
+    <div class="card-body">
+        {% if btcpay_configured %}
+            <p class="form-hint mb-md">
+                {% blocktranslate trimmed with server_url=btcpay_server_url %}
+                    Bitcoin-betalingen lopen via je eigen BTCPay-store op <strong>{{ server_url }}</strong>. Klanten betalen rechtstreeks naar jouw wallet.
+                {% endblocktranslate %}
+            </p>
+            {# Eén form om beide knoppen: de test-knop is type=button (raakt de POST niet). #}
+            <form method="post">
+                {% csrf_token %}
+                <div class="location-actions">
+                    <button type="button"
+                            class="bo-btn bo-btn-secondary bo-btn-sm"
+                            @click="testConnection()"
+                            :disabled="testing">
+                        <span x-show="!testing">{% translate "Test verbinding" %}</span>
+                        <span x-show="testing" x-cloak>{% translate "Testen..." %}</span>
+                    </button>
+                    <button type="submit"
+                            name="btcpay_disconnect"
+                            value="1"
+                            class="bo-btn bo-btn-danger bo-btn-sm"
+                            onclick="return confirm('{{ t_verwijder|escapejs }}')">
+                        {% translate "Ontkoppelen" %}
+                    </button>
+                </div>
+            </form>
+            {% comment %}Losse node-sleutel: alleen om de ontvangstruimte van het
+            Lightning-kanaal te meten. Apart formulier zodat je hem kunt toevoegen,
+            vervangen of intrekken zonder de koppeling te raken.{% endcomment %}
+            <form method="post" class="mt-md">
+                {% csrf_token %}
+                <input type="hidden" name="btcpay_node_key_form" value="1">
+                <div class="form-group">
+                    <label class="form-label" for="btcpay_lightning_api_key">{% translate "Node-sleutel (optioneel)" %}</label>
+                    <input id="btcpay_lightning_api_key"
+                           name="btcpay_lightning_api_key"
+                           type="password"
+                           class="form-input"
+                           autocomplete="new-password"
+                           placeholder="{% if btcpay_node_key_set %}{% translate "Ingesteld, vul in om te vervangen" %}{% else %}{% translate "Nog niet ingesteld" %}{% endif %}">
+                    <span class="form-hint">
+                        {% blocktranslate trimmed %}
+                            Tweede sleutel, alleen om te zien hoeveel er nog via Lightning ontvangen kan worden. Zonder deze sleutel krijg je geen waarschuwing als je kanaal volloopt. Maak hem in BTCPay eerst met alleen "View lightning node"; werkt dat niet, dan met "Use lightning node". Leeg opslaan verwijdert hem weer.
+                        {% endblocktranslate %}
+                    </span>
+                </div>
+                <button type="submit" class="bo-btn bo-btn-secondary bo-btn-sm">
+                    {% if btcpay_node_key_set %}
+                        {% translate "Node-sleutel vervangen" %}
+                    {% else %}
+                        {% translate "Node-sleutel opslaan" %}
+                    {% endif %}
+                </button>
+            </form>
+        {% else %}
+            <p class="form-hint mb-md">
+                {% translate "Koppel je eigen BTCPay-store om bitcoin als betaalmethode aan te bieden. Klanten betalen rechtstreeks naar jouw wallet; de omzet blijft in euro." %}
+            </p>
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="btcpay_form" value="1">
+                <div class="form-group">
+                    <label class="form-label" for="btcpay_server_url">{% translate "Server-URL" %}</label>
+                    <input id="btcpay_server_url"
+                           name="btcpay_server_url"
+                           type="url"
+                           class="form-input"
+                           placeholder="https://btcpay.voorbeeld.nl"
+                           autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="btcpay_store_id">{% translate "Store-ID" %}</label>
+                    <input id="btcpay_store_id"
+                           name="btcpay_store_id"
+                           type="text"
+                           class="form-input"
+                           autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="btcpay_api_key">{% translate "API-key" %}</label>
+                    <input id="btcpay_api_key"
+                           name="btcpay_api_key"
+                           type="password"
+                           class="form-input"
+                           autocomplete="new-password">
+                    <span class="form-hint">{% translate "Store-scoped Greenfield API-key, alleen invoice-rechten." %}</span>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="btcpay_webhook_secret">{% translate "Webhook-secret" %}</label>
+                    <input id="btcpay_webhook_secret"
+                           name="btcpay_webhook_secret"
+                           type="password"
+                           class="form-input"
+                           autocomplete="new-password">
+                    <span class="form-hint">{% translate "Het secret van de webhook die op de BTCPay-store is ingesteld." %}</span>
+                </div>
+                <button type="submit" class="bo-btn bo-btn-primary">{% translate "Koppelen" %}</button>
+            </form>
+        {% endif %}
+    </div>
+</div>
+<script>
+document.addEventListener('alpine:init', function () {
+    Alpine.data('btcpayCard', function () {
+        return {
+            testing: false,
+            testConnection: function () {
+                var self = this;
+                self.testing = true;
+                fetch(self.$root.dataset.testUrl, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    credentials: 'same-origin'
+                })
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    if (data.success) showToast('success', '{{ t_succes|escapejs }}');
+                    else showToast('error', data.error || '{{ t_mislukt|escapejs }}');
+                })
+                .catch(function () { showToast('error', '{{ t_test_mislukt|escapejs }}'); })
+                .finally(function () { self.testing = false; });
+            }
+        };
+    });
+});
+</script>

@@ -1,0 +1,126 @@
+{% load i18n static core_tags maatwerk_tags %}
+{% comment %}
+Basis van het website-thema. Bewust naast webshop/base.html en niet erin: die
+basis wordt door assortiment, winkelwagen en afrekenen gedeeld, en daar hoort
+een ontwerpwijziging niet doorheen te lopen.
+
+De kleuren komen binnen via /branding/thema.css, per bakkerij berekend uit haar
+BrandKit. In dit bestand staat daarom geen enkele kleur.
+{% endcomment %}
+<!DOCTYPE html>
+<html lang="{{ request.LANGUAGE_CODE|default:'nl' }}">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        {# Taalcatalogus eerst: latere scripts mogen django.gettext gebruiken. #}
+        <script src="{% language_catalog_url %}"></script>
+        {# Bedragen in de paginataal (46C002), vóór de winkelscripts. #}
+        <script src="{% static 'js/webshop/bedrag.js' %}?v={{ static_version }}"></script>
+        <title>
+            {% block title %}{{ meta_title|default:brandkit_app_title|default:tenant_name }}{% endblock %}
+        </title>
+        {% block meta_tags %}
+            {% if meta_description %}<meta name="description" content="{{ meta_description }}">{% endif %}
+            {% if meta_noindex or seo_noindex_host %}<meta name="robots" content="noindex, nofollow">{% endif %}
+            {% if meta_canonical_url %}<link rel="canonical" href="{{ meta_canonical_url }}">{% endif %}
+            <meta property="og:title" content="{{ meta_title|default:tenant_name }}">
+            <meta property="og:description"
+                  content="{{ meta_description|default:brandkit_tagline|default:tenant_name }}">
+            <meta property="og:type" content="{{ meta_og_type|default:'website' }}">
+            <meta property="og:url"
+                  content="{{ meta_canonical_url|default:request.build_absolute_uri }}">
+            {% if meta_og_image %}
+                <meta property="og:image" content="{{ meta_og_image }}">
+            {% elif brandkit_logo %}
+                <meta property="og:image"
+                      content="{{ request.scheme }}://{{ request.get_host }}{{ brandkit_logo.url }}">
+            {% endif %}
+            <meta property="og:locale" content="{% language_og_locale %}">
+            <meta property="og:site_name" content="{{ tenant_name }}">
+            <meta name="twitter:card" content="summary_large_image">
+        {% endblock meta_tags %}
+        {% if favicon_url %}
+            <link rel="icon" type="image/png" sizes="96x96" href="{{ favicon_url }}">
+        {% else %}
+            <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}">
+        {% endif %}
+        {% if apple_touch_icon_url %}
+            <link rel="apple-touch-icon"
+                  sizes="180x180"
+                  href="{{ apple_touch_icon_url }}">
+        {% endif %}
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        {% if brandkit_google_fonts_url %}
+            <link rel="preload" href="{{ brandkit_google_fonts_url }}" as="style">
+            <link href="{{ brandkit_google_fonts_url }}" rel="stylesheet">
+        {% endif %}
+        {% comment %}
+        Eerst de tokens van deze bakkerij, dan de opmaak die ze gebruikt.
+        De cache-buster op updated_at is nodig naast de ETag: met max-age=3600
+        revalideert de browser een uur lang niet, en dan ziet de bakker haar
+        nieuwe kleuren pas de volgende dag.
+        {% endcomment %}
+        <link rel="stylesheet"
+              href="{% url 'branding:thema_css' %}?v={{ brandkit_updated_at|date:'U' }}">
+        {# Taalvlaggetje eerst: thema.css zet er de themakleuren overheen. #}
+        <link rel="stylesheet"
+              href="{% static 'webshop/css/components/_language-selector.css' %}?v={{ static_version }}">
+        <link rel="stylesheet"
+              href="{% static 'css/webshop/thema.css' %}?v={{ static_version }}">
+        {% block extra_head %}{% endblock %}
+        {% if maatwerk.css %}
+            <link rel="stylesheet"
+                  href="{% static maatwerk.css %}?v={{ static_version }}">
+        {% endif %}
+    </head>
+    <body class="thema{% if tenant.winkel_weergave == "rijen" %} thema--winkel{% endif %} {% block body_class %}{% endblock %}{% if maatwerk.actief %} maatwerk maatwerk-{{ maatwerk.slug }}{% endif %}">
+        {% language_choices as language_options %}
+        {# Zelfde regel als webshop/base.html: alleen bij meer dan een vrijgegeven taal. #}
+        {% if language_options|length > 1 and not language_base %}
+            {% firstof True as show_language_selector %}
+        {% endif %}
+        <a class="skip" href="#inhoud">{% translate "Naar de inhoud" %}</a>
+        {% maatwerk_blok "kop" %}
+        {% block header %}
+            {% include "webshop/thema/_header.html" %}
+        {% endblock header %}
+        {% if show_language_selector %}
+            {% include "webshop/includes/_language_feedback.html" %}
+        {% endif %}
+        <main id="inhoud">
+            {% block content %}{% endblock %}
+        </main>
+        {% block footer %}
+            {% maatwerk_blok "voet" as maatwerk_voet %}
+            {% if maatwerk_voet %}
+                {{ maatwerk_voet }}
+            {% else %}
+                {% include "webshop/thema/_footer.html" %}
+            {% endif %}
+        {% endblock footer %}
+        {% include "webshop/includes/_vandaag_te_koop.html" %}
+        <script src="{% static 'js/webshop/thema.js' %}?v={{ static_version }}" defer></script>
+        {% comment %}
+        Meting. Zelfde partials als webshop/base.html, zodat de website op het
+        hoofddomein niet onzichtbaar blijft: zonder dit laadde een website
+        geen PostHog en wisten we niet of vindbaarheidswerk bezoekers oplevert.
+        Beide partials renderen niets zonder gezette key (zie core.context_processors
+        observability), dus lokaal en bij een demo-tenant blijft het stil.
+        {% endcomment %}
+        {% include "webshop/includes/_js_error_beacon.html" %}
+        {% if sentry_config or posthog_config %}
+            <script src="{% static 'js/telemetry-scrub.js' %}?v={{ static_version }}"></script>
+        {% endif %}
+        {% include "webshop/includes/_sentry_sdk.html" %}
+        {% include "webshop/includes/_posthog_snippet.html" %}
+        {% if heeft_welkom_video %}
+            <script src="{% static 'js/webshop/welkom-video.js' %}?v={{ static_version }}"
+                    defer></script>
+        {% endif %}
+        {% if show_language_selector %}
+            {% include "webshop/includes/_language_mount.html" %}
+        {% endif %}
+        {% block extra_scripts %}{% endblock %}
+    </body>
+</html>

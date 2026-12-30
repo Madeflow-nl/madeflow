@@ -1,0 +1,61 @@
+{% extends "emails/base_email.html" %}
+{% load i18n mail_taal %}
+{# Pauze of overgeslagen levering van de vaste bestelling, in de mailtaal (78T012); context: voornaam, bakkerij_naam, is_bezorging, overgeslagen_display, resume_date_display, vervallen_zin, frequency_label, manage_url. #}
+{% block preheader %}{{ preheader }}{% endblock %}
+{% block status_banner %}
+    {% mailtaal %}
+        {% translate "Je vaste bestelling is gepauzeerd" as t_banner %}
+    {% endmailtaal %}
+    {% include "emails/components/_status_banner.html" with banner_text=t_banner banner_color=warning banner_tint=warning_tint %}
+{% endblock %}
+{% block content %}
+    {% mailtaal %}
+        {% blocktranslate asvar t_hoi with naam=voornaam %}Hoi {{ naam }},{% endblocktranslate %}
+        {% if overgeslagen_display and is_bezorging %}
+            {% blocktranslate asvar t_pauze with dag=overgeslagen_display datum=resume_date_display %}Je bezorging van {{ dag }} gaat niet door. Je volgende bezorging is op {{ datum }}. Verder loopt je vaste bestelling gewoon door.{% endblocktranslate %}
+        {% elif overgeslagen_display %}
+            {% blocktranslate asvar t_pauze with dag=overgeslagen_display datum=resume_date_display %}Je levering van {{ dag }} gaat niet door. Je volgende levering is op {{ datum }}. Verder loopt je vaste bestelling gewoon door.{% endblocktranslate %}
+        {% elif is_bezorging %}
+            {% blocktranslate asvar t_pauze with bakkerij=bakkerij_naam datum=resume_date_display %}Je vaste bestelling bij {{ bakkerij }} is gepauzeerd. Je volgende bezorging is weer op {{ datum }}. Je hoeft verder niets te doen, daarna loopt je vaste bestelling vanzelf weer.{% endblocktranslate %}
+        {% else %}
+            {% blocktranslate asvar t_pauze with bakkerij=bakkerij_naam datum=resume_date_display %}Je vaste bestelling bij {{ bakkerij }} is gepauzeerd. Je volgende levering is weer op {{ datum }}. Je hoeft verder niets te doen, daarna loopt je vaste bestelling vanzelf weer.{% endblocktranslate %}
+        {% endif %}
+        {% translate "Ritme:" as t_ritme %}
+        {% translate "Wil je eerder weer beginnen of je vaste bestelling wijzigen? Dat kan via onderstaande knop." as t_eerder %}
+    {% endmailtaal %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">{{ t_hoi }}</h2>
+    <p style="margin: 0 0 24px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ t_pauze }}</p>
+    {% if vervallen_zin %}
+        <p style="margin: 0 0 16px 0;
+                  font-family: {{ font_body }};
+                  font-size: 14px;
+                  line-height: 1.6;
+                  color: {{ text }}">{{ vervallen_zin }}</p>
+    {% endif %}
+    <p style="margin: 0 0 0 0;
+              font-family: {{ font_body }};
+              font-size: 13px;
+              line-height: 1.6;
+              color: {{ text_light }}">
+        <strong style="color: {{ text }}">{{ t_ritme }}</strong> {{ frequency_label }}. {{ t_eerder }}
+    </p>
+{% endblock %}
+{% block cta %}
+    {% if manage_url %}
+        {% mailtaal %}
+            {% translate "Je vaste bestelling beheren" as t_beheren %}
+        {% endmailtaal %}
+        {% include "emails/components/_cta_button.html" with cta_url=manage_url cta_text=t_beheren %}
+    {% endif %}
+{% endblock %}
+{% block extra_content %}
+    {% include "emails/components/_contact_block.html" %}
+{% endblock %}

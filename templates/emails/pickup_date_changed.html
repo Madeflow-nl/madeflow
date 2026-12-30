@@ -1,0 +1,52 @@
+{% extends "emails/base_email.html" %}
+{% load i18n mail_taal %}
+{# Gewijzigde afhaal- of bezorgdatum in de mailtaal (77T011); hele zinnen per soort, met en zonder oude datum. #}
+{% block preheader %}
+    {% mailtaal %}
+        {% if is_delivery %}
+            {% translate "De bezorgdatum van je bestelling is gewijzigd" context "preheader" %}
+        {% else %}
+            {% translate "De afhaaldatum van je bestelling is gewijzigd" context "preheader" %}
+        {% endif %}
+    {% endmailtaal %}
+{% endblock %}
+{% block content %}
+    {% mailtaal %}
+        {% blocktranslate asvar t_hoi with naam=voornaam %}Hoi {{ naam }},{% endblocktranslate %}
+        {% if is_delivery %}
+            {% if oude_datum %}
+                {% blocktranslate asvar t_gewijzigd with oud=oude_datum nieuw=nieuwe_datum %}De bezorgdatum van je bestelling is gewijzigd van {{ oud }} naar {{ nieuw }}.{% endblocktranslate %}
+            {% else %}
+                {% blocktranslate asvar t_gewijzigd with nieuw=nieuwe_datum %}De bezorgdatum van je bestelling is gewijzigd naar {{ nieuw }}.{% endblocktranslate %}
+            {% endif %}
+        {% elif oude_datum %}
+            {% blocktranslate asvar t_gewijzigd with oud=oude_datum nieuw=nieuwe_datum %}De afhaaldatum van je bestelling is gewijzigd van {{ oud }} naar {{ nieuw }}.{% endblocktranslate %}
+        {% else %}
+            {% blocktranslate asvar t_gewijzigd with nieuw=nieuwe_datum %}De afhaaldatum van je bestelling is gewijzigd naar {{ nieuw }}.{% endblocktranslate %}
+        {% endif %}
+    {% endmailtaal %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">{{ t_hoi }}</h2>
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ t_gewijzigd }}</p>
+    {% include "emails/components/_order_card_simple.html" %}
+    {% if is_delivery %}
+        {% include "emails/components/_delivery_block.html" %}
+    {% else %}
+        {% include "emails/components/_pickup_block.html" %}
+    {% endif %}
+{% endblock %}
+{% block cta %}
+    {% if status_url %}
+        {% mailtaal %}
+            {% translate "Wijzig je bestelling" as t_wijzig %}
+        {% endmailtaal %}
+        {% include "emails/components/_cta_button.html" with cta_url=status_url cta_text=t_wijzig %}
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,48 @@
+{% comment %}
+Categorie en zoekbalk boven een winkelpagina in het webshopjasje (ADR-0016). Zelfde uiterlijk als
+het assortiment (_categorievak.html, _zoeker.html), maar zonder catalogus in de browser: het vak
+gaat naar die categorie in het assortiment en zoeken opent het assortiment met ?zoek=
+(winkel-zoekbalk.js leest dat). Werkt ook zonder JavaScript. Context: vak_categorie (optioneel,
+de categorie die in het vak staat; leeg = Alle producten).
+{% endcomment %}
+{% load i18n %}
+<form class="winkel-boven wp-zoekkop"
+      action="{% url 'shop-products' %}"
+      method="get"
+      role="search">
+    <a class="winkel-vak"
+       href="{% url 'shop-products' %}{% if vak_categorie %}?categorie={{ vak_categorie.slug|urlencode }}{% else %}?browse=1{% endif %}">
+        <svg class="winkel-vak__icoon" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8" />
+            <rect x="14" y="3" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8" />
+            <rect x="3" y="14" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8" />
+            <rect x="14" y="14" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8" />
+        </svg>
+        <span class="winkel-vak__tekst">
+            <span class="winkel-vak__label">{% translate "Categorie" %}</span>
+            <span class="winkel-vak__naam">
+                {% if vak_categorie %}
+                    {{ vak_categorie.name }}
+                {% else %}
+                    {% translate "Alle producten" %}
+                {% endif %}
+            </span>
+        </span>
+    </a>
+    <div class="winkel-zoek">
+        <label class="winkel-zoek__label" for="wp-zoekveld">{% translate "Zoek in de winkel" %}</label>
+        <div class="winkel-zoek__veld">
+            <svg class="winkel-zoek__icoon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2" />
+                <path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+            <input id="wp-zoekveld"
+                   name="zoek"
+                   type="search"
+                   inputmode="search"
+                   enterkeyhint="search"
+                   autocomplete="off"
+                   placeholder="{% translate "Zoek in de winkel…" %}">
+        </div>
+    </div>
+</form>

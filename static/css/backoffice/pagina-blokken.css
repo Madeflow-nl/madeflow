@@ -1,0 +1,133 @@
+/* Blokken op een pagina, in het Pagina's-tabblad van Instellingen.
+
+   Eigen bestand omdat settings.css tegen zijn plafond van 1200 regels zat
+   (ADR-0007). Hier hoort alleen wat met de blokken-editor te maken heeft.
+*/
+.pagina-blokken {
+  padding: var(--space-md);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-background);
+}
+
+.pagina-blokken__kop {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-md);
+  margin-bottom: var(--space-sm);
+}
+
+.pagina-blokken__titel {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.pagina-blok {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  margin-bottom: var(--space-sm);
+  overflow: hidden;
+}
+
+.pagina-blok--uit {
+  opacity: 0.6;
+}
+
+.pagina-blok__balk {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  background: var(--color-background);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.pagina-blok__soort {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--color-text);
+}
+
+.pagina-blok__kop {
+  color: var(--color-text-light);
+  font-size: 0.9rem;
+}
+
+.pagina-blok__uit-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-text-light);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  padding: 0 0.5em;
+}
+
+.pagina-blok__acties {
+  margin-left: auto;
+  display: flex;
+  gap: var(--space-xs);
+  flex-wrap: wrap;
+}
+
+.pagina-blok__actie {
+  display: inline;
+}
+
+.pagina-blok__form {
+  padding: var(--space-md);
+}
+
+.pagina-blokken__toevoegen {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: var(--space-sm);
+}
+
+/* Losse items onder een blok: de kaarten van een rij, de vragen van een lijst.
+   Ingesprongen ten opzichte van het blok zelf, zodat je ziet dat ze erbij
+   horen. */
+.blok-items {
+  margin-top: var(--space-md);
+  padding-left: var(--space-md);
+  border-left: 2px solid var(--color-border);
+}
+
+.blok-items__titel {
+  margin: 0 0 var(--space-sm);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-light);
+}
+
+.blok-item {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-sm) var(--space-md);
+  margin-bottom: var(--space-sm);
+  background: var(--color-background);
+}
+
+.blok-item__acties {
+  display: flex;
+  gap: var(--space-xs);
+  flex-wrap: wrap;
+}
+
+.blok-items__toevoegen {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.blok-items__toevoegen .form-input {
+  flex: 1 1 220px;
+}

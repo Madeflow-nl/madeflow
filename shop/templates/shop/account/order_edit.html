@@ -1,0 +1,551 @@
+{% extends "webshop/base.html" %}
+{% load static i18n core_tags %}
+{% block title %}
+    {% blocktranslate trimmed with bakkerij=tenant_name %}
+        Bestelling wijzigen - {{ bakkerij }}
+    {% endblocktranslate %}
+{% endblock %}
+{% block meta_tags %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block main_layout %}
+    <div class="order-edit-page">
+        <div class="order-edit-container">
+            <h1 class="order-edit-title">{% translate "Bestelling wijzigen" %}</h1>
+            <nav class="account-nav" aria-label="{% translate "Account navigatie" %}">
+                <a class="account-nav-link" href="{% url 'shop-orders' %}">{% translate "Bestellingen" %}</a>
+                <a class="account-nav-link" href="{% url 'shop-profile' %}">{% translate "Mijn gegevens" %}</a>
+                <a class="account-nav-link" href="{% url 'shop-settings' %}">{% translate "Instellingen" %}</a>
+            </nav>
+            <div class="order-edit-card">
+                <div class="order-edit-card-head">
+                    <div>
+                        <div class="order-edit-card-title">
+                            {% blocktranslate trimmed with nummer=order.order_number %}
+                                Bestelling #{{ nummer }}
+                            {% endblocktranslate %}
+                        </div>
+                        <div class="order-edit-card-meta">
+                            {% blocktranslate trimmed with datum=order.order_date|taaldatum:"j F Y" %}
+                                Geplaatst op <strong>{{ datum }}</strong>
+                            {% endblocktranslate %}
+                        </div>
+                    </div>
+                </div>
+                {% if alleen_deze_dag %}
+                    <div class="oe-banner oe-banner-info">
+                        <span>
+                            {% blocktranslate trimmed with dag=alleen_deze_dag %}
+                                Dit geldt alleen voor je bestelling van {{ dag }}.
+                            {% endblocktranslate %}
+                            <a class="oe-banner-link"
+                               href="{% url 'shop-orders' %}#vaste-bestelling">{% translate "Je vaste bestelling zelf wijzig je bij Je vaste bestelling." %}</a>
+                        </span>
+                    </div>
+                {% endif %}
+                {% if has_pending %}
+                    {# State 4: Pending modification #}
+                    <div class="oe-banner oe-banner-info">
+                        <strong>{% translate "Bezig met betaling, een ogenblik." %}</strong>
+                        <br>
+                        {% translate "Zodra de betaling rond is wordt je wijziging definitief." %}
+                    </div>
+                    <div class="oe-locked-summary">
+                        <strong>{% translate "Pickup:" %}</strong> {{ order.pickup_date|taaldatum:"l j F Y" }}
+                        {% if order.pickup_location %}— {{ order.pickup_location.name }}{% endif %}
+                    </div>
+                    <div class="oe-btn-row">
+                        <button class="oe-btn oe-btn-primary" disabled>{% translate "Opslaan" %}</button>
+                        <a class="oe-btn oe-btn-tertiary" href="{% url 'shop-orders' %}">{% translate "Terug" %}</a>
+                    </div>
+                {% elif non_editable_status %}
+                    {% comment %}State 3: Non-editable status (delivered/completed/cancelled/refunded).
+                       Copy + pickup-summary zijn pickup_date-bewust: cancelled/refunded
+                       orders kunnen pickup_date=None hebben (failed checkout, geannuleerd
+                    voor pickup gekozen werd).{% endcomment %}
+                    <div class="oe-banner oe-banner-success">
+                        {% if order.pickup_date %}
+                            {% blocktranslate trimmed with datum=order.pickup_date|taaldatum:"l j F Y" %}
+                                Deze bestelling is op <strong>{{ datum }}</strong> al opgehaald of afgerond. Bedankt!
+                            {% endblocktranslate %}
+                        {% elif order.status == "cancelled" %}
+                            {% translate "Deze bestelling is geannuleerd." %}
+                        {% elif order.status == "refunded" %}
+                            {% translate "Deze bestelling is teruggeboekt." %}
+                        {% else %}
+                            {% translate "Deze bestelling is afgerond. Bedankt!" %}
+                        {% endif %}
+                    </div>
+                    {% if order.pickup_date %}
+                        <div class="oe-locked-summary">
+                            <strong>{% translate "Pickup:" %}</strong> {{ order.pickup_date|taaldatum:"l j F Y" }}
+                            {% if order.pickup_location %}— {{ order.pickup_location.name }}{% endif %}
+                        </div>
+                    {% endif %}
+                    {% include "shop/account/_order_edit_readonly_actions.html" %}
+                    <div class="oe-btn-row">
+                        <a class="oe-btn oe-btn-tertiary" href="{% url 'shop-orders' %}">{% translate "Terug naar bestellingen" %}</a>
+                    </div>
+                {% elif beyond_cutoff %}
+                    {# State 2: Beyond cutoff #}
+                    <div class="oe-banner oe-banner-warning">
+                        <strong>{% translate "Wijzigen niet meer mogelijk." %}</strong>
+                        {% if wijzigen_tot_tekst %}
+                            {% blocktranslate trimmed with moment=wijzigen_tot_tekst %}
+                                Wijzigen kon tot {{ moment }}.
+                            {% endblocktranslate %}
+                        {% endif %}
+                        <br>
+                        {% translate "Bel ons voor noodgevallen." %}
+                    </div>
+                    <div class="oe-locked-summary">
+                        <strong>
+                            {% if is_bezorging %}
+                                {% translate "Bezorgen:" %}
+                            {% else %}
+                                {% translate "Afhalen:" %}
+                            {% endif %}
+                        </strong> {{ order.fulfilment_date|taaldatum:"l j F Y" }}
+                        {% if order.pickup_location and not is_bezorging %}, {{ order.pickup_location.name }}{% endif %}
+                    </div>
+                    {% include "shop/account/_order_edit_readonly_actions.html" %}
+                    <div class="oe-btn-row">
+                        <a class="oe-btn oe-btn-tertiary" href="{% url 'shop-orders' %}">{% translate "Terug naar bestellingen" %}</a>
+                    </div>
+                {% else %}
+                    {# State 1: Editable - datum + regels live (COMMIT_15+16), locatie volgt COMMIT_17 #}
+                    {{ initial_lines|json_script:"oe-initial-lines" }}
+                    <div x-data="orderEdit({{ order.id }}, '{{ order.fulfilment_date|date:'Y-m-d' }}', {% if order.pickup_location %}{{ order.pickup_location.id }}{% else %}null{% endif %}, JSON.parse(document.getElementById('oe-initial-lines').textContent), '{{ order.payment_method }}', {% if per_post %}true{% else %}false{% endif %})"
+                         x-init="init()">
+                        <div class="oe-section">
+                            <div class="oe-section-label">
+                                {% if is_bezorging %}
+                                    {% translate "Bezorgdatum" %}
+                                {% else %}
+                                    {% translate "Pickup-datum" %}
+                                {% endif %}
+                            </div>
+                            <div class="oe-section-value">
+                                <span x-text="datumTekst(currentPickupDate)"></span>
+                                <button type="button"
+                                        class="oe-btn-link"
+                                        @click="openPicker()"
+                                        x-show="!showPicker">{% translate "Wijzig" %}</button>
+                            </div>
+                            <div x-show="showPicker" x-cloak class="oe-calendar-wrap">
+                                <div class="calendar">
+                                    <div class="cal-header">
+                                        <button type="button" class="cal-nav" @click="prevMonth()">‹</button>
+                                        <span class="cal-month" x-text="calendarTitle"></span>
+                                        <button type="button" class="cal-nav" @click="nextMonth()">›</button>
+                                    </div>
+                                    <div class="cal-weekdays">
+                                        <span class="cal-weekday">{% translate "Ma" context "weekdag kort" %}</span>
+                                        <span class="cal-weekday">{% translate "Di" context "weekdag kort" %}</span>
+                                        <span class="cal-weekday">{% translate "Wo" context "weekdag kort" %}</span>
+                                        <span class="cal-weekday">{% translate "Do" context "weekdag kort" %}</span>
+                                        <span class="cal-weekday">{% translate "Vr" context "weekdag kort" %}</span>
+                                        <span class="cal-weekday">{% translate "Za" context "weekdag kort" %}</span>
+                                        <span class="cal-weekday">{% translate "Zo" context "weekdag kort" %}</span>
+                                    </div>
+                                    <div class="cal-grid">
+                                        <template x-for="(cell, i) in calendarDays" :key="i">
+                                            <button type="button"
+                                                    class="cal-day"
+                                                    :class="{ 'available': cell.isAvailable, 'selected': cell.isSelected, 'today': cell.isToday, 'closed': cell.isClosed, 'extra': cell.isExtra, 'other-month': cell.empty, 'is-current': cell.dateStr === currentPickupDate }"
+                                                    :disabled="!cell.isAvailable"
+                                                    :title="cell.isClosed ? cell.closedReason : (cell.isExtra ? cell.extraTitle : null)"
+                                                    @click="cell.isAvailable && selectDate(cell.dateStr)">
+                                                <span class="cal-day-num" x-text="cell.day"></span>
+                                                <span class="cal-day-label" x-show="cell.isToday && !cell.isExtra" x-cloak>{% translate "vandaag" context "kalenderdag" %}</span>
+                                                <span class="cal-day-label" x-show="cell.isExtra" x-cloak>extra</span>
+                                            </button>
+                                        </template>
+                                    </div>
+                                </div>
+                                <p x-show="error" x-cloak class="oe-error" x-text="error"></p>
+                                <div class="oe-btn-row">
+                                    <button type="button"
+                                            class="oe-btn oe-btn-primary"
+                                            @click="save()"
+                                            :disabled="saving || !selectedDate || selectedDate === currentPickupDate">
+                                        <span x-show="!saving">{% translate "Opslaan" %}</span>
+                                        <span x-show="saving" x-cloak>{% translate "Bezig..." %}</span>
+                                    </button>
+                                    <button type="button"
+                                            class="oe-btn oe-btn-tertiary"
+                                            @click="closePicker()"
+                                            :disabled="saving">{% translate "Annuleer" %}</button>
+                                </div>
+                            </div>
+                        </div>
+                        {% if is_bezorging %}
+                            <div class="oe-section">
+                                <dl>
+                                    <dt class="oe-section-label">{% translate "Wordt bezorgd op" %}</dt>
+                                    <dd class="oe-section-value oe-bezorgadres">
+                                        {% for regel in bezorgregels %}
+                                            <span class="addr-line">{{ regel }}</span>
+                                        {% empty %}
+                                            {% translate "Nog geen bezorgadres bekend" %}
+                                        {% endfor %}
+                                    </dd>
+                                </dl>
+                                <p class="oe-section-label oe-bezorgadres-hint">
+                                    {% translate "Een ander adres? Pas het aan op je gegevens-pagina, dan gaat de volgende bezorging er meteen heen." %}
+                                </p>
+                            </div>
+                        {% else %}
+                            <div class="oe-section">
+                                <div class="oe-section-label">{% translate "Pickup-locatie" %}</div>
+                                <div class="oe-section-value">
+                                    {% if order.pickup_location %}
+                                        {{ order.pickup_location.name }}
+                                    {% else %}
+                                        {% translate "(geen)" %}
+                                    {% endif %}
+                                    {% if pickup_locations|length > 1 %}
+                                        <button type="button"
+                                                class="oe-btn-link"
+                                                @click="openLocPicker()"
+                                                x-show="!showLocPicker">{% translate "Wijzig" %}</button>
+                                    {% endif %}
+                                </div>
+                                <div x-show="showLocPicker" x-cloak class="oe-loc-wrap">
+                                    <select class="oe-select" x-model="selectedLocationId">
+                                        {% for loc in pickup_locations %}<option value="{{ loc.id }}">{{ loc.name }}</option>{% endfor %}
+                                    </select>
+                                    <p x-show="locError" x-cloak class="oe-error" x-text="locError"></p>
+                                    <div class="oe-btn-row">
+                                        <button type="button"
+                                                class="oe-btn oe-btn-primary"
+                                                @click="saveLocation()"
+                                                :disabled="locSaving || parseInt(selectedLocationId, 10) === parseInt(currentLocationId, 10)">
+                                            <span x-show="!locSaving">{% translate "Opslaan" %}</span>
+                                            <span x-show="locSaving" x-cloak>{% translate "Bezig..." %}</span>
+                                        </button>
+                                        <button type="button"
+                                                class="oe-btn oe-btn-tertiary"
+                                                @click="closeLocPicker()"
+                                                :disabled="locSaving">{% translate "Annuleer" %}</button>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endif %}
+                        {% if gift_locked %}
+                            {# Cadeauorder (spec 27): producten vast, alleen datum en afhaalpunt te verzetten. #}
+                            <div class="oe-section">
+                                <div class="oe-section-label">{% translate "Producten" %}</div>
+                                <div class="confirmation-items">
+                                    {% for line in lines %}
+                                        <div class="confirmation-item">
+                                            <span class="ci-name">{{ line.quantity }}x {{ line.product.name }}</span>
+                                            <span class="ci-price">{{ line.display_total_incl_vat|bedrag }}</span>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                                <p class="oe-help">
+                                    {% translate "In deze bestelling zit een cadeau. Daarom kun je de producten niet online wijzigen. Wil je iets anders? Neem contact op met de bakkerij." %}
+                                </p>
+                            </div>
+                            <div class="oe-btn-row">
+                                <a class="oe-btn oe-btn-tertiary" href="{% url 'shop-orders' %}">{% translate "Terug" %}</a>
+                            </div>
+                        {% else %}
+                            <div class="oe-section">
+                                <div class="oe-section-label">{% translate "Producten" %}</div>
+                                <div class="confirmation-items">
+                                    <template x-for="(line, idx) in lines" :key="line.product_id">
+                                        <div class="confirmation-item oe-line-edit">
+                                            <template x-if="line.image_url">
+                                                <img :src="line.image_url"
+                                                     alt=""
+                                                     class="ci-img mf-fade"
+                                                     width="40"
+                                                     height="40"
+                                                     loading="lazy"
+                                                     decoding="async">
+                                            </template>
+                                            <template x-if="!line.image_url">
+                                                <div class="ci-img ci-img-placeholder"></div>
+                                            </template>
+                                            {# Bezorgkosten en toeslag (line.vast) rekent de server opnieuw na opslaan. #}
+                                            <div class="oe-stepper" x-show="!line.vast">
+                                                <button type="button"
+                                                        class="oe-stepper-btn"
+                                                        @click="decQty(idx)"
+                                                        :disabled="line.quantity <= 1">−</button>
+                                                <span class="oe-stepper-val" x-text="line.quantity"></span>
+                                                <button type="button" class="oe-stepper-btn" @click="incQty(idx)">+</button>
+                                            </div>
+                                            <div class="oe-stepper" x-show="line.vast" x-cloak>
+                                                <span class="oe-stepper-val" x-text="line.quantity"></span>
+                                            </div>
+                                            <span class="ci-name" x-text="line.name"></span>
+                                            <span class="ci-price"
+                                                  x-text="euro(parseFloat(line.unit_price_eur) * line.quantity)"></span>
+                                            <button type="button"
+                                                    class="oe-line-remove"
+                                                    x-show="!line.vast"
+                                                    @click="removeLine(idx)"
+                                                    aria-label="{% translate "Verwijderen" %}">×</button>
+                                        </div>
+                                    </template>
+                                </div>
+                                {% include "webshop/_add_product_modal.html" %}
+                            </div>
+                            <div class="oe-totaal">
+                                <span>{% translate "Totaal" %}</span>
+                                <span x-text="euro(linesTotal)"></span>
+                            </div>
+                            <div x-show="cashDue" x-cloak class="oe-cash-due">
+                                <span class="oe-cash-due-icon">💶</span>
+                                <div class="oe-cash-due-body">
+                                    {% blocktranslate asvar contant_zin with bedrag="%(bedrag)s" %}Bij ophalen contant te voldoen: {{ bedrag }}{% endblocktranslate %}
+                                    <strong x-text="'{{ contant_zin|escapejs }}'.replace('%(bedrag)s', function () { return euro(cashDue); })"></strong>
+                                    <div class="oe-cash-due-meta">
+                                        {% translate "Het verschil tussen je oorspronkelijke en huidige bestelling is onder onze online-betaal-grens. Betaal direct in de winkel." %}
+                                    </div>
+                                </div>
+                                <button type="button"
+                                        class="oe-cash-due-x"
+                                        @click="dismissCashDue()"
+                                        aria-label="{% translate "Sluiten" %}">×</button>
+                            </div>
+                            <p x-show="linesError" x-cloak class="oe-error" x-text="linesError"></p>
+                            <p x-show="paymentMethod === 'mollie' && linesDirty"
+                               x-cloak
+                               class="oe-help">
+                                {% translate "Online betaalde bestelling: het verschil reken je af bij Opslaan." %}
+                            </p>
+                            <label class="oe-mail-toggle">
+                                <input type="checkbox" x-model="sendConfirmationMail">
+                                <span>{% translate "Stuur me een bevestigingsmail" %}</span>
+                            </label>
+                            <div class="oe-btn-row">
+                                <button type="button"
+                                        class="oe-btn oe-btn-primary"
+                                        @click="saveLines()"
+                                        :disabled="linesSaving || !linesDirty">
+                                    <span x-show="!linesSaving">{% translate "Bevestig wijzigingen" %}</span>
+                                    <span x-show="linesSaving" x-cloak>{% translate "Bezig..." %}</span>
+                                </button>
+                                <a class="oe-btn oe-btn-tertiary" href="{% url 'shop-orders' %}">{% translate "Terug" %}</a>
+                            </div>
+                        {% endif %}
+                        <div class="oe-extra-actions">
+                            <a href="{% url 'shop-products' %}?reorder={{ order.tracking_token }}"
+                               class="reorder-btn">{% translate "Bestel opnieuw" %}</a>
+                            {% if recurring_blocked_reason %}<p class="oe-recurring-reason">{{ recurring_blocked_reason }}</p>{% endif %}
+                            {% if can_start_recurring %}
+                                <div x-data="recurringCreate({{ order.id }}, {{ order.customer_id }}, '', '{{ recurring_start_voorstel }}')"
+                                     x-init="{% if open_recurring_modal %}openModal(){% endif %}"
+                                     style="display:inline-block;
+                                            margin-left:8px">
+                                    <button type="button" class="reorder-btn" @click="openModal()">{% translate "Herhaal automatisch" %}</button>
+                                    <div x-show="open"
+                                         x-cloak
+                                         class="rec-modal-overlay"
+                                         @click.self="closeModal()"
+                                         @keydown.escape.window="closeModal()">
+                                        <div class="rec-modal-card" @click.stop>
+                                            {% translate "Ma" context "weekdag kort" as d0 %}{% translate "Di" context "weekdag kort" as d1 %}{% translate "Wo" context "weekdag kort" as d2 %}{% translate "Do" context "weekdag kort" as d3 %}{% translate "Vr" context "weekdag kort" as d4 %}{% translate "Za" context "weekdag kort" as d5 %}{% translate "Zo" context "weekdag kort" as d6 %}
+                                            <h2 class="rec-modal-title">{% translate "Maak een vaste afspraak" %}</h2>
+                                            <label class="rec-modal-label">{% translate "Frequentie" %}</label>
+                                            <select x-model="frequency" class="rec-modal-input">
+                                                <option value="weekly">{% translate "Wekelijks" %}</option>
+                                                <option value="biweekly">{% translate "Tweewekelijks" %}</option>
+                                                <option value="monthly">{% translate "Maandelijks" %}</option>
+                                                <option value="specific_weekdays">{% translate "Specifieke weekdagen" %}</option>
+                                                <option value="custom_interval">{% translate "Eigen interval" %}</option>
+                                            </select>
+                                            <template x-if="frequency === 'specific_weekdays'">
+                                                <div class="rec-modal-weekdays">
+                                                    <template x-for="(label, idx) in ['{{ d0|escapejs }}','{{ d1|escapejs }}','{{ d2|escapejs }}','{{ d3|escapejs }}','{{ d4|escapejs }}','{{ d5|escapejs }}','{{ d6|escapejs }}']">
+                                                        <button type="button"
+                                                                class="rec-weekday-chip"
+                                                                :class="{ 'rec-weekday-chip--active': weekdayMask.indexOf(idx) !== -1 }"
+                                                                @click="toggleWeekday(idx)"
+                                                                x-text="label"></button>
+                                                    </template>
+                                                </div>
+                                            </template>
+                                            <template x-if="frequency === 'custom_interval'">
+                                                <div>
+                                                    <label class="rec-modal-label">{% translate "Aantal dagen" %}</label>
+                                                    <input type="number"
+                                                           x-model.number="intervalDays"
+                                                           min="1"
+                                                           max="365"
+                                                           class="rec-modal-input">
+                                                </div>
+                                            </template>
+                                            <label class="rec-modal-label">{% translate "Vaste dag vanaf" %}</label>
+                                            <input type="date" x-model="startDate" class="rec-modal-input">
+                                            {% include "shop/account/_recurring_payment_choice.html" %}
+                                            {% if recurring_explain %}
+                                                {% include "shop/account/_recurring_explain.html" with explain=recurring_explain ritme_x_text="ritmeZin" betaling_x_text="paymentMethod" rekening_ritme=rekening_ritme %}
+                                            {% endif %}
+                                            <p x-show="error" x-text="error" class="rec-modal-error"></p>
+                                            <div class="rec-modal-actions">
+                                                <button type="button" class="btn btn-secondary" @click="closeModal()">{% translate "Annuleren" %}</button>
+                                                <button type="button"
+                                                        class="btn btn-primary"
+                                                        @click="submit()"
+                                                        :disabled="submitting">
+                                                    {% translate "Stel afspraak in" %}
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div x-show="toast" x-cloak class="oe-toast-fixed" x-text="toast"></div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+{% endblock main_layout %}
+{% block page_sidebar %}{% endblock %}
+{% block sticky_bar %}{% endblock %}
+{% block extra_css %}
+    <style>
+        .order-edit-page { padding: 24px 16px 80px; max-width: 720px; margin: 0 auto; }
+        .order-edit-container { width: 100%; }
+        .order-edit-title { font-family: var(--font-heading); font-size: 24px; font-weight: 700; margin: 0 0 16px; }
+        .account-nav { display: flex; gap: 4px; margin-bottom: 24px; flex-wrap: wrap; }
+        .account-nav-link { padding: 8px 16px; border-radius: 8px; font-size: 14px; font-weight: 600; text-decoration: none; color: var(--color-text-light); background: transparent; transition: background .15s; }
+        .account-nav-link:hover { background: var(--color-surface); color: var(--color-text); }
+        .order-edit-card { background: var(--color-surface); border: 1px solid #d4c0a0; border-radius: 12px; padding: 24px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+        .order-edit-card-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--color-border, #e5e7eb); }
+        .order-edit-card-title { font-family: var(--font-heading); font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+        .order-edit-card-meta { font-size: 13px; color: var(--color-text-light); }
+        .oe-banner { display: flex; gap: 10px; padding: 12px 14px; border-radius: 8px; margin-bottom: 14px; font-size: 14px; line-height: 1.4; }
+        .oe-banner-warning { background: #fff7ed; color: #9a3412; border: 1px solid #fed7aa; }
+        .oe-banner-info { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
+        .oe-banner-link { color: inherit; font-weight: 600; }
+        .oe-banner-success { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+        .oe-locked-summary { padding: 10px 12px; background: var(--color-background, #fafaf9); border-radius: 6px; font-size: 13px; margin-bottom: 14px; }
+        .oe-readonly-lines { margin: 16px 0; padding: 16px 18px; background: var(--color-background, #fafaf9); border-radius: 8px; font-size: 14px; }
+        .oe-readonly-lines-title { font-size: 12px; font-weight: 700; color: var(--color-text-light); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 12px; }
+        .oe-readonly-lines-list { list-style: none; padding: 0; margin: 0; }
+        .oe-readonly-line { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--color-border-light, #f0eee9); }
+        .oe-readonly-line:last-child { border-bottom: none; }
+        .oe-readonly-line-img { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; flex-shrink: 0; background: var(--color-border-light, #f0eee9); }
+        .oe-readonly-line-img-placeholder { background: var(--color-border-light, #f0eee9); }
+        .oe-readonly-line-qty { flex-shrink: 0; font-weight: 700; color: var(--color-text); min-width: 24px; }
+        .oe-readonly-line-name { flex: 1; font-weight: 500; }
+        .oe-readonly-line-options { display: block; font-size: 11px; font-weight: 400; color: var(--color-text-light); margin-top: 1px; }
+        .oe-readonly-line-custom-text { display: block; font-size: 12px; font-style: italic; font-weight: 400; color: var(--color-text-accent, var(--color-accent)); margin-top: 2px; }
+        .oe-readonly-line-total { flex-shrink: 0; color: var(--color-text-light); font-variant-numeric: tabular-nums; }
+        .oe-readonly-total { display: flex; justify-content: space-between; align-items: baseline; padding-top: 12px; margin-top: 8px; border-top: 1px solid var(--color-border, #e5e7eb); font-size: 15px; }
+        .oe-readonly-total strong { font-size: 17px; font-variant-numeric: tabular-nums; }
+        .oe-skeleton-note { padding: 10px 12px; background: var(--color-background, #fafaf9); border-left: 3px solid var(--color-accent, #b45309); border-radius: 4px; font-size: 13px; color: var(--color-text-light); margin-bottom: 16px; }
+        .oe-section { padding: 12px 0; border-bottom: 1px solid var(--color-border, #e5e7eb); }
+        .oe-section:last-of-type { border-bottom: none; }
+        .oe-section-label { font-size: 13px; color: var(--color-text-light); margin-bottom: 4px; }
+        /* Bezorgadres in plaats van de afhaalpunt-kiezer: elke regel op een eigen regel. */
+        .oe-bezorgadres { margin: 0; }
+        .oe-bezorgadres .addr-line { display: block; }
+        .oe-bezorgadres-hint { margin: 6px 0 0; }
+        .oe-section-value { font-size: 14px; font-weight: 600; }
+        .oe-totaal { display: flex; justify-content: space-between; padding-top: 14px; margin-top: 8px; border-top: 1px solid var(--color-border, #e5e7eb); font-size: 16px; font-weight: 700; }
+        .oe-btn-link { background: none; border: none; padding: 0 0 0 8px; color: var(--color-accent, #b45309); font-size: 13px; font-weight: 600; cursor: pointer; }
+        .oe-btn-link:hover { text-decoration: underline; }
+        .oe-calendar-wrap { margin-top: 12px; padding: 12px 0; border-top: 1px dashed var(--color-border, #e5e7eb); }
+        .oe-error { color: #b91c1c; font-size: 13px; margin: 8px 0 0; }
+        .oe-toast { margin-top: 10px; padding: 8px 12px; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; border-radius: 6px; font-size: 13px; }
+        .oe-line-edit { display: grid; grid-template-columns: 48px auto 1fr auto auto; gap: 12px; align-items: center; padding: 8px 0; }
+        .oe-stepper { display: inline-flex; align-items: center; gap: 0; border: 1px solid var(--color-border, #e5e7eb); border-radius: 6px; overflow: hidden; }
+        .oe-stepper-btn { width: 28px; height: 28px; background: transparent; border: none; font-size: 16px; cursor: pointer; color: var(--color-text); }
+        .oe-stepper-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .oe-stepper-val { min-width: 24px; text-align: center; font-weight: 600; font-size: 14px; }
+        .oe-line-remove { background: none; border: none; font-size: 18px; color: var(--color-text-light); cursor: pointer; padding: 0 4px; line-height: 1; }
+        .oe-line-remove:hover { color: #b91c1c; }
+        /* Add-product modal CSS (oe-add-trigger, oe-modal*, oe-tabs*, oe-cat*) is shared
+           in static/webshop/css/style.css zodat de partial _add_product_modal.html
+           op zowel order-edit als mijn-herhalingen werkt zonder duplicaat. */
+        .oe-cash-due { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; border-radius: 8px; margin: 12px 0; }
+        .oe-cash-due-icon { font-size: 22px; flex-shrink: 0; line-height: 1; }
+        .oe-cash-due-body { flex: 1; font-size: 14px; line-height: 1.5; }
+        .oe-cash-due-body strong { color: #78350f; }
+        .oe-cash-due-meta { font-size: 13px; margin-top: 4px; opacity: 0.85; }
+        .oe-cash-due-x { background: none; border: none; color: #92400e; font-size: 20px; cursor: pointer; padding: 0; line-height: 1; flex-shrink: 0; }
+        .oe-btn-secondary { background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-border, #e5e7eb); }
+        .oe-help { font-size: 12px; color: var(--color-text-light); margin: 6px 0; font-style: italic; }
+        .oe-loc-wrap { margin-top: 10px; padding: 12px 0; border-top: 1px dashed var(--color-border, #e5e7eb); }
+        .oe-mail-toggle { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--color-text-light); margin: 12px 0 0; cursor: pointer; }
+        .oe-toast-fixed { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); padding: 12px 24px; background: var(--color-text); color: var(--color-background, #fff); border-radius: 8px; font-size: 14px; font-weight: 600; box-shadow: 0 4px 16px rgba(0,0,0,.15); z-index: 1000; }
+        .oe-extra-actions { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--color-border, #e5e7eb); display: flex; gap: 8px; flex-wrap: wrap; }
+        /* Reden in plaats van de knop: hele breedte, rustige tekstkleur. */
+        .oe-recurring-reason { flex-basis: 100%; margin: 0; font-size: 13px; line-height: 1.4; color: var(--color-text-light); }
+        .reorder-btn { background: none; border: 1px solid var(--color-accent); color: var(--color-accent); border-radius: 8px; padding: 4px 14px; font-size: 13px; line-height: 1.4; font-family: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; text-decoration: none; display: inline-block; box-sizing: border-box; }
+        .reorder-btn:hover { background: var(--color-button); color: var(--color-text-button); }
+        /* Modal voor de "Herhaal automatisch" knop (gedupliceerd uit bestellingen.html zodat beide pagina's hun page-specifieke styling houden) */
+        .rec-modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 1000; }
+        .rec-modal-card { background: #fff; border-radius: 10px; padding: 24px; max-width: 420px; width: 100%; box-shadow: 0 10px 40px rgba(0,0,0,.2); }
+        .rec-modal-title { font-family: var(--font-heading); font-size: 18px; font-weight: 700; margin: 0 0 16px; }
+        .rec-modal-label { display: block; font-size: 13px; font-weight: 600; color: var(--color-text-light); margin: 12px 0 6px; }
+        .rec-modal-input { width: 100%; padding: 10px 12px; border: 1px solid var(--color-border, #e5e7eb); border-radius: 8px; font-size: 14px; box-sizing: border-box; }
+        .rec-modal-error { color: #b91c1c; font-size: 13px; margin: 8px 0 0; }
+        .rec-modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+        .rec-modal-weekdays { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 8px; }
+        .rec-weekday-chip { width: 40px; height: 40px; border-radius: 6px; border: 2px solid var(--color-border, #e5e7eb); background: #fff; color: var(--color-text); font-size: 13px; font-weight: 600; cursor: pointer; transition: all .15s; }
+        .rec-weekday-chip:hover { border-color: var(--color-accent); }
+        .rec-weekday-chip--active { background: var(--color-button); color: var(--color-text-button); border-color: var(--color-button); }
+        /* Het uitleg-blok in de modal (partial `_recurring_explain.html`). Zelfde tokens als de rest; geen nieuwe kleuren. */
+        .recurring-explain { background: var(--color-accent-light-bg); border: 1px dashed var(--color-accent-border); border-radius: 8px; padding: 14px 16px; margin-top: 12px; }
+        .recurring-explain-row { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid var(--color-accent-border); }
+        .recurring-explain-row:first-child { padding-top: 0; }
+        .recurring-explain-row:last-child { border-bottom: none; padding-bottom: 0; }
+        .recurring-explain-icon { width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px; color: var(--color-text-accent); }
+        .recurring-explain-text { font-size: 12.5px; line-height: 1.55; color: var(--color-text); margin: 0; }
+        .recurring-explain-text strong { color: var(--color-text-accent); }
+        .oe-mail-toggle input[type="checkbox"] { accent-color: var(--color-accent); width: 16px; height: 16px; }
+        /* Vandaag: alleen tekstlabel, geen outline (voorkomt verwarring met huidige order-datum) */
+        .oe-calendar-wrap .cal-day.today:not(.selected):not(.is-current) { box-shadow: none; }
+        /* Huidige order-datum: gold outline (subtiel). Geen solid-gold fill. */
+        .oe-calendar-wrap .cal-day.is-current { background: transparent; color: var(--color-text); box-shadow: inset 0 0 0 2px var(--color-accent, #b45309); border-radius: 8px; }
+        .oe-calendar-wrap .cal-day.is-current.selected { background: transparent; color: var(--color-text); }
+        /* Nieuw geselecteerd (anders dan huidige): lichtgroene outline + light fill = akkoord */
+        .oe-calendar-wrap .cal-day.selected:not(.is-current) { background: #d1fae5; color: var(--color-text); box-shadow: inset 0 0 0 2px #10b981; border-radius: 8px; }
+        .oe-calendar-wrap .cal-day.selected:not(.is-current):hover { background: #a7f3d0; filter: none; }
+        .oe-btn-row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }
+        .oe-btn { padding: 10px 18px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; border: none; text-decoration: none; display: inline-block; }
+        .oe-btn-primary { background: var(--color-button); color: var(--color-text-button); }
+        .oe-btn-primary:disabled { opacity: .5; cursor: not-allowed; }
+        .oe-btn-tertiary { background: transparent; color: var(--color-text-light); }
+        .oe-btn-tertiary:hover { color: var(--color-text); }
+        .ci-price { font-variant-numeric: tabular-nums; white-space: nowrap; }
+        @media (max-width: 480px) {
+            .order-edit-card { padding: 16px; }
+            .order-edit-card-head { flex-direction: column; gap: 4px; }
+            /* Smal scherm: naam op eigen rij (volle breedte), stepper + prijs eronder.
+               Voorkomt 3-regelige productnamen naast stepper + prijs + kruisje. */
+            .oe-line-edit {
+                grid-template-columns: 48px 1fr auto;
+                grid-template-areas:
+                    "img name remove"
+                    "img stepper price";
+                row-gap: 6px;
+            }
+            .oe-line-edit .ci-img { grid-area: img; }
+            .oe-line-edit .ci-name { grid-area: name; }
+            .oe-line-edit .oe-line-remove { grid-area: remove; align-self: start; }
+            .oe-line-edit .oe-stepper { grid-area: stepper; justify-self: start; }
+            .oe-line-edit .ci-price { grid-area: price; justify-self: end; }
+        }
+    </style>
+{% endblock %}
+{% block extra_head %}
+    <script src="{% static 'js/webshop/calendar-utils.js' %}"></script>
+    <script src="{% static 'js/webshop/per_variant.js' %}"></script>
+    <script src="{% static 'js/webshop/_add_product_mixin.js' %}"></script>
+    <script src="{% static 'js/webshop/order_edit.js' %}"></script>
+    {% if can_start_recurring %}
+        <script src="{% static 'js/webshop/recurring.js' %}"></script>
+    {% endif %}
+{% endblock %}
+{% block extra_js %}
+    {% csrf_token %}
+{% endblock %}

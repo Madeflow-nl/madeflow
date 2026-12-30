@@ -1,0 +1,84 @@
+{% extends "webshop/base.html" %}
+{% load static i18n %}
+{% comment %}
+Afmeldpagina nieuwsbrief (docs/features/afmelden-een-klik.md). De GET muteert niets.
+Met JavaScript meldt newsletter-unsubscribe-page.js direct af met één POST (niet bij
+navigator.webdriver, een verborgen tab wacht). Zonder JavaScript: de knop "Meld mij af".
+Patroon en stijl: signup_confirmed.html + _gift-share.css. Eén staat zichtbaar.
+{% endcomment %}
+{% block title %}
+    {% blocktranslate with naam=tenant_name %}Afmelden bij {{ naam }}{% endblocktranslate %}
+{% endblock %}
+{% block meta_tags %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet"
+          href="{% static 'webshop/css/pages/_gift-share.css' %}?v={{ static_version }}">
+{% endblock %}
+{% block content %}
+    <section class="gift-share"
+             data-newsletter-unsubscribe
+             data-state-now="{{ state }}"
+             aria-live="polite">
+        <div data-state="start" {% if state != "start" %}hidden{% endif %}>
+            <h1 class="gift-share-title">{% translate "Afmelden voor de nieuwsbrief" %}</h1>
+            <p class="gift-share-text">
+                {% blocktranslate trimmed with naam=tenant_name %}
+                    Wil je de nieuwsbrief van {{ naam }} niet meer ontvangen? Klik op de knop, dan ben je meteen afgemeld.
+                {% endblocktranslate %}
+            </p>
+            <form class="gift-share-form" method="post" data-unsubscribe-form>
+                {% csrf_token %}
+                <input type="hidden" name="action" value="unsubscribe">
+                <button class="btn-pay gift-share-submit" type="submit">{% translate "Meld mij af" %}</button>
+            </form>
+        </div>
+        <div data-state="busy" hidden>
+            <h1 class="gift-share-title">{% translate "Even geduld" %}</h1>
+            <p class="gift-share-text">{% translate "We melden je af." %}</p>
+        </div>
+        <div data-state="done" {% if state != "done" %}hidden{% endif %}>
+            <h1 class="gift-share-title">{% translate "Je bent afgemeld" %}</h1>
+            <p class="gift-share-text">
+                {% blocktranslate trimmed with naam=tenant_name %}
+                    Je krijgt geen nieuwsbrief meer van {{ naam }}. Berichten over je bestellingen blijven gewoon komen.
+                {% endblocktranslate %}
+            </p>
+            <form class="gift-share-form" method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="resubscribe">
+                <button class="gift-share-quiet gift-share-quiet-button" type="submit">{% translate "Toch weer aanmelden" %}</button>
+            </form>
+            <p class="gift-share-note">{% translate "Per ongeluk afgemeld? Met deze knop krijg je de nieuwsbrief weer." %}</p>
+        </div>
+        <div data-state="resubscribed"
+             {% if state != "resubscribed" %}hidden{% endif %}>
+            <h1 class="gift-share-title">{% translate "Je bent weer aangemeld" %}</h1>
+            <p class="gift-share-text">
+                {% blocktranslate trimmed with naam=tenant_name %}
+                    Fijn dat je blijft. Je krijgt de nieuwsbrief van {{ naam }} weer.
+                {% endblocktranslate %}
+            </p>
+        </div>
+        <div data-state="invalid" {% if state != "invalid" %}hidden{% endif %}>
+            <h1 class="gift-share-title">{% translate "Deze afmeldlink is niet geldig" %}</h1>
+            <p class="gift-share-text">
+                {% translate "De link is ongeldig of verlopen. Gebruik de afmeldlink uit de nieuwste nieuwsbrief." %}
+                {% if tenant.notification_email %}
+                    {% blocktranslate trimmed with email=tenant.notification_email %}
+                        Lukt dat niet, <a href="mailto:{{ email }}">mail ons</a> dan even, dan melden we je af.
+                    {% endblocktranslate %}
+                {% endif %}
+            </p>
+        </div>
+        <div data-state="error" hidden>
+            <h1 class="gift-share-title">{% translate "Dat lukte niet" %}</h1>
+            <p class="gift-share-text">{% translate "Er ging iets mis bij het afmelden. Probeer het nog eens." %}</p>
+            <button class="btn-pay gift-share-submit"
+                    type="button"
+                    data-unsubscribe-retry>{% translate "Opnieuw proberen" %}</button>
+        </div>
+    </section>
+{% endblock %}
+{% block extra_js %}
+    <script src="{% static 'js/webshop/newsletter-unsubscribe-page.js' %}?v={{ static_version }}"></script>
+{% endblock %}

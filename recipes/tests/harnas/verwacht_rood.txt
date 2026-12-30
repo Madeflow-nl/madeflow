@@ -1,0 +1,78 @@
+# Wat het rekenharnas nu nog rood heeft. Eén regel per geval: <proef> <vorm>.
+# Deze lijst mag alleen krimpen (plan: docs/plans/PLAN_RECEPT_EEN_REKENBRON.md).
+bron IR11 Cruffin pistache
+
+# Proefset scherm = werkvel (R1a, 8 dec 2026, basis c1eb66065 + R0). Echt werkvel via werkvel_voor.
+# Vaste grammen (koppel op gewicht, gram-regel in een procentdeeg, soaker) schalen op het werkvel
+# niet mee met de bestelling; de batch van een batchrecept blijft bij verlies +1 op het scherm
+# staan en het werkvel weegt meer; K16 toont de grote batch bij "1 stuk". Gaat weg met R5-R16.
+werkvel-1 34_variant_pct_en_gram
+werkvel-120 34_variant_pct_en_gram
+werkvel-37 34_variant_pct_en_gram
+
+# Proefset typen (R1b, 8 dec 2026). G4: % typen laat bij een grammenrecept de batch groeien;
+# G5/G6/K13: het scherm blijft op de opgeslagen grammen (getypt_blijft), stuk en verlies
+# schuiven de batch niet zoals de regeltabel zegt; werkvel: vaste grammen. Eigenaars: R5, R6, R16.
+typen-g3 K6
+typen-g4 31_variant_pct
+typen-g4 32_variant_pctgram
+typen-g4 34_variant_pct_en_gram
+typen-g4 37_variant_eigen_en_soaker_gram
+typen-g4 39_variant_basis_met_voordeeg
+typen-g4 40_variant_basis_gram
+typen-g4 IR11 Croissant
+typen-g4 IR11 Cruffin pistache
+typen-g4 IR11 Pain au chocolat bicolore
+typen-g4 K11
+typen-g4 K2
+typen-g4 K9
+typen-g8 K6
+typen-k13 34_variant_pct_en_gram
+typen-werkvel 34_variant_pct_en_gram
+
+
+
+# R6e (8 dec 2026): opslaan via pas_toe rekent de regeltabel; het scherm en het werkvel rekenen
+# nog met de oude motor. K2 (basisdeeg zonder meel) en K11 rekent de motor pas goed na R7a
+# (V-variant-zm, motor strikt); K17 (verlies per batch) en 53 (stuk per batch op 0,01 g x aantal)
+# wegen op het werkvel tot R8b/R16 nog via het stuksgewicht (R16f: groen, het werkvel rekent een
+# batch exact uit batch_g; vier regels van de lijst).
+#
+# R6f (8 dec 2026): de typen-lijst hierboven is opnieuw gemeten. Het harnas rekende G5 met het
+# stuk ná de opslag (de opslag ververst het recept), waardoor een batch die bleef staan groen leek;
+# gemeten met het herstelde harnas op de code van vóór R6f: 138 rood, na R6f: 111. G6 (verlies,
+# batch blijft) is groen voor de procentdegen; G5 blijft rood waar het scherm op de opgeslagen
+# grammen staat (getypt_blijft, eigenaar R5). Eén nieuw: typen-werkvel 38 (0,06 g na verlies +2,
+# het werkvel weegt via het stuksgewicht tot R8b/R16).
+
+# R7a (8 dec 2026): de motor rekent op de rekenwijze; een basisdeeg zonder meel leent zijn hele
+# gewicht (V-variant-zm). Groen geworden: typen-g3 K2 en K11, typen-g5 K2 en K6. Nieuw:
+# typen-k13 K11, 0,01 g afronding (basisdeeg 3.076,27 g verdeeld over twee gramregels van elk
+# 1.538,135 g, beide naar boven); eerder woog het basisdeeg 0 g en klopte de som daardoor.
+
+# R5 (8 dec 2026): het scherm rekent op batch_g via bereken (getypt_blijft weg). Groen geworden
+# (38): typen-g5 voor de internetrecepten, 02, 06, 32, 34, 38 en K16 (stuk +10 % schuift de batch
+# mee); typen-g6 K2, 33, 34, 37; typen-k13 K1, K9, K18, 30 en IR03/IR10/IR13/IR16 (de batch is de
+# som van de regels); typen-werkvel 38. Niets nieuw rood. K16 blijft rood op het werkvel en
+# typen-k13 K16/K14 (vast koppel in een deeg dat niet eenduidig is; R7c, het werkvel R8b/R16).
+
+# R7c (9 dec 2026): de proefset wordt eerst omgezet zoals ``recept_rekenweg omzetten`` op echte
+# data (hulp.eenduidig). 143 -> 31: 114 groen (alle vaste grammen schalen nu mee op het werkvel,
+# K16 en de varianten met een vaste vulling incluis). Wat blijft, per groep:
+# - 34 (vorm 7, het basisdeeg weegt 0 g): niet om te zetten, opslaan weigert; per recept nakijken
+#   (eigenaar: De productowner per recept, R7c vorm 7).
+# - typen-g4 bij een procentvariant (31, 32, 37, 39, 40, IR11, K2, K9, K11): een % typen in een
+#   variant laat de batch anders bewegen dan de regeltabel; was al rood vóór R7c. Nieuw op de
+#   lijst, zelfde oorzaak: 33 en K6 zijn door de omzetting (vorm 5) nu ook een procentvariant
+#   (eigenaar: R16, typen in een variant).
+# - typen-k13 (10, 16, 36, 39, IR06, K14, K6, K11) en typen-g3/g8 K6: rekenblad-batch tegen doel
+#   op de afronding per regel (0,01 g) bij een voordeeg of variant (eigenaar: R16).
+# - bron IR11 Cruffin pistache: het bronharnas rekent de site-recepten zonder omzetting, zoals ze
+#   getypt zijn (eigenaar: R15, de import rekent het koppelgewicht zelf uit).
+typen-g4 33_variant_gram
+typen-g4 K6
+
+# Verlies als percentage van het deeg (besluit productowner 10 dec 2026): groen geworden typen-k13 K6, K11,
+# K14, 16_genest, 36_variant_soaker_pct en 39_variant_basis_met_voordeeg (basisdeeg-verhouding op
+# 10.000x, ``lezen.basisdeeg_info``); typen-k13 10_voordeeg_pct_hoofd, 10_voordeeg_pct_los en IR06
+# Ontbijtkoek (batch tegen doel op de cent, niet op float-ruis).

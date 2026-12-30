@@ -1,0 +1,108 @@
+{% load i18n static %}
+{# ?-knop + hulppaneel voor één backoffice-scherm (core/templatetags/hulp_tags.py, landing/hulp.py). #}
+{# Stappen uit de kopie in de code (landing/hulp_films/), video en beelden van madeflow.nl; afspelen met #}
+{# static/js/film-fragment.js. De knop blijft verborgen tot de poster op madeflow.nl laadt. docs/features/hulppagina.md #}
+{% if hulp %}
+    <link rel="stylesheet"
+          href="{% static 'css/components/_hulp_paneel.css' %}">
+    <button type="button"
+            class="hulp-knop"
+            data-hulp-knop="{{ hulp.sleutel }}"
+            aria-expanded="false"
+            aria-controls="hulp-paneel-{{ hulp.sleutel }}"
+            title="{% translate "Hulp bij dit scherm" %}"
+            aria-label="{% translate "Hulp bij dit scherm" %}"
+            hidden>?</button>
+    <div class="hulp-achter" data-hulp-achter="{{ hulp.sleutel }}" hidden></div>
+    <aside class="hulp-paneel"
+           id="hulp-paneel-{{ hulp.sleutel }}"
+           data-hulp-paneel="{{ hulp.sleutel }}"
+           data-video="{{ hulp.film.video }}"
+           data-poster="{{ hulp.film.poster }}"
+           data-t-speelt="{% translate "Speelt vanaf" %}"
+           data-t-film="{% translate "Hele film met hoofdstukken →" %}"
+           aria-labelledby="hulp-titel-{{ hulp.sleutel }}"
+           aria-hidden="true"
+           hidden>
+        <div class="hulp-paneel__kop">
+            <div>
+                <div class="hulp-paneel__bovenregel">{% translate "Hulp bij dit scherm" %}</div>
+                <h2 class="hulp-paneel__titel" id="hulp-titel-{{ hulp.sleutel }}">{{ titel|default:hulp.film.titel }}</h2>
+            </div>
+            <button type="button"
+                    class="hulp-paneel__dicht"
+                    data-hulp-dicht
+                    aria-label="{% translate "Sluiten" %}">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
+                </svg>
+            </button>
+        </div>
+        <div class="hulp-paneel__lijf">
+            <div class="mf-fragment" data-hulp-fragment hidden></div>
+            <h3 class="hulp-paneel__kopje">{% translate "In de film" %}</h3>
+            {% for s in hulp.bovenaan %}
+                {% include "includes/_hulp_stap.html" with s=s %}
+            {% endfor %}
+            {% if hulp.meer %}
+                <button type="button"
+                        class="hulp-paneel__meer"
+                        data-hulp-meer
+                        aria-expanded="false"
+                        data-t-minder="{% translate "Minder tonen" %}">
+                    <span>
+                        {% blocktranslate count aantal=hulp.meer|length %}Nog {{ aantal }} stap op dit scherm{% plural %}Nog {{ aantal }} stappen op dit scherm{% endblocktranslate %}
+                    </span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M7 10l5 5 5-5z" />
+                    </svg>
+                </button>
+                <div data-hulp-rest hidden>
+                    {% for s in hulp.meer %}
+                        {% include "includes/_hulp_stap.html" with s=s %}
+                    {% endfor %}
+                </div>
+            {% endif %}
+            <a class="hulp-paneel__naar"
+               href="{{ hulp.hulp_url }}"
+               target="_blank"
+               rel="noopener">
+                <span><b>{% translate "Alle hulp en uitlegfilms" %}</b><small>madeflow.nl/hulp</small></span>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z" />
+                </svg>
+            </a>
+            <form class="hulp-paneel__zoek"
+                  action="{{ hulp.hulp_url }}"
+                  method="get"
+                  target="_blank">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+                </svg>
+                <input type="search"
+                       name="q"
+                       placeholder="{% translate "Zoek in de hulp" %}"
+                       aria-label="{% translate "Zoek in de hulp" %}">
+            </form>
+            <div class="hulp-paneel__straks">
+                <span class="hulp-paneel__label">{% translate "Binnenkort" %}</span>
+                <span>{% translate "Stel hier je vraag over dit scherm, MadeFlow antwoordt meteen." %}</span>
+            </div>
+            {% if support %}
+                <div class="hulp-paneel__steun" data-hulp-steun hidden>
+                    {% translate "Kom je er niet uit?" %}
+                    <button type="button"
+                            class="bo-btn bo-btn-secondary bo-btn-sm"
+                            data-hulp-kanaal="whatsapp"
+                            hidden>WhatsApp</button>
+                    <button type="button"
+                            class="bo-btn bo-btn-secondary bo-btn-sm"
+                            data-hulp-kanaal="email"
+                            hidden>{% translate "Stel je vraag" %}</button>
+                </div>
+            {% endif %}
+        </div>
+    </aside>
+    <script src="{% static 'js/film-fragment.js' %}" defer></script>
+    <script src="{% static 'js/hulp-paneel.js' %}" defer></script>
+{% endif %}

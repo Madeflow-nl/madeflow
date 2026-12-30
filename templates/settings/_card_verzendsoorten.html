@@ -1,0 +1,86 @@
+{# Kaart "Verzendsoorten" (docs/features/verzenden-per-post.md); binnen het bestelproces-formulier. #}
+{# Context: tenant, bedragvelden.pakket_prijs en .brievenbus_prijs (incl btw, leeg = nog niet ingesteld). #}
+{% load i18n %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">{% translate "Verzendsoorten" %}</h2>
+    </div>
+    <div class="card-body">
+        <input type="hidden" name="verzendsoorten_kaart" value="1">
+        <div class="form-group">
+            <label class="form-label" for="pakket_prijs">{% translate "Pakket (incl. btw)" %}</label>
+            <div class="input-with-prefix">
+                <span class="input-prefix">&euro;</span>
+                <input type="text"
+                       id="pakket_prijs"
+                       name="pakket_prijs"
+                       value="{{ bedragvelden.pakket_prijs.waarde }}"
+                       class="form-input"
+                       inputmode="decimal"
+                       {% if bedragvelden.pakket_prijs.fout %}aria-invalid="true" aria-describedby="pakket_prijs-fout"{% endif %}>
+            </div>
+            {% if bedragvelden.pakket_prijs.fout %}
+                <span class="form-error" id="pakket_prijs-fout" role="alert">{{ bedragvelden.pakket_prijs.fout }}</span>
+            {% endif %}
+            <span class="form-hint">{% translate "Voor alles wat niet door de brievenbus past. Nog niet ingevuld? Dan rekent de webshop de bezorgprijs hierboven." %}</span>
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="pakket_max_gram">{% translate "Maximaal gewicht per pakket" %}</label>
+            <div class="input-with-suffix">
+                <input type="number"
+                       id="pakket_max_gram"
+                       name="pakket_max_gram"
+                       value="{{ tenant.pakket_max_gram|default_if_none:'' }}"
+                       class="form-input"
+                       min="1000"
+                       max="31500"
+                       placeholder="{% translate "Geen maximum" %}">
+                <span class="input-suffix">{% translate "gram" %}</span>
+            </div>
+            <span class="form-hint">{% translate "Zwaardere bestellingen gaan in meer pakketten, elk tegen de pakketprijs: 50 kg bij 20000 gram is 3 pakketten. Leeg = altijd één pakket per bestelling." %}</span>
+        </div>
+        <div class="form-group">
+            <label class="toggle {% if tenant.brievenbuspakje_aan %}on{% endif %}">
+                <input type="checkbox"
+                       name="brievenbuspakje_aan"
+                       {% if tenant.brievenbuspakje_aan %}checked{% endif %}>
+                <span class="toggle-knob"></span>
+                <span class="toggle-label">{% translate "Brievenbuspakje aanbieden" %}</span>
+            </label>
+            <span class="form-hint">{% translate "De webshop kiest zelf: past de hele bestelling in één brievenbuspakje en blijft hij onder het maximum, dan rekent hij het brievenbuspakje. Anders een pakket." %}</span>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label" for="brievenbus_prijs">{% translate "Brievenbuspakje (incl. btw)" %}</label>
+                <div class="input-with-prefix">
+                    <span class="input-prefix">&euro;</span>
+                    <input type="text"
+                           id="brievenbus_prijs"
+                           name="brievenbus_prijs"
+                           value="{{ bedragvelden.brievenbus_prijs.waarde }}"
+                           class="form-input"
+                           inputmode="decimal"
+                           {% if bedragvelden.brievenbus_prijs.fout %}aria-invalid="true" aria-describedby="brievenbus_prijs-fout"{% endif %}>
+                </div>
+                {% if bedragvelden.brievenbus_prijs.fout %}
+                    <span class="form-error" id="brievenbus_prijs-fout" role="alert">{{ bedragvelden.brievenbus_prijs.fout }}</span>
+                {% endif %}
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="brievenbus_max_gram">{% translate "Maximaal gewicht" %}</label>
+                <div class="input-with-suffix">
+                    <input type="number"
+                           id="brievenbus_max_gram"
+                           name="brievenbus_max_gram"
+                           value="{{ tenant.brievenbus_max_gram }}"
+                           class="form-input"
+                           min="100"
+                           max="30000">
+                    <span class="input-suffix">{% translate "gram" %}</span>
+                </div>
+                <span class="form-hint">{% translate "PostNL houdt 2 kg aan." %}</span>
+            </div>
+        </div>
+        <span class="form-hint">{% translate "Gratis verzending vanaf het bedrag hierboven geldt ook voor pakket en brievenbuspakje." %}</span>
+    </div>
+</div>

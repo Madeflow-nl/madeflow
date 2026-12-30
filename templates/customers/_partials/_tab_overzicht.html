@@ -1,0 +1,57 @@
+{% load i18n order_tags core_tags %}
+{% comment %} Overzicht-tab: snapshot voor snelle scan. Toont:
+   - Klantgegevens (NAW + adressen, vol-formaat partial hergebruikt; bewerken-link in card-header)
+   - Interne notities (vol-formaat partial hergebruikt)
+   - Recente bestellingen: .desktop-table top 3 uniform met _orders_tabel.html,
+     klikbare rijen via data-row-href (handler: static/js/row_click.js).
+
+   Webshop-account-acties + klantgroep + overrides + facturatie zitten op
+   de Instellingen-tab (COMMIT_2).
+{% endcomment %}
+{# Context-keys: customer, addresses, page_obj. #}
+{% include "customers/_partials/_klantgegevens.html" %}
+{% include "customers/_partials/_notities.html" %}
+<div class="card">
+    <div class="card-header">{% translate "Recente bestellingen" %}</div>
+    <table class="desktop-table">
+        <thead>
+            <tr>
+                <th>{% translate "Bestelling ID" %}</th>
+                <th>{% translate "Afhaaldatum" %}</th>
+                <th class="hide-mobile">{% translate "Afhaallocatie" %}</th>
+                <th class="hide-mobile dt-status">{% translate "Status" %}</th>
+                <th class="hide-mobile dt-amount">{% translate "Totaal" %}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for order in page_obj.object_list|slice:":3" %}
+                <tr data-row-href="{% url 'orders:detail' order.id %}">
+                    <td>#{{ order.order_number }}</td>
+                    <td class="dt-date">{{ order.pickup_date|date:"d/m/Y" }}</td>
+                    <td class="hide-mobile">
+                        {% if order.location_display %}
+                            {{ order.location_display }}
+                        {% else %}
+                            <span style="color: var(--color-text-light);">&mdash;</span>
+                        {% endif %}
+                    </td>
+                    <td class="hide-mobile">
+                        <span class="badge {{ order.status|status_badge_class }}">{{ order.status|status_label }}</span>
+                    </td>
+                    <td class="hide-mobile dt-amount">{{ order.total|bedrag }}</td>
+                </tr>
+            {% empty %}
+                <tr>
+                    <td colspan="5" class="empty-state-inline">{% translate "Deze klant heeft nog geen bestellingen." %}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% if page_obj.object_list %}
+        <div style="padding: var(--space-sm) var(--space-md);">
+            <button type="button" class="btn-link" @click="switchTab('bestellingen')">
+                {% translate "Alle bestellingen bekijken" %} &rarr;
+            </button>
+        </div>
+    {% endif %}
+</div>

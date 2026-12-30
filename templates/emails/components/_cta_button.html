@@ -1,0 +1,21 @@
+<table role="presentation"
+       cellpadding="0"
+       cellspacing="0"
+       style="margin: 24px auto">
+    <tr>
+        <td style="background-color: {{ button }};
+                   border-radius: 8px;
+                   padding: 14px 32px">
+            <a href="{{ cta_url }}"
+               {% if cta_hreflang %}hreflang="{{ cta_hreflang }}"{% endif %}
+               data-plain-link
+               {% if cta_no_track %}data-pm-no-track{% endif %}
+               style="color: {{ button_text }};
+                      text-decoration: none;
+                      font-weight: 700;
+                      font-size: 14px;
+                      font-family: {{ font_body }};
+                      display: inline-block">{{ cta_text }}</a>
+        </td>
+    </tr>
+</table>

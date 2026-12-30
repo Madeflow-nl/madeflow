@@ -1,0 +1,28 @@
+{% extends "webshop/base.html" %}
+{% load i18n %}
+{% block title %}
+    {% translate "Over ons" %} | {{ tenant_name }}
+{% endblock %}
+{% block page_sidebar %}{% endblock %}
+{% block content %}
+    <article class="about-page">
+        <h1 class="about-title">{% translate "Over ons" %}</h1>
+        {% if about_image %}
+            <div class="about-image">
+                <img src="{{ about_image.url }}"
+                     alt="{% blocktranslate trimmed with bakkerij=tenant_name %}Over {{ bakkerij }}{% endblocktranslate %}"
+                     loading="lazy">
+            </div>
+        {% endif %}
+        <div class="about-content" {% if about_text_nl %}lang="nl"{% endif %}>{{ about_text|safe }}</div>
+        {% if tenant.domain or tenant.name %}
+            <div class="about-contact">
+                <h2>{% translate "Contact" %}</h2>
+                <p>{{ tenant.name }}</p>
+            </div>
+        {% endif %}
+        <div class="about-back">
+            <a href="{% url 'shop-home' %}" class="btn btn-secondary">&larr; {% translate "Terug naar de winkel" %}</a>
+        </div>
+    </article>
+{% endblock %}

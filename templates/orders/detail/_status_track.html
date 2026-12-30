@@ -1,0 +1,68 @@
+{% load i18n order_tags %}
+{% translate "Status doorzetten…" as t_doorzetten %}
+{% comment %}
+Verticale status-track (COMMIT_R2 + R2.2). Bij cancelled/refunded/failed
+alleen de bereikte stages plus een rode slotstap met reden. Klikken op een
+upcoming-stap submit een form naar `orders:update_status` voor directe
+transitie. De upcoming-stap heeft een chip-highlight op alleen de label-
+tekst zodat alle dots op één verticale as blijven (uitlijning-fix R2.2).
+
+Onder de track twee directe knoppen:
+  - "Andere status..." (secondary) opent _modal_status_change.html met
+    alle valid transitions als grote knoppen. Eén klik = transitie.
+  - "Order annuleren" (danger) opent de bestaande cancel-modal met de
+    refund-keuze.
+
+Snapshot vs live state: zie docstring van orders/services/status_track.py.
+
+Progressive enhancement: zonder JS submit de form direct (page-reload).
+Met JS toont de geklikte stap "Status doorzetten..." tijdens de POST.
+{% endcomment %}
+{% if status_track and staff_level >= 20 and not order.is_split_parent %}
+    <div class="card status-track-card{% if order.status == 'cancelled' or order.status == 'refunded' or order.status == 'failed' %} is-terminal-red{% endif %}"
+         x-data="{ submittingStep: null }">
+        <div class="card-header">{% translate "Status" %}</div>
+        <div class="card-body">
+            <ol class="status-track" role="list">
+                {% for step in status_track %}
+                    <li class="status-track__step status-track__step--{{ step.state }}{% if step.is_terminal_red %} status-track__step--terminal-red{% endif %}{% if step.state == 'upcoming' and step.transition_action_url %} status-track__step--bar{% endif %}"
+                        {% if step.state == 'current' %}aria-current="step"{% endif %}>
+                        {% if step.state == 'upcoming' and step.transition_action_url %}
+                            <form method="post"
+                                  action="{{ step.transition_action_url }}"
+                                  class="status-track__form"
+                                  @submit="blockIfUnsaved($event) || (submittingStep = '{{ step.value }}')">
+                                {% csrf_token %}
+                                <input type="hidden" name="new_status" value="{{ step.value }}">
+                                <button type="submit"
+                                        class="status-track__chip"
+                                        :disabled="submittingStep !== null">
+                                    <span class="status-track__dot" aria-hidden="true"></span>
+                                    <span class="status-track__chip-label"
+                                          x-show="submittingStep !== '{{ step.value }}'">
+                                        {% if is_intern and step.value == 'ready_pickup' %}
+                                            {{ step.label }}
+                                        {% else %}
+                                            {{ step.value|status_action_label }}
+                                        {% endif %}
+                                    </span>
+                                    <span x-show="submittingStep === '{{ step.value }}'" x-cloak>{{ t_doorzetten }}</span>
+                                </button>
+                                <span class="status-track__chip-hint">{% translate "← tik om door te zetten" %}</span>
+                            </form>
+                        {% else %}
+                            <span class="status-track__dot" aria-hidden="true"></span>
+                            <span class="status-track__label">{{ step.label }}</span>
+                            {% if step.timestamp %}
+                                <span class="status-track__time">{{ step.timestamp|date:"j M H:i" }}</span>
+                            {% elif step.state == 'current' %}
+                                <span class="status-track__time">{% translate "huidig" %}</span>
+                            {% endif %}
+                            {% if step.reason %}<span class="status-track__reason">{{ step.reason }}</span>{% endif %}
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ol>
+        </div>
+    </div>
+{% endif %}

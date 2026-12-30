@@ -1,0 +1,83 @@
+{% load i18n static %}
+<!DOCTYPE html>
+<html lang="{{ request.LANGUAGE_CODE|default:'nl' }}">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        {% include "components/language_head.html" %}
+        <title>
+            {% block page_title %}
+                {% translate "Geen toegang" %}
+            {% endblock %}
+        - {{ brandkit_app_title }}</title>
+        <link rel="stylesheet"
+              href="{% url 'branding:brandkit_css' %}?v={{ brandkit_updated_at|date:'U' }}">
+        {% include "kassa/_head_fonts.html" %}
+        <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body.kassa-403 {
+            font-family: var(--font-ui, system-ui, sans-serif);
+            color: var(--color-text, #3d3526);
+            background: var(--color-background-dark, #f5f1eb);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: var(--space-lg, 20px);
+        }
+        .k-403-card {
+            max-width: 420px;
+            width: 100%;
+            text-align: center;
+            background: var(--color-background-light, #fff);
+            border: 1px solid var(--color-border-light, #e8ddd0);
+            border-radius: var(--radius-lg, 10px);
+            padding: var(--space-xl, 32px);
+            box-shadow: var(--shadow-md, 0 6px 20px rgba(0,0,0,.08));
+        }
+        .k-403-icon { font-size: 2.5rem; margin-bottom: var(--space-sm, 8px); }
+        .k-403-title {
+            font-family: var(--font-heading, serif);
+            font-size: 1.4rem;
+            color: var(--color-text-accent, #a6893f);
+            margin-bottom: var(--space-sm, 8px);
+        }
+        .k-403-msg { color: var(--color-text-light, #7a6f5f); margin-bottom: var(--space-lg, 20px); }
+        .k-403-logout button {
+            border: 1px solid var(--color-border-light, #e8ddd0);
+            background: transparent;
+            color: var(--color-text, #3d3526);
+            border-radius: var(--radius-md, 8px);
+            min-height: 44px;
+            padding: 0 18px;
+            font: 600 0.9rem var(--font-ui, sans-serif);
+            cursor: pointer;
+        }
+        </style>
+    </head>
+    <body class="kassa-403">
+        <div class="k-403-card">
+            <div class="k-403-icon" aria-hidden="true">
+                {% block icon %}🔒{% endblock %}
+            </div>
+            <h1 class="k-403-title">
+                {% block title %}
+                    {% translate "Geen toegang" %}
+                {% endblock %}
+            </h1>
+            {% block body %}
+                <p class="k-403-msg">
+                    {{ message }}
+                    {% if tenant %}
+                        <br>
+                        {% blocktranslate with bakkerij=tenant.name %}Vraag de eigenaar van {{ bakkerij }} om kassa-rechten.{% endblocktranslate %}
+                    {% endif %}
+                </p>
+                <form method="post" action="{% url 'logout' %}" class="k-403-logout">
+                    {% csrf_token %}
+                    <button type="submit">{% translate "Uitloggen en opnieuw inloggen" %}</button>
+                </form>
+            {% endblock %}
+        </div>
+    </body>
+</html>

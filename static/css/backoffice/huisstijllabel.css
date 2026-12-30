@@ -1,0 +1,19 @@
+/* Kaart "Huisstijllabel" op de tab Koppelingen (docs/features/verzendkoppeling.md).
+ *
+ * Visueel anker: docs/plans/PLAN_HUISSTIJLLABEL_MOCKUP.html. Alleen .hsl-*, kaart-scoped;
+ * kaart, badges, knoppen, toggle en bestandskiezer komen uit de bestaande componenten.
+ * Alleen design-tokens, geen hex, geen !important, geen inline style.
+ */
+.hsl-rij { display: flex; flex-wrap: wrap; gap: var(--space-lg); align-items: flex-start; }
+.hsl-velden { flex: 1 1 260px; min-width: 0; }
+.hsl-huidig { margin-bottom: var(--space-sm); }
+.hsl-voorbeeld { flex: 1 1 200px; min-width: 0; max-width: 280px; }
+.hsl-voorbeeld img {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin: var(--space-xs) 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-background-light);
+}

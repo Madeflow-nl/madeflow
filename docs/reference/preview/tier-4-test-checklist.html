@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<title>Tier 4 - test-checklist na 4.4.f</title>
+<style>
+  :root {
+    --bg: #faf8f4;
+    --bg-card: #ffffff;
+    --bg-soft: #f5f1eb;
+    --border: #e8ddd0;
+    --text: #3d3526;
+    --text-muted: #7a6f5f;
+    --accent: #c9a961;
+    --code-bg: #f5f2ec;
+    --green-dark: #4a6e3f;
+    --green-light-bg: rgba(107, 142, 90, 0.30);
+    --color-warning: #d4a574;
+    --color-success: #6b8e5a;
+    --color-danger: #c17a6b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 32px 24px 64px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  .wrap { max-width: 900px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 24px; font-weight: 600; }
+  .subtitle { color: var(--text-muted); font-size: 13px; margin: 0 0 20px; }
+
+  .check {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin-bottom: 12px;
+    display: grid;
+    grid-template-columns: 32px 1fr;
+    gap: 14px;
+  }
+  .check .num {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .check h3 {
+    margin: 0 0 4px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .check .meta {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin: 0 0 8px;
+  }
+  .check .meta code {
+    background: var(--code-bg);
+    padding: 1px 5px;
+    border-radius: 3px;
+    color: #a6893f;
+    font-family: "SF Mono", Monaco, monospace;
+    font-size: 10px;
+  }
+  .check .what {
+    font-size: 13px;
+    color: var(--text);
+    margin: 0 0 8px;
+  }
+  .check .demo {
+    background: var(--bg-soft);
+    border-radius: 6px;
+    padding: 12px;
+    margin: 8px 0;
+    font-size: 12px;
+  }
+  .check .risk {
+    font-size: 11px;
+    color: #8a4f47;
+    margin: 6px 0 0;
+    background: #fbf4f3;
+    padding: 6px 10px;
+    border-radius: 4px;
+    border-left: 3px solid var(--color-danger);
+  }
+
+  /* Demo widgets */
+  .picker-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .picker-row .swatch {
+    width: 36px;
+    height: 36px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: #c9a961;
+  }
+  .picker-row input {
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 6px 8px;
+    font-family: monospace;
+    font-size: 12px;
+    width: 90px;
+  }
+
+  .tiptap-toolbar {
+    display: flex;
+    gap: 4px;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px;
+  }
+  .tiptap-btn {
+    padding: 4px 10px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .tiptap-btn.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  .stale-banner {
+    background: rgba(212, 165, 116, 0.15);
+    border-left: 3px solid var(--color-warning);
+    padding: 8px 12px;
+    border-radius: 4px;
+    font-size: 12px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .stale-icon {
+    color: var(--color-warning);
+    font-size: 14px;
+  }
+
+  .auth-mock {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    text-align: center;
+    max-width: 280px;
+  }
+  .auth-mock button {
+    background: var(--accent);
+    color: #fff;
+    border: 0;
+    padding: 8px 18px;
+    border-radius: 6px;
+    font-size: 13px;
+    width: 100%;
+    margin-top: 8px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .recipe-tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: rgba(201,169,97,0.12);
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 600;
+    margin-right: 4px;
+  }
+  .recipe-tag.success { background: rgba(107,142,90,0.18); color: var(--color-success); }
+  .recipe-tag.warning { background: rgba(212,165,116,0.18); color: #a17a3f; }
+
+  .summary {
+    background: #fbfdf8;
+    border: 1px solid #c8dcb8;
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin-top: 20px;
+    font-size: 13px;
+  }
+  .summary strong { color: var(--green-dark); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Tier 4 - test-checklist na 4.4.f</h1>
+<p class="subtitle">Vijf plekken om te checken na deploy. Vooral het kleur-picker fix in instellingen is kritisch (anders kan bakker zijn brand-kleur niet meer wijzigen).</p>
+
+<!-- 1 -->
+<div class="check">
+  <div class="num">1</div>
+  <div>
+    <h3>Settings &gt; Uitstraling: kleur-picker (KRITISCH)</h3>
+    <p class="meta">Pad: <code>/settings/?tab=uitstraling</code> · template: <code>settings/_tab_uitstraling.html</code></p>
+    <p class="what">Kleur-picker voor accent-kleur. Klik erop, selecteer een kleur, hex-veld update mee. Standaard-waarde wanneer bakker nog geen brandkit heeft moet hex zijn (anders crash).</p>
+    <div class="demo">
+      <div class="picker-row">
+        <div class="swatch"></div>
+        <input type="text" value="#c9a961" placeholder="#c9a961">
+      </div>
+    </div>
+    <p class="risk"><strong>Wat kan stuk gaan</strong>: in 4.4.f had ik de hardcoded default <code>#c9a961</code> per ongeluk vervangen door <code>var(--color-accent)</code>. Dat is in dezelfde commit hersteld. Als kleur-picker nu niet werkt of fout-melding "voer een geldige hex in" toont — terugmelden, dan rollback.</p>
+  </div>
+</div>
+
+<!-- 2 -->
+<div class="check">
+  <div class="num">2</div>
+  <div>
+    <h3>Settings &gt; FAQ: rich-text editor toolbar</h3>
+    <p class="meta">Pad: <code>/settings/?tab=faq</code> · template: <code>settings/_tab_faq.html</code></p>
+    <p class="what">Tiptap-editor toolbar met B/I/lijst/link buttons. Klik er een aan: actieve knop wordt ge-highlighted in accent-kleur (was eerder ook accent-kleur). Volgt nu brandkit (bakker met groen accent ziet groene actief-state).</p>
+    <div class="demo">
+      <div class="tiptap-toolbar">
+        <button class="tiptap-btn"><strong>B</strong></button>
+        <button class="tiptap-btn active"><em>I</em></button>
+        <button class="tiptap-btn">&bull; lijst</button>
+        <button class="tiptap-btn">link</button>
+      </div>
+    </div>
+    <p class="risk"><strong>Wat kan stuk gaan</strong>: actieve-state niet meer zichtbaar (transparente of witte achtergrond ipv accent). Onwaarschijnlijk maar check het even.</p>
+  </div>
+</div>
+
+<!-- 3 -->
+<div class="check">
+  <div class="num">3</div>
+  <div>
+    <h3>Producten form/lijst: stale-banner en featured-star</h3>
+    <p class="meta">Pad: <code>/products/&lt;id&gt;/edit/</code> en <code>/products/</code> · template: <code>backoffice/products/form.html</code> + <code>list.html</code></p>
+    <p class="what">Op product-edit form bij een product met "stale recipe": warning-banner met oranje-tint border en icoon. In product-lijst: featured-product krijgt een ster-icoon naast de naam (warning-kleur).</p>
+    <div class="demo">
+      <div class="stale-banner">
+        <span class="stale-icon">&#9888;</span>
+        Het gekoppelde recept is gewijzigd sinds de laatste sync.
+      </div>
+    </div>
+    <p class="risk"><strong>Wat kan stuk gaan</strong>: oranje-kleur is groen of paars — betekent brandkit-token-verwarring. Check op een test-product met stale recipe.</p>
+  </div>
+</div>
+
+<!-- 4 -->
+<div class="check">
+  <div class="num">4</div>
+  <div>
+    <h3>Login + password-set pagina's</h3>
+    <p class="meta">Pad: <code>/login/</code>, <code>/account/wachtwoord-set/&lt;token&gt;/</code> · template: <code>auth/login.html</code> + <code>password_set.html</code></p>
+    <p class="what">Submit-knop ("Inloggen" / "Wachtwoord opslaan") gebruikt accent-kleur. Foutmelding bij verkeerd wachtwoord toont in danger-kleur (terracotta).</p>
+    <div class="demo">
+      <div class="auth-mock">
+        <input type="text" placeholder="E-mail" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;font-size:13px;">
+        <button>Inloggen</button>
+      </div>
+    </div>
+    <p class="risk"><strong>Wat kan stuk gaan</strong>: knop is niet meer accent-kleur — onwaarschijnlijk want auth-pages erven via base.html en main.css. Snelle visuele check is genoeg.</p>
+  </div>
+</div>
+
+<!-- 5 -->
+<div class="check">
+  <div class="num">5</div>
+  <div>
+    <h3>Recipes lijst en QuickView: tags + status-pills</h3>
+    <p class="meta">Pad: <code>/recipes/</code> + open een recept in QuickView · template: <code>recipes/recipe_list.html</code> + <code>_qv_recipe.html</code></p>
+    <p class="what">Recipe-tags (categorie, allergen-warning) zijn nu in K5-tokens — visueel ongewijzigd voor Koekenhuis (default brandkit), maar bakker met andere accent ziet bij brand-volgende tags de eigen kleuren.</p>
+    <div class="demo">
+      <span class="recipe-tag">brood</span>
+      <span class="recipe-tag success">vegan</span>
+      <span class="recipe-tag warning">bevat gluten</span>
+    </div>
+    <p class="risk"><strong>Wat kan stuk gaan</strong>: tags zijn doorzichtig of zwart — onwaarschijnlijk. Visuele check in QuickView is voldoende.</p>
+  </div>
+</div>
+
+<div class="summary">
+  <strong>Snelste pad om door te checken</strong>: open <code>/settings/?tab=uitstraling</code> (check 1, kritisch) → <code>/settings/?tab=faq</code> (check 2) → <code>/products/</code> + open een product (check 3) → <code>/login/</code> via incognito (check 4) → <code>/recipes/</code> en open een recept (check 5). Totaal max 3-4 minuten.
+</div>
+
+<p style="font-size:11px;color:var(--text-muted);margin-top:24px;border-top:1px solid var(--border);padding-top:12px;">Bron: 4.4.f commit <code>d589b977</code>, 8 templates aangeraakt. Geen functioneel-werking gewijzigd, alleen kleur-tokens.</p>
+
+</div>
+</body>
+</html>

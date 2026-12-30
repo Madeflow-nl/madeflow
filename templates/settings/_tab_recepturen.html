@@ -1,0 +1,132 @@
+{% load i18n l10n static %}
+<link rel="stylesheet"
+      href="{% static 'css/backoffice/verlies-modal.css' %}">
+<form method="post" class="settings-form" id="recepturen-form">
+    {% csrf_token %}
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Standaard verliespercentages" %}</h2>
+        </div>
+        <div class="card-body">
+            <div class="form-group">
+                <label class="form-label" for="default_production_loss">{% translate "Productieverlies %" %}</label>
+                <input type="number"
+                       id="default_production_loss"
+                       name="default_production_loss"
+                       value="{{ tenant.default_production_loss|unlocalize }}"
+                       class="form-input"
+                       min="0"
+                       max="100"
+                       step="0.1">
+                <span class="form-hint">{% translate "Deeg dat verloren gaat bij verwerking (plakt aan mixer, snijverlies, etc.)." %}</span>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="default_bake_loss">{% translate "Bakverlies %" %}</label>
+                <input type="number"
+                       id="default_bake_loss"
+                       name="default_bake_loss"
+                       value="{{ tenant.default_bake_loss|unlocalize }}"
+                       class="form-input"
+                       min="0"
+                       max="100"
+                       step="0.1">
+                <span class="form-hint">{% translate "Gewichtsverlies door waterverdamping in de oven." %}</span>
+            </div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Standaard invoermodus" %}</h2>
+        </div>
+        <div class="card-body">
+            <div class="form-group">
+                <div class="radio-cards">
+                    <div class="radio-card {% if tenant.default_input_mode == 'gram' %}active{% endif %}"
+                         data-name="default_input_mode">
+                        <input type="radio"
+                               name="default_input_mode"
+                               value="gram"
+                               {% if tenant.default_input_mode == 'gram' %}checked{% endif %}>
+                        <strong>{% translate "Gram" %}</strong>
+                        <span class="form-hint">{% translate "Ingrediënten invoeren in grammen" %}</span>
+                    </div>
+                    <div class="radio-card {% if tenant.default_input_mode == 'pct' %}active{% endif %}"
+                         data-name="default_input_mode">
+                        <input type="radio"
+                               name="default_input_mode"
+                               value="pct"
+                               {% if tenant.default_input_mode == 'pct' %}checked{% endif %}>
+                        <strong>{% translate "Bakkers %" %}</strong>
+                        <span class="form-hint">{% translate "Ingrediënten invoeren als bakkers percentage" %}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Voorraad bijhouden" %}</h2>
+        </div>
+        <div class="card-body">
+            <div class="form-group">
+                <label class="toggle {% if tenant.voorraad_actief %}on{% endif %}">
+                    <input type="checkbox"
+                           name="voorraad_actief"
+                           {% if tenant.voorraad_actief %}checked{% endif %}>
+                    <span class="toggle-knob"></span>
+                    <span class="toggle-label">{% translate "Voorraad bijhouden aanzetten" %}</span>
+                </label>
+                <span class="form-hint">{% translate "Zet het voorraad-bijhouden aan voor de hele bakkerij: de geschatte voorraad en het tekort-signaal in de productie, en het blok Voorraad op een product. Uit = je ziet nergens voorraad. Wat meetelt bepaal je zelf, per recept (maak-artikelen) of per product (ingekochte artikelen zoals messen en cadeaubonnen)." %}</span>
+            </div>
+        </div>
+    </div>
+    <div class="form-actions">
+        <button type="submit" class="bo-btn bo-btn-primary">{% translate "Opslaan" %}</button>
+        <a href="{% url 'core:settings_tab' tab='recepturen' %}"
+           class="bo-btn bo-btn-secondary">{% translate "Annuleren" %}</a>
+    </div>
+</form>
+{# Verlies-standaard modal (C4). Staat BUITEN het form: de checkboxes mogen niet  #}
+{# stil meesubmitten zonder JS. settings-recepturen.js opent 'm bij een gewijzigde #}
+{# standaard met afwijkende recepten en injecteert de aangevinkte ids in het form. #}
+<div id="verlies-modal"
+     class="bo-modal-overlay"
+     hidden
+     data-has-recipes="{% if deviating_recipes %}true{% else %}false{% endif %}">
+    <div class="bo-modal-card">
+        <h2 class="bo-modal-title">{% translate "Standaard verlies gewijzigd" %}</h2>
+        <p class="vm-intro">
+            {% translate "Deze recepten hebben een eigen instelling. Aangevinkt = laten meebewegen naar de nieuwe standaard (eigen waarde wordt gewist). Vink uit wat z'n eigen waarde houdt." %}
+        </p>
+        {% for recipe in deviating_recipes %}
+            <div class="vm-rec"
+                 data-recipe-id="{{ recipe.id }}"
+                 data-production-loss="{% localize off %}{{ recipe.production_loss|default_if_none:'' }}{% endlocalize %}"
+                 data-bake-loss="{% localize off %}{{ recipe.bake_loss|default_if_none:'' }}{% endlocalize %}">
+                <input type="checkbox"
+                       class="vm-check"
+                       checked
+                       aria-label="{% blocktranslate trimmed with naam=recipe.naam %}Laat {{ naam }} de standaard volgen{% endblocktranslate %}">
+                <div class="vm-body">
+                    <p class="vm-name">{{ recipe.naam }}</p>
+                    <div class="vm-diff">
+                        <span class="vm-diff-item" data-field="production">
+                            <span class="vm-diff-label">{% translate "Productieverlies" %}</span>
+                            <span class="vm-diff-value"></span>
+                        </span>
+                        <span class="vm-diff-item" data-field="bake">
+                            <span class="vm-diff-label">{% translate "Bakverlies" %}</span>
+                            <span class="vm-diff-value"></span>
+                        </span>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+        <div class="bo-modal-actions">
+            <button type="button"
+                    class="bo-btn bo-btn-secondary"
+                    id="verlies-modal-cancel">{% translate "Annuleren" %}</button>
+            <button type="button" class="bo-btn bo-btn-primary" id="verlies-modal-apply">{% translate "Toepassen" %}</button>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,104 @@
+/* Kassatelling in de backoffice: de paar dingen die de gedeelde componenten niet
+   dekken. Page-scoped geladen vanuit templates/kastelling/telscherm.html, naar
+   het precedent van invoices-cards.css.
+
+   De "kt-"-prefix (kassatelling) is dezelfde als in de kassa-schil, maar die
+   pagina heeft zijn eigen inline blok: de twee schillen delen geen CSS, alleen
+   de service en het rekenscript. */
+
+/* Een bedragregel: label links, bedrag rechts op de komma uitgelijnd.
+   .pos-total-row uit pos.css doet dit ook, maar pos.css wordt op een gewone
+   backoffice-pagina niet geladen (base.html laadt hem niet), dus die class zou
+   hier niets doen. */
+.kt-rij {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-md);
+    padding: 6px 0;
+}
+
+.kt-rij--totaal {
+    border-top: 1px solid var(--color-border-light);
+    font-weight: 700;
+}
+
+.kt-bedrag {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    font-weight: 600;
+}
+
+.kt-bedrag--groot {
+    font-family: var(--font-heading);
+    font-size: 1.4rem;
+    color: var(--color-text-accent);
+}
+
+/* Het verschil is het belangrijkste element op het scherm en krijgt kleur plus
+   tekst, nooit kleur alleen. */
+.kt-verschil {
+    border-radius: var(--radius-lg);
+    padding: var(--space-md) var(--space-lg);
+    text-align: center;
+    margin: var(--space-md) 0;
+    background: var(--color-success-light-bg);
+    border: 1px solid var(--color-success);
+}
+
+.kt-verschil.is-boven-grens {
+    background: var(--color-error-light-bg);
+    border-color: var(--color-error);
+}
+
+.kt-verschil-label {
+    display: block;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 700;
+    color: var(--color-text-light);
+}
+
+.kt-verschil-bedrag {
+    display: block;
+    font-family: var(--font-heading);
+    font-size: 2rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+    color: var(--color-success-dark);
+}
+
+.kt-verschil.is-boven-grens .kt-verschil-bedrag {
+    color: var(--color-error);
+}
+
+/* Het regelbedrag onder een coupure-veld. */
+.kt-regelbedrag {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.8rem;
+    color: var(--color-text-light);
+    font-variant-numeric: tabular-nums;
+}
+
+/* .btn zet display:inline-flex en wint daarmee van de UA-regel achter het
+   hidden-attribuut; zonder deze regel blijft een verborgen knop staan. Zelfde
+   patroon als .k-subbar-btn[hidden] in static/css/kassa/cluster_b.css. */
+.kt-knop[hidden] {
+    display: none;
+}
+
+/* Bedragkolom in de lijst: rechts uitgelijnd en op de komma. Er bestaat geen
+   generieke .td-amount in _tables.css, dus een pagina-eigen class naar het
+   precedent van .inv-row-amount in invoices-cards.css. */
+.kt-kolom-bedrag {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* PLAN_KASLADES: keuze van de la boven het telscherm (alleen bij meer dan een la). */
+.kt-la-keuze { display: grid; gap: 6px; max-width: 420px; margin: 12px 0 20px; }
+.kt-la-keuze .form-select { width: 100%; min-width: 0; }

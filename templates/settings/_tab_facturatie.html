@@ -1,0 +1,213 @@
+{% load i18n %}
+{% translate "Niet ingesteld" as t_niet_ingesteld %}
+<form method="post" class="settings-form">
+    {% csrf_token %}
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Automatisch factureren" %}</h2>
+        </div>
+        <div class="card-body">
+            <div class="form-group">
+                <label class="form-label"
+                       style="display:flex;
+                              align-items:center;
+                              gap:8px;
+                              cursor:pointer">
+                    <input type="checkbox"
+                           name="auto_send_invoices"
+                           {% if tenant.auto_send_invoices %}checked{% endif %}>
+                    {% translate "Facturen automatisch versturen" %}
+                </label>
+                <span class="form-hint">
+                    {% if tenant.auto_send_invoices %}
+                        {% translate "Facturen worden automatisch verstuurd met betaallink. Je ontvangt een samenvatting per e-mail." %}
+                    {% else %}
+                        {% translate "Facturen worden als concept aangemaakt. Je reviewt en verstuurt ze zelf." %}
+                    {% endif %}
+                </span>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="invoice_day_of_week">{% translate "Facturatiedag" %}</label>
+                <select id="invoice_day_of_week"
+                        name="invoice_day_of_week"
+                        class="form-input"
+                        style="max-width:240px">
+                    {% for value, label in invoice_day_choices %}
+                        <option value="{{ value }}"
+                                {% if tenant.invoice_day_of_week == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+                <span class="form-hint">
+                    {% translate "Op deze dag worden wekelijkse en tweewekelijkse facturen aangemaakt. Maandelijkse facturen gaan altijd op de 1e." %}
+                </span>
+            </div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Factuurnummering" %}</h2>
+        </div>
+        <div class="card-body">
+            <div class="form-group">
+                <label class="form-label" for="invoice_prefix">{% translate "Factuurprefix" %}</label>
+                <input type="text"
+                       id="invoice_prefix"
+                       name="invoice_prefix"
+                       value="{{ tenant.invoice_prefix }}"
+                       class="form-input"
+                       maxlength="10"
+                       placeholder="KEK">
+                <span class="form-hint">
+                    {% blocktranslate trimmed with nummer=tenant.invoice_prefix %}
+                        Voorbeeld: <strong>{{ nummer }}-2026-0001</strong>
+                    {% endblocktranslate %}
+                </span>
+            </div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Betalingstermijn" %}</h2>
+        </div>
+        <div class="card-body">
+            <div class="form-group">
+                <label class="form-label" for="invoice_payment_terms_days">{% translate "Aantal dagen" %}</label>
+                <input type="number"
+                       id="invoice_payment_terms_days"
+                       name="invoice_payment_terms_days"
+                       value="{{ brandkit.invoice_payment_terms_days }}"
+                       class="form-input"
+                       min="0"
+                       max="90">
+                <span class="form-hint">{% translate "Vervaldatum = factuurdatum + dit aantal dagen" %}</span>
+            </div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Betalingsherinneringen" %}</h2>
+        </div>
+        <div class="card-body">
+            <div class="form-group">
+                <label class="toggle {% if tenant.payment_reminders_enabled_at %}on{% endif %}">
+                    <input type="checkbox"
+                           name="payment_reminders_enabled"
+                           {% if tenant.payment_reminders_enabled_at %}checked{% endif %}>
+                    <span class="toggle-knob"></span>
+                    <span class="toggle-label">{% translate "Herinneringen automatisch versturen" %}</span>
+                </label>
+                <span class="form-hint">
+                    {% if tenant.payment_reminders_enabled_at %}
+                        {% blocktranslate trimmed with datum=tenant.payment_reminders_enabled_at|date:"j F Y, H:i" %}
+                            Aan sinds {{ datum }}. Facturen die op dat moment al over de vervaldatum waren, blijven handmatig.
+                        {% endblocktranslate %}
+                    {% else %}
+                        {% translate "Uit. Onbetaalde facturen herinner je zelf via de knop in de facturenlijst." %}
+                    {% endif %}
+                </span>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="reminder_1_days_after_due">{% translate "1e herinnering" %}</label>
+                <input type="number"
+                       id="reminder_1_days_after_due"
+                       name="reminder_1_days_after_due"
+                       value="{{ tenant.reminder_1_days_after_due }}"
+                       class="form-input form-input--days"
+                       min="1"
+                       max="365">
+                <span class="form-hint">{% translate "Aantal dagen na de vervaldatum." %}</span>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="reminder_2_days_after_r1">{% translate "2e herinnering" %}</label>
+                <input type="number"
+                       id="reminder_2_days_after_r1"
+                       name="reminder_2_days_after_r1"
+                       value="{{ tenant.reminder_2_days_after_r1 }}"
+                       class="form-input form-input--days"
+                       min="1"
+                       max="365">
+                <span class="form-hint">{% translate "Aantal dagen na de 1e herinnering." %}</span>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="dunning_days_after_r2">{% translate "Aanmaning klaarzetten" %}</label>
+                <input type="number"
+                       id="dunning_days_after_r2"
+                       name="dunning_days_after_r2"
+                       value="{{ tenant.dunning_days_after_r2 }}"
+                       class="form-input form-input--days"
+                       min="1"
+                       max="365">
+                <span class="form-hint">
+                    {% translate "Aantal dagen na de 2e herinnering. De aanmaning wordt alleen klaargezet; je controleert en verstuurt hem zelf." %}
+                </span>
+            </div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Wettelijke gegevens op factuur" %}</h2>
+            <span class="badge badge-muted">{% translate "Uit Bedrijfsgegevens" %}</span>
+        </div>
+        <div class="card-body">
+            <p class="form-hint">{% translate "Deze gegevens verschijnen in de footer van elke factuur." %}</p>
+            <div class="form-group">
+                <label class="form-label">{% translate "KVK nummer" %}</label>
+                <div class="form-readonly">
+                    <span class="form-readonly-value">{{ tenant.kvk_number|default:t_niet_ingesteld }}</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">{% translate "BTW nummer" %}</label>
+                <div class="form-readonly">
+                    <span class="form-readonly-value">{{ tenant.btw_number|default:t_niet_ingesteld }}</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">{% translate "IBAN" %}</label>
+                <div class="form-readonly">
+                    <span class="form-readonly-value">{{ tenant.iban|default:t_niet_ingesteld }}</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="bank_account_name">{% translate "Tenaamstelling bankrekening" %}</label>
+                <input type="text"
+                       id="bank_account_name"
+                       name="bank_account_name"
+                       value="{{ tenant.bank_account_name }}"
+                       class="form-input"
+                       maxlength="200"
+                       placeholder="{% translate "Naam zoals op bankrekening" %}">
+                <span class="form-hint">{% translate "Naam zoals op uw bankrekening staat. Laat leeg om bedrijfsnaam te gebruiken." %}</span>
+            </div>
+            <p class="form-hint">
+                <a href="{% url 'core:settings_tab' tab='bedrijf' %}">{% translate "Pas aan in Bedrijfsgegevens" %}</a>
+            </p>
+        </div>
+    </div>
+    <div class="form-actions">
+        <button type="submit" class="bo-btn bo-btn-primary">{% translate "Opslaan" %}</button>
+        <a href="{% url 'core:settings_tab' tab='facturatie' %}"
+           class="bo-btn bo-btn-secondary">{% translate "Annuleren" %}</a>
+    </div>
+</form>
+{% include "settings/_card_geen_omzet_redenen.html" %}
+{% if frequency_summary %}
+    <div class="card" style="margin-top:24px">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Facturatie-overzicht" %}</h2>
+        </div>
+        <div class="card-body">
+            {% for row in frequency_summary %}
+                <div style="display:flex;justify-content:space-between;padding:4px 0">
+                    <span>{{ row.label }}</span>
+                    <span><strong>{{ row.count }}</strong> {% blocktranslate count aantal=row.count %}klant{% plural %}klanten{% endblocktranslate %}</span>
+                </div>
+            {% endfor %}
+            <hr style="margin:8px 0">
+            <div style="display:flex;justify-content:space-between;padding:4px 0">
+                <span><strong>{% translate "Totaal" %}</strong></span>
+                <span><strong>{{ frequency_total }}</strong> {% blocktranslate count aantal=frequency_total %}klant met account{% plural %}klanten met account{% endblocktranslate %}</span>
+            </div>
+        </div>
+    </div>
+{% endif %}

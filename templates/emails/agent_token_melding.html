@@ -1,0 +1,40 @@
+{% extends "emails/base_email.html" %}
+{# Melding aan alle eigenaren: sleutel voor een AI-assistent gemaakt of ingetrokken (ADR-0018). #}
+{# Nooit het geheim of de hash. Geen afmeldknop: dit is een beveiligingsmelding. #}
+{% block email_footer_actions %}{% endblock %}
+{% block preheader %}{{ preheader }}{% endblock %}
+{% block content %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">{{ subject }}</h2>
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">
+        {% if aangemaakt %}
+            {{ wie }} heeft op {{ wanneer|date:"j F Y \o\m H:i" }} een sleutel gemaakt met de naam
+            <strong>{{ label }}</strong> ({{ prefix }}...). Hij verloopt op {{ verloopt_op|date:"j F Y" }}.
+        {% else %}
+            {{ wie }} heeft op {{ wanneer|date:"j F Y \o\m H:i" }} de sleutel
+            <strong>{{ label }}</strong> ({{ prefix }}...) ingetrokken. Hij werkt niet meer.
+        {% endif %}
+    </p>
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">Rechten: {{ rechten|join:", " }}.</p>
+{% endblock %}
+{% block extra_content %}
+    <p style="margin: 0;
+              font-family: {{ font_body }};
+              font-size: 13px;
+              line-height: 1.5;
+              color: {{ text_light }}">
+        Herken je dit niet? Trek de sleutel direct in via Instellingen, Koppelingen,
+        Agent-toegang, en wijzig je wachtwoord.
+    </p>
+{% endblock %}

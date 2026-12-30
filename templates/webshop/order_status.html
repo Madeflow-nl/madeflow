@@ -1,0 +1,231 @@
+{% extends "webshop/base.html" %}
+{% load static i18n %}
+{% block title %}
+    {% blocktranslate with nummer=order_number %}Bestelling {{ nummer }}{% endblocktranslate %} | {{ tenant_name }}
+{% endblock %}
+{% block content %}
+    {% translate "Bestelling niet gevonden" as t_niet_gevonden %}
+    {% blocktranslate asvar t_bestelling with nummer="%(nummer)s" %}Bestelling {{ nummer }}{% endblocktranslate %}
+    {% blocktranslate asvar t_track with code="%(code)s" %}Track & trace: {{ code }}{% endblocktranslate %}
+    {% blocktranslate asvar t_afhalen_op with datum="%(datum)s" %}Afhalen op {{ datum }}{% endblocktranslate %}
+    <div x-data="{ order: null, loading: true, error: null, rated: new URLSearchParams(window.location.search).get('rated'), async init() { await this.loadOrder(); const fromMollie = (document.referrer || '').includes('mollie.com'); if (fromMollie && this.order) { const startTotal = this.order.total; for (let i = 0; i < 5; i++) { await new Promise(r => setTimeout(r, 1000)); await this.loadOrder(); if (this.order && this.order.total !== startTotal) break; } } }, async loadOrder() { try { const response = await fetch('/api/orders/{{ tracking_token }}/status/'); if (!response.ok) { throw new Error('{{ t_niet_gevonden|escapejs }}'); } this.order = await response.json(); } catch (e) { this.error = e.message; } finally { this.loading = false; } }, formatPrice(amount) { return (window.WinkelBedrag && WinkelBedrag.vreemd(amount)) || new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' }).format(amount); }, formatDate(dateStr) { if (!dateStr) return ''; const date = new Date(dateStr + 'T00:00:00'); const taal = (document.documentElement.lang || 'nl').slice(0, 2); if (taal !== 'nl' && window.Intl) { try { return date.toLocaleDateString(taal === 'en' ? 'en-GB' : taal, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) {} } const days = ['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag']; const months = ['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december']; return `${days[date.getDay()]} ${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}`; } }">
+        <!-- Loading state -->
+        <div x-show="loading" class="status-page">
+            <div class="status-loader">
+                <div class="loader-spinner"></div>
+            </div>
+            <p>{% translate "Bestelling ophalen..." %}</p>
+        </div>
+        <!-- Error state -->
+        <div x-show="error && !loading" class="status-page">
+            <div class="status-icon status-icon-failed">
+                <svg xmlns="http://www.w3.org/2000/svg"
+                     width="48"
+                     height="48"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2"
+                     stroke-linecap="round"
+                     stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="15" y1="9" x2="9" y2="15"></line>
+                    <line x1="9" y1="9" x2="15" y2="15"></line>
+                </svg>
+            </div>
+            <h1>{{ t_niet_gevonden }}</h1>
+            <p class="status-message" x-text="error"></p>
+        </div>
+        <!-- Order status -->
+        <template x-if="order && !loading">
+            <div class="status-page">
+                <template x-if="rated === 'true'">
+                    <div class="order-status-badge status-ready" style="margin-bottom: 16px">
+                        <span>{% translate "Bedankt voor je beoordeling!" %}</span>
+                    </div>
+                </template>
+                <template x-if="order.payment_status === 'paid' || order.payment_status === 'on_account' || order.payment_status === 'cod'">
+                    <div class="status-icon success">
+                        <svg viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="2.5"
+                             stroke-linecap="round"
+                             stroke-linejoin="round">
+                            <polyline points="20 6 9 17 4 12" />
+                        </svg>
+                    </div>
+                </template>
+                <template x-if="order.payment_status === 'pending'">
+                    <div class="status-icon warning">
+                        <svg viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="2.5"
+                             stroke-linecap="round"
+                             stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10" />
+                            <polyline points="12 6 12 12 16 14" />
+                        </svg>
+                    </div>
+                </template>
+                <template x-if="order.payment_status === 'not_paid'">
+                    <div class="status-icon error">
+                        <svg viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="2.5"
+                             stroke-linecap="round"
+                             stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10" />
+                            <line x1="15" y1="9" x2="9" y2="15" />
+                            <line x1="9" y1="9" x2="15" y2="15" />
+                        </svg>
+                    </div>
+                </template>
+                <h1 class="status-title"
+                    x-text="'{{ t_bestelling|escapejs }}'.split('%(nummer)s').join(order.order_number)"></h1>
+                <p class="status-subtitle">
+                    {% translate "Status:" %} <strong x-text="order.status_label"></strong>
+                </p>
+                {# Volgstappen bij post (docs/features/verzendkoppeling.md); de klant blijft op deze pagina. #}
+                <template x-if="order.verzending">
+                    <div class="order-card">
+                        <div class="confirmation-timeline">
+                            <template x-for="stap in order.verzending.stappen" :key="stap.sleutel">
+                                <div class="tl-step"
+                                     :class="{ 'tl-done': stap.klaar }"
+                                     :aria-current="stap.huidig ? 'step' : null">
+                                    <div class="tl-dot"></div>
+                                    <div>
+                                        <p class="tl-label">
+                                            <span x-show="stap.huidig"><strong x-text="stap.label"></strong></span>
+                                            <span x-show="!stap.huidig" x-text="stap.label"></span>
+                                        </p>
+                                        <template x-if="stap.huidig && stap.sleutel === 'onderweg'">
+                                            <p class="tl-detail">{% translate "Je pakje is onderweg met PostNL." %}</p>
+                                        </template>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                        <template x-if="order.verzending.track_trace_code">
+                            <div class="order-fulfilment">
+                                <div>
+                                    <p class="of-label"
+                                       x-text="'{{ t_track|escapejs }}'.split('%(code)s').join(order.verzending.track_trace_code)">
+                                    </p>
+                                    <template x-if="order.verzending.track_trace_url">
+                                        <p class="of-detail">
+                                            <a :href="order.verzending.track_trace_url"
+                                               target="_blank"
+                                               rel="noopener">{% translate "Volg bij PostNL" %}</a>
+                                        </p>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+                <div class="order-card">
+                    <div class="order-header">
+                        <span class="order-label">{% translate "Besteloverzicht" %}</span>
+                        <span class="order-number" x-text="'#' + order.order_number"></span>
+                    </div>
+                    <div class="order-items">
+                        <template x-for="item in order.items" :key="item.product_name">
+                            <div class="order-item">
+                                <span class="oi-info">
+                                    <template x-if="item.image_url">
+                                        <img :src="item.image_url" alt="" class="oi-img" loading="lazy">
+                                    </template>
+                                    <template x-if="!item.image_url">
+                                        <span class="oi-img oi-img-placeholder"></span>
+                                    </template>
+                                    <span>
+                                        <span class="oi-name" x-text="item.product_name"></span>
+                                        <span class="oi-qty" x-text="'× ' + item.quantity"></span>
+                                    </span>
+                                </span>
+                                <span class="oi-price" x-text="formatPrice(item.total_incl_vat)"></span>
+                            </div>
+                        </template>
+                    </div>
+                    <div class="order-totals">
+                        <div class="ot-row grand">
+                            <span>{% translate "Totaal" %}</span>
+                            <span x-text="formatPrice(order.total)"></span>
+                        </div>
+                    </div>
+                    <template x-if="order.fulfilment_type === 'pickup'">
+                        <div class="order-fulfilment">
+                            <svg class="of-icon"
+                                 viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.8"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round">
+                                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                                <polyline points="9 22 9 12 15 12 15 22" />
+                            </svg>
+                            <div>
+                                <p class="of-label"
+                                   x-text="'{{ t_afhalen_op|escapejs }}'.split('%(datum)s').join(formatDate(order.pickup_date))">
+                                </p>
+                                <template x-if="order.pickup_location">
+                                    <p class="of-detail" x-text="order.pickup_location"></p>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+                    <template x-if="order.fulfilment_type === 'delivery'">
+                        <div class="order-fulfilment">
+                            <svg class="of-icon"
+                                 viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.8"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round">
+                                <rect x="1" y="3" width="15" height="13" />
+                                <polygon points="16 8 20 8 23 11 23 16 16 16 16 8" />
+                                <circle cx="5.5" cy="18.5" r="2.5" />
+                                <circle cx="18.5" cy="18.5" r="2.5" />
+                            </svg>
+                            <div>
+                                <p class="of-label">{% translate "Bezorging" %}</p>
+                                <p class="of-detail">{% translate "Je bestelling wordt bezorgd." %}</p>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+                {% include "webshop/_retour_aanmelden.html" %}
+                <template x-if="order.herroepen">
+                    <div class="order-card retour-blok">
+                        <template x-if="order.herroepen.open">
+                            <a class="btn btn-secondary retour-knop" :href="order.herroepen.url">{% translate "Herroepen" %}</a>
+                        </template>
+                        <template x-if="!order.herroepen.open">
+                            <p class="retour-melding">{% translate "De bedenktijd is voorbij, neem contact op met de bakkerij." %}</p>
+                        </template>
+                    </div>
+                </template>
+                <p class="status-note">{% translate "Vragen over je bestelling? Neem contact met ons op." %}</p>
+                <div class="btn-row" style="margin-top: 24px">
+                    <a href="{% url 'shop-products' %}" class="btn btn-primary">{% translate "Terug naar de winkel" %}</a>
+                    {% if is_owner %}
+                        <a href="{% url 'shop-order-edit' order_id %}" class="btn btn-secondary">{% translate "Bekijken / wijzigen" %}</a>
+                    {% endif %}
+                </div>
+            </div>
+        </template>
+        {# COMMIT_19: account-prompt voor guests, alleen tonen als context-vars aanwezig zijn #}
+        {% if create_account_url and not request.user.is_authenticated %}
+            <div style="margin-top: 24px">{% include "webshop/_account_prompt.html" %}</div>
+        {% endif %}
+    </div>
+{% endblock %}
+{% block extra_js %}
+    <script src="{% static 'js/webshop/retour.js' %}?v={{ static_version }}"></script>
+{% endblock %}

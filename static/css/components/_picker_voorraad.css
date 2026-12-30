@@ -1,0 +1,43 @@
+/*
+ * Voorraad-signaal in de gedeelde product-picker (kassa + backoffice).
+ *
+ * Eigen bestand omdat pos.css op de shrink-only worklist staat; geladen door
+ * templates/orders/_product_picker.html zodat het op alle picker-schermen
+ * meekomt. Alleen design-tokens, geen hardcoded kleuren.
+ *
+ * Bewust een ZACHT signaal, geen blokkade: de balie mag doorverkopen uit wat er
+ * fysiek nog ligt, ook onder nul. De webshop is de muur, de kassa is de bakker
+ * die zelf kijkt.
+ */
+
+.pos-voorraad-chip {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--color-background-dark);
+  color: var(--color-text-light);
+  font: 500 11px/1.5 var(--font-ui);
+  white-space: nowrap;
+}
+
+/* Bijna op: dezelfde waarschuwkleur als elders, zodat de bakker het herkent. */
+.pos-voorraad-chip.is-low {
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+}
+
+/* Op (of eronder): rood, maar de tegel blijft aantikbaar. */
+.pos-voorraad-chip.is-out {
+  background: var(--color-error-light-bg);
+  color: var(--color-error);
+}
+
+/* In de tegel hangt de chip onder de naam, naast de prijs. */
+.pos-tile-body .pos-voorraad-chip {
+  margin-top: 2px;
+}
+
+/* In een variantknop staat de chip achter de naam: elke variant telt apart. */
+.pos-variant-btn .pos-voorraad-chip {
+  margin-left: 6px;
+}

@@ -1,0 +1,79 @@
+{% comment %}
+Betaaltegels van Afhalen met Cadeaubon erbij (afhalen.html), onder de Pin-tegel.
+Zelfde volgorde als de toonbank (keuze eigenaar 5 dec 2026): met bitcoin Contant en Splitsen,
+daaronder Bitcoin, Cadeaubon en QR; zonder bitcoin twee bij twee: Contant en QR, dan Cadeaubon
+en Splitsen. Alleen ingesloten als cadeaubonnen aan staan; anders blijft Afhalen zoals het was.
+{% endcomment %}
+{% load i18n %}
+{% if bitcoin_available %}
+    <div class="k-pay-duo">
+        <button type="button"
+                class="k-btn-pay"
+                :disabled="busy"
+                @click="settleAndPickup(openOrder, 'contant')">
+            {% include "kassa/_betaal_icoon.html" with weg="contant" %}
+            <span>{% translate "Contant" %}</span>
+        </button>
+        <button type="button"
+                class="k-btn-pay"
+                :disabled="busy"
+                @click="openSplitsen()">
+            {% include "kassa/_betaal_icoon.html" with weg="splitsen" %}
+            <span>{% translate "Splitsen" context "rekening splitsen" %}</span>
+        </button>
+    </div>
+    <div class="k-pay-trio">
+        <button type="button"
+                class="k-btn-pay"
+                :disabled="busy"
+                @click="startBitcoin(openOrder)">
+            {% include "kassa/_betaal_icoon.html" with weg="bitcoin" %}
+            <span>Bitcoin</span>
+        </button>
+        <button type="button"
+                class="k-btn-pay"
+                :disabled="busy"
+                @click="openCadeaubon()">
+            {% include "kassa/_betaal_icoon.html" with weg="cadeaubon" %}
+            <span>{% translate "Cadeaubon" %}</span>
+        </button>
+        <button type="button"
+                class="k-btn-pay"
+                :disabled="busy"
+                @click="startQr(openOrder)">
+            {% include "kassa/_betaal_icoon.html" with weg="qr" %}
+            <span>QR</span>
+        </button>
+    </div>
+{% else %}
+    <div class="k-pay-duo">
+        <button type="button"
+                class="k-btn-pay"
+                :disabled="busy"
+                @click="settleAndPickup(openOrder, 'contant')">
+            {% include "kassa/_betaal_icoon.html" with weg="contant" %}
+            <span>{% translate "Contant" %}</span>
+        </button>
+        <button type="button"
+                class="k-btn-pay"
+                :disabled="busy"
+                @click="startQr(openOrder)">
+            {% include "kassa/_betaal_icoon.html" with weg="qr" %}
+            <span>QR</span>
+        </button>
+        <button type="button"
+                class="k-btn-pay"
+                :disabled="busy"
+                @click="openCadeaubon()">
+            {% include "kassa/_betaal_icoon.html" with weg="cadeaubon" %}
+            <span>{% translate "Cadeaubon" %}</span>
+        </button>
+        <button type="button"
+                class="k-btn-pay"
+                :disabled="busy"
+                @click="openSplitsen()">
+            {% include "kassa/_betaal_icoon.html" with weg="splitsen" %}
+            <span>{% translate "Splitsen" context "rekening splitsen" %}</span>
+        </button>
+    </div>
+{% endif %}

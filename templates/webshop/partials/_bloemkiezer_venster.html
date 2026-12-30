@@ -1,0 +1,50 @@
+{% comment %}
+Inhoud van het bloemkiezer-venster in de webshop (docs/features/winkelpaginas.md,
+"Bloemkiezer"). Opgehaald bij de eerste klik op het knopje; bloemkiezer.js wisselt de panelen.
+Keuzenaam en -uitleg en de kennislinks blijven NL (eigen inhoud, besluit 1a en 46T019).
+{% endcomment %}
+{% load i18n %}
+{% get_current_language as paginataal %}
+<div class="bk-venster__kop">
+    <div>
+        <span class="bk-eyebrow">{% translate "Bloemkiezer" %}</span>
+        <h2 class="bk-venster__titel" id="bk-titel">{% translate "Welke bloem heb je nodig?" %}</h2>
+    </div>
+    <button type="button"
+            class="bk-venster__sluit"
+            data-bk-sluit
+            aria-label="{% translate "Sluiten" %}">&times;</button>
+</div>
+<ul class="bk-keuzes">
+    {% for advies in adviezen %}
+        <li>
+            <button type="button"
+                    class="bk-keuze"
+                    data-bk-keuze="{{ advies.keuze.slug }}"
+                    aria-pressed="false">
+                {% if advies.foto %}
+                    <img class="bk-keuze__foto"
+                         src="{{ advies.foto }}"
+                         alt=""
+                         width="360"
+                         height="200"
+                         loading="lazy">
+                {% else %}
+                    <span class="bk-keuze__foto" aria-hidden="true"></span>
+                {% endif %}
+                <span class="bk-keuze__naam"
+                      {% if paginataal != "nl" %}lang="nl"{% endif %}>{{ advies.keuze.naam }}</span>
+                <span class="bk-keuze__kort"
+                      {% if paginataal != "nl" %}lang="nl"{% endif %}>{{ advies.keuze.kort }}</span>
+            </button>
+        </li>
+    {% endfor %}
+</ul>
+{% for advies in adviezen %}
+    <section data-bk-paneel="{{ advies.keuze.slug }}" hidden>
+        {% include "webshop/partials/_bloemadvies.html" with advies=advies in_webshop=True %}
+    </section>
+{% endfor %}
+<p class="bk-venster__voet">
+    {% translate "Meer weten?" %} <span {% if paginataal != "nl" %}lang="nl"{% endif %}><a href="{{ winkel_basis }}{% url 'shop-winkel-kennis-bloemtypen' %}">Alle bloemtypen vergeleken</a> · <a href="{{ winkel_basis }}{% url 'shop-winkel-kennis-watertemperatuur' %}">Watertemperatuur uitrekenen</a></span>
+</p>

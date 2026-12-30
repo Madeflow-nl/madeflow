@@ -1,0 +1,59 @@
+{% extends "emails/base_email.html" %}
+{% load i18n mail_taal %}
+{# Retour ontvangen en terugbetaling; vaste tekst in de mailtaal (76T005). #}
+{% block preheader %}
+    {% mailtaal %}
+        {% translate "We hebben je retour ontvangen." %}
+    {% endmailtaal %}
+{% endblock %}
+{% block status_banner %}
+    {% mailtaal %}
+        {% translate "Retour ontvangen" as t_banner %}
+    {% endmailtaal %}
+    {% include "emails/components/_status_banner.html" with banner_text=t_banner banner_color=success banner_tint=success_tint %}
+{% endblock %}
+{% block content %}
+    {% mailtaal %}
+        {% blocktranslate asvar t_hoi with naam=voornaam %}Hoi {{ naam }},{% endblocktranslate %}
+        {% blocktranslate asvar t_ontvangen with nummer=order_number %}We hebben je retour bij bestelling #{{ nummer }} ontvangen:{% endblocktranslate %}
+        {% if refund_via_mollie %}
+            {% blocktranslate asvar t_geld %}We storten {{ bedrag }} terug op de rekening waarmee je betaalde. Je hoeft hiervoor niets te doen.{% endblocktranslate %}
+        {% else %}
+            {% blocktranslate asvar t_geld %}We maken {{ bedrag }} binnenkort naar je over.{% endblocktranslate %}
+        {% endif %}
+        {% translate "De creditfactuur zit als PDF bij deze mail." as t_pdf %}
+    {% endmailtaal %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">{{ t_hoi }}</h2>
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">
+        {{ t_ontvangen }}
+        {% for regel in regels %}
+            <br>
+            {{ regel }}
+        {% endfor %}
+    </p>
+    <p style="margin: 0 0 24px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">
+        {{ t_geld }}
+        {{ t_pdf }}
+    </p>
+{% endblock %}
+{% block cta %}
+    {% mailtaal %}
+        {% translate "Bekijk je retour" as t_knop %}
+    {% endmailtaal %}
+    {% include "emails/components/_cta_button.html" with cta_url=cta_url cta_text=t_knop %}
+{% endblock %}
+{% block extra_content %}
+    {% include "emails/components/_contact_block.html" %}
+{% endblock %}

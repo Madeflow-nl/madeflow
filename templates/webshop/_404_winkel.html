@@ -1,0 +1,47 @@
+{# 404 van de winkelweergave "rijen" (docs/features/winkelweergave.md): meteen verder met zoeken of een categorie. #}
+{% load i18n %}
+<div class="winkel-404">
+    <h1 class="winkel-404__titel">{% translate "Deze pagina is er niet (meer)" %}</h1>
+    <p class="winkel-404__tekst">
+        {% translate "Misschien is het product verhuisd of heeft het een andere naam gekregen. Zoek het op, of kies een categorie." %}
+    </p>
+    <form class="winkel-404__zoek"
+          method="get"
+          action="{% url 'shop-products' %}"
+          role="search">
+        <svg viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.8"
+             aria-hidden="true">
+            <circle cx="11" cy="11" r="6.5" />
+            <path d="m16 16 4 4" />
+        </svg>
+        <input type="search"
+               name="zoek"
+               placeholder="{% translate "Zoek in de winkel…" %}"
+               aria-label="{% translate "Zoek in de winkel" %}"
+               enterkeyhint="search">
+        <button type="submit">{% translate "Zoeken" %}</button>
+    </form>
+    {% if categories %}
+        <div class="winkel-404__tegels">
+            {% for c in categories %}
+                <a href="{% url 'shop-products' %}?categorie={{ c.slug|urlencode }}">
+                    {% if c.foto %}<img src="{{ c.foto }}" alt="" loading="lazy">{% endif %}
+                    <span>{{ c.name }}</span>
+                </a>
+            {% endfor %}
+        </div>
+    {% elif products %}
+        <div class="winkel-404__tegels">
+            {% for product in products %}
+                <a href="{% url 'shop-products' %}?zoek={{ product.name|urlencode }}">
+                    {% if product.image %}<img src="{{ product.image.url }}" alt="" loading="lazy">{% endif %}
+                    <span>{{ product.name }}</span>
+                </a>
+            {% endfor %}
+        </div>
+    {% endif %}
+    <a href="{% url 'shop-products' %}?browse=1" class="winkel-404__knop">{% translate "Naar de winkel" %}</a>
+</div>

@@ -1,0 +1,189 @@
+/* Winkelpagina's in het webshopjasje (ADR-0016, docs/features/winkelpaginas.md "Op het bestel-domein").
+   Eindbeeld: docs/mockups/productpagina-in-de-webshop.html. Alleen webshoptokens (--color-*),
+   zodat elke bakkerij haar eigen kleuren krijgt. Het raster met het vaste mandje komt uit
+   .page-layout--winkel (_winkel.css). */
+
+.wp-zoekkop { margin: 18px 0 6px; }
+.wp-verborgen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.wp-zoekkop .winkel-vak { text-decoration: none; color: inherit; }
+
+.wp-kruimel { font-size: .85rem; color: var(--color-text-light); padding: 10px 0 14px; }
+.wp-kruimel ol { list-style: none; display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; }
+.wp-kruimel li + li::before { content: "\203A"; margin-right: 4px; }
+.wp-kruimel a { color: var(--color-text-light); }
+
+.wp-kaart {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-light);
+    border-radius: 16px;
+    overflow: hidden;
+}
+.wp-kaart + .wp-kaart { margin-top: 24px; }
+
+/* Bovenkaart: foto links, kopen rechts */
+.wp-pp { display: grid; grid-template-columns: 1fr 1fr; }
+.wp-pp__foto img { width: 100%; height: 100%; object-fit: cover; display: block; aspect-ratio: 1 / 1; }
+.wp-pp__foto-leeg {
+    display: flex; align-items: center; justify-content: center; height: 100%; min-height: 240px;
+    background: var(--color-background-light); color: var(--color-text-light);
+}
+.wp-pp__info { padding: 32px 36px; display: flex; flex-direction: column; }
+.wp-cat {
+    font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; font-weight: 700;
+    color: var(--color-text-accent); margin: 0;
+}
+.wp-pp h1 {
+    font-family: var(--font-heading, inherit); font-weight: 500; font-size: 2.1rem; line-height: 1.15;
+    margin: .35rem 0 .2rem; color: var(--color-text); display: inline-block; align-self: flex-start;
+    padding-bottom: .5rem; border-bottom: 2px solid var(--color-accent);
+}
+.wp-pp .pp__herkomst { margin: .9rem 0 0; font-weight: 600; color: var(--color-text); }
+.wp-bio { margin: .15rem 0 0; font-size: .92rem; color: var(--color-success); }
+.wp-bio a { color: inherit; }
+.wp-kort { color: var(--color-text-light); line-height: 1.6; margin: .9rem 0 0; }
+.wp-klein { font-size: .9rem; color: var(--color-text-light); margin: .6rem 0 0; }
+
+/* Zakken: radio's als tegels (44 px of meer) */
+.wp-keuze { margin: 1.1rem 0 1.2rem; }
+.wp-zak { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.wp-zak__legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.wp-zak input { position: absolute; opacity: 0; pointer-events: none; }
+.wp-zak label {
+    display: block; min-height: 44px; border: 1px solid var(--color-border); border-radius: 10px;
+    padding: 10px 4px; text-align: center; background: var(--color-background-light);
+    font-weight: 600; color: var(--color-text); cursor: pointer;
+}
+.wp-zak label small { display: block; font-weight: 400; color: var(--color-text-light); font-size: .78rem; }
+.wp-zak input:checked + label {
+    border-color: var(--color-accent); box-shadow: inset 0 0 0 1px var(--color-accent);
+    background: var(--color-accent-light);
+}
+.wp-zak input:focus-visible + label { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.wp-zak__toon { grid-column: 1 / -1; }
+
+/* Prijs en knop */
+.wp-koop { margin-top: auto; border-top: 1px dashed var(--color-border); padding-top: 18px; }
+.wp-prijs {
+    font-family: var(--font-heading, inherit); font-size: 1.9rem; font-weight: 700;
+    color: var(--color-text-accent); margin: 0 0 12px;
+}
+.wp-prijs small { font-size: .85rem; font-weight: 400; color: var(--color-text-light); margin-left: .4rem; }
+.wp-prijs--uit { font-size: 1.2rem; color: var(--color-text-light); }
+.wp-rij { display: flex; gap: 12px; }
+.wp-knop {
+    flex: 1; display: flex; align-items: center; justify-content: center; min-height: 50px;
+    background: var(--color-button); color: var(--color-text-button); border: 0; border-radius: 10px;
+    font: inherit; font-weight: 700; text-decoration: none; cursor: pointer;
+}
+.wp-knop:hover { background: var(--color-button-hover); }
+.wp-gelukt { margin: 10px 0 0; font-size: .9rem; color: var(--color-success); min-height: 1.2em; }
+
+/* Het verhaal (_product_meer.html) */
+.wp-meer { padding: 8px 36px 36px; }
+.wp-meer h2 {
+    font-family: var(--font-heading, inherit); font-weight: 500; font-size: 1.4rem; color: var(--color-text);
+    margin: 1.8rem 0 .5rem; display: inline-block; padding-bottom: .35rem; border-bottom: 2px solid var(--color-accent);
+}
+.wp-meer p, .wp-meer li, .wp-meer td, .wp-meer dd { color: var(--color-text); line-height: 1.6; }
+.wp-meer a { color: var(--color-text-accent); }
+.wp-meer .vgl { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.wp-meer .vgl th, .wp-meer .vgl td { text-align: left; padding: .45rem .5rem; border-bottom: 1px solid var(--color-border-light); }
+.wp-meer .vgl tr.dit { background: var(--color-accent-light); font-weight: 600; }
+.wp-meer .keur { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.wp-meer .keur > div, .wp-meer .boer, .wp-meer .tip {
+    background: var(--color-background-light); border: 1px solid var(--color-border-light);
+    border-radius: 12px; padding: 16px 20px; margin: 16px 0;
+}
+.wp-meer .tip { border-left: 3px solid var(--color-accent); }
+.wp-meer .tip strong { display: block; }
+.wp-meer .boer { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.wp-meer .boer__feiten { list-style: none; padding: 0; }
+.wp-meer .boer__feiten span, .wp-meer .boer__bron { display: block; font-size: .8rem; color: var(--color-text-light); }
+.wp-meer img { max-width: 100%; border-radius: 10px; }
+.wp-meer .uitklap { margin: .4rem 0; }
+.wp-meer .uitklap summary { cursor: pointer; }
+.wp-meer dt { font-weight: 600; }
+.wp-meer dd { margin: 0 0 .5rem; }
+
+/* Kaarten, rijen en blokken komen uit het assortiment (.winkel in _winkel.css); hier alleen
+   wat een server-gerenderde link-kaart extra nodig heeft. */
+.wp-kaartje { text-decoration: none; color: inherit; }
+.wp-kaartje .price-row { display: flex; justify-content: space-between; align-items: baseline; }
+.wp-kaartje .btn-order { display: flex; align-items: center; justify-content: center; }
+/* De knoppen en kaarten van het assortiment zijn links zonder streep; tekstlinks in een
+   leespagina (bloemkiezer) houden hun streep en accentkleur. */
+.wp .winkel :is(.card, .winkel-rij__titelknop, .winkel-rij__naar, .winkel-eind, .winkel-kruimel__terug) { text-decoration: none; }
+.wp .winkel a.winkel-rij__titelknop:hover { text-decoration: underline; }
+/* Bloemkiezer in het jasje: tekst in het lichte paneel met de binnenruimte van het assortiment. */
+.wp .kennis.winkel > .winkel-blok { padding: 22px; margin: 0; }
+.wp-verwant { padding: 24px 0 0; }
+.wp-paginas { display: flex; justify-content: center; align-items: center; gap: 18px; margin-top: 20px; font-size: .9rem; }
+
+/* Overige winkelpagina's (thema-inhoud in webshop/winkel/basis.html): het thema-raster
+   (.wrap) vult hier de kolom naast het mandje, en losse tekstlinks krijgen de accentkleur
+   van de webshop in plaats van de browserstandaard. */
+.wp-thema .wrap, .wp-thema .wrap--narrow, .wp-thema .wrap--mid { width: auto; margin-inline: 0; }
+.wp-thema .page-main a:not(.btn):not(.wk-kaart):not(.winkel-vak):not(.card):not(.winkel-rij__titelknop):not(.winkel-rij__naar):not(.winkel-eind):not(.winkel-kruimel__terug):not(.bk-keuze):not(.bk-prod__link):not(.bk-recept):not(.bk-chips a) { color: var(--color-text-accent); }
+
+@media (max-width: 999px) {
+    /* Het assortiment loopt op mobiel van rand tot rand (rijen scrollen opzij); een
+       leespagina krijgt een kantlijn van 16 px. */
+    .page-layout--winkel.wp > .page-main { padding-inline: 16px; }
+    .wp-meer .vgl { display: block; overflow-x: auto; font-size: .85rem; }
+}
+
+@media (max-width: 1000px) {
+    .wp-pp { grid-template-columns: minmax(0, 1fr); }
+    .wp-pp__foto { order: 2; }
+    .wp-pp__info { padding: 20px; }
+    .wp-pp h1 { font-size: 1.6rem; }
+    .wp-zak { grid-template-columns: repeat(2, 1fr); }
+    .wp-meer { padding: 4px 18px 24px; }
+    .wp-meer .keur, .wp-meer .boer { grid-template-columns: 1fr; }
+}
+
+/* Dagvenster: afhaalpunt en dag kiezen voor vers brood (winkel-dagvenster.js) */
+.wp-link {
+    background: none; border: 0; padding: 0; font: inherit; color: var(--color-text-accent);
+    text-decoration: underline; cursor: pointer; margin-left: 4px;
+}
+.wp-dv__achter { position: fixed; inset: 0; z-index: 9000; background: var(--color-text); opacity: .35; }
+.wp-dv__doos {
+    position: fixed; z-index: 9001; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: min(480px, calc(100vw - 32px)); max-height: calc(100vh - 48px); overflow-y: auto;
+    background: var(--color-surface); color: var(--color-text); border-radius: 16px; padding: 22px;
+}
+.wp-dv__doos h2 { margin: 0 32px 4px 0; font-family: var(--font-heading, inherit); font-weight: 500; font-size: 1.3rem; }
+.wp-dv__sub { margin: 0; color: var(--color-text-light); font-size: .9rem; line-height: 1.5; }
+.wp-dv__dicht {
+    position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border: 0; border-radius: 50%;
+    background: var(--color-background-light); color: var(--color-text); font-size: 1.3rem; cursor: pointer;
+}
+.wp-dv__lijst { margin-top: 6px; color: var(--color-text-light); font-size: .9rem; }
+.wp-dv__plek {
+    margin: 10px 0 0; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: 12px;
+    background: var(--color-background-light); color: var(--color-text);
+}
+.wp-dv__naam { display: block; }
+.wp-dv__adres { display: block; font-size: .85rem; color: var(--color-text-light); }
+.wp-dv__geen { margin: 8px 0 0; font-size: .85rem; color: var(--color-text-light); }
+.wp-dv__dagen { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.wp-dv__dag, .wp-dv__kdag.is-open {
+    border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface);
+    color: var(--color-text); font: inherit; font-size: .85rem; cursor: pointer;
+}
+.wp-dv__dag { padding: 7px 11px; min-height: 36px; }
+.wp-dv__dag:hover, .wp-dv__kdag.is-open:hover { border-color: var(--color-accent); background: var(--color-accent-light); }
+.wp-dv__ander { display: inline-block; margin-top: 10px; background: none; border: 0; padding: 0; font: inherit;
+    font-size: .85rem; color: var(--color-text-accent); text-decoration: underline; cursor: pointer; }
+.wp-dv__kal { margin-top: 10px; }
+.wp-dv__kalkop { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.wp-dv__maand { font-weight: 600; text-transform: capitalize; }
+.wp-dv__nav { width: 36px; height: 36px; border: 1px solid var(--color-border-light); border-radius: 8px;
+    background: var(--color-surface); color: var(--color-text); font-size: 1.2rem; cursor: pointer; }
+.wp-dv__nav:disabled { opacity: .35; cursor: default; }
+.wp-dv__rooster { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.wp-dv__wd { font-size: .75rem; color: var(--color-text-light); }
+.wp-dv__kdag { min-height: 36px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: .85rem;
+    color: var(--color-text-light); opacity: .5; }
+.wp-dv__kdag.is-open { opacity: 1; font-weight: 600; }

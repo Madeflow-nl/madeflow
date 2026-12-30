@@ -1,0 +1,269 @@
+{% comment %}
+Kassa Geschiedenis (COMMIT_3): read-only lijst van de winkelorders van de
+afgelopen week (kassa-verkopen + afgehaalde voorbestellingen), op datum
+gegroepeerd met de nieuwste boven. Bron: order_list_api?filter=geschiedenis.
+Controller: static/js/kassa/geschiedenis.js. Retour volgt in COMMIT_4.
+Hergebruikt de .k-afhaal-* kaart-classes uit shell.html.
+{% endcomment %}
+{% load i18n %}
+{% blocktranslate asvar t_tekst with tekst="%(tekst)s" %}tekst: “{{ tekst }}”{% endblocktranslate %}
+{% blocktranslate asvar t_heeft_factuur with nummer="%(nummer)s" adres="%(adres)s" %}Deze bestelling heeft al factuur {{ nummer }}. Hij gaat opnieuw naar {{ adres }}.{% endblocktranslate %}
+{% translate "het adres op de factuur" as t_adres_op_factuur %}
+{% translate "Versturen..." as t_versturen %}
+{% translate "Verstuur opnieuw" as t_verstuur_opnieuw %}
+{% translate "Maak en verstuur factuur" as t_maak_verstuur %}
+<div class="k-afhaal k-orders-panel"
+     x-data="kassaGeschiedenis()"
+     x-ignore
+     data-k-later>
+    {# Omkaderd wit paneel; de zoekbalk staat in de Orders-balk (shell). #}
+    <template x-if="loading">
+        <p class="k-afhaal-status">{% translate "Laden..." %}</p>
+    </template>
+    <template x-if="loadError">
+        <p class="k-afhaal-status k-afhaal-status--error" x-text="loadError"></p>
+    </template>
+    <template x-if="!loading && !loadError && filteredOrders.length === 0">
+        <div class="k-empty">
+            <span class="k-empty-icon" aria-hidden="true">&#128722;</span>
+            <span class="k-empty-title">{% translate "Geschiedenis" %}</span>
+            <span>{% translate "Nog geen verkopen deze week." %}</span>
+        </div>
+    </template>
+    <template x-for="group in groupedOrders" :key="group.label">
+        <div class="k-hist-group">
+            <h3 class="k-hist-daglabel" x-text="group.label"></h3>
+            <div class="k-afhaal-list">
+                <template x-for="order in group.orders" :key="order.id">
+                    <div class="k-afhaal-card"
+                         :class="{ 'is-refunded': order.status === 'refunded', 'is-open': expandedId === order.id }">
+                        <div class="k-afhaal-row" @click="toggle(order)">
+                            <div class="k-tile-top">
+                                <span class="k-afhaal-name" x-text="order.customer_name"></span>
+                                <span class="k-hist-amount" x-text="euro(order.total)"></span>
+                            </div>
+                            <div class="k-tile-meta">
+                                <span class="k-afhaal-num" x-text="order.order_number"></span>
+                                <span class="k-afhaal-sub" x-text="histSub(order)"></span>
+                                <span class="k-afhaal-badge"
+                                      x-show="payLabel(order)"
+                                      :class="payBadgeClass(order)"
+                                      x-text="payLabel(order)"></span>
+                                <span class="k-afhaal-chev"
+                                      :class="{ 'is-open': expandedId === order.id }"
+                                      aria-hidden="true">&rsaquo;</span>
+                            </div>
+                        </div>
+                        <template x-if="order.status === 'refunded'">
+                            <span class="k-hist-refunded">{% translate "Geretourneerd" %}</span>
+                        </template>
+                        {# Opengeklapte inhoud: read-only regels + retour-knop. #}
+                        <div class="k-hist-content" x-show="expandedId === order.id" x-cloak>
+                            <span class="k-afhaal-content-cap">{% translate "Inhoud van deze verkoop" %}</span>
+                            <template x-for="line in (order.lines || [])" :key="line.id">
+                                <div class="pos-order-line pos-order-line--flat k-hist-line">
+                                    <div class="pos-order-line-info">
+                                        <span class="pos-order-line-name" x-text="line.name"></span>
+                                        <span x-show="line.variant_name"
+                                              class="pos-order-line-sub"
+                                              x-text="line.variant_name"></span>
+                                        <span x-show="line.options && line.options.length > 0"
+                                              class="pos-order-line-sub"
+                                              x-text="line.options.join(', ')"></span>
+                                        <span x-show="line.custom_text"
+                                              class="pos-order-line-sub"
+                                              x-text="'{{ t_tekst|escapejs }}'.split('%(tekst)s').join(line.custom_text)"></span>
+                                    </div>
+                                    <span class="k-hist-line-qty" x-text="line.quantity + '×'"></span>
+                                    <span class="pos-order-line-price" x-text="euro(line.line_price_display)"></span>
+                                </div>
+                            </template>
+                            <p class="k-hist-korting"
+                               x-show="parseFloat(order.korting_bedrag) > 0"
+                               x-cloak
+                               x-text="'Waarvan korting − ' + euro(order.korting_bedrag)"></p>
+                            <p class="k-hist-nolines"
+                               x-show="!order.lines || order.lines.length === 0">
+                                {% translate "Geen regels beschikbaar." %}
+                            </p>
+                            <p class="k-factuur-done"
+                               :class="{ 'is-warn': order._factuur && !order._factuur.verstuurd }"
+                               x-show="order._factuur"
+                               x-cloak>
+                                <span class="k-factuur-check" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="3"
+                                         stroke-linecap="round"
+                                         stroke-linejoin="round">
+                                        <polyline points="5 13 10 18 19 7" />
+                                    </svg>
+                                </span>
+                                <span x-text="factuurRegel(order)"></span>
+                            </p>
+                            <button type="button"
+                                    class="k-hist-factuur-btn"
+                                    x-show="kanFactuur(order)"
+                                    @click.stop="openFactuur(order)"
+                                    x-text="factuurKnopTekst(order)"></button>
+                            <button type="button"
+                                    class="k-hist-retour-btn"
+                                    x-show="isReturnable(order)"
+                                    @click.stop="openRetour(order)">{% translate "Geld teruggeven (retour)" %}</button>
+                            {% if cadeaubon_available %}
+                                {# Tweede ingang naar de code van een verkochte cadeaubon (24 uur, gelogd). #}
+                                <button type="button"
+                                        class="k-hist-factuur-btn"
+                                        x-show="order.created_via === 'kassa'"
+                                        @click.stop="bonToonVerkocht(order.id, true)">
+                                    {% translate "Cadeaubon tonen" %}
+                                </button>
+                            {% endif %}
+                            {# Bonprinters (C7): de klantbon nog een keer, alleen als de zaak printers heeft. #}
+                            <button type="button"
+                                    class="k-hist-factuur-btn"
+                                    x-show="$store.bonprinter.actief"
+                                    x-cloak
+                                    :disabled="$store.bonprinter.bezig"
+                                    @click.stop="$store.bonprinter.bonPrinten(order.id)">
+                                {% translate "Bon printen" %}
+                            </button>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </template>
+    {% if cadeaubon_available %}
+        {% include "kassa/_cadeaubon_verkocht_venster.html" %}
+    {% endif %}
+    {% blocktranslate asvar t_retour_bon with bedrag="%(bedrag)s" %}{{ bedrag }} gaat terug op de cadeaubon.{% endblocktranslate %}
+    {# Retour-sheet (COMMIT_4b): opent op een kassa-verkoop-kaart. #}
+    <div class="k-retour-overlay"
+         x-show="retourOrder"
+         x-cloak
+         @click.self="closeRetour()">
+        <div class="k-retour-sheet">
+            <h3 class="k-retour-title">
+                {% translate "Retour" %} <span x-text="retourOrder && retourOrder.order_number"></span>
+            </h3>
+            {# Het bondeel gaat terug op de bon; alleen de rest komt uit de kassalade. #}
+            <p class="k-retour-amount"
+               x-text="retourOrder ? euro(retourContant(retourOrder)) : ''"></p>
+            <p class="k-hint"
+               x-show="retourOrder && retourOpBon(retourOrder) > 0"
+               x-text="retourOrder ? '{{ t_retour_bon|escapejs }}'.split('%(bedrag)s').join(euro(retourOpBon(retourOrder))) : ''">
+            </p>
+            <label class="k-block-cap" for="k-retour-reden">{% translate "Reden retour" %}</label>
+            <textarea id="k-retour-reden"
+                      class="k-textarea"
+                      rows="2"
+                      placeholder="{% translate "Bijv. verkeerd aangeslagen" %}"
+                      x-model="retourReden"></textarea>
+            <span class="k-block-cap">{% translate "Terugbetaling" %}</span>
+            <div class="k-retour-methodes">
+                <label class="k-retour-radio">
+                    <input type="radio" value="contant" x-model="retourMethode">
+                    {% translate "Contant" %}
+                </label>
+                <label class="k-retour-radio"
+                       :class="{ 'is-disabled': !mollieAvailable(retourOrder) }">
+                    <input type="radio"
+                           value="mollie"
+                           x-model="retourMethode"
+                           :disabled="!mollieAvailable(retourOrder)">
+                    {% translate "Mollie-terugstort" %}
+                    <span class="k-hint" x-show="!mollieAvailable(retourOrder)">{% translate "(alleen bij online betaling)" %}</span>
+                </label>
+            </div>
+            <p class="k-pay-error" x-show="retourError" x-text="retourError" x-cloak></p>
+            <button type="button"
+                    class="pos-btn pos-btn-primary"
+                    :disabled="!canRetour() || retourBusy"
+                    @click="confirmRetour()">{% translate "Bevestig retour" %}</button>
+            <button type="button"
+                    class="pos-btn pos-btn-secondary"
+                    @click="closeRetour()">{% translate "Annuleren" %}</button>
+        </div>
+    </div>
+    {# Factuur-sheet: hergebruikt de retour-sheet-opmaak. #}
+    <div class="k-retour-overlay"
+         x-show="factuurOrder"
+         x-cloak
+         @click.self="closeFactuur()">
+        <div class="k-retour-sheet">
+            <h3 class="k-retour-title">
+                {% translate "Factuur" %} <span x-text="factuurOrder && factuurOrder.order_number"></span>
+            </h3>
+            <p class="k-retour-amount">
+                <span x-text="factuurOrder ? euro(factuurOrder.total) : ''"></span>
+                <span class="k-factuur-paid" x-show="factuurInfo && factuurInfo.is_betaald">{% translate "al betaald" %}</span>
+            </p>
+            <p class="k-factuur-hint" x-show="factuurLaden">{% translate "Gegevens laden..." %}</p>
+            <template x-if="heeftFactuur()">
+                <p class="k-factuur-hint"
+                   x-text="'{{ t_heeft_factuur|escapejs }}'.split('%(nummer)s').join(factuurInfo.invoice_number).split('%(adres)s').join(factuurInfo.invoice_email || '{{ t_adres_op_factuur|escapejs }}')">
+                </p>
+            </template>
+            <template x-if="factuurInfo && !heeftFactuur()">
+                <div class="k-factuur-form">
+                    <label class="k-block-cap" for="k-factuur-email">{% translate "E-mail" %}</label>
+                    <input id="k-factuur-email"
+                           class="k-factuur-field"
+                           type="email"
+                           autocomplete="off"
+                           x-model="factuurForm.email">
+                    <label class="k-block-cap" for="k-factuur-naam">{% translate "Naam of bedrijf" %}</label>
+                    <input id="k-factuur-naam"
+                           class="k-factuur-field"
+                           type="text"
+                           autocomplete="off"
+                           x-model="factuurForm.naam">
+                    <label class="k-block-cap" for="k-factuur-adres">{% translate "Adres" %}</label>
+                    <input id="k-factuur-adres"
+                           class="k-factuur-field"
+                           type="text"
+                           autocomplete="off"
+                           placeholder="{% translate "Straat en huisnummer (mag leeg)" %}"
+                           x-model="factuurForm.adres">
+                    <div class="k-factuur-pc">
+                        <div>
+                            <label class="k-block-cap" for="k-factuur-postcode">{% translate "Postcode" %}</label>
+                            <input id="k-factuur-postcode"
+                                   class="k-factuur-field"
+                                   type="text"
+                                   autocomplete="off"
+                                   placeholder="1234 AB"
+                                   x-model="factuurForm.postcode">
+                        </div>
+                        <div>
+                            <label class="k-block-cap" for="k-factuur-plaats">{% translate "Plaats" %}</label>
+                            <input id="k-factuur-plaats"
+                                   class="k-factuur-field"
+                                   type="text"
+                                   autocomplete="off"
+                                   x-model="factuurForm.plaats">
+                        </div>
+                    </div>
+                    <p class="k-factuur-hint" x-show="factuurInfo.is_betaald">
+                        {% translate "De factuur staat direct op betaald: er komt geen betaallink in." %}
+                    </p>
+                </div>
+            </template>
+            <p class="k-pay-error"
+               x-show="factuurError"
+               x-text="factuurError"
+               x-cloak></p>
+            <button type="button"
+                    class="pos-btn pos-btn-primary"
+                    :disabled="!kanFactuurSturen() || factuurBusy"
+                    @click="stuurFactuur()"
+                    x-text="factuurBusy ? '{{ t_versturen|escapejs }}' : (heeftFactuur() ? '{{ t_verstuur_opnieuw|escapejs }}' : '{{ t_maak_verstuur|escapejs }}')">
+            </button>
+            <button type="button"
+                    class="pos-btn pos-btn-secondary"
+                    @click="closeFactuur()">{% translate "Annuleren" %}</button>
+        </div>
+    </div>
+</div>

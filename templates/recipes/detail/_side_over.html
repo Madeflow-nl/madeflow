@@ -1,0 +1,40 @@
+{# Over dit recept (R3): in de bekijkstand de feiten zonder invoervakken (kop.js overFeiten). #}
+{% load i18n %}
+<div class="card" x-show="inLeesStand()" x-cloak>
+    <div class="card-header">
+        <span x-show="!isVoordeegScherm()">{% translate "Over dit recept" %}</span>
+        <span x-show="isVoordeegScherm()">{% translate "Over dit voordeeg" %}</span>
+    </div>
+    <div class="card-body">
+        <template x-for="feit in overFeiten()" :key="feit[0]">
+            <div class="rd-feit">
+                <span x-text="feit[0]"></span>
+                <span x-text="feit[1]"></span>
+            </div>
+        </template>
+        {# Categorie kiezen uit de bestaande; beheer blijft in Instellingen (oranje 10 dec, 12). #}
+        <div class="rd-feit"
+             x-show="receptCategorieen && receptCategorieen.length">
+            <span>
+                <label for="rd-categorie">{% translate "Categorie" %}</label>
+            </span>
+            <select id="rd-categorie"
+                    class="form-select"
+                    :value="categorieWaarde()"
+                    :disabled="categorieBezig"
+                    @change="kiesCategorie($event.target.value)">
+                <option value="">{% translate "Geen categorie" %}</option>
+                <template x-for="c in receptCategorieen || []" :key="c.id">
+                    <option :value="String(c.id)"
+                            x-text="c.naam"
+                            :selected="String(c.id) === categorieWaarde()"></option>
+                </template>
+            </select>
+        </div>
+        <p class="form-hint"
+           x-show="receptCategorieen && !receptCategorieen.length">
+            {% translate "Nog geen categorieën." %}
+            <a href="{% url 'recipes:category_list' %}">{% translate "Receptcategorieën" %}</a>
+        </p>
+    </div>
+</div>

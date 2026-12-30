@@ -1,0 +1,66 @@
+{% load i18n static %}
+{% comment %}
+    Inrichtlijst voor de boekhouder (W10a): afdrukbaar op A4, los van de backoffice-shell.
+    De keuzes komen uit dezelfde controlestap (flow.review); per pakket wat de boekhouder doet.
+{% endcomment %}<!DOCTYPE html>
+<html lang="{{ request.LANGUAGE_CODE|default:'nl' }}">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="robots" content="noindex, nofollow">
+        <title>{% translate "Inrichtlijst boekhouding" %} - {{ request.tenant.name }}</title>
+        <link rel="stylesheet"
+              href="{% url 'branding:brandkit_css' %}?v={{ brandkit_updated_at|date:'U' }}">
+        <link rel="stylesheet" href="{% static 'css/main.css' %}">
+        <link rel="stylesheet"
+              href="{% static 'css/backoffice/setup-wizard.css' %}">
+    </head>
+    <body>
+        <main class="sw-main sw-public sw-print">
+            <p class="sw-kicker">{{ request.tenant.name }} · {{ info.title }}</p>
+            <h1 class="sw-title">{% translate "Inrichtlijst boekhouding" %}</h1>
+            <p class="sw-lead">
+                {% translate "Wat MadeFlow in het boekhoudpakket zet, met welke keuzes, en wat de boekhouder zelf doet." %}
+            </p>
+            {% for warning in shared_accounts %}<p class="sw-warn">{{ warning }}</p>{% endfor %}
+            <section>
+                <h2 class="form-label">{% translate "De keuzes" %}</h2>
+                {% for item in review %}
+                    <h3 class="form-label">{{ item.label }}</h3>
+                    <ul>
+                        {% for line in item.step.lines %}
+                            <li>
+                                {{ line.label }}:
+                                {% if line.missing %}
+                                    {% translate "nog niet gekozen" %}
+                                {% else %}
+                                    {{ line.value|default:"-" }}
+                                {% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endfor %}
+            </section>
+            <section>
+                <h2 class="form-label">{% translate "Wat MadeFlow doet" %}</h2>
+                <ul>
+                    <li>
+                        {% translate "Elke nacht één boeking met de omzet van de dag, verdeeld over de btw-tarieven en de betaalwijzen." %}
+                    </li>
+                </ul>
+            </section>
+            <section>
+                <h2 class="form-label">{% translate "Wat de boekhouder doet" %}</h2>
+                <ul>
+                    {% for item in checklist %}<li>{{ item }}</li>{% endfor %}
+                    <li>
+                        {% translate "Bij een overstap van een ander pakket: zet openstaand tegoed van cadeaubonnen als beginsaldo op de rekening voor cadeaubonnen." %}
+                    </li>
+                    <li>
+                        {% translate "Koppeling verlopen? Dan boekt MadeFlow niets tot de eigenaar opnieuw koppelt onder Instellingen > Boekhouding." %}
+                    </li>
+                </ul>
+            </section>
+        </main>
+    </body>
+</html>

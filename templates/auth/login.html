@@ -1,0 +1,62 @@
+{% extends "auth/_auth_base.html" %}
+{% load i18n %}
+{% comment %}Backoffice-login. Auth-card + CSS komen uit _auth_base.html.{% endcomment %}
+{% block auth_title %}
+    {% blocktranslate with titel=brandkit_app_title %}Login - {{ titel }}{% endblocktranslate %}
+{% endblock %}
+{% block auth_tagline %}
+    <p class="login-tagline">{% translate "Welkom terug, fijn dat je er bent." %}</p>
+{% endblock %}
+{% block auth_body %}
+    {% if form.non_field_errors %}
+        <div class="error-list">
+            <ul>
+                {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+    <form method="post" class="login-form">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+        <div class="form-group">
+            <label for="id_username" class="form-label">{% translate "Naam of e-mail" %}</label>
+            <input type="text"
+                   name="username"
+                   id="id_username"
+                   class="form-input"
+                   placeholder="{% translate "Je naam of e-mail" %}"
+                   required
+                   autofocus
+                   autocomplete="username">
+            {% if form.username.errors %}
+                <div class="error-list">
+                    <ul>
+                        {% for error in form.username.errors %}<li>{{ error }}</li>{% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+        </div>
+        <div class="form-group">
+            <label for="id_password" class="form-label">{% translate "Wachtwoord" %}</label>
+            <input type="password"
+                   name="password"
+                   id="id_password"
+                   class="form-input"
+                   placeholder="{% translate "Voer je wachtwoord in" %}"
+                   required
+                   autocomplete="current-password">
+            {% if form.password.errors %}
+                <div class="error-list">
+                    <ul>
+                        {% for error in form.password.errors %}<li>{{ error }}</li>{% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+        </div>
+        {% include "includes/_turnstile.html" %}
+        <button type="submit" class="login-button">{% translate "Inloggen" %}</button>
+    </form>
+    <div class="login-footer">
+        <a href="{% url 'backoffice-password-forgot' %}">{% translate "Wachtwoord vergeten?" %}</a>
+    </div>
+{% endblock %}

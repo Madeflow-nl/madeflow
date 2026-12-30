@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "ESNext",
+    "moduleResolution": "node",
+    "allowJs": true,
+    "checkJs": true,
+    "strict": true,
+    "noEmit": true,
+    "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    "types": []
+  },
+  "include": [
+    "static/js/products-form/**/*.js",
+    "static/js/products-list/**/*.js"
+  ],
+  "exclude": [
+    "static/js/**/*.bundle.js",
+    "static/js/sheets/**/*.js",
+    "node_modules",
+    "staticfiles"
+  ]
+}

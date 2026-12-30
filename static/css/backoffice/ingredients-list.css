@@ -1,0 +1,204 @@
+/* ========================================
+   Ingredientenlijst (templates/recipes/ingredient_list.html)
+
+   Commitplan backoffice_nalooplijst COMMIT_19b, mockup_reparaties_2.html blok 5.
+   Op de computer blijft het scherm zoals het was: de regels bovenaan zijn de opmaak die
+   eerst inline in de template stond. Onder 768 breed (zelfde grens als de andere lijsten)
+   wordt de tabel een rij kaartregels, staan de drie balken onder elkaar en krijgen
+   keuzelijst en zoekveld de volle breedte.
+   ======================================== */
+
+/* --- Computer: wat eerst inline stond --- */
+.ig-balken-kaart { margin-bottom: 20px; }
+
+.ig-balken {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 20px;
+}
+
+.ig-filters .ig-categorie {
+  width: 140px;
+  font-size: 13px;
+}
+
+.ig-filters .ig-zoek { width: 200px; }
+
+/* De tabbladen staan in een eigen houder om ze op de telefoon los van de filters te
+   kunnen leggen; op de computer doet de houder niet mee in de opmaak. */
+.ig-tabs { display: contents; }
+
+/* Voedingswaarden nog invullen: rustige grijze tekst, geen aandacht-teken (M5, de productowner 7 dec 2026). */
+.ig-stil {
+  margin-left: 8px;
+  font-size: 12px;
+  color: var(--color-text-light);
+  white-space: nowrap;
+}
+
+/* Alleen op de telefoon in beeld. */
+.ig-balk-kort,
+.ig-rijen,
+.bo-btn.ig-kop-nieuw { display: none; }
+
+/* --- Telefoon --- */
+@media (max-width: 767px) {
+  .bo-btn.ig-kop-nieuw {
+    display: inline-flex;
+    font-weight: 600;
+  }
+
+  /* Drie balken als drie regels in een kaart. */
+  .card.ig-balken-kaart {
+    padding: 0;
+    margin-bottom: 12px;
+  }
+
+  .ig-balken-kaart .card-body { padding: 12px; }
+
+  .ig-balken {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .ig-balk {
+    display: grid;
+    grid-template-columns: 122px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .ig-balk .form-label {
+    margin: 0;
+    font: 600 11px var(--font-ui);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--color-text-light);
+  }
+
+  .ig-balk .progress-bar { margin: 0; }
+  .ig-balk .ig-balk-lang { display: none; }
+
+  .ig-balk .ig-balk-kort {
+    display: inline;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text);
+  }
+
+  /* Tabbladen op een regel (schuiven binnen de balk als ze niet passen), filters eronder. */
+  .ig-tabbalk { flex-wrap: wrap; }
+
+  .ig-tabs {
+    display: flex;
+    flex: 1 1 100%;
+    min-width: 0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .ig-tabs::-webkit-scrollbar { display: none; }
+
+  .tab-bar-actions.ig-filters {
+    display: grid;
+    flex: 1 1 100%;
+    gap: 8px;
+    padding: 8px 12px;
+    border-left: none;
+    border-top: 1px solid var(--color-border-light);
+  }
+
+  .ig-filters .ig-categorie,
+  .ig-filters .ig-zoek {
+    width: 100%;
+    height: 40px;
+    min-height: 40px;
+    padding-top: 0;
+    padding-bottom: 0;
+    font-size: 16px;
+  }
+
+  /* "+ Nieuw" staat op de telefoon als hoofdactie in de paginakop. */
+  .ig-filters .bo-btn { display: none; }
+
+  /* Kaartregels in plaats van de tabel. */
+  .ig-tabel { display: none; }
+  .ig-rijen { display: block; }
+
+  .ig-rij {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    width: 100%;
+    min-height: 44px;
+    padding: 4px 12px;
+    border: none;
+    border-bottom: 1px solid var(--color-border-light);
+    background: none;
+    font-family: var(--font-ui);
+    color: var(--color-text);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .ig-rij:last-child { border-bottom: none; }
+  .ig-rij .bo-warning-chip { margin-right: 0; }
+
+  /* Eerste regel: naam, categorie, prijs en aantal recepten naast elkaar; een lange naam
+     wordt afgekapt, prijs en aantal blijven staan. */
+  .ig-regel {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .ig-naam {
+    flex: 0 1 auto;
+    min-width: 56px;
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ig-cat {
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: 13px;
+    color: var(--color-text-light);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ig-prijs {
+    flex-shrink: 0;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ig-rec {
+    flex: 0 0 62px;
+    font-size: 11px;
+    color: var(--color-text-light);
+    text-align: right;
+  }
+
+  /* Tweede regel, alleen als het ingredient allergenen heeft (besluit eigenaar 12). */
+  .ig-allergenen {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding-bottom: 4px;
+  }
+
+  /* Op de telefoon staat "voedingswaarden nog invullen" op een eigen regel onder de naam. */
+  .ig-rij .ig-stil {
+    margin-left: 0;
+    padding-bottom: 4px;
+  }
+}

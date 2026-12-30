@@ -1,0 +1,56 @@
+{% comment %}
+Smalle balk "Open tafels" rechts op het verkoopscherm (tablet).
+
+Een rand die aan de rechterkant van het scherm vastzit, even hoog als assortiment
+en mandje (keuze 11 okt 2026: geen los blok). Bovenaan een klembord-icoon in plaats
+van het woord "Tafels". Per open tafel alleen de korte naam ("2", "T1", uit
+/api/tables/ veld `kort`, kassa/services/tafel_kortenaam.py). Een tik op het
+icoon of ergens op de rand opent of sluit het schuifpaneel (_open_tafels.html),
+een tik op een nummer opent het; voor nu nog niet direct die tafel (keuze 10 okt 2026). Het
+paneel schuift van rechts naar binnen en de rand schuift mee als handvat.
+Onderaan het aantal, ook "0", zodat de layout niet verspringt.
+
+Anker: docs/mockups/kassa_tafels_rand_voorstel.html.
+Leeft binnen de Alpine-root van het verkoopscherm (x-data="kassaVerkoop()").
+{% endcomment %}
+{% load i18n %}
+{% translate "Open tafels sluiten" as t_sluiten %}
+{% translate "Open tafels tonen" as t_tonen %}
+{% blocktranslate asvar t_balk_aria with naam="%(naam)s" bedrag="%(bedrag)s" %}Tafel {{ naam }}, {{ bedrag }}. Toon open tafels{% endblocktranslate %}
+<nav class="k-opentafels-balk"
+     :class="{ 'is-paneel-open': tafelsPaneelOpen }"
+     @click="tafelsPaneelOpen = !tafelsPaneelOpen"
+     x-show="{{ zichtbaar|default:'true' }}"
+     aria-label="{% translate "Open tafels" %}">
+    <button type="button"
+            class="k-balk-kop"
+            :aria-expanded="tafelsPaneelOpen ? 'true' : 'false'"
+            :aria-label="tafelsPaneelOpen ? '{{ t_sluiten|escapejs }}' : '{{ t_tonen|escapejs }}'">
+        {# Klembord: de open rekeningen (keuze 11 okt 2026), lijnstijl als de andere kassa-iconen. #}
+        <svg viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="2"
+             stroke-linecap="round"
+             stroke-linejoin="round"
+             aria-hidden="true">
+            <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
+            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+            <path d="M12 11h4" />
+            <path d="M12 16h4" />
+            <path d="M8 11h.01" />
+            <path d="M8 16h.01" />
+        </svg>
+    </button>
+    <div class="k-balk-lijst">
+        <template x-for="tafel in openTafels" :key="tafel.id">
+            <button type="button"
+                    class="k-balk-tafel"
+                    :class="{ 'is-lang-stil': isLangStil(tafel), 'is-open-tafel': isOpenTafel(tafel) }"
+                    @click.stop="tafelsPaneelOpen = true"
+                    :aria-label="'{{ t_balk_aria|escapejs }}'.split('%(naam)s').join(tafel.naam).split('%(bedrag)s').join(formatPrice(tafel.bedrag))"
+                    x-text="tafel.kort || tafel.naam"></button>
+        </template>
+    </div>
+    <span class="k-balk-aantal" x-text="openTafels.length"></span>
+</nav>

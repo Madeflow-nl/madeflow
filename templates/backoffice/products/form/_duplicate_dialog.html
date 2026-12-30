@@ -1,0 +1,43 @@
+{% load i18n %}
+<!-- Duplicate dialog overlay -->
+<div class="pf-dialog-overlay"
+     x-show="showDuplicateDialog"
+     @click.self="closeDuplicateDialog()">
+    <div class="pf-dialog">
+        <h3 class="pf-dialog-title">{% translate "Product dupliceren" %}</h3>
+        <div class="form-group">
+            <label class="form-label" for="pf-dup-name">{% translate "Naam" %}</label>
+            <input type="text"
+                   id="pf-dup-name"
+                   class="form-input"
+                   x-model="duplicateName">
+        </div>
+        <div class="pf-dialog-checks">
+            <label class="pf-check-label">
+                <input type="checkbox" x-model="duplicateCopyPrices">
+                {% translate "Prijzen overnemen" %}
+            </label>
+            <label class="pf-check-label">
+                <input type="checkbox" x-model="duplicateCopyCategories">
+                {% translate "Categorieën overnemen" %}
+            </label>
+            <label class="pf-check-label">
+                <input type="checkbox" x-model="duplicateCopyRecipe">
+                {% translate "Recept koppelen" %}
+            </label>
+            <label class="pf-check-label">
+                <input type="checkbox" x-model="duplicateZichtbaar">
+                {% translate "Direct zichtbaar in de webshop" %}
+            </label>
+            <p class="form-hint">{% translate "Uit: de kopie is een concept en staat nergens tot je hem activeert." %}</p>
+        </div>
+        <div class="pf-dialog-actions">
+            <button type="button"
+                    class="bo-btn bo-btn-primary"
+                    @click="confirmDuplicate()">{% translate "Dupliceren" %}</button>
+            <button type="button"
+                    class="bo-btn bo-btn-secondary"
+                    @click="closeDuplicateDialog()">{% translate "Annuleren" %}</button>
+        </div>
+    </div>
+</div>

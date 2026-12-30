@@ -1,0 +1,397 @@
+/* ========================================
+ * Productiematrix: dag-quickview (rij Besteld | Winkel | [punt] | Totaal | Webshop nog | Limieten).
+ * Anker: docs/plans/archive/PLAN_PRODUCTIE_QV_HERONTWERP_MOCKUP.html (akkoord 3 okt 2026).
+ * Los van matrix.css (ADR-0007, bestandsgroei).
+ * ======================================== */
+
+/* Zes kolommen passen in het paneel (500 px) alleen met smallere celpadding.
+   Zelfde specificiteit als de kop-, cel- en totaalregels in matrix.css. */
+.pm .pm-qv-table thead th,
+.pm .pm-qv-table td,
+.pm .pm-qv-totaal td {
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+.pm .pm-qv-table thead th:first-child,
+.pm .pm-qv-table td:first-child,
+.pm .pm-qv-totaal td:first-child {
+  padding-left: var(--space-md);
+}
+
+@media (max-width: 679px) {
+  .pm .pm-drawer .pm-qv-table thead th,
+  .pm .pm-drawer .pm-qv-table td {
+    padding-left: 2px;
+    padding-right: 2px;
+  }
+
+  .pm .pm-drawer .pm-qv-table thead th:first-child,
+  .pm .pm-drawer .pm-qv-table td:first-child {
+    padding-left: var(--space-xs);
+  }
+
+  /* Zonder afbreken moet het langste woord ("zonnebloembrood") heel in de
+     productkolom; daarvoor zijn de getallen en de koppen in de drawer iets
+     compacter (badge 4.5ch, kop zonder letterspatiëring). */
+  .pm .pm-drawer .pm-qv-table thead th {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+
+  .pm .pm-drawer .badge,
+  .pm .pm-drawer .pm-qv-input {
+    width: 4.5ch;
+  }
+
+  .pm .pm-drawer .pm-qv-product {
+    gap: 3px;
+  }
+}
+
+/* Limieten is altijd het icoon uit de productlijst (VP-3b): zo past de kolom van
+   de eigen verkooppunten erbij en blijven productnamen heel. Hitbox 44x44. */
+.pm .pm-qv-limieten__icoon {
+  display: inline;
+  font-size: 18px;
+}
+
+/* Eigen verkooppunt: zachte goudtint zoals in de mockup; bij twee of meer punten
+   is de badge een knop die de uitsplitsing per punt openklapt. */
+.pm .badge.pm-qv-punt {
+  border-color: color-mix(in srgb, var(--color-warning-light) 60%, transparent);
+  background: color-mix(in srgb, var(--color-warning-light) 12%, white);
+}
+
+/* Uitsplitsing per punt: zelfde rij als de bestellers, maar niet klikbaar. */
+.pm .pm-qv-besteller--punt {
+  cursor: default;
+}
+
+.pm .pm-qv-punt-knop {
+  font: inherit;
+  cursor: pointer;
+}
+
+.pm .pm-qv-punt-knop:disabled {
+  cursor: default;
+}
+
+/* Buiten het deeg: oranje rand en tekst op Totaal; de zin in het ballonnetje.
+   --color-warning-text haalt 4.5:1 op wit (pos-intern.css). */
+.pm .badge.pm-qv-buiten {
+  border: 2px solid var(--color-warning-text);
+  color: var(--color-warning-text);
+}
+
+.pm .pm-qv-buiten[data-tooltip]::after {
+  width: 220px;
+  white-space: normal;
+  text-align: left;
+}
+
+/* Met een puntenkolom zijn het zeven kolommen in 500 px: de koppen bepalen de
+   breedte, dus zonder letterspatiëring en iets kleiner; lange productnamen
+   breken af (lang="nl" op de pagina). */
+.pm .pm-qv-table--punten thead th {
+  font-size: 10px;
+  letter-spacing: 0;
+}
+
+.pm .pm-qv-table--punten .pm-qv-product__naam {
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+
+/* Smalle telefoon met een puntenkolom: zeven kolommen op 375 px, dus smallere
+   badges en invoervakken (mockup: onder 480 px). */
+@media (max-width: 479px) {
+  .pm .pm-drawer .pm-qv-table--punten thead th {
+    font-size: 9px;
+  }
+
+  .pm .pm-drawer .pm-qv-table--punten .badge,
+  .pm .pm-drawer .pm-qv-table--punten .pm-qv-input {
+    width: 3.6ch;
+    padding-left: 1px;
+    padding-right: 1px;
+  }
+}
+
+/* Ruimte: alleen-lezen getal op de bestaande .badge. Groen = nog ruimte,
+   rood = vol, dikke rode rand = boven de limiet (zelfde maat, niets verspringt). */
+.pm .badge.pm-qv-ruimte--vrij {
+  border-color: var(--color-success);
+  background: color-mix(in srgb, var(--color-success) 15%, transparent);
+  color: var(--color-success);
+}
+
+.pm .badge.pm-qv-ruimte--vol {
+  border-color: var(--color-error);
+  background: color-mix(in srgb, var(--color-error) 15%, transparent);
+  color: var(--color-error);
+}
+
+.pm .badge.pm-qv-ruimte--boven {
+  border-width: 3px;
+}
+
+/* De uitleg staat in het gedeelde witte ballonnetje (components/tooltip.css).
+   Een hele zin op een regel loopt buiten het paneel; hier breekt hij af en
+   hangt hij rechts uitgelijnd aan de badge. */
+.pm .pm-qv-ruimte[data-tooltip]::after {
+  left: auto;
+  right: -8px;
+  transform: none;
+  width: 220px;
+  white-space: normal;
+  text-align: left;
+}
+
+/* Knop per rij naar de limieten-modal; hitbox 44x44. */
+.pm .pm-qv-limieten {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-background-light);
+  color: var(--color-text);
+  font: 500 12px var(--font-ui);
+  cursor: pointer;
+  transition: border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.pm .pm-qv-limieten:hover,
+.pm .pm-qv-limieten:focus-visible {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+/* Kopieer-modal (templates/production/partials/_kopieer_modal.html): een dag om
+   van te kopiëren als knop van 44 hoog; de dagenlijst en het voorbeeld scrollen
+   elk in hun eigen vak, en de kaart past altijd op het scherm (twee weken aan
+   dagen plus een voorbeeld van 30 producten is hoger dan een iPad). */
+.kopieer-card {
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}
+
+.kopieer-dagen {
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.kopieer-dag {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  background: var(--color-background-light);
+  font: 500 13px var(--font-ui);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.kopieer-dag + .kopieer-dag {
+  margin-top: 4px;
+}
+
+.kopieer-dag small {
+  font-size: 12px;
+  color: var(--color-text-light);
+}
+
+.kopieer-dag.is-active {
+  border-color: var(--color-accent);
+  background: var(--color-hover-tint);
+  font-weight: 600;
+}
+
+.kopieer-uitkomst {
+  margin-top: 14px;
+}
+
+.kopieer-voorbeeld {
+  max-height: 230px;
+  overflow-y: auto;
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.kopieer-melding {
+  margin: 12px 0 0;
+}
+
+/* Productnaam als uitklapknop (aria-expanded): opent "wie heeft besteld".
+   Hitbox 44 hoog; een variant houdt zijn gedempte kleur uit .pm-variant-name. */
+.pm .pm-qv-product {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: none;
+  font: 600 13px var(--font-ui);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pm .pm-qv-product__naam.pm-variant-name {
+  font-weight: 400;
+}
+
+.pm .pm-qv-product:hover .pm-qv-product__naam,
+.pm .pm-qv-product:focus-visible .pm-qv-product__naam {
+  color: var(--color-text-accent);
+}
+
+.pm .pm-qv-product__pijl {
+  flex: none;
+  font-size: 11px;
+  color: var(--color-text-light);
+  transition: transform var(--transition-fast);
+}
+
+.pm .pm-qv-product[aria-expanded="false"] .pm-qv-product__pijl {
+  transform: rotate(-90deg);
+}
+
+.pm .pm-qv-product__naam {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+/* De uitklaprij (UI-kit par. 15l). width 0 + min-width 100%: een lange naam rekt
+   de tabel niet op maar wordt afgekapt. */
+.pm .pm-qv-table .expandable-detail td {
+  padding: 0;
+  border-top: none;
+}
+
+.pm .expandable-detail-content {
+  width: 0;
+  min-width: 100%;
+  box-sizing: border-box;
+  padding: var(--space-xs) var(--space-md) var(--space-sm);
+  background: var(--color-background-dark);
+}
+
+.pm .expandable-detail-content .pm-empty__desc {
+  margin: 0;
+  padding: var(--space-sm) 0;
+  color: var(--color-text-light);
+}
+
+/* Een besteller: tik opent het bestaande orderpaneel. */
+.pm .pm-qv-besteller {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 0;
+  border: none;
+  border-bottom: 1px solid var(--color-border-light);
+  background: none;
+  font: 400 13px var(--font-ui);
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.pm .pm-qv-besteller:hover .pm-qv-besteller__naam,
+.pm .pm-qv-besteller:focus-visible .pm-qv-besteller__naam {
+  color: var(--color-text-accent);
+  text-decoration: underline;
+}
+
+.pm .pm-qv-besteller__wie {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.pm .pm-qv-besteller__naam {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pm .pm-qv-besteller__nr {
+  font-size: 11px;
+  color: var(--color-text-light);
+}
+
+.pm .pm-qv-besteller__aantal {
+  flex: none;
+  min-width: 3ch;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.pm .pm-qv-besteller--som {
+  cursor: default;
+  border-bottom: none;
+  font-weight: 600;
+  color: var(--color-text-light);
+}
+
+/* Dagpijlen in de QV-kop: 44x44, op de gekleurde kop. */
+.pm .pm-qv-dagnav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.pm .pm-qv-dagpijl {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.2);
+  color: inherit;
+  font: 600 22px var(--font-ui);
+  line-height: 1;
+  cursor: pointer;
+  transition: background var(--transition-fast);
+}
+
+.pm .pm-qv-dagpijl:hover,
+.pm .pm-qv-dagpijl:focus-visible {
+  background: rgba(255, 255, 255, 0.35);
+}
+
+/* Vaste breedte voor de dagtitel tussen de pijlen: "Woensdag 30 sep" is breder
+   dan "Zondag 4 okt", en anders verspringt de rechterpijl bij elke tik. */
+.pm .pm-qv-dagnav .pm-quickview__title {
+  min-width: 9.5em;
+  text-align: center;
+}
+
+/* Per eigen verkooppunt één regel: naam, Laadlijst en Wat was er over. */
+.pm .pm-qv-punt {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-xs);
+    padding: 0 var(--space-md) var(--space-xs);
+}
+
+.pm .pm-qv-punt__naam {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    margin-right: var(--space-xs);
+}

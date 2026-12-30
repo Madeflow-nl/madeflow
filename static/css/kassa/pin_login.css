@@ -1,0 +1,433 @@
+/* Kassa pincode-schermen (ontgrendelen + instellen).
+ *
+ * Standalone pre-auth pagina's (geen kassa-shell), dus eigen pagina-chrome.
+ * Gedeeld door pin_unlock.html (COMMIT_6a) en pin_set.html (COMMIT_6b) zodat het
+ * numerieke toetsenblok één bron heeft. Alleen K5-tokens (var(--*)), geen
+ * hardcoded kleuren of fallbacks - brandkit_css levert de tokens per tenant,
+ * net als pos.css. Dikke-vinger tap-targets (>= 56px).
+ */
+
+* {
+    box-sizing: border-box;
+}
+
+body.kpin-page {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    font-family: var(--font-ui);
+    background: var(--color-background);
+    color: var(--color-text);
+}
+
+.kpin-card {
+    width: 100%;
+    max-width: 360px;
+    background: var(--color-background-light);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
+    padding: 24px 20px;
+}
+
+/* Pincode-component: rustig en gecentreerd. */
+.k-pin {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: var(--space-md);
+}
+
+.k-pin-brand {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-sm);
+    margin-bottom: var(--space-xs);
+}
+
+.k-pin-logo {
+    width: 52px;
+    height: 52px;
+    border-radius: var(--radius-lg);
+    object-fit: cover;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-accent);
+    color: var(--color-text-button);
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+
+/* Echt bedrijfslogo: volledig tonen (contain), geen accent-vierkant zoals de
+   initiaal-fallback. Spiegelt .k-brand-logo-img (cluster_b.css), ruimer omdat
+   het slot meer ruimte heeft dan de topbar. */
+.k-pin-logo-img {
+    height: 64px;
+    max-width: 200px;
+    border-radius: var(--radius-lg);
+    object-fit: contain;
+    display: block;
+}
+
+.k-pin-brand-name {
+    font-family: var(--font-heading);
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--color-text-accent);
+}
+
+.k-pin-prompt {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--color-text);
+}
+
+.k-pin-prompt.is-step {
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--color-text-light);
+}
+
+.k-pin-sub {
+    font-size: 0.84rem;
+    color: var(--color-text-light);
+    max-width: 240px;
+}
+
+/* Zes cijfer-vakjes (gevuld = bolletje). */
+.k-pin-dots {
+    display: flex;
+    gap: var(--space-sm);
+    margin: var(--space-sm) 0;
+}
+
+.k-pin-dot {
+    width: 34px;
+    height: 44px;
+    border: 1.5px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-background);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.k-pin-dot.is-filled {
+    border-color: var(--color-accent);
+}
+
+.k-pin-dot.is-filled::after {
+    content: "";
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--color-accent);
+}
+
+.k-pin-dots.is-error .k-pin-dot {
+    border-color: var(--color-error);
+}
+
+/* Fout-melding (aria-live). */
+.k-error {
+    width: 100%;
+    background: var(--color-error-light-bg);
+    border: 1px solid var(--color-error);
+    border-radius: var(--radius-md);
+    padding: 10px 14px;
+    color: var(--color-error);
+    font-size: 0.88rem;
+    font-weight: 500;
+}
+
+/* Numeriek toetsenblok (dikke vingers: 64px tap-targets). */
+.k-pinpad {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-sm);
+    width: 100%;
+    max-width: 280px;
+    margin-top: var(--space-sm);
+}
+
+.k-pinkey {
+    min-height: 64px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-background-light);
+    font-family: var(--font-ui);
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: var(--color-text);
+    cursor: pointer;
+    /* Snel twee cijfers achter elkaar tikken triggert anders de browser-dubbeltik-
+     * zoom (twee tikken dicht bij elkaar). 'manipulation' houdt tikken/scrollen/
+     * pinch-zoom, maar zet de dubbeltik-zoom op de toetsen uit. iOS 14 / Safari 14. */
+    touch-action: manipulation;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--shadow-sm);
+}
+
+.k-pinkey:focus {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+}
+
+.k-pinkey:active {
+    background: var(--color-background-dark);
+}
+
+.k-pinkey.is-blank {
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    cursor: default;
+}
+
+.k-pinkey.is-erase {
+    color: var(--color-text-light);
+    font-size: 1.1rem;
+}
+
+.k-pinkey svg {
+    width: 26px;
+    height: 26px;
+}
+
+/* Rustige tekstlink onder het toetsenblok. */
+.k-pin-link {
+    margin-top: var(--space-md);
+    font-size: 0.88rem;
+    color: var(--color-text-accent);
+    text-decoration: none;
+    font-weight: 600;
+    border-bottom: 1px solid transparent;
+}
+
+.k-pin-link:hover,
+.k-pin-link:focus {
+    border-bottom-color: var(--color-text-accent);
+}
+
+/* Vergrendeld-scherm. */
+.k-locked {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: var(--space-md);
+    padding: var(--space-lg) 0;
+}
+
+.k-locked-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: var(--radius-lg);
+    background: var(--color-error-light-bg);
+    color: var(--color-error);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.k-locked-icon svg {
+    width: 34px;
+    height: 34px;
+}
+
+.k-locked-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+.k-locked-sub {
+    font-size: 0.9rem;
+    color: var(--color-text-light);
+    max-width: 240px;
+}
+
+/* Volledige knop (terugval naar wachtwoord vanuit het vergrendeld-scherm). */
+.k-pin-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 56px;
+    width: 100%;
+    max-width: 240px;
+    border: none;
+    border-radius: var(--radius-md);
+    background: var(--color-accent);
+    color: var(--color-text-button);
+    font-family: var(--font-ui);
+    font-size: 1rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+/* No-JS fallback: een gewoon invoerveld + verstuurknop. Met JS verbergen we dit
+ * en bedient het toetsenblok een verborgen veld (progressive enhancement). */
+.k-pin-fallback {
+    width: 100%;
+    max-width: 200px;
+    padding: 12px;
+    font-size: 1.4rem;
+    text-align: center;
+    letter-spacing: 0.4em;
+    border: 1.5px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-background);
+    color: var(--color-text);
+}
+
+.k-pin-fallback-label {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--color-text-light);
+}
+
+.is-enhanced .k-pin-fallback,
+.is-enhanced .k-pin-fallback-label,
+.is-enhanced .k-pin-submit {
+    display: none;
+}
+
+.k-pin:not(.is-enhanced) .k-pin-dots,
+.k-pin:not(.is-enhanced) .k-pinpad {
+    display: none;
+}
+
+.k-pin-submit {
+    min-height: 56px;
+    width: 100%;
+    max-width: 240px;
+    border: none;
+    border-radius: var(--radius-md);
+    background: var(--color-accent);
+    color: var(--color-text-button);
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* "Wie ben je?" (PLAN_KEUZELIJSTEN K5b, mockup docs/mockups/keuzelijsten_wie_ben_je.html):
+ * tegels van minstens 110 px met de naam als tekst; bij veel medewerkers scrollt de lijst. */
+.k-wie-tegels {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: var(--space-sm);
+    width: 100%;
+    max-height: 60vh;
+    overflow-y: auto;
+}
+
+.k-wie {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-xs);
+    min-height: 110px;
+    padding: var(--space-md) var(--space-xs);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-lg);
+    background: var(--color-background);
+    color: var(--color-text);
+    text-decoration: none;
+    font-weight: 600;
+    touch-action: manipulation;
+}
+
+.k-wie:focus {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+}
+
+.k-wie:active { background: var(--color-background-dark); }
+
+.k-wie-rond {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-accent);
+    color: var(--color-text-button);
+    font-size: 1.1rem;
+    font-weight: 700;
+}
+
+.k-wie-gekozen {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-sm);
+}
+
+.k-wie-gekozen .k-wie-rond {
+    width: 36px;
+    height: 36px;
+    font-size: 0.9rem;
+}
+
+.kpin-card:has(.k-wie-tegels) { max-width: 560px; }
+
+/* "Wie ben je?" zoals de Ventoso-demo (PLAN_KASSA_ZOALS_DE_DEMO COMMIT_14; demo .login/.staff/.av):
+ * grote tegels met de initiaal in serif, naam en rol; kop in serif. */
+.kpin-page {
+    font-family: "Outfit", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.k-wie-tegels {
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 10px;
+    max-width: 540px;
+}
+
+.k-wie {
+    gap: 6px;
+    min-height: 0;
+    padding: 16px 8px;
+    border-radius: 14px;
+    background: var(--color-surface, var(--color-background));
+    font-weight: 600;
+}
+
+.k-wie-rond {
+    width: 46px;
+    height: 46px;
+    font-family: "Fraunces", Georgia, serif;
+    font-size: 20px;
+}
+
+.k-wie-naam {
+    font-size: 15px;
+}
+
+.k-wie-rol {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--color-text-light);
+}
+
+.k-pin-prompt {
+    font-family: "Fraunces", Georgia, serif;
+    font-size: 24px;
+}
+
+/* Schermvullend zoals de demo: bij de tegels geen kaart eromheen. */
+.kpin-card:has(.k-wie-tegels) {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+}

@@ -1,0 +1,18 @@
+/* ========================================
+   PM (production-matrix) input component (page-scoped)
+
+   Moved from static/css/backoffice/matrix.css (regels 35-45). Onderdrukt
+   browser-default spin-buttons op number inputs binnen .pm scope.
+   ======================================== */
+
+    /* ── Number input: geen pijltjes ── */
+    .pm input[type="number"] {
+      -webkit-appearance: none;
+      -moz-appearance: textfield;
+    }
+
+    .pm input[type="number"]::-webkit-inner-spin-button,
+    .pm input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }

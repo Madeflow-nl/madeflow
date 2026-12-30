@@ -1,0 +1,49 @@
+{# Keuze 1 of 2 personen in boekmodus (docs/features/boeking-product.md). De mandje-items komen van de server (boeking_keuzes); de tegels wisselen alleen. Knoppen, zodat ze ook met het toetsenbord werken. #}
+{% load i18n %}
+<div class="section" x-show="heeftPersonenKeuze" x-cloak>
+    <p class="section-label" id="boeking-personen-label">{% translate "Met hoeveel personen kom je?" %}</p>
+    <div class="fulfilment-toggle"
+         role="group"
+         aria-labelledby="boeking-personen-label">
+        <button type="button"
+                class="fulfilment-option"
+                :class="{ 'selected': gekozenPersonen === 1 }"
+                :aria-pressed="gekozenPersonen === 1 ? 'true' : 'false'"
+                @click="kiesPersonen(0)">
+            <svg class="fulfilment-icon"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.5"
+                 aria-hidden="true">
+                <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+            <p class="fulfilment-name">
+                {% blocktranslate count aantal=1 %}{{ aantal }} persoon{% plural %}{{ aantal }} personen{% endblocktranslate %}
+            </p>
+            <p class="fulfilment-desc" x-text="personenPrijs(0)"></p>
+        </button>
+        <button type="button"
+                class="fulfilment-option"
+                :class="{ 'selected': gekozenPersonen === 2 }"
+                :aria-pressed="gekozenPersonen === 2 ? 'true' : 'false'"
+                @click="kiesPersonen(1)">
+            <svg class="fulfilment-icon"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.5"
+                 aria-hidden="true">
+                <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M23 21v-2a4 4 0 00-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 010 7.75"></path>
+            </svg>
+            <p class="fulfilment-name">
+                {% blocktranslate count aantal=2 %}{{ aantal }} persoon{% plural %}{{ aantal }} personen{% endblocktranslate %}
+            </p>
+            <p class="fulfilment-desc" x-text="personenPrijs(1)"></p>
+        </button>
+    </div>
+</div>

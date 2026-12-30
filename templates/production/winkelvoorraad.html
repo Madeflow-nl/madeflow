@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block title_prefix %}
+    {% translate "Winkelvoorraad nu" %} |
+{% endblock %}
+{% block content %}
+    {% blocktranslate asvar t_ligt_er with aantal="%(aantal)s" context "winkelvoorraad" %}Ligt er: {{ aantal }}{% endblocktranslate %}
+    {% blocktranslate asvar t_gereserveerd with aantal="%(aantal)s" context "winkelvoorraad" %}Gereserveerd: {{ aantal }}{% endblocktranslate %}
+    {% blocktranslate asvar t_vrij with aantal="%(aantal)s" context "winkelvoorraad" %}Vrij: {{ aantal }}{% endblocktranslate %}
+    {% blocktranslate asvar t_bodem with aantal="%(aantal)s" %}bodem {{ aantal }}{% endblocktranslate %}
+    <link rel="stylesheet"
+          href="{% static 'css/backoffice/winkelvoorraad.css' %}">
+    <div class="wv"
+         x-data="winkelvoorraad"
+         data-stand-url="{{ stand_url }}"
+         data-correctie-url="{{ correctie_url }}"
+         data-csrf="{{ csrf_token }}">
+        <div class="wv-kop">
+            <h1 class="page-title">{% translate "Winkelvoorraad nu" %}</h1>
+            <p class="wv-sub" x-text="ondertitel" x-cloak></p>
+        </div>
+        <p class="wv-melding wv-melding--fout"
+           x-show="fout"
+           x-cloak
+           role="alert">{% translate "De stand kon niet worden bijgewerkt. Wat je ziet kan verouderd zijn." %}</p>
+        <p class="wv-melding"
+           x-show="!scherm.wekker_gemeld && scherm.broden.length"
+           x-cloak>{% translate "Nog niets gebakken gemeld, de stand volgt je baklijst." %}</p>
+        <div class="card wv-kaart" x-show="scherm.broden.length" x-cloak>
+            <div class="wv-rij wv-rij--kop" aria-hidden="true">
+                <span>{% translate "Brood" %}</span>
+                <span>{% translate "Ligt" context "winkelvoorraad" %}</span>
+                <span>{% translate "Res." context "winkelvoorraad" %}</span>
+                <span>{% translate "Vrij" context "winkelvoorraad" %}</span>
+            </div>
+            <template x-for="brood in scherm.broden" :key="brood.product_id">
+                <div>
+                    <button type="button"
+                            class="wv-rij wv-rij--knop"
+                            :aria-expanded="open === brood.product_id"
+                            @click="wissel(brood)">
+                        <span class="wv-naamblok">
+                            <span class="wv-naam" x-text="brood.naam"></span>
+                            <span class="wv-plan"
+                                  :class="{ 'wv-plan--minder': brood.gemeld && brood.gebakken < brood.gepland }"
+                                  x-text="planTekst(brood)"></span>
+                        </span>
+                        <span class="wv-getal"
+                              x-text="brood.ligt_er"
+                              :aria-label="'{{ t_ligt_er|escapejs }}'.split('%(aantal)s').join(brood.ligt_er)"></span>
+                        <span class="wv-getal"
+                              x-text="brood.gereserveerd"
+                              :aria-label="'{{ t_gereserveerd|escapejs }}'.split('%(aantal)s').join(brood.gereserveerd)"></span>
+                        <span class="wv-vrij"
+                              :class="{ 'wv-vrij--nul': brood.vrij === 0, 'wv-vrij--tekort': brood.vrij < 0 }"
+                              x-text="brood.vrij"
+                              :aria-label="'{{ t_vrij|escapejs }}'.split('%(aantal)s').join(brood.vrij)"></span>
+                    </button>
+                    <form class="wv-tel"
+                          x-show="open === brood.product_id"
+                          x-cloak
+                          @submit.prevent="telOp(brood)">
+                        <label class="form-label" :for="'wv-tel-' + brood.product_id">{% translate "Hoeveel liggen er echt?" %}</label>
+                        <div class="wv-tel-rij">
+                            <input type="number"
+                                   class="form-input wv-tel-invoer"
+                                   :id="'wv-tel-' + brood.product_id"
+                                   min="0"
+                                   step="1"
+                                   inputmode="numeric"
+                                   required
+                                   x-model="geteld">
+                            <button type="submit" class="bo-btn bo-btn-primary" :disabled="bezig">{% translate "Opslaan" %}</button>
+                            <button type="button" class="bo-btn bo-btn-secondary" @click="open = null">{% translate "Annuleren" %}</button>
+                        </div>
+                        <p class="form-hint">{% translate "Minder dan er nu staat telt als derving." %}</p>
+                    </form>
+                </div>
+            </template>
+        </div>
+        <template x-for="brood in tekorten" :key="'tekort-' + brood.product_id">
+            <p class="wv-melding wv-melding--fout" x-text="tekortTekst(brood)"></p>
+        </template>
+        <div class="empty-state" x-show="!scherm.broden.length" x-cloak>
+            <p class="empty-state-title">{% translate "Voor vandaag staat er niets op de baklijst." %}</p>
+        </div>
+        <template x-for="bereiding in scherm.bereidingen"
+                  :key="bereiding.bereidingsdatum">
+            <div class="card wv-kaart">
+                <div class="card-header">
+                    <h2 class="card-title">{% translate "Deeg ligt vast" %}</h2>
+                </div>
+                <template x-for="dag in bereiding.dagen" :key="dag.datum">
+                    <div class="wv-dag">
+                        <div class="wv-dagkop" x-text="dagTitel(dag)"></div>
+                        <div class="wv-rij wv-rij--kop" aria-hidden="true">
+                            <span>{% translate "Brood" %}</span>
+                            <span>{% translate "Best." context "productie" %}</span>
+                            <span>{% translate "Extra" context "productie" %}</span>
+                            <span>{% translate "Bakt" context "productie" %}</span>
+                        </div>
+                        <template x-for="brood in dag.broden" :key="dag.datum + '-' + brood.product_id">
+                            <div class="wv-rij">
+                                <div class="wv-naamblok">
+                                    <div class="wv-naam" x-text="brood.naam"></div>
+                                    <div class="wv-plan"
+                                         x-show="brood.bodem !== null"
+                                         x-text="'{{ t_bodem|escapejs }}'.split('%(aantal)s').join(brood.bodem)"></div>
+                                </div>
+                                <span class="wv-getal" x-text="brood.besteld"></span>
+                                <span class="wv-getal" x-text="brood.extra"></span>
+                                <span class="wv-getal wv-getal--dik" x-text="brood.totaal"></span>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+            </div>
+        </template>
+    </div>
+{% endblock %}
+{% block extra_js %}
+    {{ scherm|json_script:"winkelvoorraad-data" }}
+    <script src="{% static 'js/backoffice/winkelvoorraad.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends "emails/base_email.html" %}
+{% block preheader %}Nieuwe aanmelding voor de nieuwsbrief - {{ email }}{% endblock %}
+{% block content %}
+    <h2 style="margin: 0 0 20px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">Nieuwe aanmelding voor de nieuwsbrief</h2>
+    <table role="presentation"
+           width="100%"
+           cellspacing="0"
+           cellpadding="0"
+           border="0"
+           style="margin: 0 0 24px 0;
+                  border: 1px solid {{ border_light }}">
+        {% if voornaam %}
+            <tr>
+                <td style="padding: 12px 16px;
+                           border-bottom: 1px solid {{ border_light }};
+                           font-family: {{ font_body }};
+                           font-size: 13px;
+                           color: {{ text_light }}">Voornaam</td>
+                <td style="padding: 12px 16px;
+                           border-bottom: 1px solid {{ border_light }};
+                           font-family: {{ font_body }};
+                           font-size: 14px;
+                           color: {{ text }}">{{ voornaam }}</td>
+            </tr>
+        {% endif %}
+        <tr>
+            <td style="padding: 12px 16px;
+                       border-bottom: 1px solid {{ border_light }};
+                       font-family: {{ font_body }};
+                       font-size: 13px;
+                       color: {{ text_light }}">E-mail</td>
+            <td style="padding: 12px 16px;
+                       border-bottom: 1px solid {{ border_light }};
+                       font-family: {{ font_body }};
+                       font-size: 14px;
+                       color: {{ text }}">{{ email }}</td>
+        </tr>
+        <tr>
+            <td style="padding: 12px 16px;
+                       font-family: {{ font_body }};
+                       font-size: 13px;
+                       color: {{ text_light }}">Aangemeld</td>
+            <td style="padding: 12px 16px;
+                       font-family: {{ font_body }};
+                       font-size: 14px;
+                       color: {{ text }}">{{ tijdstip|date:"j F Y, H:i" }}</td>
+        </tr>
+    </table>
+    <p style="margin: 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              color: {{ text_light }}">
+        Aangemeld via het cadeauformulier op de website. De inschrijving telt pas mee
+        als de nieuwe lezer in de bevestigmail op de knop heeft geklikt.
+    </p>
+{% endblock %}

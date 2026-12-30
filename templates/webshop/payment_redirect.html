@@ -1,0 +1,29 @@
+{% extends "webshop/base.html" %}
+{% load i18n %}
+{% block title %}{{ redirect_title }} - {{ tenant_name }}{% endblock %}
+{% block page_sidebar %}{% endblock %}
+{% comment %}
+    Gedeelde doorstuurpagina naar een externe betaalpagina (Mollie-checkout of
+    BTCPay). Gebruikt door de factuur-betaalpagina en door "opnieuw betalen" na
+    een mislukte of afgebroken bestelling.
+
+    Waarom geen HttpResponseRedirect: de CSP van de webshop heeft
+    form-action 'self', en browsers passen die directive toe op de hele
+    redirect-keten na een formulier-submit. Een 302 naar een externe host wordt
+    dan STIL geweigerd; de klant ziet een knop die niets doet. Een meta-refresh
+    en een gewone link vallen niet onder form-action en werken dus wel, ook
+    zonder JavaScript.
+
+    Context: redirect_title, redirect_body, checkout_url, redirect_note (optie).
+{% endcomment %}
+{% block extra_head %}<meta http-equiv="refresh" content="0; url={{ checkout_url }}">{% endblock %}
+{% block content %}
+    <div class="status-page">
+        <h1 class="status-title">{{ redirect_title }}</h1>
+        <p class="status-subtitle">{{ redirect_body }} {% translate "Gebeurt er niets, klik dan op de knop hieronder." %}</p>
+        <div class="btn-row invoice-pay-actions">
+            <a href="{{ checkout_url }}" class="btn btn-primary">{% translate "Ga naar de betaling" %}</a>
+        </div>
+        {% if redirect_note %}<p class="of-detail invoice-pay-note">{{ redirect_note }}</p>{% endif %}
+    </div>
+{% endblock %}

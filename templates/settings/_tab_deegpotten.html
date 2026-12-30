@@ -1,0 +1,578 @@
+{% load i18n static %}
+{% blocktranslate asvar t_kilos_in with naam="%(naam)s" %}Vul de kilo's in voor {{ naam }}.{% endblocktranslate %}
+{% blocktranslate asvar t_afhaal_kies with naam="%(naam)s" %}Kies voor welke afhaaldagen je op {{ naam }} bakt.{% endblocktranslate %}
+{% translate "Opslaan mislukt" as t_mislukt %}
+{% translate "Vul een datum en een aantal kilo in" as t_datum_kilo %}
+{% translate "Vul de bakdag in die je wilt wissen" as t_bakdag_wissen %}
+{% blocktranslate asvar t_verwijder_vraag with naam="%(naam)s" %}Weet je zeker dat je de pot "<strong>{{ naam }}</strong>" wilt verwijderen? De webshop valt voor deze producten terug op de gewone plafonds.{% endblocktranslate %}
+{% blocktranslate asvar t_kilos_op_fmt with naam="%(naam)s" %}Kilo's op {{ naam }}{% endblocktranslate %}
+{# Tab Deegpotten: inrichten (rustig, een keer) en bijstellen (snel, tussendoor). #}
+{# Schrijven loopt via /api/dough-pools/, dezelfde buitendeur als elke andere #}
+{# caller: een serializer, een logboek, een vangnet. Na een geslaagde wijziging #}
+{# herlaadt de pagina; dit is een inricht-scherm, geen live dashboard. #}
+<link rel="stylesheet" href="{% static 'css/backoffice/deegpotten.css' %}">
+<div class="deegpotten-settings" x-data="deegpotten">
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Deegpotten" %}</h2>
+            <span class="hdr-spacer"></span>
+            <button type="button"
+                    class="bo-btn bo-btn-primary bo-btn-sm"
+                    @click="nieuwePot()">{% translate "Nieuwe pot" %}</button>
+        </div>
+        <div class="card-body">
+            <span class="form-hint">
+                {% blocktranslate trimmed %}
+                    Je stelt per basisdeeg in hoeveel kilo je ervan maakt op een bakdag, en welke afhaaldagen daaruit bediend worden. De webshop verdeelt die kilo's over de producten en telt bestellingen af, zodat je niet meer per product in stuks hoeft bij te houden.
+                {% endblocktranslate %}
+            </span>
+        </div>
+    </div>
+    {% if not dough_pools %}
+        <div class="card">
+            <div class="card-body">
+                <span class="form-hint">{% translate "Nog geen deegpotten. Maak er een aan om te beginnen." %}</span>
+            </div>
+        </div>
+    {% endif %}
+    {% for rij in dough_pools %}
+        <div class="card card--pool" id="pot-{{ rij.pool.id }}">
+            {{ rij.pool.bake_schedule|json_script:rij.schema_id }}
+            <div class="card-header">
+                <h2 class="card-title">{{ rij.pool.name }}</h2>
+                <span class="hdr-spacer"></span>
+                <span class="hdr-state {% if rij.pool.is_active %}on{% else %}off{% endif %}">
+                    {% if rij.pool.is_active %}
+                        {% translate "Aan" %}
+                    {% else %}
+                        {% translate "Uit" %}
+                    {% endif %}
+                </span>
+            </div>
+            <div class="card-body">
+                {% comment %} Twee gezichten van dezelfde week: de rustige strip om te
+                zien wat er staat, en de bewerk-vorm eronder om het te zetten. Inrichten
+                gebeurt een keer, bijstellen wekelijks; ze mogen elkaar niet in de weg
+                zitten. {% endcomment %}
+                <div class="pot-week" x-show="!bewerkt({{ rij.pool.id }})">
+                    {% for dag in rij.dagen %}
+                        <div class="pot-dag {% if dag.bakt %}pot-dag--bakt{% endif %}">
+                            <span class="pot-dag-naam">{{ dag.naam }}</span>
+                            {% if dag.bakt %}
+                                <span class="pot-dag-kilos">{{ dag.kilos }} kg</span>
+                                <span class="pot-dag-bedient">
+                                    {% blocktranslate trimmed with dagen=dag.bedient %}
+                                        voor {{ dagen }}
+                                    {% endblocktranslate %}
+                                </span>
+                            {% else %}
+                                <span class="pot-dag-bedient">{% translate "geen bak" %}</span>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+                <template x-if="bewerkt({{ rij.pool.id }})">
+                    <div class="pot-schema">
+                        <template x-for="dag in schema[{{ rij.pool.id }}]" :key="dag.nummer">
+                            <div class="pot-schema-rij" :class="{ 'pot-schema-rij--bakt': dag.bakt }">
+                                <label class="pot-schema-dag">
+                                    <input type="checkbox" x-model="dag.bakt">
+                                    <span x-text="dag.naam"></span>
+                                </label>
+                                <template x-if="dag.bakt">
+                                    <div class="pot-schema-detail">
+                                        <input type="number"
+                                               class="form-input form-input--num"
+                                               min="0"
+                                               step="0.5"
+                                               placeholder="kg"
+                                               x-model="dag.kilos"
+                                               :aria-label="'{{ t_kilos_op_fmt|escapejs }}'.split('%(naam)s').join(dag.naam)">
+                                        <span class="form-hint">{% translate "kg, voor:" %}</span>
+                                        <template x-for="doel in dagen" :key="doel.nummer">
+                                            <label class="pot-schema-chip"
+                                                   :class="{ 'pot-schema-chip--aan': dag.bedient.map(Number).includes(doel.nummer) }">
+                                                {# Number() aan beide kanten: een aangetikte checkbox levert zijn #}
+                                                {# waarde als tekst, terwijl het opgeslagen schema getallen bevat. #}
+                                                {# Zonder dat licht een net aangetikte dag niet op en denkt de #}
+                                                {# bakker dat de knop stuk is. #}
+                                                <input type="checkbox" :value="doel.nummer" x-model="dag.bedient">
+                                                <span x-text="doel.kort"></span>
+                                            </label>
+                                        </template>
+                                    </div>
+                                </template>
+                            </div>
+                        </template>
+                        <span class="form-hint">
+                            {% blocktranslate trimmed %}
+                                Vink de dagen aan waarop je dit deeg maakt, hoeveel kilo, en welke afhaaldagen daaruit bediend worden. Bak je op twee dagen voor dezelfde afhaaldag, dan tellen die kilo's op; een bijbak telt mee vanaf de dag dat hij gemaakt wordt.
+                            {% endblocktranslate %}
+                        </span>
+                        {% comment %} De weigering van een weekschema is een alinea, geen kreet:
+                        hij legt uit welke twee bakdagen botsen en wat de bakker eraan kan doen.
+                        Daarom hier en niet in een toast, die na vijf seconden weg is en op een
+                        iPad niet te pauzeren valt. {% endcomment %}
+                        <span class="form-error"
+                              x-show="schemaFout[{{ rij.pool.id }}]"
+                              x-text="schemaFout[{{ rij.pool.id }}]"></span>
+                        <div class="location-actions">
+                            <button type="button"
+                                    class="bo-btn bo-btn-primary bo-btn-sm"
+                                    @click="bewaarSchema({{ rij.pool.id }})">
+                                {% translate "Weekschema opslaan" %}
+                            </button>
+                            <button type="button"
+                                    class="bo-btn bo-btn-secondary bo-btn-sm"
+                                    @click="stopBewerken({{ rij.pool.id }})">{% translate "Annuleren" %}</button>
+                        </div>
+                    </div>
+                </template>
+                <div class="ctl-row" x-show="!bewerkt({{ rij.pool.id }})">
+                    <button type="button"
+                            class="bo-btn bo-btn-secondary bo-btn-sm"
+                            @click="bewerkSchema({{ rij.pool.id }})">{% translate "Weekschema aanpassen" %}</button>
+                </div>
+                {% comment %} Welk deeg dit is, uit de basisdeeg-koppelingen van de
+                recepten. Daarmee weet het systeem welke producten uit deze bak komen
+                en hoeft de bakker ze niet zelf te zoeken. {% endcomment %}
+                {% if rij.degen %}
+                    <div class="ctl-row">
+                        <label class="form-label form-label--inline" for="deeg-{{ rij.pool.id }}">{% translate "Welk deeg is dit" %}</label>
+                        <select id="deeg-{{ rij.pool.id }}"
+                                class="form-input form-input--deeg"
+                                @change="zetDeeg({{ rij.pool.id }}, $event.target.value)">
+                            <option value="">{% translate "geen recept gekoppeld" %}</option>
+                            {% for deeg_id, deeg_naam in rij.degen %}
+                                <option value="{{ deeg_id }}"
+                                        {% if rij.pool.recipe_id == deeg_id %}selected{% endif %}>
+                                    {{ deeg_naam }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                        <span class="form-hint">{% translate "Bepaalt welke producten hieronder worden voorgesteld." %}</span>
+                    </div>
+                {% endif %}
+                <hr class="divider">
+                <div class="ctl-row">
+                    <span class="form-label form-label--inline">{% translate "Deze dag anders" %}</span>
+                    <input type="date"
+                           class="form-input form-input--date"
+                           x-ref="datum{{ rij.pool.id }}"
+                           aria-label="{% blocktranslate trimmed with naam=rij.pool.name %}Bakdag voor {{ naam }}{% endblocktranslate %}">
+                    <input type="number"
+                           class="form-input form-input--num"
+                           min="0"
+                           step="0.5"
+                           placeholder="kg"
+                           x-ref="kilos{{ rij.pool.id }}"
+                           aria-label="{% translate "Kilo's voor deze bakdag" %}">
+                    <button type="button"
+                            class="bo-btn bo-btn-secondary bo-btn-sm"
+                            @click="zetDag({{ rij.pool.id }})">{% translate "Opslaan" %}</button>
+                    <button type="button"
+                            class="bo-btn bo-btn-ghost bo-btn-sm"
+                            @click="wisDag({{ rij.pool.id }})">{% translate "Weer volgens schema" %}</button>
+                </div>
+                <span class="form-hint">
+                    {% blocktranslate trimmed %}
+                        De datum is de <strong>bakdag</strong>, niet de afhaaldag: een bak bedient meerdere afhaaldagen en die delen dezelfde kilo's.
+                    {% endblocktranslate %}
+                </span>
+                <hr class="divider">
+                {{ rij.kiesbaar|json_script:rij.kiesbaar_id }}
+                <span class="form-label">{% translate "Producten uit deze pot" %}</span>
+                {% if not rij.leden %}
+                    <span class="form-hint">{% translate "Nog geen producten gekoppeld." %}</span>
+                {% else %}
+                    <ul class="pot-leden">
+                        {% for lid in rij.leden %}
+                            <li class="pot-lid {% if not lid.weegbaar %}pot-lid--onweegbaar{% endif %}">
+                                <span class="pot-lid-naam">{{ lid.naam }}</span>
+                                {% if lid.weegbaar %}
+                                    <span class="pot-lid-gewicht">
+                                        {% blocktranslate trimmed with gram=lid.grams|floatformat:0 %}
+                                            {{ gram }} g deeg per stuk
+                                        {% endblocktranslate %}
+                                        {% if lid.handmatig %}
+                                            {% translate "(handmatig)" %}
+                                        {% endif %}
+                                    </span>
+                                {% else %}
+                                    <span class="pot-lid-gewicht">
+                                        {% translate "kan niet gewogen worden: vul een stuksgewicht of een handmatig deeggewicht in, anders telt dit product niet mee in de pot" %}
+                                    </span>
+                                {% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+                {% if rij.onweegbaar %}
+                    <span class="form-hint">
+                        {% blocktranslate trimmed with aantal=rij.onweegbaar %}
+                            {{ aantal }} product(en) tellen nu niet mee in deze pot.
+                        {% endblocktranslate %}
+                    </span>
+                {% endif %}
+                {% comment %} De ledenkeuze: alles wat te koop is, met de producten die
+                volgens de recepten uit dit deeg komen bovenaan en gemarkeerd. Een voorstel
+                blijft een voorstel; de bakker vinkt aan. {% endcomment %}
+                <template x-if="leden[{{ rij.pool.id }}]">
+                    <div class="pot-kiezer">
+                        <div class="pot-kiezer-lijst">
+                            <template x-for="product in leden[{{ rij.pool.id }}]" :key="product.id">
+                                <label class="pot-kies" :class="{ 'pot-kies--aan': product.is_lid }">
+                                    <input type="checkbox" x-model="product.is_lid">
+                                    <span x-text="product.naam"></span>
+                                    <template x-if="product.inactief">
+                                        <span class="pot-kies-tip">{% translate "staat op inactief" %}</span>
+                                    </template>
+                                    <template x-if="product.voorgesteld && !product.inactief">
+                                        <span class="pot-kies-tip">{% translate "uit dit deeg" %}</span>
+                                    </template>
+                                </label>
+                            </template>
+                        </div>
+                        <span class="form-hint">
+                            {% translate "Producten die al in een andere pot zitten staan er niet bij: een product hoort bij hoogstens een pot." %}
+                        </span>
+                        <div class="location-actions">
+                            <button type="button"
+                                    class="bo-btn bo-btn-primary bo-btn-sm"
+                                    @click="bewaarLeden({{ rij.pool.id }})">
+                                {% translate "Producten opslaan" %}
+                            </button>
+                            <button type="button"
+                                    class="bo-btn bo-btn-secondary bo-btn-sm"
+                                    @click="stopLeden({{ rij.pool.id }})">{% translate "Annuleren" %}</button>
+                        </div>
+                    </div>
+                </template>
+                <div class="ctl-row" x-show="!leden[{{ rij.pool.id }}]">
+                    <button type="button"
+                            class="bo-btn bo-btn-secondary bo-btn-sm"
+                            @click="kiesLeden({{ rij.pool.id }})">{% translate "Producten kiezen" %}</button>
+                </div>
+                <div class="location-actions">
+                    <button type="button"
+                            class="bo-btn bo-btn-secondary bo-btn-sm"
+                            @click="zetActief({{ rij.pool.id }}, {% if rij.pool.is_active %}false{% else %}true{% endif %})">
+                        {% if rij.pool.is_active %}
+                            {% translate "Pot uitzetten" %}
+                        {% else %}
+                            {% translate "Pot aanzetten" %}
+                        {% endif %}
+                    </button>
+                    <button type="button"
+                            class="bo-btn bo-btn-danger bo-btn-sm"
+                            @click="verwijder({{ rij.pool.id }}, '{{ rij.pool.name|escapejs }}')">
+                        {% translate "Verwijderen" context "definitief verwijderen" %}
+                    </button>
+                </div>
+            </div>
+        </div>
+    {% endfor %}
+    {# Modal: nieuwe pot (vervangt window.prompt; een native dialog blokkeert de #}
+    {# hele tab en is op mobiel onhandig). Zelfde bo-modal-stijl als de limieten. #}
+    <div class="bo-modal-overlay"
+         x-show="modalNieuwePot"
+         x-cloak
+         @click.self="modalNieuwePot = false"
+         @keydown.escape.window="modalNieuwePot = false">
+        <div class="bo-modal-card">
+            <h2 class="bo-modal-title">{% translate "Nieuwe deegpot" %}</h2>
+            <label class="form-label" for="nieuwe-pot-naam">{% translate "Naam van het basisdeeg" %}</label>
+            <input type="text"
+                   id="nieuwe-pot-naam"
+                   class="form-input"
+                   x-model="nieuwePotNaam"
+                   x-ref="nieuwePotNaam"
+                   @keydown.enter="maakPot()"
+                   placeholder="{% translate "Bijvoorbeeld: Zondagsbrood-deeg" %}"
+                   maxlength="100">
+            <div class="bo-modal-actions">
+                <button type="button" class="bo-btn" @click="modalNieuwePot = false">{% translate "Annuleren" %}</button>
+                <button type="button" class="bo-btn bo-btn-primary" @click="maakPot()">{% translate "Aanmaken" %}</button>
+            </div>
+        </div>
+    </div>
+    {# Modal: pot verwijderen (vervangt window.confirm, zelfde reden). #}
+    <div class="bo-modal-overlay"
+         x-show="modalVerwijder !== null"
+         x-cloak
+         @click.self="modalVerwijder = null"
+         @keydown.escape.window="modalVerwijder = null">
+        <div class="bo-modal-card">
+            <h2 class="bo-modal-title">{% translate "Deegpot verwijderen" %}</h2>
+            <p x-html="'{{ t_verwijder_vraag|escapejs }}'.split('%(naam)s').join(new Option(modalVerwijder ? modalVerwijder.naam : '').innerHTML)">
+            </p>
+            <div class="bo-modal-actions">
+                <button type="button" class="bo-btn" @click="modalVerwijder = null">{% translate "Annuleren" %}</button>
+                <button type="button"
+                        class="bo-btn bo-btn-danger"
+                        @click="bevestigVerwijder()">
+                    {% translate "Verwijderen" context "definitief verwijderen" %}
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{{ weekdagen_json|json_script:"deegpotten-weekdagen" }}
+<script>
+document.addEventListener('alpine:init', function () {
+    Alpine.data('deegpotten', function () {
+        // Weekdagnamen en afkortingen komen in de taal van de medewerker uit de pagina.
+        var weekdagen = JSON.parse(document.getElementById('deegpotten-weekdagen').textContent);
+        var teksten = {
+            kilosIn: '{{ t_kilos_in|escapejs }}',
+            afhaalKies: '{{ t_afhaal_kies|escapejs }}',
+            mislukt: '{{ t_mislukt|escapejs }}',
+            datumKilo: '{{ t_datum_kilo|escapejs }}',
+            bakdagWissen: '{{ t_bakdag_wissen|escapejs }}'
+        };
+        var zin = function (fmt, waarden) {
+            return fmt.replace(/%\((\w+)\)s/g, function (_, k) { return waarden[k]; });
+        };
+        return {
+            // Modal-staat: de nieuwe-pot-invoer en de verwijder-bevestiging.
+            // Native prompt/confirm blokkeren de tab; een Alpine-modal niet.
+            modalNieuwePot: false,
+            nieuwePotNaam: '',
+            modalVerwijder: null,
+            // Welke potten in de bewerk-stand staan, en het schema dat de bakker
+            // aan het typen is. Los van de getoonde week: annuleren mag zonder
+            // dat er iets verandert.
+            schema: {},
+            // De reden waarom een weekschema geweigerd is, per pot. Blijft staan
+            // tot de bakker het opnieuw probeert of het bewerken afbreekt.
+            schemaFout: {},
+            dagen: weekdagen.map(function (d) { return { nummer: d.nummer, kort: d.kort }; }),
+            namen: weekdagen.map(function (d) { return d.naam; }),
+
+            _zetSchemaFout: function (id, tekst) {
+                // Een NIEUW object, om dezelfde reden als bij `schema`: Alpine hangt
+                // de hertekening aan de verwijzing, niet aan de sleutels erin.
+                var volgende = {};
+                Object.keys(this.schemaFout).forEach(function (k) {
+                    if (Number(k) !== Number(id)) volgende[k] = this.schemaFout[k];
+                }, this);
+                if (tekst) { volgende[id] = tekst; }
+                this.schemaFout = volgende;
+            },
+            bewerkt: function (id) {
+                return Object.prototype.hasOwnProperty.call(this.schema, id);
+            },
+            bewerkSchema: function (id) {
+                var opgeslagen = JSON.parse(document.getElementById('pot-schema-' + id).textContent);
+                var rijen = [];
+                for (var i = 1; i <= 7; i++) {
+                    var dag = opgeslagen[String(i)] || {};
+                    rijen.push({
+                        nummer: i,
+                        naam: this.namen[i - 1],
+                        bakt: !!dag.bakes,
+                        // Het veld draagt drie decimalen voor de rekenkant; op het
+                        // scherm hoort 80 te staan en niet 80.000.
+                        kilos: dag.bakes ? String(parseFloat(dag.kilos || '0')) : '',
+                        bedient: (dag.serves || []).slice()
+                    });
+                }
+                // Een NIEUW object en niet this.schema[id] = ...: Alpine hangt de
+                // hertekening aan de verwijzing, en die verandert niet als je er
+                // alleen een sleutel bij zet. Zonder dit blijft het scherm staan
+                // terwijl de gegevens al kloppen.
+                var volgende = {};
+                Object.keys(this.schema).forEach(function (k) { volgende[k] = this.schema[k]; }, this);
+                volgende[id] = rijen;
+                this.schema = volgende;
+                this._zetSchemaFout(id, '');
+            },
+            stopBewerken: function (id) {
+                this._zetSchemaFout(id, '');
+                var volgende = {};
+                Object.keys(this.schema).forEach(function (k) {
+                    if (Number(k) !== Number(id)) volgende[k] = this.schema[k];
+                }, this);
+                this.schema = volgende;
+            },
+            bewaarSchema: function (id) {
+                this._zetSchemaFout(id, '');
+                var self = this;
+                var rijen = this.schema[id];
+                var schema = {};
+                for (var i = 0; i < rijen.length; i++) {
+                    var dag = rijen[i];
+                    if (!dag.bakt) {
+                        schema[dag.nummer] = { bakes: false, kilos: '0', serves: [] };
+                        continue;
+                    }
+                    var kilos = parseFloat(dag.kilos);
+                    if (!(kilos > 0)) {
+                        this._zetSchemaFout(id, zin(teksten.kilosIn, { naam: dag.naam }));
+                        return;
+                    }
+                    if (!dag.bedient.length) {
+                        this._zetSchemaFout(id, zin(teksten.afhaalKies, { naam: dag.naam }));
+                        return;
+                    }
+                    schema[dag.nummer] = {
+                        bakes: true,
+                        kilos: kilos.toFixed(3),
+                        serves: dag.bedient.map(Number)
+                    };
+                }
+                var kaart = document.getElementById('pot-' + id);
+                this._stuur('/api/dough-pools/' + id + '/', 'PUT', {
+                    name: kaart.querySelector('.card-title').textContent.trim(),
+                    bake_schedule: schema,
+                    is_active: kaart.querySelector('.hdr-state').classList.contains('on')
+                }, function (tekst) { self._zetSchemaFout(id, tekst); });
+            },
+
+            leden: {},
+
+            zetDeeg: function (id, recept) {
+                var kaart = document.getElementById('pot-' + id);
+                this._stuur('/api/dough-pools/' + id + '/', 'PUT', {
+                    name: kaart.querySelector('.card-title').textContent.trim(),
+                    bake_schedule: JSON.parse(document.getElementById('pot-schema-' + id).textContent),
+                    is_active: kaart.querySelector('.hdr-state').classList.contains('on'),
+                    recipe_id: recept ? Number(recept) : null
+                });
+            },
+
+            kiesLeden: function (id) {
+                var lijst = JSON.parse(document.getElementById('pot-kiesbaar-' + id).textContent);
+                // Bovenaan wat er al in zit, dan wat het recept voorstelt, dan de
+                // rest op naam. Een bakkerij heeft tientallen producten; zonder deze
+                // volgorde raakt de bakker zijn eigen pot kwijt in de lijst.
+                lijst.sort(function (a, b) {
+                    if (a.is_lid !== b.is_lid) return a.is_lid ? -1 : 1;
+                    if (a.voorgesteld !== b.voorgesteld) return a.voorgesteld ? -1 : 1;
+                    return a.naam.localeCompare(b.naam);
+                });
+                var volgende = {};
+                Object.keys(this.leden).forEach(function (k) { volgende[k] = this.leden[k]; }, this);
+                volgende[id] = lijst;
+                this.leden = volgende;
+            },
+            stopLeden: function (id) {
+                var volgende = {};
+                Object.keys(this.leden).forEach(function (k) {
+                    if (Number(k) !== Number(id)) volgende[k] = this.leden[k];
+                }, this);
+                this.leden = volgende;
+            },
+            bewaarLeden: function (id) {
+                var gekozen = this.leden[id].filter(function (p) { return p.is_lid; });
+                this._stuur('/api/dough-pools/' + id + '/members/', 'POST', {
+                    members: gekozen.map(function (p) { return { product_id: p.id }; })
+                });
+            },
+
+            _csrf: function () {
+                return document.querySelector('[name=csrfmiddlewaretoken]').value;
+            },
+            _foutTekst: function (data) {
+                // De server stuurt twee vormen: {"detail": ...} als een actie
+                // geweigerd wordt, en {"veld": ["..."]} als een serializer een
+                // veld afkeurt - dat laatste is precies wat een fout weekschema
+                // oplevert. Zonder de tweede vorm zag de bakker alleen
+                // "Opslaan mislukt" en niet waarom zijn schema niet mag.
+                if (!data || typeof data !== 'object') { return teksten.mislukt; }
+                var waarden = [];
+                if (data.detail !== undefined) {
+                    waarden.push(data.detail);
+                } else {
+                    for (var sleutel in data) {
+                        if (Object.prototype.hasOwnProperty.call(data, sleutel)) {
+                            waarden.push(data[sleutel]);
+                        }
+                    }
+                }
+                var stukken = [];
+                for (var i = 0; i < waarden.length; i++) {
+                    if (Array.isArray(waarden[i])) {
+                        stukken = stukken.concat(waarden[i]);
+                    } else if (waarden[i]) {
+                        stukken.push(waarden[i]);
+                    }
+                }
+                return stukken.join(' ').trim() || teksten.mislukt;
+            },
+            _stuur: function (url, method, body, opFout) {
+                // *opFout* vangt de reden op wanneer die te lang is voor een toast;
+                // zonder callback blijft het gedrag wat het was.
+                var self = this;
+                var opties = {
+                    method: method,
+                    headers: {
+                        'X-CSRFToken': this._csrf(),
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    credentials: 'same-origin'
+                };
+                if (body) { opties.body = JSON.stringify(body); }
+                return fetch(url, opties).then(function (r) {
+                    if (r.ok) { window.location.reload(); return; }
+                    return r.json().then(function (data) {
+                        var tekst = self._foutTekst(data).toString();
+                        if (opFout) { opFout(tekst); } else { showToast('error', tekst); }
+                    }).catch(function () {
+                        if (opFout) { opFout(teksten.mislukt); }
+                        else { showToast('error', teksten.mislukt); }
+                    });
+                });
+            },
+            nieuwePot: function () {
+                var self = this;
+                this.nieuwePotNaam = '';
+                this.modalNieuwePot = true;
+                this.$nextTick(function () { self.$refs.nieuwePotNaam.focus(); });
+            },
+            maakPot: function () {
+                var naam = this.nieuwePotNaam.trim();
+                if (!naam) { return; }
+                var leeg = {};
+                for (var i = 1; i <= 7; i++) { leeg[i] = {bakes: false, kilos: '0', serves: []}; }
+                this.modalNieuwePot = false;
+                this._stuur('/api/dough-pools/', 'POST', {name: naam, bake_schedule: leeg});
+            },
+            zetActief: function (id, actief) {
+                var kaart = document.getElementById('pot-' + id);
+                var schema = JSON.parse(document.getElementById('pot-schema-' + id).textContent);
+                this._stuur('/api/dough-pools/' + id + '/', 'PUT', {
+                    name: kaart.querySelector('.card-title').textContent.trim(),
+                    bake_schedule: schema,
+                    is_active: actief
+                });
+            },
+            zetDag: function (id) {
+                var datum = this.$refs['datum' + id].value;
+                var kilos = this.$refs['kilos' + id].value;
+                if (!datum || kilos === '') {
+                    showToast('error', teksten.datumKilo);
+                    return;
+                }
+                this._stuur('/api/dough-pools/' + id + '/day-kilos/', 'POST',
+                            {date: datum, kilos: kilos});
+            },
+            wisDag: function (id) {
+                var datum = this.$refs['datum' + id].value;
+                if (!datum) { showToast('error', teksten.bakdagWissen); return; }
+                this._stuur('/api/dough-pools/' + id + '/day-kilos/', 'POST', {date: datum});
+            },
+            verwijder: function (id, naam) {
+                this.modalVerwijder = {id: id, naam: naam};
+            },
+            bevestigVerwijder: function () {
+                if (!this.modalVerwijder) { return; }
+                var id = this.modalVerwijder.id;
+                this.modalVerwijder = null;
+                this._stuur('/api/dough-pools/' + id + '/', 'DELETE', null);
+            }
+        };
+    });
+});
+</script>

@@ -1,0 +1,118 @@
+{# Kaart "Bezorgen en verzenden" (docs/features/verzenden-per-post.md); binnen het bestelproces-formulier. #}
+{# Context: tenant, bezorgdag_keuze(s), webshop_opening(_keuzes), verzenddag_keuzes, price_categories. #}
+{% load i18n %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">{% translate "Bezorgen en verzenden" %}</h2>
+    </div>
+    <div class="card-body">
+        <input type="hidden" name="verzenden_kaart" value="1">
+        <div class="form-group">
+            <span class="form-label" id="bezorgdag_kiezen_label">{% translate "Moet de klant bij bezorgen een dag kiezen?" %}</span>
+            <div class="radio-cards"
+                 role="radiogroup"
+                 aria-labelledby="bezorgdag_kiezen_label">
+                {% for value, label in bezorgdag_keuzes %}
+                    <label class="radio-card {% if value == bezorgdag_keuze %}active{% endif %}"
+                           data-name="bezorgdag_kiezen">
+                        <input type="radio"
+                               name="bezorgdag_kiezen"
+                               value="{{ value }}"
+                               {% if value == bezorgdag_keuze %}checked{% endif %}>
+                        <span class="radio-card-label">{{ label }}</span>
+                        {% if value == "kiezen" %}
+                            <span class="radio-card-desc">{% translate "Voor vers: brood en taart op een vaste dag" %}</span>
+                        {% else %}
+                            <span class="radio-card-desc">{% translate "Wij versturen op de eerstvolgende verzenddag" %}</span>
+                        {% endif %}
+                    </label>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="form-group">
+            <span class="form-label" id="webshop_opening_label">{% translate "Hoe opent de webshop?" %}</span>
+            <div class="radio-cards"
+                 role="radiogroup"
+                 aria-labelledby="webshop_opening_label">
+                {% for value, label in webshop_opening_keuzes %}
+                    <label class="radio-card {% if value == webshop_opening %}active{% endif %}"
+                           data-name="webshop_opening">
+                        <input type="radio"
+                               name="webshop_opening"
+                               value="{{ value }}"
+                               {% if value == webshop_opening %}checked{% endif %}>
+                        <span class="radio-card-label">{{ label }}</span>
+                    </label>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="form-group">
+            <span class="form-label" id="verzenddagen_label">{% translate "Verzenddagen" %}</span>
+            <div class="day-selector"
+                 role="group"
+                 aria-labelledby="verzenddagen_label">
+                {% for value, label in verzenddag_keuzes %}
+                    <label class="day-btn day-btn--raak {% if value in tenant.verzenddagen %}day-btn--active{% endif %}">
+                        <input type="checkbox"
+                               name="verzenddagen"
+                               value="{{ value }}"
+                               {% if value in tenant.verzenddagen %}checked{% endif %}>
+                        {{ label }}
+                    </label>
+                {% endfor %}
+            </div>
+            <span class="form-hint">
+                {% blocktranslate trimmed %}
+                    Besteld voor je besteltijd? Dan gaat het mee op de eerstvolgende verzenddag. Bestelt iemand op donderdag na de besteltijd, dan versturen we maandag. Vakantie of een gesloten dag schuift door naar de volgende verzenddag.
+                {% endblocktranslate %}
+                {% if tenant.cutoff_time %}
+                    {% blocktranslate trimmed with tijd=tenant.cutoff_time|time:"H:i" %}
+                        Je besteltijd is {{ tijd }}.
+                    {% endblocktranslate %}
+                {% endif %}
+            </span>
+        </div>
+        {% if price_categories %}
+            <div class="form-group">
+                <span class="form-label">{% translate "Per klantgroep of klant anders" %}</span>
+                <span class="form-hint mb-sm">{% translate "Wat je hierboven kiest, geldt voor de webshop. Een prijscategorie of een losse klant kan het overschrijven, net als ophalen en bezorgen." %}</span>
+                <div class="table-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>{% translate "Wie" %}</th>
+                                <th>{% translate "Dag kiezen" %}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>{% translate "Webshop (standaard)" %}</td>
+                                <td>
+                                    {% if tenant.bezorgdag_kiezen %}
+                                        {% translate "Klant kiest een dag" %}
+                                    {% else %}
+                                        {% translate "Op de post" %}
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% for cat in price_categories %}
+                                <tr>
+                                    <td>{{ cat.name }}</td>
+                                    <td>
+                                        {% if cat.bezorgdag_kiezen is None %}
+                                            {% translate "Volgt de webshop" %}
+                                        {% elif cat.bezorgdag_kiezen %}
+                                            {% translate "Klant kiest een dag" %}
+                                        {% else %}
+                                            {% translate "Op de post" %}
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>

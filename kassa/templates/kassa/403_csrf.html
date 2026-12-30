@@ -1,0 +1,22 @@
+{% extends "kassa/403.html" %}
+{% load i18n %}
+{% comment %}
+CSRF-403 op de kassa-host (bakery_backoffice.views.csrf_failure). Erft de standalone
+kassa-403: géén backoffice-base.html, want die zoekt backoffice-routes op die de
+kassa-urlconf niet kent (gaf een 500 i.p.v. deze pagina).
+{% endcomment %}
+{% block page_title %}
+    {% translate "Sessie verlopen" %}
+{% endblock %}
+{% block icon %}⏳{% endblock %}
+{% block title %}
+    {% translate "Sessie verlopen" %}
+{% endblock %}
+{% block body %}
+    <p class="k-403-msg">
+        {% translate "De kassa stond te lang open of de pagina is verouderd. Herlaad de kassa en probeer het opnieuw." %}
+    </p>
+    <form method="get" action="{{ retry_url }}" class="k-403-logout">
+        <button type="submit">{% translate "Kassa herladen" %}</button>
+    </form>
+{% endblock %}

@@ -1,0 +1,36 @@
+{# Meel en gevolg (R5, gevolg.js): onder de boom de meelregel, in een proef het gevolg van je wijziging. #}
+{% load i18n %}
+{% blocktranslate asvar t_meel_totaal with gewicht="%(gewicht)s" %}Meel totaal {{ gewicht }}{% endblocktranslate %}
+{% blocktranslate asvar t_hydratatie with pct="%(pct)s" %}hydratatie {{ pct }}%{% endblocktranslate %}
+{% blocktranslate asvar t_meel_uit with namen="%(namen)s" %}incl. meel uit {{ namen }}{% endblocktranslate %}
+<template x-if="meelRegel()">
+    <div class="rd-meel">
+        <b x-text="'{{ t_meel_totaal|escapejs }}'.replace('%(gewicht)s', meelRegel().meel)"></b>
+        <template x-if="meelRegel().hydratatie">
+            <span>
+                <span class="rd-status__sep" aria-hidden="true">·</span>
+                <span x-text="'{{ t_hydratatie|escapejs }}'.replace('%(pct)s', meelRegel().hydratatie)"></span>
+            </span>
+        </template>
+        <span class="rd-meel__uitleg"
+              x-show="meelRegel().uit"
+              x-text="'{{ t_meel_uit|escapejs }}'.replace('%(namen)s', meelRegel().uit)"></span>
+    </div>
+</template>
+<div class="rd-gevolg rd-gevolg--vast"
+     role="status"
+     x-show="recipeId && !inLeesStand()"
+     x-cloak>
+    <div class="rd-gevolg__titel">{% translate "Gevolg van je wijziging" %}</div>
+    <p class="rd-gevolg__leeg" x-show="!heeftGevolg()">
+        {% translate "Nog niets gewijzigd. Typ een batchgewicht, een gewicht of een percentage." %}
+    </p>
+    <ul x-show="heeftGevolg()">
+        <template x-for="(regel, i) in gevolgZinnen()" :key="i">
+            <li x-text="regel"></li>
+        </template>
+    </ul>
+    <template x-for="(tekst, i) in gevolgLetOp()" :key="'l' + i">
+        <div class="rd-gevolg__let-op" x-text="tekst"></div>
+    </template>
+</div>

@@ -1,0 +1,331 @@
+{% comment %}
+Kassa "Nieuwe bestelling" (order voor later). Klant- + leverings-blok boven het
+gedeelde productraster; mandje rechts met betaal-keuze (nu/later) en opslaan.
+Hergebruikt de gedeelde mandje-kern (kassaCartMixin) + de picker-partial.
+{% endcomment %}
+{% load i18n %}
+{% translate "Deze klant bestaat al" as t_klant_bestaat %}
+{% translate "Meerdere klanten met deze gegevens" as t_meerdere_klanten %}
+{% blocktranslate asvar t_vrij_bedrag with aantal="%(aantal)s" %}{{ aantal }}× Vrij bedrag{% endblocktranslate %}
+{% blocktranslate asvar t_regels with aantal="%(aantal)s" %}{{ aantal }} regel(s){% endblocktranslate %}
+{% blocktranslate asvar t_producten with aantal="%(aantal)s" %}{{ aantal }} product(en){% endblocktranslate %}
+<div class="pos-layout k-verkoop"
+     x-data="kassaBestelling()"
+     x-ignore
+     data-k-later
+     @product-picker:add="addToCart($event.detail)"
+     @date-selected="onDateSelected($event.detail)">
+    <div class="pos-main">
+        {# ── Klant ─────────────────────────────────────────── #}
+        <div class="k-block">
+            <span class="k-block-cap">{% translate "Klant" %}</span>
+            <div class="k-seg2">
+                <button type="button"
+                        :class="{ 'is-active': customerType === 'existing' }"
+                        @click="customerType = 'existing'">{% translate "Bestaande klant" %}</button>
+                <button type="button"
+                        :class="{ 'is-active': customerType === 'new' }"
+                        @click="customerType = 'new'">{% translate "Nieuwe klant" %}</button>
+                <button type="button"
+                        :class="{ 'is-active': customerType === 'anonymous' }"
+                        @click="customerType = 'anonymous'; clearCustomer()">{% translate "Anoniem" %}</button>
+            </div>
+            <div x-show="customerType === 'existing'">
+                <div x-show="!selectedCustomer">
+                    <input type="text"
+                           class="form-input k-input"
+                           placeholder="{% translate "Zoek op naam, e-mail of telefoon..." %}"
+                           x-model="customerQuery"
+                           @input.debounce.300ms="searchCustomers()">
+                    <div class="k-cust-results" x-show="customerResults.length > 0" x-cloak>
+                        <template x-for="c in customerResults" :key="c.id">
+                            <button type="button" class="k-cust-result" @click="selectCustomer(c)">
+                                <strong x-text="c.name"></strong>
+                                <span x-show="c.company_name"
+                                      class="pos-result-detail"
+                                      x-text="c.company_name"></span>
+                                <span x-show="c.phone" class="pos-result-detail" x-text="c.phone"></span>
+                                <span x-show="c.email" class="pos-result-detail" x-text="c.email"></span>
+                            </button>
+                        </template>
+                    </div>
+                </div>
+                <div class="k-cust-selected" x-show="selectedCustomer" x-cloak>
+                    <div class="pos-customer-info">
+                        <strong x-text="selectedCustomer && selectedCustomer.name"></strong>
+                        <span x-show="selectedCustomer && selectedCustomer.company_name"
+                              class="pos-result-detail"
+                              x-text="selectedCustomer && selectedCustomer.company_name"></span>
+                        <span x-show="selectedCustomer && selectedCustomer.email"
+                              class="pos-result-detail"
+                              x-text="selectedCustomer && selectedCustomer.email"></span>
+                        <span x-show="selectedCustomer && selectedCustomer.phone"
+                              class="pos-result-detail"
+                              x-text="selectedCustomer && selectedCustomer.phone"></span>
+                    </div>
+                    <button type="button" @click="clearCustomer()">{% translate "wijzigen" %}</button>
+                </div>
+            </div>
+            <div x-show="customerType === 'new'" x-cloak>
+                <input class="form-input k-input"
+                       type="text"
+                       placeholder="{% translate "Naam" %}"
+                       x-model="newCustomer.name">
+                <input class="form-input k-input"
+                       type="email"
+                       placeholder="{% translate "E-mail" %}"
+                       x-model="newCustomer.email"
+                       @input.debounce.300ms="checkExisting('email')">
+                <input class="form-input k-input"
+                       type="tel"
+                       placeholder="{% translate "Telefoon (optioneel)" %}"
+                       x-model="newCustomer.phone"
+                       @input.debounce.300ms="checkExisting('phone')">
+                {# Live "bestaat al"-suggestie (prefix op e-mail of telefoon; lijst bij meerdere) #}
+                <div x-show="existingMatches.length" x-cloak>
+                    <div class="pos-suggestion-head">
+                        <svg width="14"
+                             height="14"
+                             viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="2.4"
+                             stroke-linecap="round"
+                             stroke-linejoin="round">
+                            <path d="M20 6 9 17l-5-5"></path>
+                        </svg>
+                        <span x-text="existingMatches.length === 1 ? '{{ t_klant_bestaat|escapejs }}' : '{{ t_meerdere_klanten|escapejs }}'"></span>
+                    </div>
+                    <template x-for="m in existingMatches" :key="m.id">
+                        <div class="pos-customer-card is-suggestion">
+                            <div class="pos-customer-info">
+                                <strong x-text="m.name"></strong>
+                                <span x-show="m.email" class="pos-result-detail" x-text="m.email"></span>
+                                <span x-show="m.phone" class="pos-result-detail" x-text="m.phone"></span>
+                            </div>
+                            <button type="button"
+                                    class="pos-btn-use"
+                                    @click="useExistingCustomer(m)"
+                                    aria-label="{% translate "Gebruik deze bestaande klant" %}">
+                                {% translate "Gebruik deze klant" %}
+                            </button>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </div>
+        {# ── Levering ──────────────────────────────────────── #}
+        <div class="k-block">
+            <span class="k-block-cap">{% translate "Levering" context "afhalen of bezorgen" %}</span>
+            <div class="k-seg2">
+                <button type="button"
+                        :class="{ 'is-active': fulfilmentType === 'pickup' }"
+                        @click="fulfilmentType = 'pickup'; loadSlots()">{% translate "Afhalen" %}</button>
+                <button type="button"
+                        :class="{ 'is-active': fulfilmentType === 'delivery' }"
+                        @click="fulfilmentType = 'delivery'">{% translate "Bezorgen" %}</button>
+            </div>
+            <div x-show="fulfilmentType === 'pickup'">
+                {% include "kassa/_datepicker.html" with field="pickup" %}
+                <select class="form-input k-input k-select"
+                        x-model="pickupLocation"
+                        @change="loadSlots()">
+                    <option value="">{% translate "Kies afhaallocatie..." %}</option>
+                    <template x-for="loc in _pickupLocations" :key="loc.id">
+                        <option :value="loc.id" x-text="loc.name"></option>
+                    </template>
+                </select>
+                {# Tijdslot alleen als de locatie tijdsblokken aan heeft (anders weg). #}
+                <div class="k-slot-block"
+                     x-show="slotOptions.length > 0 || slotsLoading"
+                     x-cloak>
+                    <span class="k-block-cap">{% translate "Kies een tijdslot" %}</span>
+                    <p class="k-hint" x-show="slotsLoading" x-cloak>{% translate "Tijden laden..." %}</p>
+                    <div class="k-slot-chips" x-show="!slotsLoading">
+                        <template x-for="s in slotOptions" :key="s.start">
+                            <button type="button"
+                                    class="k-slot-chip"
+                                    :class="{ 'is-active': pickupTimeStart === s.start, 'is-full': s.is_full }"
+                                    :disabled="s.is_full"
+                                    @click="pickupTimeStart = s.start"
+                                    x-text="s.start + ' - ' + s.end"></button>
+                        </template>
+                    </div>
+                </div>
+            </div>
+            <div x-show="fulfilmentType === 'delivery'" x-cloak>
+                {% include "kassa/_datepicker.html" with field="delivery" %}
+                <input class="form-input k-input"
+                       type="text"
+                       placeholder="{% translate "Straat + huisnummer" %}"
+                       x-model="address.address_1">
+                <input class="form-input k-input"
+                       type="text"
+                       placeholder="{% translate "Postcode" %}"
+                       x-model="address.postcode">
+                <input class="form-input k-input"
+                       type="text"
+                       placeholder="{% translate "Plaats" %}"
+                       x-model="address.city">
+            </div>
+        </div>
+        {# ── Opmerkingen ───────────────────────────────────── #}
+        <div class="k-block">
+            <label class="k-block-cap" for="k-bestelling-notes">{% translate "Opmerkingen (optioneel)" %}</label>
+            <textarea id="k-bestelling-notes"
+                      class="k-textarea"
+                      rows="2"
+                      placeholder="{% translate "Bijv. 'graag dun gesneden'" %}"
+                      x-model="notes"></textarea>
+            <p class="k-hint">{% translate "Een optionele notitie bij deze bestelling voor de bakkerij." %}</p>
+        </div>
+        {# ── Productraster (gedeelde picker) ───────────────── #}
+        {# Pas bouwen bij de eerste keer openen, daarna laten staan (PLAN_KASSA_HANDHELD COMMIT_5). #}
+        <div x-data="{ kiezerAan: false }"
+             @kassa:bestelling-show.window="kiezerAan = true">
+            <template x-if="kiezerAan">
+                <div x-data="kassaKiezerGroepen(productPicker({ productbron: window.kassaProductbron, priceCategoryFn: () => activePriceCategory, lineQuantityFn: (pid) => qtyInCart(pid), pageSize: 500, collapsibleCategories: true, altijdTegels: true, startOnFirstCategory: true }))">
+                    {% include "orders/_product_picker.html" with kassa_tegel=True %}
+                </div>
+            </template>
+        </div>
+        {% include "kassa/_korting_modal.html" %}
+    </div>
+    {# Telefoon: donkere backdrop achter de mandje-drawer (klikbaar = sluiten). #}
+    <div class="k-cart-backdrop"
+         :class="{ 'is-open': cartOpen }"
+         @click="placed ? newOrder() : (cartOpen = false, placeError = '')"
+         aria-hidden="true"></div>
+    {# ── Mandje + opslaan ──────────────────────────────────── #}
+    <aside class="pos-summary" :class="{ 'is-open': cartOpen }">
+        <div class="pos-summary-inner">
+            <div class="pos-summary-header">
+                <h2 class="pos-section-title">{% translate "Mandje" %}</h2>
+                <span class="pos-line-count"
+                      x-show="orderLineCount > 0"
+                      x-text="'{{ t_regels|escapejs }}'.split('%(aantal)s').join(orderLineCount)"></span>
+                {# Telefoon: sluit het uitklap-sheet (altijd weg te klikken). #}
+                <button type="button"
+                        class="k-sheet-close"
+                        @click="cartOpen = false; placeError = ''"
+                        aria-label="{% translate "Mandje sluiten" %}">
+                    <svg viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="2"
+                         stroke-linecap="round"
+                         aria-hidden="true">
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                    </svg>
+                </button>
+            </div>
+            <div class="pos-order-lines" x-show="!placed">
+                <template x-for="(line, i) in orderLines" :key="i">
+                    <div class="pos-order-line pos-order-line--flat"
+                         :class="{ 'pos-order-line--free': line.isFree }">
+                        {# Variant A: één rij. Stepper links (productregel), info, prijs, verwijder-kruis rechts. Vrij-bedrag-regel houdt geen stepper. #}
+                        <template x-if="!line.isFree">
+                            <div class="pos-qty-control">
+                                <button type="button"
+                                        class="pos-qty-btn"
+                                        @click="decQty(i)"
+                                        aria-label="{% translate "Minder" %}">&minus;</button>
+                                <span class="pos-qty-value" x-text="line.qty"></span>
+                                <button type="button"
+                                        class="pos-qty-btn"
+                                        @click="incQty(i)"
+                                        aria-label="{% translate "Meer" %}">+</button>
+                            </div>
+                        </template>
+                        <div class="pos-order-line-info">
+                            <span class="pos-order-line-name" x-text="line.productName"></span>
+                            <span x-show="line.variantName"
+                                  class="pos-order-line-sub"
+                                  x-text="line.variantName"></span>
+                            <span x-show="line.optionNames && line.optionNames.length > 0"
+                                  class="pos-order-line-sub"
+                                  x-text="line.optionNames.join(', ')"></span>
+                            <span x-show="line.customText"
+                                  class="pos-order-line-sub"
+                                  x-text="'« ' + line.customText + ' »'"></span>
+                            <span x-show="line.isFree"
+                                  class="pos-order-line-sub"
+                                  x-text="'{{ t_vrij_bedrag|escapejs }}'.split('%(aantal)s').join(line.qty)"></span>
+                        </div>
+                        <span class="pos-order-line-price" x-text="formatPrice(lineTotal(line))"></span>
+                        <button type="button"
+                                class="pos-btn-icon pos-remove-btn"
+                                @click="removeOrderLine(i); placeError = ''"
+                                aria-label="{% translate "Verwijderen" %}">
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="2"
+                                 stroke-linecap="round"
+                                 aria-hidden="true">
+                                <line x1="6" y1="6" x2="18" y2="18" />
+                                <line x1="18" y1="6" x2="6" y2="18" />
+                            </svg>
+                        </button>
+                    </div>
+                </template>
+                {% include "kassa/_korting_regel.html" %}
+                <div x-show="orderLineCount === 0" class="pos-empty">{% translate "Tik een product aan om te beginnen." %}</div>
+            </div>
+            <div class="pos-summary-footer">
+                <div x-show="!placed">
+                    <div class="pos-total-row">
+                        <span>{% translate "Subtotaal" %}</span><span x-text="formatPrice(subtotalExcl)"></span>
+                    </div>
+                    <div class="pos-total-row">
+                        <span>{% translate "Btw" %}</span><span x-text="formatPrice(btwAmount)"></span>
+                    </div>
+                    <div class="pos-total-row">
+                        <span>{% translate "Totaal" %}</span><span class="pos-total-amount" x-text="formatPrice(orderTotal)"></span>
+                    </div>
+                    <label class="k-pay-label" for="k-bestelling-payment">{% translate "Betaling" %}</label>
+                    <select id="k-bestelling-payment" class="form-input" x-model="payment">
+                        <option value="later">{% translate "Betaalt bij afhalen" %}</option>
+                        <option value="contant">{% translate "Contant (nu)" %}</option>
+                        <option value="pin">{% translate "Pin (nu)" %}</option>
+                    </select>
+                    <p class="k-pay-busy" x-show="placing" x-cloak>{% translate "Bezig met opslaan..." %}</p>
+                    <p class="k-pay-error" x-show="placeError" x-text="placeError" x-cloak></p>
+                    <button type="button"
+                            class="pos-btn pos-btn-primary"
+                            :disabled="!canPlace || placing"
+                            @click="placeOrder()">{% translate "Bestelling opslaan" %}</button>
+                    {# Mandje legen (wist ook de localStorage-mand voor de volgende klant). #}
+                    <button type="button"
+                            class="pos-btn pos-btn-secondary"
+                            x-show="orderLineCount > 0"
+                            @click="clearCart()">{% translate "Mandje legen" %}</button>
+                </div>
+                <div class="k-paid" x-show="placed" x-cloak>
+                    {% include "kassa/_success_check.html" %}
+                    <div class="k-paid-big">{% translate "Bestelling opgeslagen" %}</div>
+                    <div class="k-paid-sub" x-text="placed && placed.order_number"></div>
+                    <button type="button" class="pos-btn pos-btn-primary" @click="newOrder()">{% translate "Nieuwe bestelling" %}</button>
+                </div>
+            </div>
+        </div>
+    </aside>
+    {# Telefoon: vaste onderbalk #}
+    <div class="pos-mobile-footer">
+        <button type="button" class="k-cart-toggle" @click="cartOpen = !cartOpen">
+            <span class="pos-mobile-footer-info">
+                <span x-text="'{{ t_producten|escapejs }}'.split('%(aantal)s').join(orderLineCount)"></span>
+                <span class="pos-total-amount" x-text="formatPrice(orderTotal)"></span>
+            </span>
+            <span class="k-cart-chevron"
+                  x-text="cartOpen ? '▾' : '▴'"
+                  aria-hidden="true"></span>
+        </button>
+        {% comment %}Eerste tik opent het mandje (totaal + Betaling-keuze); tweede tik slaat op. Geen blind opslaan meer voor de betaalkeuze.{% endcomment %}
+        <button type="button"
+                class="pos-btn pos-btn-primary pos-mobile-submit"
+                :disabled="placing"
+                @click="cartOpen ? placeOrder() : (cartOpen = true)">{% translate "Opslaan" %}</button>
+    </div>
+</div>

@@ -1,0 +1,94 @@
+{% comment %} E-mailvoorkeuren: de twee Customer-toggles (bakherinnering, review-verzoek)
+   + read-only bestelherinneringsdagen. Werkt OOK zonder webshop-account (toggles
+   leven op Customer). Eén form (beide checkboxes via het form-attribuut) zodat een
+   autosave alle twee de waarden meestuurt; dagen blijven via het bestaande
+   override-modal (account-only). Rij-stijl gelijk aan _facturatie.html.
+{% endcomment %}
+{# Context-keys: customer, customer_account. #}
+{% load i18n %}
+{% translate "Ma" context "weekdag kort" as t_ma %}
+{% translate "Di" context "weekdag kort" as t_di %}
+{% translate "Wo" context "weekdag kort" as t_wo %}
+{% translate "Do" context "weekdag kort" as t_do %}
+{% translate "Vr" context "weekdag kort" as t_vr %}
+{% translate "Za" context "weekdag kort" as t_za %}
+{% translate "Zo" context "weekdag kort" as t_zo %}
+<div class="card">
+    <div class="card-header">{% translate "E-mailvoorkeuren" %}</div>
+    <div class="card-body">
+        <form method="post"
+              action="{% url 'customers:update_mail_preferences' customer.id %}"
+              id="mail-prefs-form">
+            {% csrf_token %}
+        </form>
+        <table class="bo-overrides-table">
+            <thead>
+                <tr>
+                    <th>{% translate "Mailsoort" %}</th>
+                    <th>{% translate "Waarde" %}</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>
+                        {% translate "Bakherinnering" %}
+                        <div class="bo-overrides-help">{% translate "Avond voordat de bestelling klaarligt" %}</div>
+                    </td>
+                    <td>
+                        <label class="toggle">
+                            <input type="checkbox"
+                                   name="baking_reminder_enabled"
+                                   value="True"
+                                   form="mail-prefs-form"
+                                   class="js-autosave-toggle"
+                                   {% if customer.baking_reminder_enabled %}checked{% endif %}>
+                            <span class="toggle-knob"></span>
+                        </label>
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        {% translate "Review-verzoek" %}
+                        <div class="bo-overrides-help">{% translate "Eenmalige vraag om de ervaring te delen" %}</div>
+                    </td>
+                    <td>
+                        <label class="toggle">
+                            <input type="checkbox"
+                                   name="review_request_enabled"
+                                   value="True"
+                                   form="mail-prefs-form"
+                                   class="js-autosave-toggle"
+                                   {% if customer.review_request_enabled %}checked{% endif %}>
+                            <span class="toggle-knob"></span>
+                        </label>
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        {% translate "Bestelherinneringsdagen" %}
+                        <div class="bo-overrides-help">{% translate 'Beheren via "Aanpassen" bij Facturatie' %}</div>
+                    </td>
+                    <td>
+                        {% if customer_account %}
+                            {% if customer_account.reminder_days %}
+                                <span class="day-pills">
+                                    <span class="day-pill {% if 0 in customer_account.reminder_days %}is-on{% endif %}">{{ t_ma|lower }}</span>
+                                    <span class="day-pill {% if 1 in customer_account.reminder_days %}is-on{% endif %}">{{ t_di|lower }}</span>
+                                    <span class="day-pill {% if 2 in customer_account.reminder_days %}is-on{% endif %}">{{ t_wo|lower }}</span>
+                                    <span class="day-pill {% if 3 in customer_account.reminder_days %}is-on{% endif %}">{{ t_do|lower }}</span>
+                                    <span class="day-pill {% if 4 in customer_account.reminder_days %}is-on{% endif %}">{{ t_vr|lower }}</span>
+                                    <span class="day-pill {% if 5 in customer_account.reminder_days %}is-on{% endif %}">{{ t_za|lower }}</span>
+                                    <span class="day-pill {% if 6 in customer_account.reminder_days %}is-on{% endif %}">{{ t_zo|lower }}</span>
+                                </span>
+                            {% else %}
+                                <span class="bo-overrides-empty">—</span>
+                            {% endif %}
+                        {% else %}
+                            <span class="bo-overrides-empty">{% translate "geen account" %}</span>
+                        {% endif %}
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>

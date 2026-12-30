@@ -1,0 +1,69 @@
+{% load i18n mail_taal %}
+{% comment %}
+Footer-actieknopjes (v3-lat: rustige knopjes met witte vulling op de beige
+footer, 8px radius, ca. 36px hoog, donkergrijze tekst 13px, geen icoontjes).
+Cel-inhoud BINNEN het footerblok (geen eigen <tr>): wordt in base_email.html
+onder de disclaimer-tekst geplaatst. E-mail-veilig: geneste tabellen + inline
+styles. "Afmelden" alleen bij afmeld_url, "E-mailvoorkeuren" alleen bij
+voorkeuren_url; niets als geen van beide (transactioneel zonder account).
+{% endcomment %}
+{% if afmeld_url or voorkeuren_url %}
+    <table role="presentation"
+           cellpadding="0"
+           cellspacing="0"
+           border="0"
+           align="center"
+           style="margin: 20px auto 0 auto">
+        <tr>
+            {% if afmeld_url %}
+                <td style="padding: 0 4px">
+                    <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                        <tr>
+                            <td style="background-color: {{ bg_light }};
+                                       border: 1px solid {{ border_light }};
+                                       border-radius: 8px;
+                                       padding: 9px 18px">
+                                <a href="{{ afmeld_url }}"
+                                   data-plain-link
+                                   style="color: {{ text_light }};
+                                          text-decoration: none;
+                                          font-family: {{ font_body }};
+                                          font-size: 13px;
+                                          font-weight: 600;
+                                          display: inline-block">
+                                    {% mailtaal %}
+                                        {% translate "Afmelden" %}
+                                    {% endmailtaal %}
+                                </a>
+                            </td>
+                        </tr>
+                    </table>
+                </td>
+            {% endif %}
+            {% if voorkeuren_url %}
+                <td style="padding: 0 4px">
+                    <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                        <tr>
+                            <td style="background-color: {{ bg_light }};
+                                       border: 1px solid {{ border_light }};
+                                       border-radius: 8px;
+                                       padding: 9px 18px">
+                                <a href="{{ voorkeuren_url }}"
+                                   style="color: {{ text_light }};
+                                          text-decoration: none;
+                                          font-family: {{ font_body }};
+                                          font-size: 13px;
+                                          font-weight: 600;
+                                          display: inline-block">
+                                    {% mailtaal %}
+                                        {% translate "E-mailvoorkeuren" %}
+                                    {% endmailtaal %}
+                                </a>
+                            </td>
+                        </tr>
+                    </table>
+                </td>
+            {% endif %}
+        </tr>
+    </table>
+{% endif %}

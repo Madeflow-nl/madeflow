@@ -1,0 +1,57 @@
+# Ingang van een eigen installatie (docker-compose.yml, docs/features/zelf-installeren.md).
+#
+# CADDY_SITES bepaalt de adressen:
+# - standaard "http://": alle hosts over http, voor op je eigen computer
+#   (http://<slug>.localhost:8080 en http://<slug>-backoffice.localhost:8080);
+# - op een server met eigen domein, bv. "bakkerij.example, backoffice.bakkerij.example,
+#   kassa.bakkerij.example": Caddy haalt zelf een certificaat en stuurt http door naar https.
+#
+# Bewust geen access-log: links in mails dragen tokens (inloggen, betalen, bestellingen) en
+# horen niet in een logbestand.
+
+{
+    admin off
+}
+
+# Securityheaders voor /static en /media; die gaan niet door Django.
+(static_security_headers) {
+    header {
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        X-Frame-Options "DENY"
+        Permissions-Policy "geolocation=(), microphone=(), camera=()"
+    }
+}
+
+{$CADDY_SITES:http://} {
+    handle /static/* {
+        import static_security_headers
+        root * /srv
+        file_server
+    }
+
+    handle /media/* {
+        import static_security_headers
+        # Geüploade bestanden nooit inline tonen bij direct openen (anti-XSS); een <img> werkt gewoon.
+        header Content-Disposition "attachment"
+        root * /srv
+        file_server
+    }
+
+    handle {
+        reverse_proxy web:8000 {
+            # Interne headers van de MadeFlow-gateways komen nooit van een bezoeker.
+            header_up -X-Gift-Client-IP
+            header_up -X-Website-Proxy
+            # De inlogrem en de limieten lezen het adres van de bezoeker uit deze kopregel.
+            # Hier is Caddy de ingang, dus Caddy vult hem zelf met het echte adres; wat een
+            # bezoeker meestuurt telt niet. Staat er nog een proxy vóór Caddy, zet dan hier
+            # het adres dat die proxy doorgeeft.
+            header_up CF-Connecting-IP {remote_host}
+            flush_interval -1
+            transport http {
+                read_timeout 300s
+            }
+        }
+    }
+}

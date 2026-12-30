@@ -1,0 +1,103 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+{% block title %}Maintenance / Data Tools{% endblock %}
+{% block breadcrumbs %}
+    <div class="breadcrumbs">
+        <a href="{% url 'admin:index' %}">Home</a> &rsaquo; Maintenance / Data Tools
+    </div>
+{% endblock %}
+{% block content %}
+    <h1>Maintenance / Data Tools</h1>
+    <div class="module">
+        <h2>System Information</h2>
+        <table>
+            <tr>
+                <th>Database Engine:</th>
+                <td>{{ db_engine }}</td>
+            </tr>
+            <tr>
+                <th>Database Name:</th>
+                <td>{{ db_name }}</td>
+            </tr>
+            <tr>
+                <th>Write Lock Status:</th>
+                <td>
+                    <strong style="color: {% if state.write_locked %}red{% else %}green{% endif %}">
+                        {% if state.write_locked %}
+                            LOCKED
+                        {% else %}
+                            UNLOCKED
+                        {% endif %}
+                    </strong>
+                </td>
+            </tr>
+            {% if state.write_locked %}
+                <tr>
+                    <th>Lock Reason:</th>
+                    <td>{{ state.locked_reason }}</td>
+                </tr>
+                <tr>
+                    <th>Locked At:</th>
+                    <td>{{ state.locked_at|date:"Y-m-d H:i:s" }}</td>
+                </tr>
+                {% if state.locked_by %}
+                    <tr>
+                        <th>Locked By:</th>
+                        <td>{{ state.locked_by }}</td>
+                    </tr>
+                {% endif %}
+            {% endif %}
+        </table>
+    </div>
+    {% if state.write_locked %}
+        <div class="module"
+             style="background-color: #fff3cd;
+                    border: 2px solid #ffc107;
+                    padding: 15px;
+                    margin: 20px 0">
+            <h2 style="color: #856404;">Write Lock Active</h2>
+            <p>
+                <strong>The system is in read-only mode.</strong> All write operations are blocked.
+            </p>
+            <p>Reason: {{ state.locked_reason }}</p>
+        </div>
+    {% endif %}
+    <div class="module">
+        <h2>Recent Maintenance Runs</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Action</th>
+                    <th>User</th>
+                    <th>Started</th>
+                    <th>Completed</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for run in maintenance_runs|slice:":10" %}
+                    <tr>
+                        <td>{{ run.get_action_type_display }}</td>
+                        <td>{{ run.user|default:"-" }}</td>
+                        <td>{{ run.started_at|date:"Y-m-d H:i:s" }}</td>
+                        <td>{{ run.completed_at|date:"Y-m-d H:i:s"|default:"-" }}</td>
+                        <td>
+                            {% if run.success %}
+                                <span style="color: green;">Success</span>
+                            {% else %}
+                                <span style="color: red;">Failed</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="5">No maintenance runs yet.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <p>
+            <a href="{% url 'admin:core_maintenancerun_changelist' %}">View all maintenance runs</a>
+        </p>
+    </div>
+{% endblock %}

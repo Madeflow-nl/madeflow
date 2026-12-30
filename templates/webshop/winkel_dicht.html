@@ -1,0 +1,41 @@
+{% load static %}
+{% comment %}
+"Nog niet open" van een dichte winkel zonder extern doel (docs/features/winkel-dicht.md).
+Losse pagina zonder webshop/base.html: de middleware draait vóór de auth-middleware, dus alleen
+de context uit shop.middleware_winkel_dicht (brandkit + static_version). Stijl van de
+oude early-access-pagina's: logo, één paneel, huisstijl van de tenant.
+{% endcomment %}
+<!DOCTYPE html>
+<html lang="nl">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="robots" content="noindex, nofollow">
+        <title>Binnenkort open - {{ tenant_name }}</title>
+        {% if favicon_url %}<link rel="icon" type="image/png" sizes="96x96" href="{{ favicon_url }}">{% endif %}
+        {% if brandkit_google_fonts_url %}<link href="{{ brandkit_google_fonts_url }}" rel="stylesheet">{% endif %}
+        <link rel="stylesheet"
+              href="{% url 'branding:brandkit_css' %}?v={{ brandkit_updated_at|date:'U' }}">
+        <link rel="stylesheet"
+              href="{% static 'webshop/css/style.css' %}?v={{ static_version }}">
+        <link rel="stylesheet"
+              href="{% static 'webshop/css/pages/_early-access.css' %}?v={{ static_version }}">
+    </head>
+    <body>
+        <main id="main" class="early-access">
+            {% if brandkit_logo %}
+                <img class="early-access-logo"
+                     src="{{ brandkit_logo.url }}"
+                     alt="{{ tenant_name }}"
+                     loading="eager">
+            {% else %}
+                <p class="early-access-naam">{{ tenant_name }}</p>
+            {% endif %}
+            <section class="early-access-paneel">
+                <p class="early-access-label">Binnenkort open</p>
+                <h1 class="early-access-titel">We zijn de winkel nog aan het inrichten</h1>
+                <p class="early-access-tekst">{{ tenant_name }} gaat binnenkort open. Kom snel terug, dan kun je hier bestellen.</p>
+            </section>
+        </main>
+    </body>
+</html>

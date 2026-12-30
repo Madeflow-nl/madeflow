@@ -1,0 +1,131 @@
+{% extends "emails/base_email.html" %}
+{% load i18n mail_taal %}
+{% comment %}
+"Je vaste bestelling is aangepast" (PLAN_HERHALING_WIJZIGEN_BAKKER). Tekst en opbouw
+volgens de mockup, akkoord 3 okt 2026:
+docs/mockups/herhaling-bakker-wijzigen-2026-10-02/mail-vaste-bestelling-aangepast_RENDER.png
+Context: notifications/context/recurring_schedule_changed.py. In de mailtaal (78T016-78T018).
+{% endcomment %}
+{% block preheader %}{{ preheader }}{% endblock %}
+{% block status_banner %}
+    {% mailtaal %}
+        {% translate "Vaste bestelling aangepast" as t_banner %}
+    {% endmailtaal %}
+    {% include "emails/components/_status_banner.html" with banner_text=t_banner banner_color=success banner_tint=success_tint %}
+{% endblock %}
+{% block content %}
+    {% mailtaal %}
+        {% blocktranslate asvar t_hoi with naam=voornaam %}Hoi {{ naam }},{% endblocktranslate %}
+        {% if door_bakkerij %}
+            {% translate "We hebben je vaste bestelling voor je aangepast. Dit is er veranderd:" as t_intro %}
+        {% else %}
+            {% translate "Je hebt je vaste bestelling aangepast. Dit is er veranderd:" as t_intro %}
+        {% endif %}
+        {% translate "Wat er verandert" as t_wat %}
+        {% if klaar_soort == "mee" %}
+            {% blocktranslate asvar t_klaar with dag=klaar_dag nummer=klaar_nummer %}Je bestelling van <strong>{{ dag }}</strong> ({{ nummer }}) is ook al aangepast.{% endblocktranslate %}
+        {% elif klaar_soort == "vast" %}
+            {% blocktranslate asvar t_klaar with dag=klaar_dag nummer=klaar_nummer %}Je bestelling van <strong>{{ dag }}</strong> ({{ nummer }}) lag al klaar en blijft zoals hij was. De wijziging geldt vanaf de keer erna.{% endblocktranslate %}
+        {% elif klaar_soort == "doorgaand" %}
+            {% blocktranslate asvar t_klaar with dag=klaar_dag nummer=klaar_nummer %}Je bestelling van <strong>{{ dag }}</strong> ({{ nummer }}) blijft gewoon staan. Het nieuwe ritme begint daarna.{% endblocktranslate %}
+        {% elif klaar_soort == "doorgaand_meer" %}
+            {% blocktranslate asvar t_klaar with dag=klaar_dag nummers=klaar_nummer %}Je bestellingen die al klaarstaan ({{ nummers }}) blijven gewoon staan. Het nieuwe ritme begint na <strong>{{ dag }}</strong>.{% endblocktranslate %}
+        {% elif klaar_soort == "verhuisd" %}
+            {% blocktranslate asvar t_klaar with dag=klaar_dag nummer=klaar_nummer %}Je bestelling {{ nummer }} is verzet naar <strong>{{ dag }}</strong>.{% endblocktranslate %}
+        {% elif klaar_soort %}
+            {% blocktranslate asvar t_klaar with dag=klaar_dag nummer=klaar_nummer %}Je bestelling van <strong>{{ dag }}</strong> ({{ nummer }}) lag al klaar en blijft op die dag.{% endblocktranslate %}
+        {% endif %}
+    {% endmailtaal %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">{{ t_hoi }}</h2>
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ t_intro }}</p>
+    <table role="presentation"
+           width="100%"
+           cellspacing="0"
+           cellpadding="0"
+           border="0"
+           style="margin: 0 0 16px 0;
+                  border: 1px solid {{ border }};
+                  border-radius: 8px;
+                  background-color: {{ bg }}">
+        <tr>
+            <td style="padding: 12px 20px 4px 20px;
+                       font-family: {{ font_body }};
+                       font-size: 11px;
+                       font-weight: 700;
+                       letter-spacing: 0.05em;
+                       text-transform: uppercase;
+                       color: {{ text_light }}">{{ t_wat }}</td>
+        </tr>
+        <tr>
+            <td style="padding: 0 20px 12px 20px">
+                <table role="presentation"
+                       width="100%"
+                       cellspacing="0"
+                       cellpadding="0"
+                       border="0">
+                    {% for rij in veranderingen %}
+                        <tr>
+                            <td style="padding: 8px 0;
+                                       border-bottom: 1px solid {{ border_light }};
+                                       font-family: {{ font_body }};
+                                       font-size: 14px;
+                                       color: {{ text_light }};
+                                       width: 40%;
+                                       vertical-align: top">{{ rij.label }}</td>
+                            <td style="padding: 8px 0;
+                                       border-bottom: 1px solid {{ border_light }};
+                                       font-family: {{ font_body }};
+                                       font-size: 14px;
+                                       color: {{ text }};
+                                       vertical-align: top">
+                                {% if rij.oud %}
+                                    <span style="color: {{ text_light }}; text-decoration: line-through">{{ rij.oud }}</span>&nbsp;&rarr;&nbsp;
+                                {% endif %}
+                                <strong>{{ rij.nieuw }}</strong>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </table>
+            </td>
+        </tr>
+    </table>
+    {% for zin in vanaf_zinnen %}
+        <p style="margin: 0 0 {% if forloop.last %}24px{% else %}8px{% endif %} 0;
+                  font-family: {{ font_body }};
+                  font-size: 14px;
+                  line-height: 1.6;
+                  color: {{ text }}">{{ zin }}</p>
+    {% endfor %}
+    {% if klaar_soort %}
+        <p style="margin: 0 0 24px 0;
+                  font-family: {{ font_body }};
+                  font-size: 14px;
+                  line-height: 1.6;
+                  color: {{ text }}">{{ t_klaar }}</p>
+    {% endif %}
+    <p style="margin: 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ kaart_intro }}</p>
+    {% include "emails/components/_recurring_card.html" %}
+{% endblock %}
+{% block cta %}
+    {% if herhalingen_url %}
+        {% mailtaal %}
+            {% translate "Je vaste bestelling beheren" as t_beheren %}
+        {% endmailtaal %}
+        {% include "emails/components/_cta_button.html" with cta_url=herhalingen_url cta_text=t_beheren %}
+    {% endif %}
+{% endblock %}
+{% block extra_content %}
+    {% include "emails/components/_contact_block.html" %}
+{% endblock %}

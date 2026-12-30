@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% load i18n static navigatie_tags %}
+{% block content %}
+    {% translate "Onbekende leverancier" as t_onbekend %}
+    <link rel="stylesheet" href="{% static 'css/sourcing/trace.css' %}">
+    <div class="bo-list-page tr-wrap" x-data="{ tab: '{{ mode }}' }">
+        <div class="tr-header">
+            <h1 class="page-title">{% translate "Trace - Herleidbaarheid" %}</h1>
+            <p class="tr-subtitle">
+                {% translate "Koppel een product of levering aan de biologische leveringsperiode - op leveringsdatum (FIFO-aanname). Geen kilo-per-lot: we koppelen op het tijdvenster, genoeg voor SKAL en recall." %}
+            </p>
+        </div>
+        {% subnav "leveringen" %}
+        {# Een receptversie die niet door te rekenen was (koude blik dff5e9997 L5): niet stil. #}
+        {% if versiefouten %}
+            <p class="tr-fout" role="status">
+                <strong>{% translate "Niet met de receptversie van die dag gerekend" %}</strong>
+                {% blocktranslate trimmed with versies=versiefouten|join:", " %}
+                    Deze versies waren niet door te rekenen: {{ versies }}. Op die dagen telt het huidige recept. Kijk de versie na voor je deze periode afsluit.
+                {% endblocktranslate %}
+            </p>
+        {% endif %}
+        {# Tabs #}
+        <div class="tr-tabs">
+            <button type="button"
+                    class="tr-tab"
+                    :class="{ 'tr-tab-actief': tab === 'terug' }"
+                    @click="tab = 'terug'">{% translate "Trace terug (product → leveringen)" %}</button>
+            <button type="button"
+                    class="tr-tab"
+                    :class="{ 'tr-tab-actief': tab === 'vooruit' }"
+                    @click="tab = 'vooruit'">{% translate "Trace vooruit (levering → producten)" %}</button>
+        </div>
+        {# ── Trace terug ── #}
+        <div x-show="tab === 'terug'" x-cloak>
+            <form method="get" class="tr-form">
+                <div class="tr-veld">
+                    <label for="{{ terug_form.product.id_for_label }}">{% translate "Product" %}</label>
+                    {{ terug_form.product }}
+                </div>
+                <div class="tr-veld">
+                    <label for="{{ terug_form.bakdag.id_for_label }}">{% translate "Bakdag" %}</label>
+                    {{ terug_form.bakdag }}
+                </div>
+                <button type="submit" class="bo-btn bo-btn-primary">{% translate "Traceer terug" %}</button>
+            </form>
+            {% if terug_form.errors %}
+                <p class="tr-fout">{% translate "Kies een product én een bakdag." %}</p>
+            {% endif %}
+            {% if terug %}
+                <div class="tr-result-kop">
+                    <strong>{{ terug.product_naam }}</strong> &middot;
+                    {% blocktranslate with datum=terug.bakdag %}bakdag {{ datum }}{% endblocktranslate %}
+                </div>
+                {% for ing in terug.ingredienten %}
+                    <div class="tr-ing-blok {% if not ing.is_organic %}tr-ing-conv{% endif %}">
+                        <div class="tr-ing-kop">
+                            <span class="tr-ing-naam">{{ ing.naam }}</span>
+                            <span class="tr-ing-hoev">{{ ing.hoeveelheid }}</span>
+                            {% if ing.is_organic %}
+                                <span class="tr-badge tr-badge-skal">{% translate "SKAL / bio" %}</span>
+                            {% else %}
+                                <span class="tr-badge tr-badge-conv">{% translate "niet-bio" %}</span>
+                            {% endif %}
+                        </div>
+                        {% if ing.is_organic %}
+                            {% if ing.leveringen %}
+                                <ul class="tr-lev-lijst">
+                                    {% for lev in ing.leveringen %}
+                                        <li class="tr-lev">
+                                            <span class="tr-lev-dot {% if lev.dekt_bakdag %}tr-lev-dot-dekt{% endif %}"></span>
+                                            <div class="tr-lev-info">
+                                                <div class="tr-lev-datum">
+                                                    {{ lev.datum }}
+                                                    {% if lev.dekt_bakdag %}
+                                                        <span class="tr-pill tr-pill-dekt">{% translate "dekkende levering" %}</span>
+                                                    {% else %}
+                                                        <span class="tr-pill">{% translate "vorige (kan doorlopen)" %}</span>
+                                                    {% endif %}
+                                                </div>
+                                                <div class="tr-lev-sub">
+                                                    {{ lev.leverancier|default:t_onbekend }}
+                                                    {% if lev.traceercode %}&middot; {{ lev.traceercode }}{% endif %}
+                                                </div>
+                                            </div>
+                                            <span class="tr-lev-hoev">{{ lev.hoeveelheid }}</span>
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            {% else %}
+                                <p class="tr-leeg">{% translate "Geen bevestigde levering van dit ingredient op of vóór de bakdag." %}</p>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                {% endfor %}
+                <div class="tr-recall">
+                    <span class="tr-recall-icon">&#9888;</span>
+                    {% blocktranslate %}Bij een recall: gebruik "Trace vooruit" op de betreffende levering voor de lijst van getroffen producten.{% endblocktranslate %}
+                </div>
+                <div class="tr-export">
+                    <span>{% blocktranslate with product=terug.product_naam datum=terug.bakdag %}Recall-document klaar - {{ product }} · bakdag {{ datum }}{% endblocktranslate %}</span>
+                    <a class="tr-export-btn"
+                       href="{% url 'sourcing:trace_export_pdf' %}?{{ terug_export_qs }}"
+                       target="_blank"
+                       rel="noopener">{% translate "PDF exporteren" %}</a>
+                </div>
+            {% endif %}
+        </div>
+        {# ── Trace vooruit ── #}
+        <div x-show="tab === 'vooruit'" x-cloak>
+            <form method="get" class="tr-form">
+                <div class="tr-veld">
+                    <label for="{{ vooruit_form.levering.id_for_label }}">{% translate "Levering" context "inkomend" %}</label>
+                    {{ vooruit_form.levering }}
+                </div>
+                <button type="submit" class="bo-btn bo-btn-primary">{% translate "Traceer vooruit" %}</button>
+            </form>
+            {% if vooruit_form.errors %}
+                <p class="tr-fout">{% translate "Kies een bevestigde levering." %}</p>
+            {% endif %}
+            {% if vooruit %}
+                <div class="tr-result-kop">
+                    {% blocktranslate with datum=vooruit.leveringsdatum %}Levering {{ datum }}{% endblocktranslate %} &middot;
+                    {{ vooruit.leverancier|default:t_onbekend }}
+                    {% if vooruit.traceercode %}&middot; {{ vooruit.traceercode }}{% endif %}
+                </div>
+                {% for ing in vooruit.ingredienten %}
+                    <div class="tr-ing-blok">
+                        <div class="tr-ing-kop">
+                            <span class="tr-ing-naam">{{ ing.naam }}</span>
+                            <span class="tr-venster">{% blocktranslate with venster=ing.venster %}venster: {{ venster }}{% endblocktranslate %}</span>
+                        </div>
+                        {% if ing.producten %}
+                            <ul class="tr-prod-lijst">
+                                {% for p in ing.producten %}
+                                    <li class="tr-prod">
+                                        <span class="tr-prod-naam">{{ p.naam }}</span>
+                                        <span class="tr-prod-aantal">{{ p.aantal }}x</span>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        {% else %}
+                            <p class="tr-leeg">{% translate "Geen producten met dit ingredient gemaakt in dit venster." %}</p>
+                        {% endif %}
+                    </div>
+                {% empty %}
+                    <p class="tr-leeg">{% translate "Deze levering heeft geen gekoppelde bio-ingredienten." %}</p>
+                {% endfor %}
+                <div class="tr-export">
+                    <span>{% blocktranslate with datum=vooruit.leveringsdatum %}Recall-document klaar - levering {{ datum }}{% endblocktranslate %}</span>
+                    <a class="tr-export-btn"
+                       href="{% url 'sourcing:trace_export_pdf' %}?{{ vooruit_export_qs }}"
+                       target="_blank"
+                       rel="noopener">{% translate "PDF exporteren" %}</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

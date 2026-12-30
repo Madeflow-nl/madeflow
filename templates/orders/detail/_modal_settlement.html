@@ -1,0 +1,119 @@
+{% load i18n core_tags %}
+{% comment %}
+Afrekenkeuze bij afronden (docs/features/afrekenkeuze-bij-afronden.md).
+
+Alleen bij een niet-betaalde bestelling zonder factuur of reden. Opent vanzelf als
+iemand probeert af te ronden (de view stuurt terug met ?afrekenen=1). Betaald en
+op rekening zijn één klik; "Geen omzet" vraagt eerst een reden of een toelichting.
+Elke keuze post naar orders:update_status met new_status=completed, zodat
+vastleggen en afronden één handeling zijn.
+{% endcomment %}
+{% if settlement_needed and staff_level >= 20 %}
+    <div class="order-detail-modal-overlay"
+         x-data="{ open: {{ settlement_open|yesno:'true,false' }}, geenOmzet: false, reden: '', submitting: false }"
+         @settlement-modal-open.window="open = true"
+         @keydown.escape.window="if (open && !submitting) open = false"
+         @click.self="if (!submitting) open = false"
+         x-show="open"
+         x-cloak>
+        <div class="order-detail-modal status-change-modal" @click.stop>
+            <button type="button"
+                    class="order-detail-modal-close"
+                    @click="if (!submitting) open = false"
+                    aria-label="{% translate "Sluiten" %}">&times;</button>
+            <h2 class="order-detail-modal-title">{% translate "Hoe is deze bestelling afgerekend?" %}</h2>
+            <p class="status-change-modal__intro">
+                {% if order.status == "completed" %}
+                    {% blocktranslate trimmed with bedrag=order.total|bedrag %}
+                        Deze bestelling van {{ bedrag }} is afgerond als "niet betaald". Kies wat er is gebeurd.
+                    {% endblocktranslate %}
+                {% else %}
+                    {% blocktranslate trimmed with bedrag=order.total|bedrag %}
+                        Deze bestelling van {{ bedrag }} staat op "niet betaald". Kies wat er is gebeurd; daarna wordt hij afgerond.
+                    {% endblocktranslate %}
+                {% endif %}
+            </p>
+            <div class="status-change-modal__options" x-show="!geenOmzet">
+                {% for value, label in settlement_choices %}
+                    {% if value == settlement_no_revenue %}
+                        <button type="button"
+                                class="status-change-modal__btn"
+                                @click="geenOmzet = true">
+                            <span class="status-change-modal__dot" aria-hidden="true"></span>
+                            <span class="status-change-modal__text">
+                                <span class="status-change-modal__label">{{ label }}</span>
+                                <small class="status-change-modal__hint">{% translate "Er komt geen geld voor binnen. Je kiest een reden." %}</small>
+                            </span>
+                        </button>
+                    {% else %}
+                        <form method="post"
+                              action="{% url 'orders:update_status' order.id %}"
+                              class="status-change-modal__form"
+                              @submit="blockIfUnsaved($event) || (submitting = true)">
+                            {% csrf_token %}
+                            <input type="hidden" name="new_status" value="completed">
+                            <input type="hidden" name="settlement_choice" value="{{ value }}">
+                            <button type="submit" class="status-change-modal__btn" :disabled="submitting">
+                                <span class="status-change-modal__dot" aria-hidden="true"></span>
+                                <span class="status-change-modal__text">
+                                    <span class="status-change-modal__label">{{ label }}</span>
+                                    <small class="status-change-modal__hint">
+                                        {% if value == "contant" %}
+                                            {% translate "Het geld zit in de kassalade." %}
+                                        {% elif value == "pin" %}
+                                            {% translate "Alleen als de pinbetaling niet via de kassa is gegaan." %}
+                                        {% else %}
+                                            {% translate "Komt op de volgende factuur voor deze klant." %}
+                                        {% endif %}
+                                    </small>
+                                </span>
+                            </button>
+                        </form>
+                    {% endif %}
+                {% endfor %}
+            </div>
+            <form method="post"
+                  action="{% url 'orders:update_status' order.id %}"
+                  x-show="geenOmzet"
+                  x-cloak
+                  @submit="blockIfUnsaved($event) || (submitting = true)">
+                {% csrf_token %}
+                <input type="hidden" name="new_status" value="completed">
+                <input type="hidden"
+                       name="settlement_choice"
+                       value="{{ settlement_no_revenue }}">
+                <label class="form-label" for="settlement-reason">{% translate "Reden" %}</label>
+                <select id="settlement-reason" class="form-select" x-model="reden">
+                    <option value="">{% translate "Kies een reden" %}</option>
+                    {% for reason in settlement_reasons %}<option value="{{ reason.pk }}">{{ reason.name }}</option>{% endfor %}
+                    <option value="anders">{% translate "Anders..." %}</option>
+                </select>
+                <input type="hidden"
+                       name="settlement_reason"
+                       :value="reden === 'anders' ? '' : reden">
+                <div x-show="reden === 'anders'" x-cloak>
+                    <label class="form-label" for="settlement-note">{% translate "Wat is er aan de hand?" %}</label>
+                    <input type="text"
+                           id="settlement-note"
+                           name="settlement_note"
+                           class="form-input"
+                           maxlength="255"
+                           :disabled="reden !== 'anders'"
+                           placeholder="{% translate "Bv. proefbrood voor de buren" %}">
+                </div>
+                <div class="order-detail-modal-actions">
+                    <button type="button"
+                            class="bo-btn bo-btn-secondary"
+                            @click="geenOmzet = false"
+                            :disabled="submitting">{% translate "Terug" %}</button>
+                    <button type="submit"
+                            class="bo-btn bo-btn-primary"
+                            :disabled="submitting || !reden">{% translate "Afronden zonder omzet" %}</button>
+                </div>
+            </form>
+            <div class="status-change-modal__actions" x-show="!geenOmzet">
+                <button type="button" class="bo-btn bo-btn-secondary" @click="open = false">{% translate "Annuleren" %}</button>
+            </div>
+        </div>
+    </div>
+{% endif %}

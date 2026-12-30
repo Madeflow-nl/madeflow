@@ -1,0 +1,28 @@
+{% comment %}
+COMMIT_7: rode notitie onder de bovenbanner bij een geannuleerde of
+terugbetaalde order. Toont de reden (cancellation_reason, indien ingevuld) en
+bij een refund het moment (refunded_at). Alleen weergave; raakt de
+status-track-conditionals niet. cancellation_reason wordt auto-geescaped.
+{% endcomment %}
+{% load i18n %}
+{% if order.status == "cancelled" or order.status == "refunded" %}
+    <div class="order-detail-cancel-note">
+        <span class="order-detail-cancel-note__title">
+            {% if order.status == "refunded" %}
+                {% translate "Terugbetaald" %}
+            {% else %}
+                {% translate "Geannuleerd" %}
+            {% endif %}
+        </span>
+        {% if order.cancellation_reason %}
+            <span class="order-detail-cancel-note__reason">{{ order.cancellation_reason }}</span>
+        {% endif %}
+        {% if order.is_refunded %}
+            <span class="order-detail-cancel-note__refund">
+                {% blocktranslate trimmed with datum=order.refunded_at|date:"j F Y H:i" %}
+                    Refund uitgevoerd op {{ datum }}
+                {% endblocktranslate %}
+            </span>
+        {% endif %}
+    </div>
+{% endif %}

@@ -1,0 +1,29 @@
+{% load i18n %}
+{% comment %}
+Actiecode-cadeau uit de deeplink als vaste mandregel (docs/features/actiecodes.md,
+Deeplink). Zelfde vorm als _gift_cart_line.html; leest alleen $store.promoLink.
+Verwijderen = "eruit" (besluit 3a): de code blijft in de banner, met terugzetten.
+Parameter: item_class (sidebar-item of cart-drawer-item).
+{% endcomment %}
+<template x-if="$store.promoLink && $store.promoLink.inCart">
+    <div class="{{ item_class }} gift-cart-line">
+        <div class="item-row-top">
+            <template x-if="$store.promoLink.image">
+                <img class="item-thumb" :src="$store.promoLink.image" alt="">
+            </template>
+            <template x-if="!$store.promoLink.image">
+                <span class="item-thumb item-thumb-placeholder"
+                      x-text="$store.promoLink.productName.charAt(0)"></span>
+            </template>
+            <p class="item-name" x-text="$store.promoLink.productName"></p>
+            <span class="gift-cart-free">{% translate "Gratis" context "prijs" %}</span>
+        </div>
+        <div class="item-row-bottom">
+            <button type="button"
+                    class="gift-cart-remove"
+                    @click="$store.promoLink.remove(); $dispatch('gift-removed')">
+                {% translate "Verwijderen" %}
+            </button>
+        </div>
+    </div>
+</template>

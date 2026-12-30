@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block content %}
+    {% translate "Allergenen" as t_allergenen %}
+    {% translate "Aandacht nodig" as t_aandacht_nodig %}
+    {% translate "voedingswaarden nog invullen" as t_voeding_nog %}
+    {% blocktranslate asvar t_ingredienten_van with aantal="%(aantal)s" totaal="%(totaal)s" %}{{ aantal }}/{{ totaal }} ingrediënten{% endblocktranslate %}
+    {% blocktranslate asvar t_recept_een with aantal="%(aantal)s" %}{{ aantal }} recept{% endblocktranslate %}
+    {% blocktranslate asvar t_recepten_meer with aantal="%(aantal)s" %}{{ aantal }} recepten{% endblocktranslate %}
+    {# Page-CSS bovenaan content (base.html heeft geen head-block). #}
+    <link rel="stylesheet"
+          href="{% static 'css/backoffice/ingredients-list.css' %}">
+    {# Gedeeld modal-frame (bo-modal-overlay/-card): zonder dit staat de modal onderaan de pagina. #}
+    <link rel="stylesheet" href="{% static 'css/backoffice/bo-modal.css' %}">
+    <link rel="stylesheet"
+          href="{% static 'css/backoffice/nieuw-ingredient-modal.css' %}">
+    <div class="bo-list-page" x-data="ingredientManager()" x-init="init()">
+        <div class="page-header">
+            <h1>{% translate "Ingrediënten" %}</h1>
+            {# Telefoon: de hoofdactie staat in de paginakop; op de computer in de tabbalk. #}
+            <button type="button"
+                    class="bo-btn bo-btn-primary ig-kop-nieuw"
+                    @click="openCreateMode()">{% translate "+ Nieuw" %}</button>
+        </div>
+        <form style="display:none;">
+            {% csrf_token %}
+        </form>
+        <div>
+            <!-- Completeness bars -->
+            <div class="card ig-balken-kaart">
+                <div class="card-body">
+                    <div class="ig-balken">
+                        <div class="ig-balk">
+                            <div class="form-label">{{ t_allergenen }}</div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" :style="'width: ' + allergenPct + '%'"></div>
+                            </div>
+                            <span class="form-hint ig-balk-lang"
+                                  x-text="'{{ t_ingredienten_van|escapejs }}'.split('%(aantal)s').join(allergenCompleteCount).split('%(totaal)s').join(totalCount)"></span>
+                            <span class="ig-balk-kort"
+                                  x-text="allergenCompleteCount + '/' + totalCount"></span>
+                        </div>
+                        <div class="ig-balk">
+                            <div class="form-label">{% translate "Kostprijs" %}</div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" :style="'width: ' + costPct + '%'"></div>
+                            </div>
+                            <span class="form-hint ig-balk-lang"
+                                  x-text="'{{ t_ingredienten_van|escapejs }}'.split('%(aantal)s').join(costCompleteCount).split('%(totaal)s').join(totalCount)"></span>
+                            <span class="ig-balk-kort" x-text="costCompleteCount + '/' + totalCount"></span>
+                        </div>
+                        <div class="ig-balk">
+                            <div class="form-label">{% translate "Voedingswaarden" %}</div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" :style="'width: ' + nutritionPct + '%'"></div>
+                            </div>
+                            <span class="form-hint ig-balk-lang"
+                                  x-text="'{{ t_ingredienten_van|escapejs }}'.split('%(aantal)s').join(nutritionCompleteCount).split('%(totaal)s').join(totalCount)"></span>
+                            <span class="ig-balk-kort"
+                                  x-text="nutritionCompleteCount + '/' + totalCount"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- Tabs + table -->
+            <div class="table-card">
+                <div class="tab-bar ig-tabbalk">
+                    <div class="ig-tabs">
+                        <a href="{% url 'recipes:recipe_list' %}" class="tab">{% translate "Recepten" %}</a>
+                        <button class="tab"
+                                :class="{ 'is-active': activeTab === 'all' }"
+                                @click="activeTab = 'all'">
+                            {% translate "Alle" context "ingrediënten" %} <span class="tab-count" x-text="allCount"></span>
+                        </button>
+                        <button class="tab"
+                                x-show="needsAttentionCount > 0"
+                                :class="{ 'is-active': activeTab === 'attention' }"
+                                @click="activeTab = 'attention'">
+                            {{ t_aandacht_nodig }}
+                            <span class="tab-count" x-text="needsAttentionCount"></span>
+                        </button>
+                        <button class="tab"
+                                x-show="archivedCount > 0"
+                                :class="{ 'is-active': activeTab === 'archived' }"
+                                @click="activeTab = 'archived'">
+                            {% translate "Gearchiveerd" %}
+                            <span class="tab-count" x-text="archivedCount"></span>
+                        </button>
+                    </div>
+                    <div class="tab-bar-actions ig-filters">
+                        <select class="form-input ig-categorie" x-model="categoryFilter">
+                            <option value="">{% translate "Alle categorieën" %}</option>
+                            <template x-for="cat in categories" :key="cat.value">
+                                <option :value="cat.value" x-text="cat.label"></option>
+                            </template>
+                        </select>
+                        <input type="text"
+                               class="form-input ig-zoek"
+                               placeholder="{% translate "Zoeken..." %}"
+                               x-model="searchQuery">
+                        <button class="bo-btn bo-btn-primary bo-btn-sm" @click="openCreateMode()">{% translate "+ Nieuw" %}</button>
+                    </div>
+                </div>
+                <div class="table-container ig-tabel">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>{% translate "Naam" %}</th>
+                                <th>{% translate "Categorie" %}</th>
+                                <th>{{ t_allergenen }}</th>
+                                <th>&euro;/kg</th>
+                                <th>{% translate "Recepten" %}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <template x-for="ing in filteredIngredients" :key="ing.id">
+                                <tr>
+                                    <td @click="openQuickView(ing.id)" style="cursor: pointer;">
+                                        <span x-show="needsAttention(ing)"
+                                              x-cloak
+                                              class="bo-warning-chip"
+                                              :title="attentionReason(ing)"
+                                              role="img"
+                                              aria-label="{{ t_aandacht_nodig }}">
+                                            <img src="{% static 'img/email/status-warning.png' %}"
+                                                 alt=""
+                                                 width="18"
+                                                 height="18">
+                                        </span>
+                                        <span x-text="ing.name"></span>
+                                        <span class="ig-stil" x-show="voedingOntbreekt(ing)" x-cloak>{{ t_voeding_nog }}</span>
+                                        <button type="button"
+                                                class="bo-btn bo-btn-secondary nim-aanvullen"
+                                                x-show="ing.allergens_unconfirmed"
+                                                x-cloak
+                                                @click.stop="aanvullen(ing)">{% translate "Aanvullen" %}</button>
+                                    </td>
+                                    <td>
+                                        <span class="badge--neutral" x-text="categorieNaam(ing.category)"></span>
+                                    </td>
+                                    <td>
+                                        <div class="pf-allergen-pills">
+                                            <template x-for="code in ing.allergens" :key="code">
+                                                <span class="qvp-allergen" x-text="allergenLabel(code)"></span>
+                                            </template>
+                                            {# Onbevestigd is nooit "Vrij" (klikproef 9 dec 2026, ronde 2). #}
+                                            <span x-show="ing.allergen_free && !ing.allergens_unconfirmed && (!ing.allergens || ing.allergens.length === 0)"
+                                                  class="qvp-allergen qvp-allergen-vrij">{% translate "Vrij" context "allergeenvrij" %}</span>
+                                            <span x-show="ing.allergens_unconfirmed" class="qvp-allergen">{% translate "Nog bevestigen" context "allergenen" %}</span>
+                                            <span x-show="!ing.allergen_free && !ing.allergens_unconfirmed && (!ing.allergens || ing.allergens.length === 0)"
+                                                  style="color: var(--color-text-light);
+                                                         font-size: 12px">&mdash;</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span x-show="ing.cost_per_kg"
+                                              x-text="BoBedrag.bedrag(parseFloat(ing.cost_per_kg))"></span>
+                                        <span x-show="!ing.cost_per_kg" style="color: var(--color-text-light);">&mdash;</span>
+                                    </td>
+                                    <td x-text="ing.usage_count"></td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+                {# Telefoon: een regel per ingrediënt, met de allergenen op een tweede regel als die er zijn. #}
+                <div class="ig-rijen">
+                    <template x-for="ing in filteredIngredients" :key="'rij-' + ing.id">
+                        <button type="button" class="ig-rij" @click="openQuickView(ing.id)">
+                            <span class="ig-regel">
+                                <span x-show="needsAttention(ing)"
+                                      x-cloak
+                                      class="bo-warning-chip"
+                                      :title="attentionReason(ing)"
+                                      role="img"
+                                      aria-label="{{ t_aandacht_nodig }}">
+                                    <img src="{% static 'img/email/status-warning.png' %}"
+                                         alt=""
+                                         width="18"
+                                         height="18">
+                                </span>
+                                <span class="ig-naam" x-text="ing.name"></span>
+                                <span class="ig-cat" x-text="categorieNaam(ing.category)"></span>
+                                <span class="ig-prijs"
+                                      x-text="ing.cost_per_kg ? BoBedrag.bedrag(parseFloat(ing.cost_per_kg)) : '\u2014'"></span>
+                                <span class="ig-rec"
+                                      x-text="(ing.usage_count === 1 ? '{{ t_recept_een|escapejs }}' : '{{ t_recepten_meer|escapejs }}').split('%(aantal)s').join(ing.usage_count || 0)"></span>
+                            </span>
+                            <template x-if="ing.allergens && ing.allergens.length">
+                                <span class="ig-allergenen">
+                                    <template x-for="code in ing.allergens" :key="code">
+                                        <span class="qvp-allergen" x-text="allergenLabel(code)"></span>
+                                    </template>
+                                </span>
+                            </template>
+                            <span class="ig-stil" x-show="voedingOntbreekt(ing)" x-cloak>{{ t_voeding_nog }}</span>
+                        </button>
+                    </template>
+                </div>
+                <!-- Empty state -->
+                <div x-show="filteredIngredients.length === 0" class="empty-state">
+                    {% translate "Geen ingrediënten gevonden" as t_leeg_titel %}
+                    {% blocktranslate asvar t_leeg_zoek with zoekterm="%(zoekterm)s" %}Geen ingrediënten gevonden voor ‘{{ zoekterm }}’{% endblocktranslate %}
+                    {% translate "Er zijn momenteel geen ingrediënten in dit overzicht." as t_leeg_fallback %}
+                    {% include "backoffice/_components/_empty_state_weetje.html" with search_var="searchQuery" leeg_titel=t_leeg_titel leeg_zoek=t_leeg_zoek fallback_text=t_leeg_fallback %}
+                    <template x-if="!searchQuery && activeTab === 'all'">
+                        <button class="bo-btn bo-btn-primary ig-leeg-nieuw" @click="openCreateMode()">
+                            {% translate "+ Nieuw ingrediënt" %}
+                        </button>
+                    </template>
+                </div>
+            </div>
+            {% include "recipes/_qv_ingredient.html" %}
+        </div>
+    </div>
+{% endblock %}
+{% block extra_js %}
+    {{ ingredients_data|json_script:"ingredients-data" }}
+    {{ archived_ingredients_data|json_script:"archived-ingredients-data" }}
+    {{ allergens_data|json_script:"allergens-data" }}
+    {{ allergen_hints_data|json_script:"allergen-hints-data" }}
+    {{ category_choices_data|json_script:"category-choices-data" }}
+    <script src="{% static 'js/empty-state.js' %}"></script>
+    <script src="{% static 'js/nieuw-ingredient-modal.js' %}"></script>
+    <script src="{% static 'js/ingredient-manager.js' %}"></script>
+{% endblock %}

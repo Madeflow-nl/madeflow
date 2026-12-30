@@ -1,0 +1,556 @@
+{% extends "base.html" %}
+{% load i18n static order_tags navigatie_tags %}
+{% block title_prefix %}
+    {% translate "Bestellingen" %} -
+{% endblock %}
+{% block header_title %}
+    {% translate "Bestellingen" %}
+{% endblock %}
+{% block content %}
+    {% translate "bestelling staat nog op klaar" as t_cod_een %}
+    {% translate "bestellingen staan nog op klaar" as t_cod_meer %}
+    {% blocktranslate asvar t_persoonlijke_tekst with tekst="%(tekst)s" %}Persoonlijke tekst: {{ tekst }}{% endblocktranslate %}
+    {% blocktranslate asvar t_deel with nummer="%(nummer)s" totaal="%(totaal)s" %}Deel {{ nummer }} van {{ totaal }}{% endblocktranslate %}
+    {% blocktranslate asvar t_verzending with probleem="%(probleem)s" %}Verzending: {{ probleem }}{% endblocktranslate %}
+    {% translate "Label opnieuw proberen" as t_label_opnieuw %}
+    {% translate "Label maken" as t_label_maken %}
+    {% translate "Zodra klanten bestellen of je zelf een bestelling aanmaakt, verschijnen ze hier." as t_leeg_uitleg %}
+    {% translate "Laden..." as t_laden %}
+    {% translate "Meer laden" as t_meer_laden %}
+    {% translate "Ingepakt" context "verzendstap" as t_ingepakt %}
+    {% translate "Labels maken" as t_labels_maken %}
+    {% translate "Printen" as t_printen %}
+    {% blocktranslate asvar t_geselecteerd with aantal="%(aantal)s" %}{{ aantal }} geselecteerd{% endblocktranslate %}
+    {% blocktranslate asvar t_zonder_actie with aantal="%(aantal)s" %}{{ aantal }} kan nu geen van deze acties{% endblocktranslate %}
+    <link rel="stylesheet" href="{% static 'css/backoffice/orders-list.css' %}">
+    <link rel="stylesheet"
+          href="{% static 'css/backoffice/orders-list-controls.css' %}">
+    <link rel="stylesheet"
+          href="{% static 'css/backoffice/orders-cards.css' %}">
+    <link rel="stylesheet"
+          href="{% static 'css/backoffice/pickup-reminder.css' %}">
+    <link rel="stylesheet"
+          href="{% static 'css/backoffice/orders-verzenden.css' %}">
+    <div class="page-container orders-page bo-list-page"
+         x-data="ordersListController"
+         data-start-filter="{{ start_filter }}"
+         data-lijst-url="{% url 'orders:list' %}">
+        <!-- Page header -->
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">{% translate "Bestellingen" %}</h1>
+                <span class="header-count" x-text="totalCountLabel()"></span>
+            </div>
+            <div class="page-header-actions">
+                {% if can_create_order %}
+                    <a href="{% url 'orders:create' %}" class="bo-btn bo-btn-primary">{% translate "+ Nieuwe bestelling" %}</a>
+                {% endif %}
+            </div>
+        </div>
+        {% subnav "bestellingen" %}
+        {% if toont_per_post %}
+            {% if not vervoerder_gekoppeld %}
+                <div class="message message-warning mb-md"
+                     role="alert"
+                     x-show="isPerPost()"
+                     x-cloak>
+                    <strong>{% translate "Geen vervoerder gekoppeld." %}</strong> {% translate "Je maakt het label zelf bij PostNL en meldt de bestelling daarna als verzonden; dan krijgt de klant jullie onderweg-mail. Met een koppeling maakt MadeFlow de labels en hoor je vanzelf wanneer een pakket onderweg is." %}
+                    <div class="mt-sm">
+                        <a href="{% url 'core:settings_tab' tab='koppelingen' %}"
+                           class="bo-btn bo-btn-secondary bo-btn-sm">{% translate "Vervoerder koppelen" %}</a>
+                    </div>
+                </div>
+            {% endif %}
+        {% endif %}
+        <!-- Toolbar -->
+        <div class="orders-toolbar" x-show="!isPerPost()">
+            <div class="date-filter">
+                <div class="date-filter-presets">
+                    <button type="button"
+                            class="date-filter-btn"
+                            :class="{ 'is-active': activePeriod === 'today' }"
+                            @click="setPeriod('today')">{% translate "Vandaag" %}</button>
+                    <button type="button"
+                            class="date-filter-btn"
+                            :class="{ 'is-active': activePeriod === 'week' }"
+                            @click="setPeriod('week')">{% translate "Deze week" %}</button>
+                    <button type="button"
+                            class="date-filter-btn"
+                            :class="{ 'is-active': activePeriod === 'month' }"
+                            @click="setPeriod('month')">{% translate "Deze maand" %}</button>
+                    <button type="button"
+                            class="date-filter-btn"
+                            :class="{ 'is-active': activePeriod === 'all' }"
+                            @click="setPeriod('all')">{% translate "Alles" %}</button>
+                    <button type="button"
+                            class="date-filter-btn"
+                            :class="{ 'is-active': activePeriod === 'custom' }"
+                            @click="setPeriod('custom')">{% translate "Periode" %}</button>
+                </div>
+                <div class="date-filter-range"
+                     :class="{ 'is-open': showCustomDates }"
+                     x-cloak>
+                    <input type="date" x-model="customFrom" @change="applyCustomDates()">
+                    <span class="date-filter-sep">{% translate "t/m" %}</span>
+                    <input type="date" x-model="customTo" @change="applyCustomDates()">
+                </div>
+            </div>
+        </div>
+        <!-- Table card -->
+        <div class="table-card orders-table-card"
+             :class="{ 'is-loading': loading }">
+            <!-- Voltooi-herinnering: klaar voor afhaal of verzending terwijl de dag voorbij is -->
+            <div class="cod-reminder-bar"
+                 x-show="!isPerPost() && ((counts.cod_ready_overdue || 0) > 0 || actionFilter === 'cod_ready_overdue')"
+                 x-cloak>
+                <button type="button"
+                        class="cod-reminder-pill"
+                        x-show="actionFilter !== 'cod_ready_overdue'"
+                        @click="applyCodReminderFilter()">
+                    <span class="badge--warning" x-text="counts.cod_ready_overdue"></span>
+                    <span x-text="(counts.cod_ready_overdue === 1 ? '{{ t_cod_een|escapejs }}' : '{{ t_cod_meer|escapejs }}')"></span>
+                </button>
+                <span class="cod-reminder-pill is-active"
+                      x-show="actionFilter === 'cod_ready_overdue'"
+                      x-cloak>
+                    <span>{% translate "Nog op klaar, de dag is voorbij" %}
+                        (<span x-text="counts.cod_ready_overdue || 0"></span>)</span>
+                        <button type="button"
+                                class="cod-reminder-x"
+                                @click="clearCodReminderFilter()"
+                                title="{% translate "Filter wissen" %}"
+                                aria-label="{% translate "Filter wissen" %}">&times;</button>
+                    </span>
+                </div>
+                <!-- Afrekenkeuze na 'Voltooien': niet-betaalde bestellingen die eerst een keuze nodig hebben -->
+                <div class="settle-panel" x-show="settleRows.length > 0" x-cloak>
+                    <p class="settle-panel__intro">{% translate "Deze bestellingen hebben nog een afrekening nodig." %}</p>
+                    <template x-for="rij in settleRows" :key="rij.id">
+                        <div class="settle-panel__row">
+                            <a class="settle-panel__link settle-panel__nummer"
+                               :href="rij.url"
+                               x-text="rij.order_number"></a>
+                            <span class="settle-panel__name" x-text="rij.customer"></span>
+                            <span class="settle-panel__total"
+                                  x-text="'€ ' + rij.total.replace('.', ',')"></span>
+                            <select class="form-select"
+                                    x-model="rij.keuze"
+                                    aria-label="{% translate "Kies de afrekening" %}">
+                                <option value="">{% translate "Kies de afrekening" %}</option>
+                                <template x-for="optie in settleOptions" :key="optie.value">
+                                    <option :value="optie.value" x-text="optie.label"></option>
+                                </template>
+                            </select>
+                            <button type="button"
+                                    class="bulk-btn bulk-btn--accent settle-panel__afronden"
+                                    :disabled="!rij.keuze || rij.busy"
+                                    @click="settleRow(rij)">{% translate "Afronden" %}</button>
+                            <a class="bulk-btn settle-panel__open" :href="rij.url">{% translate "Ga naar bestelling" %}</a>
+                        </div>
+                    </template>
+                </div>
+                <!-- Toolbar: selectie + bulk-acties links (alleen met items), zoek + filter rechts (altijd) -->
+                <div class="orders-control-bar" :class="{ 'is-searching': isSearching }">
+                    <div class="orders-control-left" x-show="items.length > 0" x-cloak>
+                        <label class="orders-selectall">
+                            <span class="orders-selectall-box">
+                                <input type="checkbox"
+                                       class="chk"
+                                       :checked="allSelected()"
+                                       @change="toggleSelectAll()"
+                                       title="{% translate "Alles selecteren" %}">
+                            </span>
+                        </label>
+                        {% if can_handle_orders %}
+                            <div class="orders-bulk-btns" x-show="!isPerPost()">
+                                <button type="button"
+                                        class="bulk-btn bulk-btn--accent"
+                                        @click="bulkKlaar()"
+                                        :disabled="bulkLoading || selectedCount() === 0 || selectedHasTerminal()">
+                                    {% translate "Klaar melden" %}<template x-if="selectedCount() > 0"><span>&nbsp;(<span x-text="selectedCount()"></span>)</span></template>
+                                </button>
+                                <button type="button"
+                                        class="bulk-btn"
+                                        x-show="selectedReadyShippingCount() > 0"
+                                        @click="bulkVerzenden()"
+                                        :disabled="bulkLoading">
+                                    {% translate "Verzonden" %} (<span x-text="selectedReadyShippingCount()"></span>)
+                                </button>
+                                <button type="button"
+                                        class="bulk-btn"
+                                        @click="bulkVoltooien()"
+                                        :disabled="bulkLoading || selectedCompletableCount() === 0 || selectedHasTerminal()">
+                                    {% translate "Voltooien" %}<template x-if="selectedCompletableCount() > 0"><span>&nbsp;(<span x-text="selectedCompletableCount()"></span>)</span></template>
+                                </button>
+                                <button type="button"
+                                        class="bulk-btn"
+                                        @click="bulkPakbon()"
+                                        :disabled="selectedCount() === 0">
+                                    {% translate "Print pakbonnen" %}<template x-if="selectedCount() > 0"><span>&nbsp;(<span x-text="selectedCount()"></span>)</span></template>
+                                </button>
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="orders-control-tools">
+                        <div class="orders-search">
+                            <input type="text"
+                                   class="search-input"
+                                   x-model="search"
+                                   @input="onSearchInput()"
+                                   placeholder="{% translate "Zoek in alle bestellingen..." %}"
+                                   x-ref="searchInput"
+                                   @blur="onSearchBlur()">
+                        </div>
+                        <button type="button"
+                                class="orders-tool-btn"
+                                @click="toggleSearch(); $nextTick(() => { if (isSearching && $refs.searchInput) $refs.searchInput.focus() })"
+                                title="{% translate "Zoeken" %}"
+                                aria-label="{% translate "Zoeken" %}">
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="2"
+                                 stroke-linecap="round">
+                                <circle cx="11" cy="11" r="7" />
+                                <line x1="16.5" y1="16.5" x2="21" y2="21" />
+                            </svg>
+                        </button>
+                        <!-- Filter + sorteer-paneel (toggles, live) -->
+                        <div class="orders-filter-wrap" @click.away="filterPanelOpen = false">
+                            <button type="button"
+                                    class="orders-tool-btn"
+                                    :class="{ 'has-active': hasActiveFilter() }"
+                                    @click.stop="toggleFilterPanel()"
+                                    title="{% translate "Filteren en sorteren" %}"
+                                    aria-label="{% translate "Filteren en sorteren" %}">
+                                <svg viewBox="0 0 24 24"
+                                     fill="none"
+                                     stroke="currentColor"
+                                     stroke-width="2"
+                                     stroke-linecap="round">
+                                    <line x1="4" y1="7" x2="20" y2="7" />
+                                    <line x1="7" y1="12" x2="17" y2="12" />
+                                    <line x1="10" y1="17" x2="14" y2="17" />
+                                </svg>
+                            </button>
+                            <div class="orders-filter-panel"
+                                 :class="{ 'is-open': filterPanelOpen }"
+                                 x-cloak>
+                                <div class="ofp-sec">
+                                    <div class="ofp-label">
+                                        <span>{% translate "Sorteer op" %} <span class="ofp-hint">{% translate "kies er één" %}</span></span>
+                                        <button type="button" class="ofp-clear" @click="clearPanelFilters()">{% translate "Wissen" context "filter" %}</button>
+                                    </div>
+                                    <template x-for="opt in sortOptions" :key="opt.key">
+                                        <div class="ofp-row"
+                                             :class="{ 'is-on': sortIsActive(opt.key) }"
+                                             @click="setSort(opt.key)">
+                                            <span x-text="opt.label"></span>
+                                            <span class="ofp-check">&check;</span>
+                                        </div>
+                                    </template>
+                                </div>
+                                {% if toont_per_post %}
+                                    <div class="ofp-sec">
+                                        <div class="ofp-label">
+                                            <span>{% translate "Verzenden" %}</span>
+                                        </div>
+                                        <div class="ofp-row"
+                                             :class="{ 'is-on': isPerPost() }"
+                                             @click="setPerPost(!isPerPost())">
+                                            <span>{% translate "Alleen per post" %}</span>
+                                            <span class="ofp-toggle" :class="{ 'is-on': isPerPost() }"></span>
+                                        </div>
+                                    </div>
+                                {% endif %}
+                                <div class="ofp-sec">
+                                    <div class="ofp-label">
+                                        <span>{% translate "Status" %}</span>
+                                    </div>
+                                    {% for value, label in status_choices %}
+                                        <div class="ofp-row"
+                                             :class="{ 'is-on': statusIsOn('{{ value|escapejs }}') }"
+                                             @click="toggleStatus('{{ value|escapejs }}')">
+                                            <span>{{ label }}</span>
+                                            <span class="ofp-toggle"
+                                                  :class="{ 'is-on': statusIsOn('{{ value|escapejs }}') }"></span>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                                {% if locations %}
+                                    <div class="ofp-sec">
+                                        <div class="ofp-label">
+                                            <span>{% translate "Locatie" %}</span>
+                                        </div>
+                                        {% for location in locations %}
+                                            <div class="ofp-row"
+                                                 :class="{ 'is-on': locationIsOn('{{ location.id }}') }"
+                                                 @click="toggleLocation('{{ location.id }}')">
+                                                <span>{{ location.name }}</span>
+                                                <span class="ofp-toggle"
+                                                      :class="{ 'is-on': locationIsOn('{{ location.id }}') }"></span>
+                                            </div>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Gegroepeerde kaart-rij (per ophaaldag); verving de oude tabel + mobiele kaarten -->
+                <div class="orders-cards" x-show="items.length > 0">
+                    <template x-for="group in dayGroups()" :key="group.key">
+                        <div class="orders-day-group">
+                            <div class="orders-day-head" :class="{ 'is-today': group.isToday }">
+                                <span class="orders-today-tag" x-show="group.isToday" x-cloak>{% translate "Vandaag" %}</span>
+                                <span x-text="group.label"></span>
+                                <span class="orders-day-count" x-text="'· ' + group.rows.length"></span>
+                            </div>
+                            <template x-for="row in group.rows" :key="row.item.id">
+                                <div class="orders-row"
+                                     :class="rowClass(row.item)"
+                                     @click="if (!$event.target.closest('[data-no-navigate], .order-select, a, button, select, input, textarea, label')) openQuickView(row.index)">
+                                    <div class="orders-row-check" data-no-navigate @click.stop>
+                                        <input type="checkbox"
+                                               :value="row.item.id"
+                                               class="chk order-select"
+                                               :checked="isSelected(row.item.id)"
+                                               @change="toggleSelect(row.item.id)"
+                                               :disabled="!row.item.can_select">
+                                    </div>
+                                    <!-- Datum-cel: alleen op desktop (muis) zichtbaar; daar vervangt deze
+                                         de per-dag kop-rij. iPad/foon houden de gegroepeerde kop. -->
+                                    <div class="orders-row-date"
+                                         :class="{ 'is-today': group.isToday }"
+                                         x-text="group.label"></div>
+                                    <div class="orders-row-main">
+                                        <div class="orders-row-nameline">
+                                            <span class="orders-row-unseen" :class="{ 'is-hidden': row.item.is_seen }"></span>
+                                            <span class="orders-row-name" x-text="row.item.customer_name"></span>
+                                            <span x-show="row.item.is_split_parent"
+                                                  x-cloak
+                                                  class="split-list-badge"
+                                                  aria-label="{% translate "Gesplitste bestelling" %}">{% translate "GESPLITST" %}</span>
+                                        </div>
+                                        <div class="orders-row-loc">
+                                            {% if tenant.time_slots_enabled %}
+                                                <span class="orders-row-time"
+                                                      x-show="row.item.pickup_time"
+                                                      x-cloak
+                                                      x-text="row.item.pickup_time"></span>
+                                            {% endif %}
+                                            <span x-text="row.item.location_display + (row.item.verzend ? ' · ' + row.item.verzend.soort : '')"></span>
+                                        </div>
+                                    </div>
+                                    <!-- Signaal-zone (opmerking + badge + post-chips). Desktop: display:contents
+                                         = blijven losse grid-kolommen. Mobiel: 1 flex-cel, links uitgelijnd. -->
+                                    <div class="orders-row-signals">
+                                        <!-- Opmerking-slot (vast, vóór de badge); hover (desktop) / tik-focus (touch) toont de tekst -->
+                                        <div class="orders-opmslot">
+                                            <template x-if="row.item.has_notes">
+                                                <span class="orders-chip is-remark"
+                                                      tabindex="0"
+                                                      @click.stop
+                                                      :data-tooltip="row.item.notes"
+                                                      aria-label="{% translate "Opmerking" %}">!</span>
+                                            </template>
+                                            <template x-if="!row.item.has_notes && verzendProbleem(row.item)">
+                                                <span class="orders-chip is-remark"
+                                                      tabindex="0"
+                                                      @click.stop
+                                                      :data-tooltip="verzendProbleem(row.item)"
+                                                      :aria-label="'{{ t_verzending|escapejs }}'.split('%(probleem)s').join(verzendProbleem(row.item))">!</span>
+                                            </template>
+                                        </div>
+                                        <!-- Status-badge -->
+                                        <div class="orders-row-badge">
+                                            <span :class="'badge--' + rijKleur(row.item)"
+                                                  x-text="rijBadgeTekst(row.item)"></span>
+                                        </div>
+                                        <!-- Post-chips: herhaal / persoonlijke tekst / split (pakken vrij); hover/tik toont de tekst -->
+                                        <div class="orders-postchips">
+                                            <span class="orders-chip is-herhaal"
+                                                  x-show="row.item.is_recurring"
+                                                  x-cloak
+                                                  tabindex="0"
+                                                  @click.stop
+                                                  :data-tooltip="row.item.recurring_label"
+                                                  aria-label="{% translate "Herhaalbestelling" %}">&#x21BB;</span>
+                                            <span class="orders-chip is-tekst"
+                                                  x-show="row.item.has_custom_text"
+                                                  x-cloak
+                                                  tabindex="0"
+                                                  @click.stop
+                                                  :data-tooltip="'{{ t_persoonlijke_tekst|escapejs }}'.split('%(tekst)s').join(row.item.custom_text_summary)"
+                                                  aria-label="{% translate "Persoonlijke tekst" %}">&#9998;</span>
+                                            <span class="orders-splitchip"
+                                                  x-show="row.item.split_parent_id"
+                                                  x-cloak
+                                                  tabindex="0"
+                                                  @click.stop
+                                                  :data-tooltip="'{{ t_deel|escapejs }}'.split('%(nummer)s').join(row.item.split_index).split('%(totaal)s').join(row.item.split_total)"
+                                                  :aria-label="'{{ t_deel|escapejs }}'.split('%(nummer)s').join(row.item.split_index).split('%(totaal)s').join(row.item.split_total)"
+                                                  x-text="row.item.split_index + '/' + row.item.split_total"></span>
+                                        </div>
+                                    </div>
+                                    <!-- /orders-row-signals -->
+                                    <!-- Kebab + rij-menu (acties verplaatst uit de rij) -->
+                                    <div class="orders-row-actions"
+                                         data-no-navigate
+                                         @click.stop
+                                         @click.away="openMenuId = null">
+                                        {% if can_handle_orders %}
+                                            <button type="button"
+                                                    class="orders-kebab"
+                                                    aria-label="{% translate "Acties" %}"
+                                                    title="{% translate "Acties" %}"
+                                                    @click.stop="toggleMenu(row.item.id)">
+                                                <span class="orders-kebab-dot"></span>
+                                                <span class="orders-kebab-dot"></span>
+                                                <span class="orders-kebab-dot"></span>
+                                            </button>
+                                            <div class="orders-row-menu"
+                                                 :class="{ 'is-open': openMenuId === row.item.id }"
+                                                 x-cloak>
+                                                <a :href="'/orders/' + row.item.id + '/packing-slip/'"
+                                                   x-show="!row.item.verzend && (row.item.status === 'processing' || row.item.status === 'ready_pickup' || row.item.status === 'ready_shipping')"
+                                                   target="_blank"
+                                                   rel="noopener noreferrer"
+                                                   class="orders-row-menu-item"
+                                                   @click="openMenuId = null">{% translate "Pakbon" %}</a>
+                                                <button type="button"
+                                                        x-show="row.item.status === 'processing' && !row.item.is_post"
+                                                        class="orders-row-menu-item is-accent"
+                                                        @click="singleKlaar(row.item.id); openMenuId = null">
+                                                    {% translate "Klaar melden" %}
+                                                </button>
+                                                {# Post: alleen wat verzendstap.acties nu toestaat (verzendkoppeling.md). #}
+                                                <button type="button"
+                                                        x-show="kan(row.item, 'adres')"
+                                                        class="orders-row-menu-item is-accent"
+                                                        @click="rijMenuActie(row, 'adres')">
+                                                    {% translate "Adres aanvullen" %}
+                                                </button>
+                                                <button type="button"
+                                                        x-show="kan(row.item, 'ingepakt')"
+                                                        class="orders-row-menu-item is-accent"
+                                                        @click="rijMenuActie(row, 'ingepakt')">
+                                                    {% translate "Ingepakt melden" %}
+                                                </button>
+                                                <button type="button"
+                                                        x-show="kan(row.item, 'label_maken')"
+                                                        class="orders-row-menu-item"
+                                                        @click="rijMenuActie(row, 'label_maken')"
+                                                        x-text="row.item.verzend && ['label_fout', 'label_bezig', 'label_klaar'].indexOf(row.item.verzend.stap) !== -1 ? '{{ t_label_opnieuw|escapejs }}' : '{{ t_label_maken|escapejs }}'">
+                                                </button>
+                                                <button type="button"
+                                                        x-show="kan(row.item, 'verzonden')"
+                                                        class="orders-row-menu-item is-accent"
+                                                        @click="rijMenuActie(row, 'verzonden')">
+                                                    {% translate "Verzonden melden" %}
+                                                </button>
+                                                <button type="button"
+                                                        x-show="kan(row.item, 'bezorgd')"
+                                                        class="orders-row-menu-item is-accent"
+                                                        @click="rijMenuActie(row, 'bezorgd')">
+                                                    {% translate "Bezorgd melden" %}
+                                                </button>
+                                                <button type="button"
+                                                        x-show="kan(row.item, 'printen')"
+                                                        class="orders-row-menu-item"
+                                                        @click="rijMenuActie(row, 'printen')"
+                                                        x-text="printTekst(row.item)"></button>
+                                                <button type="button"
+                                                        x-show="row.item.status === 'ready_shipping' && !row.item.is_post"
+                                                        class="orders-row-menu-item is-accent"
+                                                        @click="singleVerzenden(row.item.id); openMenuId = null">
+                                                    {% translate "Verzonden melden" %}
+                                                </button>
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
+                </div>
+                <!-- Geen resultaat voor het actieve status/locatie-filter (server-side) -->
+                <div class="orders-filter-empty"
+                     x-show="items.length === 0 && !loading && (statusOn.length > 0 || locationOn.length > 0)"
+                     x-cloak>
+                    <span>{% translate "Geen bestellingen voor dit filter." %}</span>
+                    <button type="button"
+                            class="orders-filter-empty-clear"
+                            @click="clearPanelFilters()">{% translate "Filter wissen" %}</button>
+                </div>
+                <!-- Empty state (geen status/locatie-filter actief) -->
+                <div x-show="items.length === 0 && !loading && statusOn.length === 0 && locationOn.length === 0"
+                     class="empty-state">
+                    {% translate "Geen bestellingen gevonden" as t_leeg_titel %}
+                    {% blocktranslate asvar t_leeg_zoek with zoekterm="%(zoekterm)s" %}Geen bestellingen gevonden voor ‘{{ zoekterm }}’{% endblocktranslate %}
+                    {% include "backoffice/_components/_empty_state_weetje.html" with search_var="search" leeg_titel=t_leeg_titel leeg_zoek=t_leeg_zoek fallback_text=t_leeg_uitleg %}
+                    {% if can_create_order %}
+                        <template x-if="!search">
+                            <a href="{% url 'orders:create' %}"
+                               class="bo-btn bo-btn-primary orders-empty-cta">{% translate "+ Eerste bestelling" %}</a>
+                        </template>
+                    {% endif %}
+                </div>
+                <!-- Table footer -->
+                <div class="table-footer" x-show="hasMore">
+                    <span x-text="loadedCountLabel()"></span>
+                    <button type="button"
+                            class="load-more"
+                            @click="loadMore()"
+                            :disabled="loading"
+                            x-text="loading ? '{{ t_laden|escapejs }}' : '{{ t_meer_laden|escapejs }}'">
+                        {% translate "Meer laden" %}
+                    </button>
+                </div>
+            </div>
+            {% if can_handle_orders %}
+                <div class="vz-actiebalk-ruimte"
+                     x-show="heeftPostSelectie()"
+                     x-cloak
+                     aria-hidden="true"></div>
+                <div class="vz-actiebalk"
+                     x-show="heeftPostSelectie()"
+                     x-cloak
+                     role="region"
+                     aria-label="{% translate "Acties voor de selectie" %}">
+                    <div class="vz-actiebalk-tekst">
+                        <strong x-text="'{{ t_geselecteerd|escapejs }}'.split('%(aantal)s').join(selectedCount())"></strong>
+                        <span x-show="aantalZonderActie() > 0"
+                              x-text="'{{ t_zonder_actie|escapejs }}'.split('%(aantal)s').join(aantalZonderActie())"></span>
+                    </div>
+                    <div class="vz-actiebalk-knoppen">
+                        <button type="button"
+                                class="bo-btn bo-btn-secondary vz-btn"
+                                :disabled="verzendBezig || aantalVoor('ingepakt') === 0"
+                                @click="bulkVerzend('ingepakt')"
+                                x-text="'{{ t_ingepakt|escapejs }}' + ' (' + aantalVoor('ingepakt') + ')'"></button>
+                        <button type="button"
+                                class="bo-btn bo-btn-secondary vz-btn"
+                                x-show="perPostGekoppeld()"
+                                :disabled="verzendBezig || aantalVoor('label_maken') === 0"
+                                @click="bulkVerzend('label_maken')"
+                                x-text="'{{ t_labels_maken|escapejs }}' + ' (' + aantalVoor('label_maken') + ')'">
+                        </button>
+                        <button type="button"
+                                class="bo-btn bo-btn-primary vz-btn"
+                                :disabled="aantalVoor('printen') === 0"
+                                @click="bulkVerzend('printen')"
+                                x-text="'{{ t_printen|escapejs }}' + ' (' + aantalVoor('printen') + ')'"></button>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    {% endblock %}
+    {% block extra_js %}
+        <script src="{% static 'js/empty-state.js' %}"></script>
+        {# modules vóór orders-list.js: ze definiëren window.ordersListFilters/Selection #}
+        <script src="{% static 'js/orders-list-filters.js' %}"></script>
+        <script src="{% static 'js/orders-list-selection.js' %}"></script>
+        <script src="{% static 'js/orders-list-verzenden.js' %}"></script>
+        <script src="{% static 'js/orders-list.js' %}"></script>
+    {% endblock %}

@@ -1,0 +1,17 @@
+{% comment %}
+Google-Fonts-stylesheet zodat het tenant-lettertype uit brandkit_css ook
+echt geladen wordt (brandkit_css zet alleen de --font-* namen). Spiegelt
+backoffice base.html. brandkit_google_fonts_url komt uit
+core.context_processors.brandkit (globaal, dus ook hier beschikbaar).
+{% endcomment %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="{{ brandkit_google_fonts_url }}">
+{# De letters van de kassa zoals de demo (PLAN_KASSA_ZOALS_DE_DEMO): Fraunces voor koppen, Outfit voor tekst. #}
+<link rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Outfit:wght@400;500;600;700&display=swap">
+{# Handheld (PLAN_KASSA_HANDHELD C13, de productowner 12 dec "1b"): het bon-lettertype met een echte vette variant; #}
+{# Android heeft als monospace alleen Droid Sans Mono, zonder vet. Alleen op een smal scherm.            #}
+<link rel="stylesheet"
+      media="(max-width: 640px)"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap">

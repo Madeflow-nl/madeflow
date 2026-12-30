@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block content %}
+    {% translate "Andere factuur kiezen" as t_andere %}
+    {% translate "Factuur kiezen" as t_kiezen %}
+    <link rel="stylesheet" href="{% static 'css/sourcing/factuur.css' %}">
+    <div class="bo-list-page fc-page"
+         x-data="factuurUpload('{% url 'sourcing:factuur_upload' %}')">
+        <div class="page-header">
+            <h1>{% translate "Inkoopfacturen" %}</h1>
+            <a href="{% url 'sourcing:pakbon_leveringen_page' %}"
+               class="bo-btn bo-btn-secondary">{% translate "Alle leveringen" %}</a>
+        </div>
+        <div class="fc-upload">
+            <label class="fc-upload-knop">
+                <input type="file"
+                       class="fc-upload-input"
+                       accept="image/*,application/pdf"
+                       @change="kies($event)">
+                <span x-text="bestandsnaam ? '{{ t_andere|escapejs }}' : '{{ t_kiezen|escapejs }}'"></span>
+            </label>
+            <div class="fc-upload-klaar" x-show="bestandsnaam" x-cloak>
+                <span class="fc-upload-naam" x-text="bestandsnaam"></span>
+                <button type="button"
+                        class="bo-btn bo-btn-primary"
+                        :disabled="bezig"
+                        @click="verstuur()">
+                    <span x-show="!bezig">{% translate "Versturen" %}</span>
+                    <span x-show="bezig" x-cloak>{% translate "Versturen..." %}</span>
+                </button>
+            </div>
+            <p class="fc-melding" x-show="melding" x-cloak x-text="melding"></p>
+            <p class="fc-fout" x-show="fout" x-cloak x-text="fout"></p>
+            <p class="fc-noot">
+                {% blocktranslate trimmed %}
+                    De factuur wordt gelezen en naast je eigen invoer gelegd. Prijzen landen pas als jij ze overneemt.
+                {% endblocktranslate %}
+            </p>
+        </div>
+        {% if facturen %}
+            <div class="po-list">
+                {% for factuur in facturen %}
+                    <article class="po-row">
+                        <div class="po-main">
+                            <span class="po-title">
+                                {% if factuur.supplier %}
+                                    {{ factuur.supplier.name }}
+                                {% else %}
+                                    {% translate "Onbekende leverancier" %}
+                                {% endif %}
+                            </span>
+                            <span class="po-meta">
+                                {{ factuur.factuurdatum|date:"d-m-Y" }}
+                                {% if factuur.factuurnummer %}· {{ factuur.factuurnummer }}{% endif %}
+                            </span>
+                            {% if factuur.leesfout %}<span class="po-error">{{ factuur.leesfout }}</span>{% endif %}
+                        </div>
+                        <div class="po-facts">
+                            <span class="po-status{% if factuur.status == 'verwerkt' %} po-status-bevestigd{% elif factuur.status == 'mislukt' %} po-status-mislukt{% endif %}">
+                                {{ factuur.get_status_display }}
+                            </span>
+                            <span class="po-count">{% blocktranslate count counter=factuur.regels.count %}{{ counter }} regel{% plural %}{{ counter }} regels{% endblocktranslate %}</span>
+                            {% if factuur.totaal %}<span class="po-count">&euro; {{ factuur.totaal }}</span>{% endif %}
+                        </div>
+                        <div class="po-actions">
+                            <a class="bo-btn bo-btn-secondary bo-btn-sm"
+                               href="{% url 'sourcing:factuur_afstemmen_page' factuur.pk %}">{% translate "Afstemmen" %}</a>
+                            {% if factuur.bestand %}
+                                <a class="bo-btn bo-btn-secondary bo-btn-sm"
+                                   href="{{ factuur.bestand.url }}">{% translate "Factuur" %}</a>
+                            {% endif %}
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="po-empty">{% translate "Nog geen facturen ingelezen." %}</p>
+        {% endif %}
+    </div>
+{% endblock %}
+{% block extra_js %}
+    <script src="{% static 'js/sourcing/factuur.js' %}"></script>
+{% endblock %}

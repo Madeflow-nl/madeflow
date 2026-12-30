@@ -1,0 +1,104 @@
+/* ========================================
+   Tabs component
+
+   Moved from static/css/main.css (regels 3322-3354) als onderdeel van
+   PLAN_FRONTEND_GODFILES COMMIT_8a (eerste component-extractie).
+
+   Globaal geladen via templates/base.html. Eén tabstijl voor de hele
+   backoffice; actief is altijd `.is-active`.
+   ======================================== */
+
+/* ========================================
+   22. Tabs
+   ======================================== */
+
+.tabs {
+  display: flex;
+  gap: var(--space-xs);
+  border-bottom: 1px solid var(--color-border);
+  margin-bottom: var(--space-xl);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* De enige tabbalk van de backoffice (PLAN_BACKOFFICE_OPRUIMEN COMMIT_12):
+   onderstreept, UI-letter, actief = accentkleur + vet. Vroeger stond `.tab` ook in
+   main.css, backoffice/orders-list.css en backoffice/customer-detail.css, elk anders. */
+.tab-bar {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.tab-bar-tabs {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  padding: 0 0 0 4px;
+  overflow: hidden;
+}
+
+.tab {
+  padding: 12px 16px 10px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  font: 400 14px var(--font-ui);
+  color: var(--color-text-light);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 150ms, border-color 150ms;
+}
+
+.tab:hover {
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.tab.is-active {
+  color: var(--color-accent);
+  font-weight: 600;
+  border-bottom-color: var(--color-accent);
+}
+
+.tab-count {
+  font-size: 10px;
+  font-weight: 700;
+  background: var(--color-background-dark);
+  color: var(--color-text-light);
+  border-radius: 4px;
+  padding: 0 5px;
+  margin-left: 4px;
+  vertical-align: middle;
+}
+
+.tab.is-active .tab-count {
+  background: var(--color-button);
+  color: var(--color-text-button);
+}
+
+/* Subpagina's onder de paginakop (templates/components/subnav_tabs.html,
+   PLAN_BACKOFFICE_OPRUIMEN COMMIT_7). Op telefoon horizontaal scrollen. */
+.subnav {
+  margin-bottom: var(--space-lg);
+}
+
+.subnav .tab-bar-tabs {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+/* Telefoon: de tabs lopen door op een tweede regel in plaats van half buiten beeld te vallen
+   (bakkersproef 10 dec 2026, 390 px: "Trace" op de massabalans). */
+@media (max-width: 600px) {
+  .subnav .tab-bar-tabs {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+
+  .subnav .tab {
+    padding: 10px 12px 8px;
+  }
+}

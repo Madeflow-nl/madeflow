@@ -1,0 +1,73 @@
+{% load i18n %}
+{% blocktranslate asvar t_actief_voor with naam="%(naam)s" %}Actief voor {{ naam }}{% endblocktranslate %}
+{% translate "actief" as t_actief_klein %}
+{% translate "niet actief" as t_niet_actief %}
+<!-- Subsectie: Product-prijzen (binnen het samengevoegde Prijzen-blok, zie form.html) -->
+{% if staff_level >= 40 %}
+    <div class="pf-prijzen-section">
+        <div class="pf-prijzen-section-head">
+            <span class="pf-prijzen-section-title">{% translate "Product" %}</span>
+        </div>
+        <div class="form-group"
+             style="max-width: 200px"
+             data-error-field="vat_category">
+            <label class="form-label" for="pf-vat">{% translate "BTW-categorie" %}</label>
+            <select id="pf-vat"
+                    class="form-input"
+                    :class="{ 'is-error': errors.vat_category }"
+                    x-model.number="product.vat_category"
+                    @change="recalcAllPrices()">
+                <option value="0" disabled>{% translate "Kies een tarief" %}</option>
+                {% for vc in vat_categories %}
+                    <option value="{{ vc.id }}">{{ vc.name }} ({% widthratio vc.rate 1 100 %}%)</option>
+                {% endfor %}
+            </select>
+            <span class="form-error"
+                  x-show="errors.vat_category"
+                  x-text="errorText('vat_category')"></span>
+        </div>
+        <template x-if="variants.length > 0">
+            <div class="form-hint pf-hint-varianten">{% translate "Varianten hebben eigen prijzen." %}</div>
+        </template>
+        <div class="pf-price-rows">
+            <template x-for="(price, idx) in prices" :key="price.category">
+                <div class="pf-price-row" :class="{ 'is-off': !price.is_available }">
+                    <span class="pf-price-cat">
+                        <span x-text="price.category_name"></span>
+                    </span>
+                    <span class="pf-toggle-wrap">
+                        <button type="button"
+                                class="qvp-toggle"
+                                :class="{ 'is-on': price.is_available }"
+                                :aria-label="'{{ t_actief_voor|escapejs }}'.split('%(naam)s').join(price.category_name)"
+                                @click="price.is_available = !price.is_available">
+                            <span class="qvp-toggle-track"><span class="qvp-toggle-thumb"></span></span>
+                        </button>
+                        <span class="pf-toggle-label"
+                              x-text="price.is_available ? '{{ t_actief_klein|escapejs }}' : '{{ t_niet_actief|escapejs }}'"></span>
+                    </span>
+                    <div class="pf-price-inputs">
+                        <div class="form-group pf-price-field">
+                            <label class="form-label-sm">{% translate "incl. BTW" %}</label>
+                            <input type="text"
+                                   class="form-input pf-price-input"
+                                   x-model="price.price_incl"
+                                   @input="calcFromIncl(idx)"
+                                   placeholder="0,00"
+                                   inputmode="decimal">
+                        </div>
+                        <div class="form-group pf-price-field">
+                            <label class="form-label-sm">{% translate "excl. BTW" %}</label>
+                            <input type="text"
+                                   class="form-input pf-price-input"
+                                   x-model="price.price_excl"
+                                   @input="calcFromExcl(idx)"
+                                   placeholder="0,00"
+                                   inputmode="decimal">
+                        </div>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </div>
+{% endif %}

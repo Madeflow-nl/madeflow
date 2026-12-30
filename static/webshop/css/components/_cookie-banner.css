@@ -1,0 +1,63 @@
+
+/* ============================================================
+   COOKIE BANNER
+   ============================================================ */
+.cookie-banner {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--color-background-light);
+    border-top: 1px solid var(--color-border);
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    z-index: 40;
+    box-shadow: 0 -2px 8px var(--shadow-color);
+}
+.cookie-banner-text {
+    font-family: var(--font-ui);
+    font-size: 13px;
+    color: var(--color-text);
+    margin: 0;
+}
+.cookie-banner-link {
+    color: var(--color-accent);
+    text-decoration: underline;
+    margin-left: 6px;
+}
+.cookie-banner-link:hover {
+    color: var(--color-button-hover);
+}
+.cookie-banner-close {
+    background: none;
+    border: none;
+    font-size: 20px;
+    line-height: 1;
+    color: var(--color-text-light);
+    cursor: pointer;
+    padding: 4px 8px;
+    margin-left: 8px;
+}
+.cookie-banner-close:hover {
+    color: var(--color-text);
+}
+/* Transitions */
+.cookie-banner-enter {
+    transition: transform 0.3s ease, opacity 0.3s ease;
+}
+.cookie-banner-leave {
+    transition: transform 0.2s ease, opacity 0.2s ease;
+}
+.cookie-banner[x-cloak] {
+    display: none !important;
+}
+@media (max-width: 768px) {
+    .cookie-banner {
+        z-index: 250;
+        padding: 12px 16px;
+        gap: 12px;
+    }
+}

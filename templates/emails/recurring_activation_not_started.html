@@ -1,0 +1,49 @@
+{% extends "emails/base_email.html" %}
+{% load i18n mail_taal %}
+{# Vaste bestelling als gast niet gestart, in de mailtaal (78T004); context: subject, bestel_dag, webshop_url, bakkerij_naam. #}
+{% block preheader %}{{ preheader }}{% endblock %}
+{% block status_banner %}
+    {% mailtaal %}
+        {% translate "Niet gestart" as t_niet_gestart %}
+    {% endmailtaal %}
+    {% include "emails/components/_status_banner.html" with banner_text=t_niet_gestart banner_color=danger banner_tint=danger_tint %}
+{% endblock %}
+{% block content %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">{{ subject }}</h2>
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">
+        {% mailtaal %}
+            {% translate "Je hebt hem niet bevestigd, dus we hebben de machtiging ingetrokken. Er wordt niets afgeschreven." %}
+            {% if bestel_dag %}
+                {% blocktranslate trimmed with dag=bestel_dag %}
+                    Je losse bestelling van {{ dag }} gaat gewoon door.
+                {% endblocktranslate %}
+            {% else %}
+                {% translate "Je losse bestelling gaat gewoon door." %}
+            {% endif %}
+        {% endmailtaal %}
+    </p>
+{% endblock %}
+{% block cta %}
+    {% mailtaal %}
+        {% translate "Opnieuw bestellen" as t_opnieuw %}
+    {% endmailtaal %}
+    {% include "emails/components/_cta_button.html" with cta_url=webshop_url cta_text=t_opnieuw %}
+{% endblock %}
+{% block extra_content %}
+    {% include "emails/components/_contact_block.html" %}
+{% endblock %}
+{% block email_footer_reason %}
+    {% mailtaal %}
+        {% blocktranslate trimmed with naam=bakkerij_naam %}
+            Je ontvangt deze e-mail omdat je vaste bestelling bij {{ naam }} niet bevestigd is.
+        {% endblocktranslate %}
+    {% endmailtaal %}
+{% endblock %}

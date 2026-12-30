@@ -1,0 +1,130 @@
+{% comment %}
+Venster Splitsen (splitsen.js): zelfde vorm en cijferblok als "Korting geven".
+Anker: docs/mockups/kassa_gemengd_betalen_2026-12-03.html (akkoord eigenaar 3 dec 2026).
+{% endcomment %}
+{% load i18n %}
+<template x-if="splitsOpen">
+    <div class="pos-free-modal-overlay"
+         @click.self="sluitSplitsen()"
+         @keydown.escape.window="sluitSplitsen()">
+        <div class="pos-free-modal"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="k-splitsen-titel">
+            <button type="button"
+                    class="pos-free-modal-close"
+                    @click="sluitSplitsen()"
+                    aria-label="{% translate "Sluiten" %}">&times;</button>
+            <h2 class="pos-free-modal-title" id="k-splitsen-titel">{% translate "Splitsen" context "rekening splitsen" %}</h2>
+            <div class="pos-free-amount-display" x-text="'€ ' + (rekBedrag || '0,00')"></div>
+            <div class="k-pay-amount">
+                <span>{% translate "Nog te betalen" %}</span>
+                <span class="amt" x-text="zaalBedrag((splitsRest() / 100).toFixed(2))"></span>
+            </div>
+            <div class="pos-free-numpad">
+                <template x-for="k in ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0']"
+                          :key="k">
+                    <button type="button" class="pos-free-key" @click="splitsToets(k)" x-text="k"></button>
+                </template>
+                <button type="button"
+                        class="pos-free-key pos-free-key--back"
+                        @click="splitsToets('back')"
+                        aria-label="{% translate "Wissen" %}">&#9003;</button>
+            </div>
+            <button type="button"
+                    class="k-btn-pay k-btn-pay--hero"
+                    :disabled="!splitsGeldig()"
+                    @click="splitsBetaal('pin')">
+                {% include "kassa/_betaal_icoon.html" with weg="pin" %}
+                <span>{% translate "Pin" context "betaalknop" %}</span>
+            </button>
+            {% if cadeaubon_available and not zonder_bon %}
+                {# Met cadeaubon: zelfde volgorde als de betaalstap, zonder Splitsen. #}
+                {% if bitcoin_available %}
+                    <div class="k-pay-duo">
+                        <button type="button"
+                                class="k-btn-pay k-btn-pay--full"
+                                :disabled="!splitsGeldig()"
+                                @click="splitsBetaal('contant')">
+                            {% include "kassa/_betaal_icoon.html" with weg="contant" %}
+                            <span>{% translate "Contant" %}</span>
+                        </button>
+                    </div>
+                    <div class="k-pay-trio">
+                        <button type="button"
+                                class="k-btn-pay"
+                                :disabled="!splitsGeldig()"
+                                @click="splitsBetaal('bitcoin')">
+                            {% include "kassa/_betaal_icoon.html" with weg="bitcoin" %}
+                            <span>Bitcoin</span>
+                        </button>
+                        <button type="button"
+                                class="k-btn-pay"
+                                :disabled="!splitsGeldig()"
+                                @click="splitsBetaal('cadeaubon')">
+                            {% include "kassa/_betaal_icoon.html" with weg="cadeaubon" %}
+                            <span>{% translate "Cadeaubon" %}</span>
+                        </button>
+                        <button type="button"
+                                class="k-btn-pay"
+                                :disabled="!splitsGeldig()"
+                                @click="splitsBetaal('qr')">
+                            {% include "kassa/_betaal_icoon.html" with weg="qr" %}
+                            <span>QR</span>
+                        </button>
+                    </div>
+                {% else %}
+                    <div class="k-pay-trio">
+                        <button type="button"
+                                class="k-btn-pay"
+                                :disabled="!splitsGeldig()"
+                                @click="splitsBetaal('contant')">
+                            {% include "kassa/_betaal_icoon.html" with weg="contant" %}
+                            <span>{% translate "Contant" %}</span>
+                        </button>
+                        <button type="button"
+                                class="k-btn-pay"
+                                :disabled="!splitsGeldig()"
+                                @click="splitsBetaal('cadeaubon')">
+                            {% include "kassa/_betaal_icoon.html" with weg="cadeaubon" %}
+                            <span>{% translate "Cadeaubon" %}</span>
+                        </button>
+                        <button type="button"
+                                class="k-btn-pay"
+                                :disabled="!splitsGeldig()"
+                                @click="splitsBetaal('qr')">
+                            {% include "kassa/_betaal_icoon.html" with weg="qr" %}
+                            <span>QR</span>
+                        </button>
+                    </div>
+                {% endif %}
+            {% else %}
+                <div class="{% if bitcoin_available %}k-pay-trio{% else %}k-pay-duo{% endif %}">
+                    <button type="button"
+                            class="k-btn-pay"
+                            :disabled="!splitsGeldig()"
+                            @click="splitsBetaal('contant')">
+                        {% include "kassa/_betaal_icoon.html" with weg="contant" %}
+                        <span>{% translate "Contant" %}</span>
+                    </button>
+                    <button type="button"
+                            class="k-btn-pay"
+                            :disabled="!splitsGeldig()"
+                            @click="splitsBetaal('qr')">
+                        {% include "kassa/_betaal_icoon.html" with weg="qr" %}
+                        <span>QR</span>
+                    </button>
+                    {% if bitcoin_available %}
+                        <button type="button"
+                                class="k-btn-pay"
+                                :disabled="!splitsGeldig()"
+                                @click="splitsBetaal('bitcoin')">
+                            {% include "kassa/_betaal_icoon.html" with weg="bitcoin" %}
+                            <span>Bitcoin</span>
+                        </button>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</template>

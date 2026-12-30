@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block content %}
+    <link rel="stylesheet" href="{% static 'css/sourcing/certificaten.css' %}">
+    <div class="bo-list-page cert-wrap">
+        <div class="cert-header">
+            <h1>{% translate "Leveranciers" %}</h1>
+            <p class="cert-subtitle">
+                {% translate "Wie je meel, bonen en zaden teelt of maakt, zoals klanten het op de productpagina lezen." %}
+            </p>
+            {% if request.tenant.organic_admin_enabled %}
+                <p class="cert-meta">
+                    <a href="{% url 'sourcing:certificaten_page' %}">{% translate "Certificaten" %}</a>
+                </p>
+            {% endif %}
+        </div>
+        {% if leveranciers %}
+            <table class="cert-tabel">
+                <thead>
+                    <tr>
+                        <th scope="col">{% translate "Leverancier" %}</th>
+                        <th scope="col">{% translate "Plaats" %}</th>
+                        <th scope="col">{% translate "Profiel" %}</th>
+                        <th scope="col">
+                            <span class="sr-only">{% translate "Wijzigen" %}</span>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for leverancier in leveranciers %}
+                        <tr>
+                            <td>{{ leverancier.name }}</td>
+                            <td>{{ leverancier.plaats|default:"-" }}</td>
+                            <td>
+                                {% if leverancier.openbaar %}
+                                    <span class="cert-badge cert-badge-groen">{% translate "Openbaar" %}</span>
+                                {% else %}
+                                    <span class="cert-badge">{% translate "Niet openbaar" %}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a href="{% url 'sourcing:leveranciersprofiel_bewerken' leverancier.pk %}">{% translate "Profiel wijzigen" %}</a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p class="cert-leeg">
+                {% translate "Er zijn nog geen leveranciers. Ze komen erbij zodra je een levering of factuur invoert." %}
+            </p>
+        {% endif %}
+    </div>
+{% endblock %}

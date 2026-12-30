@@ -1,0 +1,20 @@
+{% load announcements_tags i18n mail_taal %}{% announcement_block_text_for "invoice" %}{% mailtaal %}{% if klant_zonder_naam %}{% translate "Beste klant," %}{% else %}{% blocktranslate with naam=klantnaam %}Beste {{ naam }},{% endblocktranslate %}{% endif %}
+
+{% if is_paid %}{% blocktranslate with nummer=invoice_number bedrag=total_incl_vat|mailgetal %}Hierbij je factuur {{ nummer }} ter hoogte van EUR {{ bedrag }}. Deze factuur is reeds voldaan.{% endblocktranslate %}{% else %}{% blocktranslate with nummer=invoice_number bedrag=total_incl_vat|mailgetal %}Bijgaand vind je factuur {{ nummer }} ter hoogte van EUR {{ bedrag }}.{% endblocktranslate %}
+{% if direct_debit_notice %}
+{% translate "Dit bedrag wordt over 2 dagen automatisch van je rekening afgeschreven. Je hoeft niets te doen." %}
+{% elif pay_button_url %}
+{% blocktranslate with url=pay_button_url %}Betaal direct: {{ url }}{% endblocktranslate %}
+{% endif %}{% if bank_iban and not direct_debit_notice %}
+{% translate "Betaalgegevens" %}:
+  {% translate "Factuurnummer" %}: {{ invoice_number }}
+  {% translate "Bedrag" %}: EUR {{ total_incl_vat|mailgetal }}
+{% if te_betalen %}  {% translate "Al betaald" %}: EUR {{ al_betaald|mailgetal }}
+  {% translate "Nog te betalen" %}: EUR {{ te_betalen|mailgetal }}
+{% endif %}  {% translate "Vervaldatum" %}: {{ due_date }}
+  IBAN: {{ bank_iban }}{% if bank_account_name %}
+  {% translate "T.n.v." %}: {{ bank_account_name }}{% endif %}
+  {% translate "Referentie" %}: {{ invoice_number }}
+{% endif %}{% endif %}
+{% translate "Met vriendelijke groet," %}{% endmailtaal %}
+{{ bakkerij_naam }}

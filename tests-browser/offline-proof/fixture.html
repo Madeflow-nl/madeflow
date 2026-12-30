@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="nl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Synthetische offlineproef</title>
+<h1>Startproef</h1>
+<p>Technische proef zonder klantgegevens of echte toegang.</p>
+<p id="status" role="status">Niet voorbereid</p>
+<button type="button" id="prepare">Proef voorbereiden</button>
+<section id="workspace" hidden>
+  <label for="quantity">Synthetisch aantal</label>
+  <input id="quantity" inputmode="numeric" value="10">
+  <button type="button" id="save">Lokaal bewaren</button>
+  <p id="input-error" role="alert"></p>
+  <output id="saved"></output>
+</section>
+<script>
+// LocalStorage is hier uitsluitend een sentinel, geen productie-opslag of authenticatie.
+const CACHE = 'offline-proof-c08-v1';
+const VERSION = 'c08-v1';
+const scope = { tenant: 'tenant-a', actor: 'actor-a' };
+const status = document.querySelector('#status');
+const workspace = document.querySelector('#workspace');
+document.querySelector('h1').textContent = {
+  '/': 'Startproef', '/klanten': 'Klantenproef', '/orders': 'Ordersproef',
+}[location.pathname] || 'Onbekende proef';
+
+function sameScope(value) {
+  return value?.tenant === scope.tenant && value?.actor === scope.actor;
+}
+
+function validScope() {
+  const query = new URLSearchParams(location.search);
+  return [...query].length === 2 && sameScope(Object.fromEntries(query));
+}
+
+async function shellHash() {
+  if (!navigator.serviceWorker.controller) return null;
+  const cache = await caches.open(CACHE);
+  const response = await cache.match('/fixture.html');
+  const manifest = await (await cache.match('/manifest'))?.json();
+  if (!response?.ok || response.headers.get('X-Proof-Shell') !== VERSION || manifest?.version !== VERSION) return null;
+  const expected = ['/fixture.html', ...[...document.scripts].filter(s => s.src).map(s => new URL(s.src).pathname)];
+  if (JSON.stringify(expected.sort()) !== JSON.stringify(Object.keys(manifest.assets).sort())) return null;
+  for (const [path, expectedHash] of Object.entries(manifest.assets)) {
+    const asset = await cache.match(path);
+    if (!asset?.ok) return null;
+    const bytes = await crypto.subtle.digest('SHA-256', await asset.arrayBuffer());
+    const actual = [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, '0')).join('');
+    if (actual !== expectedHash) return null;
+  }
+  const digest = await crypto.subtle.digest('SHA-256', await response.arrayBuffer());
+  const hash = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
+  return hash === manifest.hash ? hash : null;
+}
+
+async function validPrepared() {
+  try {
+    const proof = JSON.parse(localStorage.getItem('prepared'));
+    return validScope() && sameScope(proof) && proof.version === VERSION && proof.complete === true
+      && typeof proof.hash === 'string' && proof.hash === await shellHash();
+  } catch {
+    return false;
+  }
+}
+
+async function refresh() {
+  workspace.hidden = true;
+  document.querySelector('#saved').textContent = '';
+  status.textContent = 'Niet voorbereid';
+  if (!await validPrepared()) return;
+  workspace.hidden = false;
+  status.textContent = 'Proef gereed';
+  try {
+    const pending = JSON.parse(localStorage.getItem('pending'));
+    if (sameScope(pending) && Number.isInteger(pending.quantity)) {
+      document.querySelector('#quantity').value = String(pending.quantity);
+      document.querySelector('#saved').textContent = `Lokaal bewaard: ${pending.quantity}`;
+    }
+  } catch {
+    document.querySelector('#input-error').textContent = 'Bewaarde proefinvoer is onleesbaar.';
+  }
+}
+
+document.querySelector('#prepare').addEventListener('click', async () => {
+  if (!validScope()) return refresh();
+  try {
+    await navigator.serviceWorker.register('/worker.js');
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller) {
+      await new Promise(resolve => navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true }));
+    }
+    const hash = await shellHash();
+    if (!hash) throw new Error('Onvolledige shell');
+    localStorage.setItem('prepared', JSON.stringify({ ...scope, version: VERSION, complete: true, hash }));
+    await refresh();
+  } catch (error) {
+    console.error(String(error));
+    await refresh();
+  }
+});
+
+document.querySelector('#save').addEventListener('click', async () => {
+  if (!await validPrepared()) return refresh();
+  const value = document.querySelector('#quantity').value;
+  const error = document.querySelector('#input-error');
+  if (!/^(0|[1-9]\d{0,5})$/.test(value)) {
+    error.textContent = 'Voer een heel aantal van 0 tot 999999 in.';
+    return;
+  }
+  try {
+    localStorage.setItem('pending', JSON.stringify({ ...scope, quantity: Number(value) }));
+    error.textContent = '';
+    await refresh();
+  } catch {
+    error.textContent = 'Lokaal bewaren is niet gelukt.';
+  }
+});
+refresh();
+</script>
+</html>

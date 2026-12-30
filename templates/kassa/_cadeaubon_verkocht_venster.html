@@ -1,0 +1,36 @@
+{% comment %}
+Venster na een bonverkoop (cadeaubon.js, bonToonVerkocht): de code van elke verkochte bon.
+Opent na elke afgeronde verkoop waarin een cadeaubon zat, aan de toonbank en aan tafel.
+Anker: docs/mockups/kassa_cadeaubon_2026-12-05.html (kaart 7).
+{% endcomment %}
+{% load i18n %}
+<template x-if="bonVerkocht.length">
+    <div class="pos-free-modal-overlay"
+         @keydown.escape.window="sluitBonVerkocht()">
+        <div class="pos-free-modal"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="k-cadeaubon-verkocht-titel">
+            <h2 class="pos-free-modal-title" id="k-cadeaubon-verkocht-titel">{% translate "Cadeaubon verkocht" %}</h2>
+            <template x-for="(bon, i) in bonVerkocht" :key="i">
+                <div>
+                    <div class="k-pay-amount">
+                        <span>{% translate "Cadeaubon" %}</span>
+                        <span class="amt" x-text="bonEuroTekst(bon.bedrag)"></span>
+                    </div>
+                    <div class="pos-free-amount-display" x-text="bon.code"></div>
+                </div>
+            </template>
+            <p class="pos-free-vat-note">
+                {% translate "Geef de geprinte bon mee, of schrijf deze code op de kaart. De code is het geld." %}
+            </p>
+            <button type="button"
+                    class="k-pay-link"
+                    :disabled="$store.bonprinter.bezig"
+                    @click="$store.bonprinter.cadeaubonPrinten(bonVerkochtOrder)">
+                {% translate "Cadeaubon opnieuw printen" %}
+            </button>
+            <button type="button" class="pos-free-add" @click="sluitBonVerkocht()">{% translate "Klaar" %}</button>
+        </div>
+    </div>
+</template>

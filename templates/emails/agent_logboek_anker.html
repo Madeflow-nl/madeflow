@@ -1,0 +1,33 @@
+{% extends "emails/base_email.html" %}
+{# Nachtelijk controlegetal van het agent-logboek (ADR-0019 Regel 6, laag 3). Bewaar deze mail. #}
+{% block email_footer_actions %}{% endblock %}
+{% block preheader %}{{ preheader }}{% endblock %}
+{% block content %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">Controlegetal {{ datum|date:"j F Y" }}</h2>
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">
+        Het logboek van de AI-assistenten telt {{ volgnummer }} regels. Het controlegetal is:
+    </p>
+    <p style="margin: 0 0 16px 0;
+              font-family: monospace;
+              font-size: 13px;
+              word-break: break-all;
+              color: {{ text }}">{{ hash }}</p>
+{% endblock %}
+{% block extra_content %}
+    <p style="margin: 0;
+              font-family: {{ font_body }};
+              font-size: 13px;
+              line-height: 1.5;
+              color: {{ text_light }}">
+        Gooi deze mail niet weg. Wie het logboek op de server herschrijft, valt door de mand
+        tegen dit getal.
+    </p>
+{% endblock %}

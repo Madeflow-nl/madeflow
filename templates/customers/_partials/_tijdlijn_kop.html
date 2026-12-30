@@ -1,0 +1,24 @@
+{# Kopregel van één tijdlijnstap (tijd, icoon, korte titel, pijltje). Context: rij. #}
+{% load i18n %}
+<span class="tl-tijd">{{ rij.tijd|time:"H:i" }}</span>
+{% if rij.misging %}
+    <span class="tl-icoon tl-icoon--misging"
+          role="img"
+          aria-label="{% translate "Misgegaan" %}">!</span>
+{% elif rij.soort == "mails" %}
+    <span class="tl-icoon" role="img" aria-label="{% translate "Mail" %}">&#9993;</span>
+{% elif rij.soort == "inloggen" %}
+    <span class="tl-icoon" role="img" aria-label="{% translate "Inloggen" %}">&rarr;</span>
+{% elif rij.subsoort == "beoordeling" %}
+    <span class="tl-icoon"
+          role="img"
+          aria-label="{% translate "Beoordeling" %}">&#9733;</span>
+{% elif rij.soort == "bestellingen" %}
+    <span class="tl-icoon" role="img" aria-label="{% translate "Bestelling" %}">&#8801;</span>
+{% else %}
+    <span class="tl-icoon"
+          role="img"
+          aria-label="{% translate "Klantgegevens" %}">&#8226;</span>
+{% endif %}
+<span class="tl-zin">{{ rij.titel }}</span>
+{% if rij.heeft_inhoud %}<span class="tl-pijl" aria-hidden="true">&#9662;</span>{% endif %}

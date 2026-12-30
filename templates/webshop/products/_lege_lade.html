@@ -1,0 +1,32 @@
+{# Lege lade van de winkelweergave "rijen" (docs/features/winkelweergave.md); binnen de lade in _sticky_bar.html. #}
+{% load i18n %}
+<template x-if="items.length === 0 && !($store.gift && $store.gift.active)">
+    <div class="winkel-leeg">
+        <b>{% translate "Je mandje is nog leeg" %}</b>
+        <span>{{ lege_lade_tekst }}</span>
+        <template x-if="drawerOpen && $store.winkel && WinkelMandje.vaakGekozen($store.winkel.producten, WinkelMandje.populairIds(), 2).length">
+            <div class="winkel-leeg__vaak">
+                <span class="winkel-leeg__kop">{% translate "Vaak gekozen" %}</span>
+                <template x-for="p in WinkelMandje.vaakGekozen($store.winkel.producten, WinkelMandje.populairIds(), 2)"
+                          :key="p.id">
+                    <button type="button"
+                            class="winkel-leeg__item"
+                            @click="closeDrawer(); window.dispatchEvent(new CustomEvent('winkel-open-product', { detail: p.id }))">
+                        <img class="mf-fade"
+                             :src="p.image_small || p.image"
+                             alt=""
+                             width="48"
+                             height="48"
+                             loading="lazy"
+                             decoding="async">
+                        <span>
+                            <b x-text="p.name"></b>
+                            <small x-text="p.weight_display || ''"></small>
+                        </span>
+                        <strong x-text="formatPrice(parseFloat(p.price) || 0)"></strong>
+                    </button>
+                </template>
+            </div>
+        </template>
+    </div>
+</template>

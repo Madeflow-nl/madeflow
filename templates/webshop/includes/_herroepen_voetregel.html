@@ -1,0 +1,8 @@
+{# Voetregel voor pagina's zonder footer (inloggen, account aanmaken): de herroepknop blijft vindbaar (art. 6:230oa BW). #}
+{% load herroepen i18n %}
+{% toon_herroepen_link as toon_herroepen %}
+{% if toon_herroepen %}
+    <p class="herroepen-voetregel">
+        <a href="{% url 'shop-herroepen' %}">{% translate "Bestelling herroepen" %}</a>
+    </p>
+{% endif %}

@@ -1,0 +1,753 @@
+{% extends beheer_base %}
+{% load static %}
+{% block title %}Recepten-import controle{% endblock %}
+{% block extra_head %}
+    <link rel="stylesheet" href="{% static 'css/beheer/recepten_import.css' %}">
+{% endblock %}
+{% block content %}
+    <div class="ri-wrap"
+         x-data="recipeImportReview('{% url 'recipes:recipe_import_poll' import_id=import_id %}', '{% url 'recipes:recipe_import_review' import_id=import_id %}', '{% url 'recipes:recipe_import_confirm' import_id=import_id %}', '{% url 'recipes:recipe_import_edit' import_id=import_id %}', '{% url 'recipes:recipe_import_confirm_convention' import_id=import_id %}', '{% url 'recipes:recipe_import_link_product' import_id=import_id %}')"
+         x-init="start()">
+        <div class="pa-card">
+            <div>
+                <h1 class="ri-title">Recepten controleren</h1>
+                <p class="ri-sub">
+                    Bestand voor <strong>{{ tenant_name }}</strong>
+                </p>
+            </div>
+            <div class="pa-card-body">
+                {% include "recipes/import/_notice.html" %}
+                {# Bezig met lezen #}
+                <div x-show="state === 'parsing'" x-cloak class="ri-center">
+                    <span class="ri-spinner" role="status" aria-label="Bezig met lezen"></span>
+                    <p class="ri-msg">Bezig met lezen...</p>
+                </div>
+                {# Error #}
+                <div x-show="state === 'error'" x-cloak class="ri-center">
+                    <p class="ri-msg ri-msg-error" x-text="errorMsg"></p>
+                    <p class="ri-hint">
+                        Probeer een ander of kleiner bestand - een foto van getypte of net
+                        geschreven recepten werkt vaak het best.
+                    </p>
+                </div>
+                {# Leeg #}
+                <div x-show="state === 'empty'" x-cloak class="ri-center">
+                    <p class="ri-msg">Geen recepten in dit bestand gevonden.</p>
+                </div>
+                {# Klaar = overzicht: per aangemaakt hoofdrecept de allergenen + koppel aan een bestaand product (geen dood zinnetje meer). #}
+                <div x-show="state === 'done'" x-cloak>
+                    <p class="ri-msg ri-msg-ok">
+                        <strong x-text="result.created_main.length"></strong> recepten aangemaakt in
+                        <strong>{{ tenant_name }}</strong>.
+                    </p>
+                    <ul class="ri-list">
+                        <template x-for="rec in result.created_main" :key="rec.id">
+                            <li class="ri-row">
+                                <div class="ri-namebar">
+                                    <span class="ri-row-name" x-text="rec.name"></span>
+                                </div>
+                                <div class="ri-done-allergens" x-show="rec.allergens.length" x-cloak>
+                                    <span class="ri-done-label">Allergenen:</span>
+                                    <template x-for="a in rec.allergens" :key="a">
+                                        <span class="ri-tag ri-tag-warn" x-text="a"></span>
+                                    </template>
+                                </div>
+                                <div class="ri-picker-wrap">
+                                    <button type="button" class="ri-btn" @click="toggleProductPicker(rec.id)">Koppel aan een product ...</button>
+                                    <div class="ri-picker" x-show="productPickerFor === rec.id" x-cloak>
+                                        <input type="search"
+                                               class="ri-picker-input"
+                                               placeholder="Zoek een product..."
+                                               x-model="productQuery"
+                                               :aria-label="'Zoek een product om aan ' + rec.name + ' te koppelen'">
+                                        <ul class="ri-picker-list">
+                                            <template x-for="p in filteredProducts()" :key="p.id">
+                                                <li class="ri-picker-item"
+                                                    :class="{ 'is-selected': isProductSelected(rec.id, p.id) }"
+                                                    @click="toggleProductSelect(rec.id, p.id)">
+                                                    <span class="ri-pick-mark"
+                                                          x-text="isProductSelected(rec.id, p.id) ? '✓' : ''"></span>
+                                                    <span x-text="p.name"></span>
+                                                </li>
+                                            </template>
+                                        </ul>
+                                        <p class="ri-picker-empty" x-show="!filteredProducts().length" x-cloak>Geen product gevonden.</p>
+                                        <label class="ri-done-takeover">
+                                            <input type="checkbox" x-model="takeOver">
+                                            Allergenen en ingrediënten overnemen
+                                        </label>
+                                        <button type="button"
+                                                class="ri-btn ri-btn-primary"
+                                                :disabled="!selectedProductCount(rec.id)"
+                                                @click="linkSelected(rec)"
+                                                x-text="selectedProductCount(rec.id) ? ('Koppel ' + selectedProductCount(rec.id) + ' product(en)') : 'Koppel'">
+                                        </button>
+                                    </div>
+                                    <p class="ri-msg-error"
+                                       x-show="linkProductError && productPickerFor === rec.id"
+                                       x-cloak
+                                       x-text="linkProductError"></p>
+                                </div>
+                                <p class="ri-linked" x-show="linkedFor(rec.id).length" x-cloak>
+                                    &#10003; Gekoppeld aan: <span x-text="linkedFor(rec.id).join(', ')"></span>
+                                </p>
+                            </li>
+                        </template>
+                    </ul>
+                    <div x-show="result.blocked.length" x-cloak class="ri-blocked">
+                        <p class="ri-blocked-head">
+                            <span x-text="result.blocked.length"></span> overgeslagen:
+                        </p>
+                        <ul>
+                            <template x-for="b in result.blocked" :key="b.name">
+                                <li>
+                                    <strong x-text="b.name"></strong> - <span x-text="blockedText(b)"></span>
+                                </li>
+                            </template>
+                        </ul>
+                    </div>
+                </div>
+                {# Review-lijst #}
+                <div x-show="state === 'review'" x-cloak>
+                    {# Vangnet: een confirm die een recept blokkeerde (bv. naam bestaat al, of een reken-fout) toont hier de reden, zodat "accepteren" nooit stil niks-doet. #}
+                    <div x-show="result.blocked.length" x-cloak class="ri-blocked">
+                        <p class="ri-blocked-head">
+                            <span x-text="result.blocked.length"></span> niet aangemaakt, los dit op en probeer opnieuw:
+                        </p>
+                        <ul>
+                            <template x-for="b in result.blocked" :key="b.name">
+                                <li>
+                                    <strong x-text="b.name"></strong> - <span x-text="blockedText(b)"></span>
+                                </li>
+                            </template>
+                        </ul>
+                    </div>
+                    {# Naam-suggesties: bestaande tenant-ingredienten als datalist (bakker kiest bestaande naam, voorkomt dubbele) #}
+                    <datalist id="ri-ingredient-options">
+                        <template x-for="name in ingredientCandidates" :key="name">
+                            <option :value="name"></option>
+                        </template>
+                    </datalist>
+                    {# Conventie-blok: het voorstel ter bevestiging (mens beslist, nooit auto) #}
+                    <div class="ri-convention" x-show="proposal && !conventionDone" x-cloak>
+                        <h2 class="ri-convention-title">Hoe reken jij?</h2>
+                        <p class="ri-convention-body" x-text="proposal ? proposal.summary : ''"></p>
+                        <div class="ri-convention-actions">
+                            <button type="button"
+                                    class="ri-btn ri-btn-primary"
+                                    :disabled="busy"
+                                    @click="confirmConvention()">Ja, zo reken ik</button>
+                            <button type="button"
+                                    class="ri-btn"
+                                    :disabled="busy"
+                                    @click="dismissConvention()">Nee, niet onthouden</button>
+                        </div>
+                        <p class="ri-convention-foot">Dan herken ik je recepten de volgende keer sneller.</p>
+                    </div>
+                    {% comment %}Grendel-balk: zolang er onopgeloste naamconflicten zijn, eerst die oplossen (C4).
+                    Bulk "Koppel alle bestaande" (C5) lost in een klik elk conflict mét match op.{% endcomment %}
+                    <div class="ri-bar" x-show="grendel.count > 0" x-cloak>
+                        <span class="ri-flag" x-text="grendel.barText"></span>
+                        <button type="button"
+                                class="ri-btn"
+                                x-show="grendel.linkOps.length > 0"
+                                :disabled="busy"
+                                @click="linkAllExisting()">Koppel alle bestaande</button>
+                    </div>
+                    <div class="ri-bar">
+                        <span class="ri-count">
+                            <strong x-text="cleanCount"></strong> in orde,
+                            <strong x-text="flaggedCount"></strong> te controleren
+                        </span>
+                        <button type="button"
+                                class="ri-btn ri-btn-primary"
+                                :disabled="!cleanCount || busy"
+                                @click="acceptClean()">Accepteer alle in orde</button>
+                    </div>
+                    {# Zekerheid-eerst: te controleren bovenaan (open + bronfragment), in orde eronder #}
+                    <template x-for="section in [ { title: 'Te controleren', list: flaggedRecipes }, { title: 'In orde', list: cleanRecipes }, ]"
+                              :key="section.title">
+                        <div class="ri-section" x-show="section.list.length" x-cloak>
+                            <h2 class="ri-section-title">
+                                <span x-text="section.title"></span>
+                                (<span x-text="section.list.length"></span>)
+                            </h2>
+                            <ul class="ri-list">
+                                <template x-for="r in section.list" :key="r.name">
+                                    <li class="ri-row"
+                                        :class="{ 'is-flagged': isFlagged(r), 'is-open': isFlagged(r) || selectedName === r.name }">
+                                        {# Parent-blok: het recept; groene border zodra uitgeklapt + opbouw-boom (nesting-COMMIT_3) #}
+                                        <div class="ri-pnode"
+                                             :class="{ 'ri-pnode--tree': (isFlagged(r) || selectedName === r.name) && r.tree && r.tree.length }">
+                                            <div class="ri-namebar">
+                                                <button type="button"
+                                                        class="ri-row-toggle ri-namebar-toggle"
+                                                        :aria-expanded="isFlagged(r) || selectedName === r.name"
+                                                        @click="select(r)">
+                                                    <span class="ri-row-name" x-text="r.name"></span>
+                                                </button>
+                                                {# Naam altijd aanpasbaar (niet enkel bij een conflict): dezelfde hernoem-modal. #}
+                                                <button type="button"
+                                                        class="ri-rename-btn"
+                                                        :disabled="busy"
+                                                        @click="openRenameRecipe(r)"
+                                                        title="Naam aanpassen"
+                                                        aria-label="Naam aanpassen">&#9998;</button>
+                                                <span class="ri-tag"
+                                                      :class="isFlagged(r) ? 'ri-tag-warn' : 'ri-tag-ok'"
+                                                      x-text="isFlagged(r) ? 'controleer' : 'in orde'"></span>
+                                            </div>
+                                            <div class="ri-flags" x-show="isFlagged(r)" x-cloak>
+                                                <template x-for="f in r.flags" :key="f.message">
+                                                    <span class="ri-flag" x-text="flagLabel(f)"></span>
+                                                </template>
+                                                <span x-show="r.name_conflict" x-cloak class="ri-flag">bestaat al</span>
+                                            </div>
+                                            {# Match-voorstel hoofdrecept (COMMIT_5): bestaat al -> koppelen (bestaande gebruiken) of hernoemen (beide houden) #}
+                                            <div class="ri-convention ri-match" x-show="r.match_suggestion" x-cloak>
+                                                <p class="ri-convention-body">
+                                                    Dit recept '<span x-text="r.name"></span>' bestaat al in je module.
+                                                </p>
+                                                <div class="ri-convention-actions">
+                                                    <button type="button"
+                                                            class="ri-btn ri-btn-primary"
+                                                            :disabled="busy"
+                                                            @click="resolveConflict(r, 'link')">
+                                                        Koppelen - gebruik de bestaande
+                                                    </button>
+                                                    <button type="button"
+                                                            class="ri-btn"
+                                                            :disabled="busy"
+                                                            @click="openRenameRecipe(r)">
+                                                        Apart houden - hernoemen
+                                                    </button>
+                                                </div>
+                                                <p class="ri-match-done"
+                                                   x-show="r.conflict_resolution"
+                                                   x-cloak
+                                                   x-text="riConflictLabel(r)"></p>
+                                            </div>
+                                            {# Naam bezet door een GEARCHIVEERD recept: koppelen kan niet (dood recept), dus alleen hernoemen. Zonder dit blok blokkeert confirm 'm stil. #}
+                                            <div class="ri-convention ri-match"
+                                                 x-show="r.name_conflict && !r.match_suggestion"
+                                                 x-cloak>
+                                                <p class="ri-convention-body">
+                                                    Er bestaat al een recept met de naam '<span x-text="r.name"></span>' (een gearchiveerd recept, daarom zie je het niet in je lijst). Hernoem dit recept om het te importeren.
+                                                </p>
+                                                <div class="ri-convention-actions">
+                                                    <button type="button"
+                                                            class="ri-btn ri-btn-primary"
+                                                            :disabled="busy"
+                                                            @click="openRenameRecipe(r)">Hernoemen</button>
+                                                </div>
+                                            </div>
+                                            {# Structuur-suggestie (FASE 2): lijkt op een bestaand recept + extra -> deeg overnemen. Zacht, te bevestigen; nooit auto. #}
+                                            <template x-if="r.structure_suggestion && !doughDismissed[r.name] && !doughDone[r.name]">
+                                                <div class="ri-convention ri-match">
+                                                    <p class="ri-convention-title">
+                                                        Variant van een bestaand recept?
+                                                        <span class="ri-tag ri-tag-ok" x-text="r.structure_suggestion.score + '%'"></span>
+                                                    </p>
+                                                    <p class="ri-convention-body">
+                                                        Het deeg van '<span x-text="r.name"></span>' is hetzelfde als
+                                                        '<span x-text="r.structure_suggestion.recipe_name"></span>'. Maak er een variant van: neem het hele deeg over en houd alleen de extra's apart.
+                                                    </p>
+                                                    {# Verschil-overzicht uit de service: extra componenten + afwijkende lagen (chips, hergebruik .ri-flag) #}
+                                                    <div class="ri-flags"
+                                                         x-show="r.structure_suggestion.diff.extra_components.length || r.structure_suggestion.diff.deviations.length"
+                                                         x-cloak>
+                                                        <template x-for="extra in r.structure_suggestion.diff.extra_components"
+                                                                  :key="extra">
+                                                            <span class="ri-flag" x-text="'+ ' + extra"></span>
+                                                        </template>
+                                                        <template x-for="(d, di) in r.structure_suggestion.diff.deviations" :key="di">
+                                                            <span class="ri-flag"
+                                                                  x-text="d.layer + ' ' + d.ingredient + ': ' + fmtPp(d.import_pp) + '% vs ' + fmtPp(d.existing_pp) + '%'"></span>
+                                                        </template>
+                                                    </div>
+                                                    <div class="ri-convention-actions">
+                                                        <button type="button"
+                                                                class="ri-btn ri-btn-primary"
+                                                                :disabled="busy"
+                                                                @click="takeOverDough(r, r.structure_suggestion)"
+                                                                x-text="'Maak variant van ' + r.structure_suggestion.recipe_name">
+                                                        </button>
+                                                        <button type="button"
+                                                                class="ri-btn"
+                                                                :disabled="busy"
+                                                                @click="dismissDough(r)">Nee, apart houden</button>
+                                                    </div>
+                                                </div>
+                                            </template>
+                                            <p class="ri-match-done"
+                                               x-show="doughDone[r.name]"
+                                               x-cloak
+                                               x-text="'Variant van ' + (doughDone[r.name] || '')"></p>
+                                            {# Detail: bron + % + gewicht naast elkaar (verificatie), bewerkbaar % #}
+                                            <div class="ri-detail"
+                                                 x-show="isFlagged(r) || selectedName === r.name"
+                                                 x-cloak>
+                                                <table class="ri-ing-table">
+                                                    <thead>
+                                                        <tr>
+                                                            {# Selectie-kolom: rij-selector, geen kop (universeel patroon) #}
+                                                            <th></th>
+                                                            <th>Bron uit het bestand</th>
+                                                            <th>Ingredient</th>
+                                                            <th>%</th>
+                                                            <th>Gewicht</th>
+                                                            <th>Bloem</th>
+                                                            <th>Weekwater</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        <template x-for="(ing, ii) in r.ingredients" :key="ii">
+                                                            <tr :class="{ 'is-uncertain': ing.confidence !== 'hoog', 'is-weekwater': ing.is_soak }">
+                                                                {# Selectie: rij-selector (voedt de actiebalk), eerste kolom #}
+                                                                <td>
+                                                                    <input type="checkbox"
+                                                                           class="ri-select-box"
+                                                                           :checked="isSelected(r, ii)"
+                                                                           @change="toggleSelect(r, ii)"
+                                                                           :aria-label="'Selecteer ' + ing.ingredient_name">
+                                                                </td>
+                                                                <td class="ri-bron" x-text="ing.source_text"></td>
+                                                                <td>
+                                                                    <input type="text"
+                                                                           class="ri-name-input"
+                                                                           list="ri-ingredient-options"
+                                                                           :value="ing.ingredient_name"
+                                                                           @change="saveName(r, ii, $event.target.value)"
+                                                                           :aria-label="'Naam ' + ing.ingredient_name">
+                                                                    <span class="ri-conv-hint"
+                                                                          x-show="ing.confidence !== 'hoog'"
+                                                                          x-cloak
+                                                                          x-text="uncertainReason(ing)"></span>
+                                                                </td>
+                                                                <td>
+                                                                    <input type="number"
+                                                                           class="ri-pct-input"
+                                                                           step="0.1"
+                                                                           min="0.1"
+                                                                           :value="displayPct(r, ii)"
+                                                                           @change="savePercentage(r, ii, $event.target.value)"
+                                                                           :aria-label="'Percentage ' + ing.ingredient_name">
+                                                                </td>
+                                                                {# Gewicht: bewerkbaar in gram-modus (gram-edit), anders het afgeleide gewicht read-only #}
+                                                                <td class="ri-gram">
+                                                                    <template x-if="isGramMode(r)">
+                                                                        <span class="ri-gram-edit">
+                                                                            <input type="number"
+                                                                                   class="ri-pct-input ri-gram-input"
+                                                                                   step="1"
+                                                                                   min="1"
+                                                                                   :value="displayGram(r, ii)"
+                                                                                   @change="saveGram(r, ii, $event.target.value)"
+                                                                                   :aria-label="'Gewicht ' + ing.ingredient_name + ' in gram'">
+                                                                            <span class="ri-field-hint">g</span>
+                                                                        </span>
+                                                                    </template>
+                                                                    <template x-if="!isGramMode(r)">
+                                                                        <span x-text="displayGram(r, ii) ? Math.round(displayGram(r, ii)) + ' g' : '-'"></span>
+                                                                    </template>
+                                                                </td>
+                                                                {# Bloem: toggle (is_flour), bewerkbaar via edit_ingredient #}
+                                                                <td>
+                                                                    <input type="checkbox"
+                                                                           class="ri-toggle"
+                                                                           role="switch"
+                                                                           :checked="ing.is_flour"
+                                                                           @change="toggleFlour(r, ii, $event.target.checked)"
+                                                                           :aria-label="'Bloem ' + ing.ingredient_name">
+                                                                </td>
+                                                                {# Weekwater: toggle (is_soak), alleen voor vloeistof-regels #}
+                                                                <td>
+                                                                    <input type="checkbox"
+                                                                           class="ri-toggle"
+                                                                           role="switch"
+                                                                           x-show="ing.role === 'liquid'"
+                                                                           x-cloak
+                                                                           :checked="ing.is_soak"
+                                                                           @change="markSoak(r, ii, $event.target.checked)"
+                                                                           :aria-label="'Weekwater ' + ing.ingredient_name">
+                                                                </td>
+                                                            </tr>
+                                                        </template>
+                                                    </tbody>
+                                                </table>
+                                                {# Actiebalk (COMMIT_4): verschijnt bij >=1 selectie - groeperen tot subrecept of verwijderen #}
+                                                <div class="ri-detail-comps" x-show="selectedCount(r) > 0" x-cloak>
+                                                    <span class="ri-count" x-text="selectionLabel(r)"></span>
+                                                    {# Twee routes, net als de recept-editor: voorbereiding (voordeeg) of afwerking (toevoeging/topping: zaden over een brood, een laklaag). #}
+                                                    <button type="button"
+                                                            class="ri-btn ri-btn-primary"
+                                                            @click="groupSelected(r, 'voorbereiding')">
+                                                        Samenvoegen tot subrecept
+                                                    </button>
+                                                    <button type="button"
+                                                            class="ri-btn ri-btn-primary"
+                                                            @click="groupSelected(r, 'afwerking')">
+                                                        Samenvoegen tot toevoeging
+                                                    </button>
+                                                    <button type="button" class="ri-btn" @click="deleteSelected(r)">Verwijderen</button>
+                                                    <span class="ri-msg-error"
+                                                          x-show="actionErrorFor === r._index"
+                                                          x-cloak
+                                                          x-text="actionErrorMsg"></span>
+                                                </div>
+                                                <div class="ri-hydration" x-show="r.hydration" x-cloak>
+                                                    <p class="ri-hydration-line" x-text="hydrationLabel(r)"></p>
+                                                    <p class="ri-hydration-note"
+                                                       x-show="r.hydration && r.hydration.has_soak"
+                                                       x-cloak>
+                                                        Het weekvocht telt mee in het totaal, maar niet in het deeg.
+                                                    </p>
+                                                </div>
+                                                {# Voordeeg-aandeel: de namen staan in de opbouw-boom hieronder; hier alleen het % #}
+                                                <div class="ri-detail-comps"
+                                                     x-show="r.calc && r.calc.prefermented_pct"
+                                                     x-cloak>
+                                                    <span class="ri-detail-label">Voordeeg-aandeel:</span>
+                                                    <span class="ri-detail-pct"
+                                                          x-text="r.calc.prefermented_pct + '% van de totale bloem'"></span>
+                                                </div>
+                                                {# Batch-opbrengst (COMMIT_7): prefill uit de bron, de bakker bevestigt of past aan - nooit stil aangezet #}
+                                                <div class="ri-yield">
+                                                    <p class="ri-yield-found"
+                                                       x-show="yieldFoundLabel(r)"
+                                                       x-cloak
+                                                       :title="r.yield_source_text || ''">
+                                                        In de bron gevonden: <strong x-text="yieldFoundLabel(r)"></strong> per recept
+                                                    </p>
+                                                    <label class="ri-yield-row">
+                                                        <span class="ri-yield-label">Opbrengst per batch</span>
+                                                        <input type="number"
+                                                               class="ri-pct-input ri-yield-input"
+                                                               step="1"
+                                                               min="1"
+                                                               :value="yieldValue(r)"
+                                                               @change="saveOpbrengst(r, $event.target.value)"
+                                                               :aria-label="'Opbrengst ' + r.name + ' in stuks per batch'">
+                                                        <span class="ri-field-hint">st</span>
+                                                    </label>
+                                                    <p class="ri-yield-hint">
+                                                        Leeg = per stuk (zoals nu). Ingevuld: de getypte grammen zijn 1 batch
+                                                        en het stuksgewicht wordt afgeleid.
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        {# /ri-pnode #}
+                                        {# Opbouw-boom: voordegen + grandchildren, groene file-tree-lijn aan het parent-blok (nesting-COMMIT_3) #}
+                                        <div class="ri-tree-wrap"
+                                             x-show="(isFlagged(r) || selectedName === r.name) && r.tree && r.tree.length"
+                                             x-cloak>
+                                            <p class="ri-tree-h">Opbouw (voordegen &amp; soaker)</p>
+                                            <ul class="ri-tree">
+                                                <template x-for="node in r.tree" :key="node.tree_key">
+                                                    <li class="ri-tnode">
+                                                        <div class="ri-trow">
+                                                            {# guide-kolommen: doorlopende verticaal per voorouder + de tee/elbow #}
+                                                            <span class="ri-guides">
+                                                                <template x-for="(cont, gi) in node.guides" :key="gi">
+                                                                    <span class="ri-g" :class="{ 'v': cont }"></span>
+                                                                </template>
+                                                                <span class="ri-g" :class="node.connector"><span class="ri-dot"></span></span>
+                                                            </span>
+                                                            <span class="ri-body"
+                                                                  :class="{ 'is-open': node.defined && isOpen(node), 'is-flagged': !node.defined }">
+                                                                <div class="ri-namebar">
+                                                                    {# Gedefinieerde knoop: klikbaar, klapt z'n ingredienten uit #}
+                                                                    <button type="button"
+                                                                            class="ri-row-toggle ri-namebar-toggle"
+                                                                            x-show="node.defined"
+                                                                            :aria-expanded="isOpen(node)"
+                                                                            @click="toggleChild(node)">
+                                                                        <span class="ri-blead">
+                                                                            <span class="ri-bchev" x-text="isOpen(node) ? '▾' : '▸'"></span>
+                                                                            <span class="ri-bname" x-text="node.canonical_name"></span>
+                                                                        </span>
+                                                                    </button>
+                                                                    {# Ongedefinieerde knoop: geen opbouw (T6), niet uitklapbaar #}
+                                                                    <span class="ri-blead ri-namebar-toggle" x-show="!node.defined" x-cloak>
+                                                                        <span class="ri-bname" x-text="node.canonical_name"></span>
+                                                                    </span>
+                                                                    {# Naam altijd aanpasbaar; verbergen zodra gekoppeld (dan telt de bestaande naam). #}
+                                                                    <button type="button"
+                                                                            class="ri-rename-btn"
+                                                                            x-show="!node.linked_recipe_id"
+                                                                            :disabled="busy"
+                                                                            @click="openRenameComponent(node)"
+                                                                            title="Naam aanpassen"
+                                                                            aria-label="Naam aanpassen">
+                                                                        &#9998;
+                                                                    </button>
+                                                                    <span class="ri-tag ri-tag-ok" x-show="node.defined">uitgewerkt</span>
+                                                                    <span class="ri-tag ri-tag-warn" x-show="!node.defined" x-cloak>ongedefinieerd</span>
+                                                                </div>
+                                                                <p class="ri-bsub"
+                                                                   x-text="'Gebruikt in ' + node.link_count + ' recept(en)'">
+                                                                </p>
+                                                                <p class="ri-bsub ri-linked" x-show="node.linked_recipe_id" x-cloak>
+                                                                    &#10003; Gekoppeld aan <strong x-text="linkedName(node.linked_recipe_id)"></strong>
+                                                                </p>
+                                                                {# Match-voorstel: bestaat al -> koppelen (bestaande gebruiken) of hernoemen (beide houden) #}
+                                                                <div class="ri-convention ri-match"
+                                                                     x-show="node.match_suggestion && !node.linked_recipe_id"
+                                                                     x-cloak>
+                                                                    <p class="ri-convention-body">
+                                                                        Deze '<span x-text="node.canonical_name"></span>' bestaat al in je module.
+                                                                    </p>
+                                                                    {# Waar lijkt dit op: de ingredienten van het bestaande recept, met een vinkje bij wat ook in jouw import zit - zodat je niet blind op de naam koppelt. #}
+                                                                    <div class="ri-match-preview"
+                                                                         x-show="node.match_suggestion?.ingredients"
+                                                                         x-cloak>
+                                                                        <p class="ri-match-preview-h">Het bestaande recept bevat:</p>
+                                                                        <ul class="ri-match-ings">
+                                                                            <template x-for="ing in (node.match_suggestion?.ingredients || [])" :key="ing">
+                                                                                <li class="ri-match-ing"
+                                                                                    :class="{ 'is-shared': (node.match_suggestion?.shared || []).includes(ing) }">
+                                                                                    <span class="ri-match-ing-mark"
+                                                                                          x-text="(node.match_suggestion?.shared || []).includes(ing) ? '✓' : '·'"></span>
+                                                                                    <span x-text="ing"></span>
+                                                                                </li>
+                                                                            </template>
+                                                                        </ul>
+                                                                        <p class="ri-match-preview-foot">Aangevinkt = zit ook in jouw import. Klopt dit niet? Houd 'm dan apart.</p>
+                                                                    </div>
+                                                                    <div class="ri-convention-actions">
+                                                                        <button type="button"
+                                                                                class="ri-btn ri-btn-primary"
+                                                                                :disabled="busy"
+                                                                                @click="linkExisting(node.canonical_name, node.match_suggestion?.recipe_id)">
+                                                                            Koppelen - gebruik de bestaande
+                                                                        </button>
+                                                                        <button type="button"
+                                                                                class="ri-btn"
+                                                                                :disabled="busy"
+                                                                                @click="openRenameComponent(node)">
+                                                                            Apart houden - hernoemen
+                                                                        </button>
+                                                                    </div>
+                                                                    <p class="ri-match-done"
+                                                                       x-show="node.conflict_resolution"
+                                                                       x-cloak
+                                                                       x-text="riConflictLabel(node)"></p>
+                                                                </div>
+                                                                {# Naam bezet door een GEARCHIVEERD recept: koppelen kan niet, dus hernoemen. #}
+                                                                <div class="ri-convention ri-match"
+                                                                     x-show="node.archived_name_conflict && !node.linked_recipe_id && !node.conflict_resolution"
+                                                                     x-cloak>
+                                                                    <p class="ri-convention-body">
+                                                                        Er bestaat al een recept met de naam '<span x-text="node.canonical_name"></span>' (een gearchiveerd recept, daarom zie je het niet in je lijst). Hernoem dit onderdeel om het te importeren.
+                                                                    </p>
+                                                                    <div class="ri-convention-actions">
+                                                                        <button type="button"
+                                                                                class="ri-btn ri-btn-primary"
+                                                                                :disabled="busy"
+                                                                                @click="openRenameComponent(node)">
+                                                                            Hernoemen
+                                                                        </button>
+                                                                    </div>
+                                                                </div>
+                                                                {# Handmatige koppel-picker (terugval) #}
+                                                                <div class="ri-picker-wrap"
+                                                                     x-show="!node.match_suggestion && !node.linked_recipe_id && !node.archived_name_conflict"
+                                                                     x-cloak>
+                                                                    <button type="button"
+                                                                            class="ri-picker-toggle"
+                                                                            @click="togglePicker(node.normalized)">
+                                                                        Koppelen aan een bestaand recept?
+                                                                    </button>
+                                                                    <div class="ri-picker" x-show="pickerOpenFor === node.normalized" x-cloak>
+                                                                        <input type="search"
+                                                                               class="ri-picker-input"
+                                                                               placeholder="Zoek in je recepten..."
+                                                                               x-model="pickerQuery"
+                                                                               :aria-label="'Zoek een recept om aan ' + node.canonical_name + ' te koppelen'">
+                                                                        <ul class="ri-picker-list">
+                                                                            <template x-for="cand in filteredCandidates()" :key="cand.recipe_id">
+                                                                                <li class="ri-picker-item"
+                                                                                    @click="linkExisting(node.canonical_name, cand.recipe_id)"
+                                                                                    x-text="cand.name"></li>
+                                                                            </template>
+                                                                        </ul>
+                                                                        <p class="ri-picker-empty" x-show="!filteredCandidates().length" x-cloak>
+                                                                            Geen bestaand recept gevonden - dan maak ik 'm nieuw aan.
+                                                                        </p>
+                                                                    </div>
+                                                                </div>
+                                                                {# Read-only ingredienten van deze knoop (uitgeklapt) #}
+                                                                <div class="ri-detail" x-show="node.defined && isOpen(node)" x-cloak>
+                                                                    <table class="ri-ing-table">
+                                                                        <thead>
+                                                                            <tr>
+                                                                                {# Selectie-kolom: rij-selector, geen kop (universeel patroon) #}
+                                                                                <th></th>
+                                                                                <th>Bron uit het bestand</th>
+                                                                                <th>Ingredient</th>
+                                                                                <th>%</th>
+                                                                                <th>Gewicht</th>
+                                                                                <th>Bloem</th>
+                                                                                <th>Weekwater</th>
+                                                                            </tr>
+                                                                        </thead>
+                                                                        <tbody>
+                                                                            <template x-for="(ing, ii) in node.ingredients" :key="ii">
+                                                                                <tr :class="{ 'is-uncertain': ing.confidence !== 'hoog', 'is-weekwater': ing.is_soak }">
+                                                                                    {# Selectie: rij-selector (voedt de subrecept-actiebalk), eerste kolom #}
+                                                                                    <td>
+                                                                                        <input type="checkbox"
+                                                                                               class="ri-select-box"
+                                                                                               :checked="isComponentSelected(node, ii)"
+                                                                                               @change="toggleComponentSelect(node, ii)"
+                                                                                               :aria-label="'Selecteer ' + ing.ingredient_name">
+                                                                                    </td>
+                                                                                    <td class="ri-bron" x-text="ing.source_text"></td>
+                                                                                    {# Naam: bewerkbaar (edit_component_ingredient) - drijft het aan te maken/koppelen ingredient #}
+                                                                                    <td>
+                                                                                        <input type="text"
+                                                                                               class="ri-name-input"
+                                                                                               list="ri-ingredient-options"
+                                                                                               :value="ing.ingredient_name"
+                                                                                               @change="saveComponentName(node, ii, $event.target.value)"
+                                                                                               :aria-label="'Naam ' + ing.ingredient_name">
+                                                                                        <span class="ri-conv-hint"
+                                                                                              x-show="ing.confidence !== 'hoog'"
+                                                                                              x-cloak
+                                                                                              x-text="uncertainReason(ing)"></span>
+                                                                                    </td>
+                                                                                    <td>
+                                                                                        <input type="number"
+                                                                                               class="ri-pct-input"
+                                                                                               step="0.1"
+                                                                                               min="0.1"
+                                                                                               :value="displayPct(node, ii)"
+                                                                                               @change="saveComponentPercentage(node, ii, $event.target.value)"
+                                                                                               :aria-label="'Percentage ' + ing.ingredient_name">
+                                                                                    </td>
+                                                                                    {# Gewicht: bewerkbaar in gram-modus, anders het afgeleide gewicht read-only #}
+                                                                                    <td class="ri-gram">
+                                                                                        <template x-if="isGramMode(node)">
+                                                                                            <span class="ri-gram-edit">
+                                                                                                <input type="number"
+                                                                                                       class="ri-pct-input ri-gram-input"
+                                                                                                       step="1"
+                                                                                                       min="1"
+                                                                                                       :value="displayGram(node, ii)"
+                                                                                                       @change="saveComponentGram(node, ii, $event.target.value)"
+                                                                                                       :aria-label="'Gewicht ' + ing.ingredient_name + ' in gram'">
+                                                                                                <span class="ri-field-hint">g</span>
+                                                                                            </span>
+                                                                                        </template>
+                                                                                        <template x-if="!isGramMode(node)">
+                                                                                            <span x-text="displayGram(node, ii) ? Math.round(displayGram(node, ii)) + ' g' : '-'"></span>
+                                                                                        </template>
+                                                                                    </td>
+                                                                                    {# Bloem: toggle (is_flour), bewerkbaar via edit_component_ingredient #}
+                                                                                    <td>
+                                                                                        <input type="checkbox"
+                                                                                               class="ri-toggle"
+                                                                                               role="switch"
+                                                                                               :checked="ing.is_flour"
+                                                                                               @change="toggleComponentFlour(node, ii, $event.target.checked)"
+                                                                                               :aria-label="'Bloem ' + ing.ingredient_name">
+                                                                                    </td>
+                                                                                    {# Weekwater: toggle (is_soak), alleen voor vloeistof-regels #}
+                                                                                    <td>
+                                                                                        <input type="checkbox"
+                                                                                               class="ri-toggle"
+                                                                                               role="switch"
+                                                                                               x-show="ing.role === 'liquid'"
+                                                                                               x-cloak
+                                                                                               :checked="ing.is_soak"
+                                                                                               @change="markComponentSoak(node, ii, $event.target.checked)"
+                                                                                               :aria-label="'Weekwater ' + ing.ingredient_name">
+                                                                                    </td>
+                                                                                </tr>
+                                                                            </template>
+                                                                        </tbody>
+                                                                    </table>
+                                                                    {# Actiebalk: verschijnt bij >=1 selectie - groeperen tot genest subrecept of verwijderen #}
+                                                                    <div class="ri-detail-comps"
+                                                                         x-show="selectedComponentCount(node) > 0"
+                                                                         x-cloak>
+                                                                        <span class="ri-count" x-text="componentSelectionLabel(node)"></span>
+                                                                        <button type="button"
+                                                                                class="ri-btn ri-btn-primary"
+                                                                                @click="groupComponentSelected(node)">
+                                                                            Samenvoegen tot subrecept
+                                                                        </button>
+                                                                        <button type="button" class="ri-btn" @click="deleteComponentSelected(node)">Verwijderen</button>
+                                                                        <span class="ri-msg-error"
+                                                                              x-show="componentActionErrorFor === node.normalized && componentActionErrorMsg"
+                                                                              x-cloak
+                                                                              x-text="componentActionErrorMsg"></span>
+                                                                    </div>
+                                                                </div>
+                                                                {# Ongedefinieerd: wat is dit? #}
+                                                                <div class="ri-resolve" x-show="!node.defined" x-cloak>
+                                                                    <label :for="'res-' + node.normalized">Wat is dit?</label>
+                                                                    <select class="ri-select"
+                                                                            :id="'res-' + node.normalized"
+                                                                            @change="resolveChild(node, $event.target.value)">
+                                                                        <option value="">- kies -</option>
+                                                                        <option value="ingredient">Een ingredient (uit de bak)</option>
+                                                                        <option value="stub">Recept dat ik later invul</option>
+                                                                    </select>
+                                                                </div>
+                                                                {# Verplaats onder een andere ouder (nesting-COMMIT_5) - POST't de C4-actie #}
+                                                                <div class="ri-move-wrap">
+                                                                    <button type="button"
+                                                                            class="ri-picker-toggle"
+                                                                            @click="toggleMovePicker(node.normalized)">
+                                                                        Verplaats onder ...
+                                                                    </button>
+                                                                    <div class="ri-picker" x-show="movePickerFor === node.normalized" x-cloak>
+                                                                        <ul class="ri-picker-list">
+                                                                            <template x-for="cand in moveCandidates(r, node)" :key="cand.parent_name">
+                                                                                <li class="ri-picker-item"
+                                                                                    @click="moveUnder(node, cand.parent_name)"
+                                                                                    x-text="cand.label"></li>
+                                                                            </template>
+                                                                        </ul>
+                                                                    </div>
+                                                                    <p class="ri-move-error"
+                                                                       x-show="moveErrorFor === node.normalized && moveErrorMsg"
+                                                                       x-cloak
+                                                                       x-text="moveErrorMsg"></p>
+                                                                </div>
+                                                            </span>
+                                                        </div>
+                                                    </li>
+                                                </template>
+                                            </ul>
+                                        </div>
+                                        <div class="ri-row-accept">
+                                            <button type="button"
+                                                    class="ri-btn"
+                                                    :disabled="busy || riIsLocked(r)"
+                                                    @click="acceptOne(r)"
+                                                    x-text="isFlagged(r) ? 'Dit recept accepteren' : 'Accepteren'">
+                                            </button>
+                                            <span class="ri-field-hint" x-show="riIsLocked(r)" x-cloak>Los eerst het naamconflict op.</span>
+                                        </div>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </template>
+                    {% include "recipes/import/_loose_children.html" %}
+                </div>
+            </div>
+        </div>
+        {% include "recipes/import/_rename_modal.html" %}
+    </div>
+{% endblock %}
+{% block extra_js %}
+    <script src="{% static 'js/recepten_import/conflict.js' %}"></script>
+    <script src="{% static 'js/recepten_import/review_helpers.js' %}"></script>
+    <script src="{% static 'js/recepten_import/review_done.js' %}"></script>
+    <script src="{% static 'js/recepten_import/review_yield.js' %}"></script>
+    <script src="{% static 'js/recepten_import/review.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,178 @@
+{# Kaart "Agent-toegang (MCP)" (docs/features/agent-ingang.md, ADR-0018). Anker: docs/plans/PLAN_AGENT_INGANG_MCP_MOCKUP.html. #}
+{# Alleen owners zien de tab. Het geheim staat hier hooguit één keer (agent_nieuw), daarna nooit meer. #}
+{% load i18n static %}
+{% translate "Gekopieerd" as t_gekopieerd %}
+{% blocktranslate asvar t_intrek_titel with naam="%(naam)s" %}Sleutel "{{ naam }}" intrekken?{% endblocktranslate %}
+<link rel="stylesheet"
+      href="{% static 'css/backoffice/agent-toegang.css' %}">
+<div class="card"
+     x-data="{ nieuw: false, intrekId: null, intrekNaam: '', gekopieerd: '', dagen: 90, lezen: true, regels: false, overrulen: false, beheer: false, inkoopLezen: false, inkoopSchrijven: false, website: false, inkoop() { return this.inkoopLezen || this.inkoopSchrijven }, apart() { return this.inkoop() || this.website }, kiesInkoop() { if (this.inkoop()) { this.lezen = false; this.regels = false; this.overrulen = false; this.beheer = false; this.website = false; this.dagen = 30 } }, kiesWebsite() { if (this.website) { this.lezen = false; this.regels = false; this.overrulen = false; this.beheer = false; this.inkoopLezen = false; this.inkoopSchrijven = false } } }">
+    <div class="card-header">
+        <h2 class="card-title">{% translate "Agent-toegang (MCP)" %}</h2>
+        {% if not agent_platform_aan %}
+            <span class="badge--warning">{% translate "Tijdelijk uit" %}</span>
+        {% elif agent_aan %}
+            <span class="badge--success">{% translate "Aan" %}</span>
+        {% else %}
+            <span class="badge--neutral">{% translate "Uit" %}</span>
+        {% endif %}
+    </div>
+    <div class="card-body">
+        {% if not agent_platform_aan %}
+            <div class="message message-warning mb-md" role="status">
+                <strong>{% translate "Tijdelijk uitgeschakeld door MadeFlow." %}</strong> {% translate "Je sleutels werken nu niet en je kunt hier niets wijzigen. Je hoeft niets te doen: zodra het weer kan, werken je sleutels vanzelf weer." %}
+            </div>
+        {% elif not agent_aan %}
+            <p class="agt-text">
+                {% translate "Laat een AI-assistent, zoals Claude, je bestellingen lezen en kleine wijzigingen voorstellen. Je geeft daarvoor niet je wachtwoord weg: je maakt per AI-assistent een eigen sleutel, met alleen de rechten die jij kiest. Een sleutel kun je altijd met één tik intrekken." %}
+            </p>
+            <p class="form-hint mb-md">
+                {% translate "Elke wijziging moet je eerst zelf bevestigen. Mailen naar klanten, annuleren en betalingen kan een AI-assistent nooit." %}
+            </p>
+        {% endif %}
+        <form method="post" class="agt-toggle-row">
+            {% csrf_token %}
+            <input type="hidden" name="agent_toggle" value="1">
+            <label class="toggle">
+                <input type="checkbox"
+                       name="agent_aan"
+                       value="1"
+                       onchange="this.form.submit()"
+                       {% if agent_aan %}checked{% endif %}
+                       {% if not agent_platform_aan %}disabled{% endif %}>
+                <span class="toggle-knob"></span>
+                <span class="toggle-label">
+                    {% if agent_aan %}
+                        {% translate "Agent-toegang staat aan" %}
+                    {% else %}
+                        {% translate "Agent-toegang aanzetten" %}
+                    {% endif %}
+                </span>
+            </label>
+            {% if agent_aan and agent_platform_aan %}
+                <span class="form-hint">{% translate "Uitzetten maakt alle sleutels meteen onbruikbaar. Ze worden niet ingetrokken: zet je het weer aan, dan werken ze weer." %}</span>
+            {% endif %}
+        </form>
+        {% if agent_aan and agent_platform_aan %}
+            <form method="post" class="mb-md">
+                {% csrf_token %}
+                <input type="hidden" name="agent_instelling" value="1">
+                <label class="form-group">
+                    <span class="form-label">Controlegetal en alarmen naar</span>
+                    <input type="email"
+                           name="anker_ontvanger"
+                           class="form-input"
+                           value="{{ agent_instelling.anker_ontvanger }}"
+                           placeholder="jij@voorbeeld.nl">
+                    <span class="form-hint">Elke nacht een controlegetal van het logboek, en direct een mail bij een alarm. Leeg: geen controlegetal, alarmen naar alle eigenaren.</span>
+                </label>
+                <label class="form-group">
+                    <span class="form-label">Groet onder een klantmail van een AI-assistent</span>
+                    <textarea name="mail_groet"
+                              class="form-input"
+                              rows="2"
+                              placeholder="Warme groet,&#10;Je naam">{{ agent_instelling.mail_groet }}</textarea>
+                </label>
+                <button type="submit" class="bo-btn bo-btn-secondary">Opslaan</button>
+            </form>
+        {% endif %}
+        {% if agent_aan or not agent_platform_aan %}
+            {% if agent_nieuw %}
+                <div class="agt-secret" role="status">
+                    <div class="agt-secret__title">
+                        {% blocktranslate trimmed with label=agent_nieuw.label %}
+                            Sleutel "{{ label }}" is aangemaakt
+                        {% endblocktranslate %}
+                    </div>
+                    <p>{% translate "Kopieer hem en zet hem in je AI-assistent." %}</p>
+                    <code class="agt-secret__code" x-ref="geheim">{{ agent_nieuw.geheim }}</code>
+                    <p class="agt-secret__warn">
+                        {% translate "Na sluiten is hij nooit meer zichtbaar, ook niet voor MadeFlow. Kwijt? Trek hem in en maak een nieuwe." %}
+                    </p>
+                    <p class="form-hint mb-md">
+                        {% translate "Bewaar hem in de sleutelhanger van je computer, niet in een mail, chat of notitie." %}
+                    </p>
+                    <div class="agt-secret__row">
+                        <button type="button"
+                                class="bo-btn bo-btn-primary"
+                                aria-label="{% translate "Sleutel kopiëren naar klembord" %}"
+                                @click="navigator.clipboard.writeText($refs.geheim.textContent.trim()); gekopieerd = '{{ t_gekopieerd|escapejs }}'">
+                            {% translate "Kopiëren" %}
+                        </button>
+                        <a href="{% url 'core:settings_tab' tab='koppelingen' %}"
+                           class="bo-btn bo-btn-secondary">{% translate "Ik heb hem bewaard, sluiten" %}</a>
+                        <span class="agt-copied" aria-live="polite" x-text="gekopieerd"></span>
+                    </div>
+                </div>
+            {% endif %}
+            {% if agent_actief or agent_inactief %}
+                <div class="agt-listhead">
+                    <span class="form-label">
+                        {% blocktranslate trimmed with aantal=agent_actief|length %}
+                            Sleutels ({{ aantal }} actief)
+                        {% endblocktranslate %}
+                    </span>
+                    {% if agent_platform_aan %}
+                        <button type="button"
+                                class="bo-btn bo-btn-secondary"
+                                x-show="!nieuw"
+                                @click="nieuw = true">{% translate "Nieuwe sleutel" %}</button>
+                    {% endif %}
+                </div>
+                <ul class="agt-list">
+                    {% for s in agent_actief %}
+                        {% include "settings/_agent_sleutel_rij.html" with s=s kan_intrekken=agent_platform_aan %}
+                    {% endfor %}
+                </ul>
+                {% if agent_inactief %}
+                    <div class="agt-subhead">{% translate "Niet meer actief" %}</div>
+                    <ul class="agt-list agt-list--inactief">
+                        {% for s in agent_inactief %}
+                            {% include "settings/_agent_sleutel_rij.html" with s=s kan_intrekken=False %}
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            {% elif agent_platform_aan %}
+                <div class="agt-empty" x-show="!nieuw">
+                    <p>
+                        {% translate "Er zijn nog geen sleutels. Maak er één aan voor elke AI-assistent die je wilt gebruiken, bijvoorbeeld Claude op je laptop." %}
+                    </p>
+                    <button type="button" class="bo-btn bo-btn-primary" @click="nieuw = true">{% translate "Sleutel aanmaken" %}</button>
+                </div>
+            {% endif %}
+            {% if agent_platform_aan %}
+                {% include "settings/_agent_sleutel_form.html" %}
+            {% endif %}
+            <div class="agt-foot">
+                <a href="?agent_log=1" class="bo-btn bo-btn-secondary agt-foot__log">{% translate "Bekijk wat de AI-assistenten deden" %}</a>
+                <span class="form-hint">{% translate "Alleen jij als eigenaar ziet deze kaart. Mailen, annuleren en betalingen kan een AI-assistent nooit." %}</span>
+            </div>
+        {% endif %}
+    </div>
+    <div class="bo-modal-overlay"
+         x-show="intrekId !== null"
+         x-cloak
+         @click.self="intrekId = null"
+         @keydown.escape.window="intrekId = null">
+        <div class="bo-modal-card"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="agtIntrekTitel">
+            <h3 class="bo-modal-title" id="agtIntrekTitel">
+                <span x-text="'{{ t_intrek_titel|escapejs }}'.split('%(naam)s').join(intrekNaam)"></span>
+            </h3>
+            <p>{% translate "De AI-assistent die deze sleutel gebruikt, kan vanaf nu niets meer. Dit werkt direct." %}</p>
+            <p class="form-hint">
+                {% translate "Terugdraaien kan niet. Wil je de AI-assistent later weer gebruiken, dan maak je een nieuwe sleutel." %}
+            </p>
+            <form method="post" class="bo-modal-actions">
+                {% csrf_token %}
+                <input type="hidden" name="agent_intrekken" :value="intrekId">
+                <button type="button"
+                        class="bo-btn bo-btn-secondary"
+                        @click="intrekId = null">{% translate "Annuleren" %}</button>
+                <button type="submit" class="bo-btn bo-btn-danger">{% translate "Intrekken" %}</button>
+            </form>
+        </div>
+    </div>
+</div>

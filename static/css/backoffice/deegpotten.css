@@ -1,0 +1,230 @@
+/* Deegpotten-tab. Eigen bestand en niet onderaan settings.css: dat zit tegen
+   zijn size-backstop aan (ADR-0007). De kaart-anatomie komt uit settings.css;
+   hier staat alleen wat van de pot zelf is: de weekstrip en de ledenlijst. */
+.deegpotten-settings .card-title {
+  margin: 0;
+  font: 700 11px var(--font-ui);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--color-text-light);
+}
+/* Zelfde accent-markering als de locatie-kaart op de tijdsblokken-tab: de pot
+   is het onderwerp van de pagina, de uitleg eromheen niet. */
+.deegpotten-settings .card--pool > .card-header {
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  border-bottom-color: color-mix(in srgb, var(--color-accent) 30%, transparent);
+}
+.deegpotten-settings .card--pool > .card-header .card-title {
+  color: var(--color-text-accent);
+}
+.deegpotten-settings .hdr-spacer {
+  flex: 1;
+}
+.deegpotten-settings .hdr-state {
+  font: 600 10px var(--font-ui);
+  padding: 2px 8px;
+  border-radius: var(--radius-xs);
+}
+.deegpotten-settings .hdr-state.on {
+  background: var(--green-light-bg);
+  color: var(--green-dark);
+}
+.deegpotten-settings .hdr-state.off {
+  background: var(--color-background-dark);
+  color: var(--color-text-light);
+}
+.deegpotten-settings .ctl-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+/* Label dat op dezelfde regel als zijn velden staat, zonder de normale
+   onderruimte van een form-label. */
+.deegpotten-settings .form-label--inline {
+  margin: 0;
+}
+.deegpotten-settings .form-input--num {
+  width: 90px;
+}
+.deegpotten-settings .form-input--date {
+  width: 170px;
+}
+.deegpotten-settings .divider {
+  border: none;
+  border-top: 1px solid var(--color-border-light);
+  margin: 14px 0;
+}
+
+/* De week in een oogopslag: welke dag bakt, hoeveel, en voor wie. */
+.deegpotten-settings .pot-week {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+}
+.deegpotten-settings .pot-dag {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  background: var(--color-background-dark);
+}
+.deegpotten-settings .pot-dag--bakt {
+  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  border-color: color-mix(in srgb, var(--color-accent) 30%, transparent);
+}
+.deegpotten-settings .pot-dag-naam {
+  font: 600 11px var(--font-ui);
+  text-transform: capitalize;
+  color: var(--color-text);
+}
+.deegpotten-settings .pot-dag-kilos {
+  font: 700 15px var(--font-ui);
+  color: var(--color-text-accent);
+}
+.deegpotten-settings .pot-dag-bedient {
+  font: 400 11px var(--font-ui);
+  color: var(--color-text-light);
+}
+
+/* Ledenlijst: een onweegbaar product valt op in plaats van stil te verdwijnen. */
+.deegpotten-settings .pot-leden {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.deegpotten-settings .pot-lid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--color-border-light);
+}
+.deegpotten-settings .pot-lid:last-child {
+  border-bottom: none;
+}
+.deegpotten-settings .pot-lid-naam {
+  font: 500 13px var(--font-ui);
+  color: var(--color-text);
+}
+.deegpotten-settings .pot-lid-gewicht {
+  font: 400 12px var(--font-ui);
+  color: var(--color-text-light);
+}
+.deegpotten-settings .pot-lid--onweegbaar .pot-lid-gewicht {
+  color: var(--color-error);
+}
+
+/* Weekschema bewerken: een rij per dag, details pas als er die dag gebakken
+   wordt. Inrichten gebeurt een keer; het mag rustig een formulier zijn. */
+.deegpotten-settings .pot-schema {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.deegpotten-settings .pot-schema-rij {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  background: var(--color-background-dark);
+}
+.deegpotten-settings .pot-schema-rij--bakt {
+  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  border-color: color-mix(in srgb, var(--color-accent) 30%, transparent);
+}
+.deegpotten-settings .pot-schema-dag {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 130px;
+  font: 500 13px var(--font-ui);
+  text-transform: capitalize;
+  cursor: pointer;
+}
+.deegpotten-settings .pot-schema-detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+/* De afhaaldagen als kleine schakelaars: op een iPad met de duim te bedienen,
+   en in een oogopslag te zien welke dagen uit deze bak komen. */
+.deegpotten-settings .pot-schema-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0 6px;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-sm);
+  background: var(--color-background-light);
+  font: 500 12px var(--font-ui);
+  color: var(--color-text-light);
+  cursor: pointer;
+}
+.deegpotten-settings .pot-schema-chip--aan {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-text-button);
+}
+.deegpotten-settings .pot-schema-chip input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+/* Producten kiezen: een lijst met vinkjes waarin het recept-voorstel bovenaan
+   staat. Geen zoekveld: een bakkerij heeft tientallen producten, geen duizenden. */
+.deegpotten-settings .pot-kiezer {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+}
+/* De lijst scrollt in zichzelf: bij tientallen producten zou de kaart anders
+   meters lang worden en de knoppen uit beeld duwen. */
+.deegpotten-settings .pot-kiezer-lijst {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.deegpotten-settings .pot-kies {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 4px 10px;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  background: var(--color-background-light);
+  font: 400 13px var(--font-ui);
+  cursor: pointer;
+}
+.deegpotten-settings .pot-kies--aan {
+  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  border-color: color-mix(in srgb, var(--color-accent) 30%, transparent);
+}
+/* Markering dat het recept dit product bij dit deeg plaatst; het blijft een
+   voorstel, dus rustig en niet als knop. */
+.deegpotten-settings .pot-kies-tip {
+  margin-left: auto;
+  font: 500 11px var(--font-ui);
+  color: var(--color-text-accent);
+}
+
+/* Keuzelijst met de basisdegen uit de recepten. */
+.deegpotten-settings .form-input--deeg {
+  min-width: 200px;
+}

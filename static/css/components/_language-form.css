@@ -1,0 +1,12 @@
+/* Dezelfde compacte kaart en native bediening als het goedgekeurde taalanker. */
+#language-page { max-width: 440px; margin: 20px auto; padding: 20px; color: var(--color-text); background: var(--color-background-light); border-radius: var(--radius-md); }
+#language-page h1 { font-family: var(--font-heading); margin: 0 0 20px; }
+#language-page form { display: flex; flex-direction: column; gap: 12px; }
+#language-page label { font-family: var(--font-ui); font-weight: 500; }
+#language-page select, #language-page button, #language-page a { box-sizing: border-box; min-height: 44px; width: 100%; padding: 12px; font-family: var(--font-ui); font-size: 16px; border-radius: var(--radius-md); }
+#language-page select { color: var(--color-text); background: var(--color-background-light); border: 1px solid var(--color-border); }
+#language-page a { color: var(--color-text); text-align: center; text-decoration: underline; }
+#language-page :focus-visible { outline: 2px solid var(--color-text); outline-offset: 3px; }
+#language-error { margin: 0; padding: 12px; border: 1px solid var(--color-error); }
+.kpin-page #language-page { margin: 20px 0 0; padding: 0; }
+.kpin-page #language-page select, .kpin-page #language-page button, .kpin-page #language-page a { min-height: 56px; }

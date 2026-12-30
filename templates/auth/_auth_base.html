@@ -1,0 +1,288 @@
+{% load static %}
+{% comment %}
+Gedeelde auth-pagina-basis (login, TOTP-enroll, TOTP-verify, herstelcodes).
+Standalone pagina (geen backoffice-shell): eigen <head> + de auth-card-CSS,
+gevoed door de per-tenant brandkit-CSS-variabelen. Pagina's vullen alleen
+{% block auth_body %} (en optioneel auth_title / auth_header / auth_tagline / auth_extra_css).
+Warm gehouden (DESIGN_SYSTEM principe 2: warm, niet klinisch). De CSS-classes heten
+historisch login-* maar zijn generiek voor alle auth-kaarten.
+{% endcomment %}<!DOCTYPE html>
+<html lang="{{ request.LANGUAGE_CODE|default:'nl' }}">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>
+            {% block auth_title %}{{ brandkit_app_title }}{% endblock %}
+        </title>
+        <link rel="stylesheet"
+              href="{% url 'branding:brandkit_css' %}?v={{ brandkit_updated_at|date:'U' }}">
+        <script src="{% static 'js/veldmeldingen.js' %}" defer></script>
+        <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-sans, system-ui, sans-serif);
+            background-color: var(--color-background, #f3ead9);  /* fallback als color-mix niet kan */
+            background: radial-gradient(120% 80% at 50% 0%,
+                color-mix(in srgb, var(--color-background, #f3ead9) 70%, #fff) 0%,
+                var(--color-background, #f3ead9) 70%);
+            color: var(--color-text, #3a2e24);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem 1rem;
+        }
+
+        .login-container {
+            width: 100%;
+            max-width: 410px;
+        }
+
+        .login-card {
+            background-color: var(--color-surface, #fffdf8);
+            border-radius: 16px;
+            border-top: 3px solid var(--color-accent, #b8743f);
+            box-shadow: 0 18px 40px -12px rgba(90, 60, 30, 0.18),
+                        0 4px 12px rgba(90, 60, 30, 0.06);
+            padding: 2.75rem 2.25rem;
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .login-logo-img {
+            max-height: 72px;
+            max-width: 180px;
+            margin-bottom: 1.1rem;
+        }
+
+        .login-logo-medallion {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            margin: 0 auto 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: var(--color-accent, #b8743f);
+            color: var(--color-text-button, #fff);
+            font-family: var(--font-serif, var(--font-sans, system-ui, sans-serif));
+            font-size: 1.6rem;
+            font-weight: 700;
+        }
+
+        .login-title {
+            font-family: var(--font-serif, var(--font-sans, system-ui, sans-serif));
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: var(--color-text, #3a2e24);
+            letter-spacing: 0.01em;
+        }
+
+        .login-tagline {
+            font-size: 0.92rem;
+            color: var(--color-text-light, #7a6a58);
+            margin-top: 0.35rem;
+        }
+
+        .login-form {
+            display: flex;
+            flex-direction: column;
+            gap: 1.15rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+        }
+
+        .form-label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--color-text-light, #7a6a58);
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 0.85rem 1rem;
+            font-size: 1rem;
+            font-family: inherit;
+            border: 1px solid var(--color-border-light, #e7ddcf);
+            border-radius: 10px;
+            background-color: var(--color-surface, #fffefb);
+            color: var(--color-text, #3a2e24);
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--color-accent, #b8743f);
+            box-shadow: 0 0 0 3px var(--color-shadow, rgba(184, 116, 63, 0.15));
+        }
+
+        .form-input::placeholder {
+            color: var(--color-text-light, #a89a88);
+        }
+
+        .login-button {
+            width: 100%;
+            padding: 0.95rem 1.5rem;
+            font-size: 1rem;
+            font-weight: 700;
+            font-family: inherit;
+            color: var(--color-text-button, #fff);
+            background-color: var(--color-button, var(--color-accent, #b8743f));
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            margin-top: 0.35rem;
+            box-shadow: 0 6px 14px -4px var(--color-shadow, rgba(184, 116, 63, 0.5));
+            transition: background-color 0.15s, transform 0.1s;
+        }
+        /* Turnstile-widget gecentreerd in de auth-kaart (gedeelde partial). */
+        .turnstile-box {
+            display: flex;
+            justify-content: center;
+            margin: 0.5rem 0;
+        }
+
+        .login-button:hover {
+            background-color: var(--color-button-hover, #9c5f30);
+        }
+
+        .login-button:active {
+            transform: scale(0.99);
+        }
+
+        .error-list {
+            background-color: rgba(220, 53, 69, 0.08);
+            border: 1px solid var(--color-error, var(--color-error));
+            border-radius: 10px;
+            padding: 0.9rem 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .error-list ul {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        .error-list li {
+            color: var(--color-error, var(--color-error));
+            font-size: 0.875rem;
+        }
+
+        .login-footer {
+            margin-top: 1.5rem;
+            text-align: center;
+        }
+
+        .login-footer a {
+            font-size: 0.875rem;
+            color: var(--color-accent, #b8743f);
+            text-decoration: none;
+        }
+
+        .login-footer a:hover {
+            text-decoration: underline;
+        }
+
+        .powered-by {
+            text-align: center;
+            margin-top: 1.5rem;
+            font-size: 0.78rem;
+            color: var(--color-text-light, #a89a88);
+        }
+
+        .powered-by a {
+            color: var(--color-text-light, #7a6a58);
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        .powered-by a:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 480px) {
+            .login-card {
+                padding: 2rem 1.5rem;
+            }
+
+            .login-title {
+                font-size: 1.4rem;
+            }
+        }
+
+        /* Zes vakjes voor de code (static/js/code-vakjes.js). Zonder script blijft het gewone veld staan. */
+        .code-vakjes {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: 8px;
+            max-width: 348px;
+        }
+
+        .code-vakje {
+            width: 100%;
+            height: 56px;
+            padding: 0;
+            text-align: center;
+            font-size: 1.5rem;
+            font-weight: 700;
+            line-height: 1;
+            font-family: inherit;
+            font-variant-numeric: tabular-nums;
+            border: 1px solid var(--color-border-light, #e7ddcf);
+            border-radius: 10px;
+            background-color: var(--color-surface, #fffefb);
+            color: var(--color-text, #3a2e24);
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+
+        .code-vakje:focus {
+            outline: none;
+            border-color: var(--color-accent, #b8743f);
+            box-shadow: 0 0 0 3px var(--color-shadow, rgba(184, 116, 63, 0.15));
+        }
+
+        .code-vakjes.is-vol .code-vakje {
+            border-color: var(--color-accent, #b8743f);
+        }
+        </style>
+        {% block auth_extra_css %}{% endblock %}
+    </head>
+    <body>
+        <div class="login-container">
+            <div class="login-card">
+                <div class="login-header">
+                    {% block auth_header %}
+                        {% if brandkit_logo %}
+                            <img src="{{ brandkit_logo.url }}"
+                                 alt="{{ brandkit_app_title }}"
+                                 class="login-logo-img">
+                        {% else %}
+                            <div class="login-logo-medallion">{{ brandkit_app_title|first|upper }}</div>
+                        {% endif %}
+                        <h1 class="login-title">{{ brandkit_app_title }}</h1>
+                        {% block auth_tagline %}{% endblock %}
+                    {% endblock %}
+                </div>
+                {% block auth_body %}{% endblock %}
+            </div>
+            <p class="powered-by">
+                powered by <a href="https://madeflow.nl" target="_blank" rel="noopener">MadeFlow</a>
+            </p>
+        </div>
+    </body>
+</html>

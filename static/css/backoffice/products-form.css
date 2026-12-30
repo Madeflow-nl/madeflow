@@ -1,0 +1,1173 @@
+/* ========================================
+   Products form page CSS (basis, image, recipe, allergens, weight, beschikbaarheid, categorieën, varianten, opties, prijzen, instellingen, sticky-actions)
+
+   Moved from inline <style> in templates/backoffice/products/form.html
+   (regels 935-1635) als onderdeel van PLAN_FRONTEND_GODFILES COMMIT_11a.
+
+   Templates die dit laden: templates/backoffice/products/form.html
+   (via inline <link> in {% block content %}).
+
+   .pf-prefix gerespecteerd (products-form scope). Geen rename of merge
+   met platformbrede styling.
+   ======================================== */
+
+/* Cards layout */
+.pf-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding-bottom: 80px;
+}
+
+/* Product-form card overrides (differ from main.css section 9) */
+.card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px 0;
+}
+
+.card-body {
+    padding: 14px 20px 20px;
+}
+
+/* Product-form form overrides (compact sizing) */
+.form-group {
+    margin-bottom: 14px;
+}
+
+.form-label {
+    display: block;
+    font: 500 12px var(--font-ui);
+    color: var(--color-text);
+    margin-bottom: 4px;
+}
+
+.form-input,
+.form-textarea {
+    display: block;
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-md);
+    font: 400 13px var(--font-ui);
+    color: var(--color-text);
+    background: var(--color-background-light);
+    outline: none;
+    transition: border-color 150ms;
+    box-sizing: border-box;
+}
+
+.form-input:focus,
+.form-textarea:focus {
+    border-color: var(--color-accent);
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+/* Upload zone */
+.pf-upload-zone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 32px;
+    border: 2px dashed var(--color-border-light);
+    border-radius: var(--radius-xl);
+    cursor: pointer;
+    transition: border-color 150ms, background 150ms;
+}
+
+.pf-upload-zone:hover {
+    border-color: var(--color-accent);
+    background: rgba(90, 138, 74, 0.03);
+}
+
+.pf-upload-icon {
+    color: var(--color-text-light);
+}
+
+.pf-upload-text {
+    font: 500 13px var(--font-ui);
+    color: var(--color-text);
+}
+
+.pf-upload-hint {
+    font: 400 11px var(--font-ui);
+    color: var(--color-text-light);
+}
+
+/* Image preview */
+.pf-image-preview {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+}
+
+.pf-preview-img {
+    width: 120px;
+    height: 120px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-border-light);
+    object-fit: cover;
+}
+
+.pf-preview-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+/* Stale banner */
+.pf-stale-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    background: var(--color-warning-light);
+    border-left: 3px solid var(--color-warning);
+    border-radius: var(--radius-md);
+    font: 400 13px var(--font-ui);
+    color: var(--color-text);
+}
+.pf-stale-banner__text { flex: 1; }
+.pf-stale-banner .btn-sm { white-space: nowrap; flex-shrink: 0; }
+
+/* Recipe */
+.pf-recipe-linked {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: var(--color-background-dark);
+    border-radius: var(--radius-md);
+}
+
+.pf-recipe-name {
+    font: 500 13px var(--font-ui);
+    color: var(--color-accent);
+}
+
+.pf-recipe-unlink {
+    border: none;
+    background: none;
+    font: 400 12px var(--font-ui);
+    color: var(--color-error);
+    cursor: pointer;
+    padding: 4px 8px;
+}
+
+/* "Open recept" achter de hint "Volgt het recept" (klikproef 11 dec 2026, punt 10). */
+.pf-recept-link {
+    margin-left: 4px;
+    color: var(--color-accent);
+    font-weight: 500;
+    text-decoration: underline;
+}
+
+.pf-recipe-results {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-md);
+    overflow-y: auto;
+    max-height: 280px;
+    margin-bottom: 8px;
+}
+
+.pf-recipe-result {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    border: none;
+    border-bottom: 1px solid var(--color-border-light);
+    background: var(--color-background-light);
+    cursor: pointer;
+    font: 400 13px var(--font-ui);
+    color: var(--color-text);
+    text-align: left;
+    width: 100%;
+    transition: background 100ms;
+}
+
+.pf-recipe-result:last-child {
+    border-bottom: none;
+}
+
+.pf-recipe-result:hover {
+    background: var(--color-background-dark);
+}
+
+.pf-recipe-meta {
+    font-size: 11px;
+    color: var(--color-text-light);
+}
+
+/* Char counter */
+.pf-char-counter {
+    text-align: right;
+    font: 400 11px var(--font-ui);
+    color: var(--color-text-light);
+    margin-top: 4px;
+}
+
+/* Allergen pills */
+.pf-allergen-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.pf-allergen-pill {
+    padding: 4px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--color-border-light);
+    background: var(--color-background-dark);
+    color: var(--color-text-light);
+    font: 500 12px var(--font-ui);
+    cursor: pointer;
+    transition: all 150ms;
+}
+
+.pf-allergen-pill.is-selected {
+    background: var(--color-warning-bg);
+    color: var(--color-warning-text);
+    border-color: var(--color-warning-light);
+}
+
+/* Allergen warning */
+.pf-allergen-warning {
+    padding: 10px 14px;
+    border-left: 3px solid var(--color-warning-light);
+    background: rgba(254, 243, 199, 0.3);
+    border-radius: 0 var(--radius-md) var(--radius-md) 0;
+    font: 400 12px var(--font-ui);
+    color: var(--color-warning-text);
+    margin-bottom: 14px;
+}
+
+/* Tags */
+.pf-tag-input-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.pf-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.pf-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border-radius: 12px;
+    background: var(--color-background-dark);
+    font: 400 12px var(--font-ui);
+    color: var(--color-text);
+}
+
+.pf-tag-remove {
+    border: none;
+    background: none;
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--color-text-light);
+    padding: 0 2px;
+    line-height: 1;
+}
+
+.pf-tag-remove:hover {
+    color: var(--color-error);
+}
+
+.pf-tag-input {
+    max-width: 200px;
+}
+
+/* Category pills */
+.pf-cat-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    max-width: 480px;
+}
+
+.pf-cat-pill {
+    padding: 4px 14px;
+    border-radius: 4px;
+    border: 1px solid var(--color-border-light);
+    background: var(--color-background-dark);
+    color: var(--color-text-light);
+    font: 500 12px var(--font-ui);
+    cursor: pointer;
+    transition: all 150ms;
+}
+
+.pf-cat-pill.is-selected {
+    background: var(--color-button);
+    color: var(--color-text-button);
+    border-color: var(--color-accent);
+}
+
+/* Variants */
+.pf-variant-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.pf-variant-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-md);
+    margin-bottom: 8px;
+    background: var(--color-background-light);
+    cursor: pointer;
+}
+
+.pf-variant-row:hover {
+    border-color: var(--color-border);
+}
+
+.pf-variant-name {
+    flex: 1;
+    font: 500 13px var(--font-ui);
+    color: var(--color-text);
+}
+
+.pf-variant-sku {
+    font: 400 12px var(--font-ui);
+    color: var(--color-text-light);
+    min-width: 80px;
+}
+
+.pf-variant-price {
+    font: 500 13px var(--font-ui);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text);
+    min-width: 70px;
+    text-align: right;
+}
+
+.pf-variant-delete {
+    border: none;
+    background: none;
+    cursor: pointer;
+    font-size: 18px;
+    color: var(--color-text-light);
+    padding: 4px;
+    line-height: 1;
+}
+
+.pf-variant-delete:hover {
+    color: var(--color-error);
+}
+
+.pf-variant-add,
+.pf-option-add,
+.pf-variant-add {
+    margin-top: 12px;
+    padding: 14px;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-md);
+    background: var(--color-background-dark);
+}
+
+.pf-inline-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+/* Options */
+.pf-option-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.pf-option-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-md);
+    margin-bottom: 8px;
+    background: var(--color-background-light);
+    cursor: pointer;
+}
+
+.pf-option-row:hover {
+    border-color: var(--color-border);
+}
+
+.pf-option-move {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.pf-move-btn {
+    border: 1px solid var(--color-border-light);
+    background: var(--color-background-dark);
+    border-radius: 4px;
+    width: 22px;
+    height: 18px;
+    font-size: 10px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-text-light);
+}
+
+.pf-move-btn:disabled {
+    opacity: 0.3;
+    cursor: default;
+}
+
+.pf-option-name {
+    flex: 1;
+    font: 500 13px var(--font-ui);
+    color: var(--color-text);
+}
+
+.pf-option-price {
+    font: 400 12px var(--font-ui);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-light);
+    min-width: 70px;
+    text-align: right;
+}
+
+.pf-option-delete {
+    border: none;
+    background: none;
+    cursor: pointer;
+    font-size: 18px;
+    color: var(--color-text-light);
+    padding: 4px;
+    line-height: 1;
+}
+
+.pf-option-delete:hover {
+    color: var(--color-error);
+}
+
+.pf-option-toggle {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+}
+
+.pf-option-toggle input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--color-accent);
+    cursor: pointer;
+}
+
+.pf-option-row.is-inactive .pf-option-name,
+.pf-option-row.is-inactive .pf-option-price {
+    opacity: 0.4;
+    text-decoration: line-through;
+}
+
+/* Prices */
+.pf-price-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.pf-price-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px dashed var(--color-border-light);
+}
+
+.pf-price-row:last-child {
+    border-bottom: none;
+}
+
+/* Per categorie uitgezet = grijs + doorgestreept, analoog aan .pf-option-row.is-inactive. */
+.pf-price-row.is-off {
+    opacity: 0.5;
+}
+
+.pf-price-row.is-off .pf-price-cat {
+    text-decoration: line-through;
+}
+
+/* actief/niet-actief = de UI-kit toggle (qvp-toggle, sectie 10) + tekstlabel.
+   Aan/uit per prijscategorie (product/variant/optie) en voor de optie/variant zelf. */
+.pf-toggle-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.pf-toggle-label {
+    font: 600 11px var(--font-ui);
+    color: var(--color-text);
+}
+
+/* Samengevoegd Prijzen-blok: product / varianten / opties als subsecties in één kaart. */
+.pf-prijzen-section {
+    padding: 18px 0;
+    border-top: 1px solid var(--color-border-light);
+}
+
+.pf-prijzen-section:first-child {
+    padding-top: 0;
+    border-top: none;
+}
+
+.pf-prijzen-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.pf-prijzen-section-title {
+    font: 700 11px var(--font-ui);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--color-text-light);
+}
+
+/* Actief-toggle bovenin de bewerk-blokken (optie/variant): label + status-badge. */
+.pf-active-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+/* Sleep-handvat voor varianten/opties (gedeelde pointer-drag helper), vervangt
+   de oude ▲▼-knoppen. Stijl overgenomen uit products-list.css (.sort-grip /
+   .sort-clone) omdat het productformulier die stylesheet niet laadt. */
+.sort-grip {
+    color: var(--color-text-light);
+    font-size: 16px;
+    letter-spacing: -3px;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    padding: 6px 4px;
+    flex-shrink: 0;
+}
+
+.sort-grip:active {
+    cursor: grabbing;
+}
+
+.sort-clone {
+    position: fixed;
+    z-index: 400;
+    pointer-events: none;
+    margin: 0;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+    border-color: var(--color-accent);
+    background: var(--color-background);
+    transform: scale(1.02);
+}
+
+.pf-price-toggle {
+    border: none;
+    background: none;
+    cursor: pointer;
+    padding: 0;
+    flex-shrink: 0;
+}
+
+.pf-price-cat {
+    font: 500 13px var(--font-ui);
+    color: var(--color-text);
+    min-width: 80px;
+}
+
+.pf-price-inputs {
+    display: flex;
+    gap: 8px;
+    max-width: 280px;
+}
+
+.pf-price-field {
+    margin-bottom: 0;
+}
+
+.pf-price-input {
+    width: 120px;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Variant-editor (COMMIT_5) — list row extras */
+.pf-variant-weight {
+    font: 400 12px var(--font-ui);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-light);
+    min-width: 64px;
+    text-align: right;
+}
+
+.pf-variant-weight.is-empty {
+    color: var(--color-error);
+}
+
+.pf-variant-edit {
+    border: none;
+    background: none;
+    cursor: pointer;
+    color: var(--color-accent);
+    font: 500 12px var(--font-ui);
+    padding: 4px;
+}
+
+/* Variant-editor — expanded edit panel */
+.pf-variant-editor {
+    background: var(--color-background-dark);
+    border: 1px solid var(--color-border-light);
+    border-radius: 8px;
+    padding: 14px;
+    margin: 4px 0 10px;
+}
+
+.pf-variant-editor .pf-variant-weight {
+    text-align: left;
+    margin-bottom: 12px;
+}
+
+.pf-weight-hint {
+    display: block;
+    color: var(--color-error);
+}
+
+.pf-price-body {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.pf-price-inherit {
+    color: var(--color-text-light);
+    font-variant-numeric: tabular-nums;
+}
+
+.pf-price-tag {
+    font-size: 10px;
+    background: var(--color-background-dark);
+    border: 1px solid var(--color-border-light);
+    border-radius: 4px;
+    padding: 1px 6px;
+    margin-left: 6px;
+    color: var(--color-text-light);
+}
+
+.pf-price-deriv {
+    display: block;
+    font-size: 10px;
+    font-weight: 400;
+    color: var(--color-text-light);
+}
+
+.pf-price-link {
+    background: none;
+    border: none;
+    color: var(--color-accent);
+    font: 400 12px var(--font-ui);
+    cursor: pointer;
+    padding: 0;
+    text-decoration: underline;
+}
+
+.pf-price-badge {
+    font-size: 10px;
+    background: #fdeede;
+    color: #9a6a12;
+    border-radius: 4px;
+    padding: 1px 6px;
+}
+
+/* Settings row */
+.pf-setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.pf-setting-label {
+    font: 500 13px var(--font-ui);
+    color: var(--color-text);
+}
+
+.pf-setting-hint {
+    display: block;
+    font: 400 11px var(--font-ui);
+    color: var(--color-text-light);
+    margin-top: 2px;
+}
+
+/* "Nieuw t/m {datum}"-chip onder de toggle: bordered pill + groen statuspuntje,
+   in lijn met de bestaande actief-indicatoren (zelfde --color-success). */
+.pf-new-until {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    padding: 2px 8px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-xs);
+    font: 400 11px var(--font-ui);
+    color: var(--color-text);
+}
+
+.pf-new-until::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--color-success);
+    flex-shrink: 0;
+}
+
+.pf-ct-input {
+    width: 70px;
+    flex-shrink: 0;
+    text-align: left;
+    padding-left: 8px;
+    padding-right: 8px;
+}
+
+.pf-ct-spacer {
+    display: inline-block;
+    width: 12px;
+    flex-shrink: 0;
+}
+
+/* Changelog */
+.pf-changelog-header {
+    cursor: pointer;
+}
+
+.pf-chevron {
+    transition: transform 150ms;
+    color: var(--color-text-light);
+}
+
+.pf-chevron.is-open {
+    transform: rotate(90deg);
+}
+
+.pf-changelog-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.pf-changelog-entry {
+    padding: 8px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    border-bottom: 1px dashed var(--color-border-light);
+}
+
+.pf-changelog-entry:last-child {
+    border-bottom: none;
+}
+
+.pf-changelog-text {
+    font: 400 12px var(--font-ui);
+    color: var(--color-text);
+}
+
+.pf-changelog-meta {
+    font: 400 11px var(--font-ui);
+    color: var(--color-text-light);
+}
+
+/* Sticky actions */
+.pf-sticky-actions {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 20px;
+    background: var(--color-background-light);
+    border-top: 1px solid var(--color-border-light);
+    box-shadow: 0 -2px 8px rgba(58, 50, 38, 0.06);
+    z-index: 10;
+    border-radius: 0 0 var(--radius-xl) var(--radius-xl);
+}
+
+.pf-sticky-right {
+    margin-left: auto;
+    display: flex;
+    gap: 8px;
+}
+
+/* Duplicate dialog */
+.pf-dialog-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.35);
+    z-index: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.pf-dialog {
+    background: var(--color-background-light);
+    border-radius: var(--radius-xl);
+    padding: 24px;
+    width: 90%;
+    max-width: 400px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+}
+
+.pf-dialog-title {
+    font: 600 16px var(--font-heading);
+    color: var(--color-text-accent);
+    margin: 0 0 16px;
+}
+
+.pf-dialog-checks {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 14px 0;
+}
+
+.pf-check-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font: 400 13px var(--font-ui);
+    color: var(--color-text);
+    cursor: pointer;
+}
+
+.pf-dialog-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 18px;
+}
+
+/* Sync dialog */
+.pf-sync-dialog {
+    max-width: 480px;
+}
+
+.pf-sync-section {
+    margin-bottom: 12px;
+}
+
+.pf-sync-preview {
+    background: var(--color-background-dark);
+    padding: 10px 14px;
+    border-radius: var(--radius-md);
+    font: 400 13px var(--font-body);
+    color: var(--color-text);
+    max-height: 120px;
+    overflow-y: auto;
+    line-height: 1.5;
+}
+
+.pf-sync-hint {
+    font: 400 13px var(--font-ui);
+    color: var(--color-text-light);
+    font-style: italic;
+}
+
+.pf-sync-hint.is-ok {
+    color: var(--color-success);
+    font-style: normal;
+}
+
+.pf-sync-hint.is-blocked {
+    color: var(--color-error);
+    font-style: normal;
+}
+
+/* Loading */
+.pf-loading {
+    text-align: center;
+    padding: 3rem;
+}
+
+/* Mobile adjustments */
+@media (max-width: 600px) {
+    .form-row {
+        grid-template-columns: 1fr;
+    }
+
+    .pf-price-inputs {
+        flex-direction: column;
+        max-width: none;
+    }
+
+    .pf-price-input {
+        width: 100%;
+    }
+
+    .pf-sticky-actions {
+        flex-wrap: wrap;
+    }
+
+    /* Variant-lijstrij: wrap i.p.v. overflow; sku weg om ruimte te maken. */
+    .pf-variant-row {
+        flex-wrap: wrap;
+        gap: 6px 10px;
+    }
+
+    .pf-variant-sku {
+        display: none;
+    }
+
+    .pf-variant-name {
+        min-width: 0;
+    }
+
+    .pf-variant-price,
+    .pf-variant-weight {
+        min-width: 0;
+        text-align: left;
+    }
+
+    /* Variant-editor prijsrij: categorie boven, waarde/inputs eronder. */
+    .pf-price-row {
+        flex-wrap: wrap;
+        align-items: flex-start;
+    }
+
+    .pf-price-body {
+        flex-basis: 100%;
+    }
+
+    /* Optie-rij (COMMIT_6): naam mag krimpen en de rij mag wrappen, zodat de
+       "Prijzen per categorie"-knop niet horizontaal overloopt op smal scherm. */
+    .pf-option-row {
+        flex-wrap: wrap;
+    }
+
+    .pf-option-name {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    /* Optie-prijzen-editor: incl/excl-duo onder de categorie i.p.v. ernaast. */
+    .pf-variant-editor .pf-price-inputs {
+        flex-basis: 100%;
+    }
+}
+
+/* ── Beschikbaarheid-kaart: classes voor _availability_card.html ──────────────
+   COMMIT_2 UI-borging: statische inline style-attributen 1-op-1 naar .pf-classes
+   met exact dezelfde waarden (pixel-identiek, geen herontwerp). De Alpine
+   :style-binding op .pf-avail-dot blijft inline (dynamische kleur). */
+.pf-checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+}
+
+.pf-toggle-text {
+    font: 400 13px var(--font-ui);
+}
+
+.pf-avail-status {
+    margin-top: 8px;
+    font: 500 11px var(--font-ui);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.pf-avail-section {
+    margin-top: 16px;
+    border-top: 1px solid var(--color-border);
+    padding-top: 12px;
+}
+
+.pf-subsection-title {
+    font: 600 12px var(--font-ui);
+}
+
+.pf-hint-block {
+    display: block;
+}
+
+.pf-limit-group {
+    margin-top: 12px;
+}
+
+.pf-period-card {
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    padding: 10px;
+    margin-bottom: 8px;
+}
+
+.pf-period-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+}
+
+.pf-period-cap {
+    flex: 1;
+    margin-bottom: 0;
+}
+
+.pf-inline-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.pf-unit-text {
+    font: 400 13px var(--font-ui);
+    color: var(--color-text-light);
+}
+
+.pf-field-narrow {
+    max-width: 280px;
+}
+
+.pf-input-narrow {
+    max-width: 120px;
+}
+
+.pf-cutoff-preview {
+    margin-top: 8px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--color-accent-light);
+    font: 400 12px var(--font-ui);
+    color: var(--color-text);
+}
+
+.pf-variant-limit-info {
+    margin-top: 12px;
+    font: 400 12px var(--font-ui);
+    color: var(--color-text-light);
+}
+
+/* Smalle marge-utilities (.pf-namespace) voor de eenmalige marges uit de
+   inline styles; generiek omdat ze op meerdere elementen terugkomen. */
+.pf-mt-4 { margin-top: 4px; }
+.pf-mt-6 { margin-top: 6px; }
+.pf-mt-10 { margin-top: 10px; }
+.pf-mt-14 { margin-top: 14px; }
+.pf-mb-0 { margin-bottom: 0; }
+.pf-mb-4 { margin-bottom: 4px; }
+.pf-mb-8 { margin-bottom: 8px; }
+.pf-mb-10 { margin-bottom: 10px; }
+.pf-mb-12 { margin-bottom: 12px; }
+
+/* ── _instellingen_card.html: inline marges naar CSS (COMMIT_3 UI-borging) ──────
+   Opeenvolgende setting-rijen krijgen 12px tussenruimte via een sibling-selector
+   (verving 6 inline margin-top:12px); de custom-tekst-subsectie via een class. */
+.pf-setting-row + .pf-setting-row {
+    margin-top: 12px;
+}
+
+.pf-ct-section {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--color-border-light);
+}
+
+/* ── Voorraad-blok in de kaart Beschikbaarheid ────────────────────────────────
+   De stand staat als telvorm ("2 van 5 nog beschikbaar") naast het invoerveld,
+   niet als kaal getal: bij doorverkoop aan de balie moet "-2 van 5" leesbaar
+   blijven, en dat kan alleen als het totaal erbij staat. */
+.pf-stock-body {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.pf-stock-stand {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 7px;
+    padding: 7px 12px;
+    border-radius: var(--radius-md);
+    background: var(--color-accent-light-bg);
+    border: 1px solid var(--color-border-light);
+    font-size: 12px;
+    color: var(--color-text-light);
+    white-space: nowrap;
+}
+
+.pf-stock-stand b {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--color-text-accent);
+}
+
+.pf-stock-stand.is-low {
+    background: var(--color-warning-bg);
+    border-color: var(--color-warning);
+}
+
+.pf-stock-stand.is-low b {
+    color: var(--color-warning-text);
+}
+
+.pf-stock-stand.is-out {
+    background: var(--color-error-light-bg);
+    border-color: var(--color-error);
+}
+
+.pf-stock-stand.is-out b {
+    color: var(--color-error);
+}
+
+/* Productformulier: opmaak die eerst inline stond (hint boven de prijsregels). */
+.form-hint.pf-hint-varianten { margin-bottom: 12px }
+
+/* Productformulier: opmaak die eerst inline stond (kop en hint van de tweede foto). */
+.card-subtitle.pf-subtitle-tweede-foto { margin-top: 1.5rem }
+.form-hint.pf-hint-tweede-foto { margin-bottom: 0.75rem; display: block }
+
+/* Grondstof voor de massabalans (PLAN_MASSABALANS_DOORVERKOOP) */
+.pf-grondstof {
+    display: grid;
+    gap: 6px;
+    margin-top: var(--space-md);
+    padding-top: var(--space-md);
+    border-top: 1px solid var(--color-border-light);
+}
+
+.pf-grondstof .pf-recipe-unlink { min-height: 44px; }
+
+.pf-grondstof-waarschuwing { color: var(--color-warning-text); }

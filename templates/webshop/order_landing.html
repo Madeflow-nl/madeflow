@@ -1,0 +1,227 @@
+{% extends "webshop/base.html" %}
+{% load i18n static %}
+{% block title %}{{ meta_title|default:tenant_name }}{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet"
+          href="{% static 'webshop/css/pages/_deuren.css' %}?v={{ static_version }}">
+{% endblock %}
+{% block content %}
+    <div x-data="orderLanding('{{ customer_type|escapejs }}', '{{ customer_first_name|escapejs }}')"
+         data-product="{{ deeplink_product|default_if_none:'' }}"
+         data-variant="{{ deeplink_variant|default_if_none:'' }}"
+         x-cloak>
+        <!-- Welcome -->
+        <div class="landing-welcome">
+            <div class="welcome-row">
+                {% if brandkit.welcome_image %}
+                    <img src="{{ brandkit.welcome_image.url }}"
+                         alt="{{ tenant_name }}"
+                         class="welcome-photo">
+                {% elif brandkit.about_image %}
+                    <img src="{{ brandkit.about_image.url }}"
+                         alt="{{ tenant_name }}"
+                         class="welcome-photo">
+                {% endif %}
+                <div class="welcome-text-block">
+                    <h1 class="welcome-greeting" x-text="greetingText"></h1>
+                    <p class="welcome-line2">
+                        {% if toon_deuren %}
+                            {% translate "Vers brood haal je bij ons op, meel en bakspullen sturen we ook op." %}
+                        {% elif customer_type == "business" %}
+                            {% translate "Kies een dag en we stellen het assortiment voor je samen." %}
+                        {% else %}
+                            {{ welkom_regel2 }}
+                        {% endif %}
+                        {% if not is_authenticated %}
+                            <a href="{% url 'shop-login' %}?next={% url 'shop-order-landing' %}"
+                               class="welcome-login-link"
+                               @click.prevent="loginOpen = true">{% translate "Heb je een account? Log dan hier in" %}</a>
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="landing-page">
+            {% include "webshop/includes/_gift_landing.html" %}
+            {% include "webshop/includes/_promo_link_notice.html" %}
+            {% if toon_deuren %}
+                {% include "webshop/includes/_deuren.html" %}
+            {% else %}
+                {% if customer_type != "business" %}
+                    <!-- Locations -->
+                    <div class="landing-section" x-show="locations.length > 1">
+                        <div class="section-header-row">
+                            <span class="section-header-num">1</span>
+                            <p class="section-label" x-text="locKop" style="margin-bottom:0"></p>
+                        </div>
+                        <div class="location-tiles" :class="{ 'collapsed': locCollapsed }">
+                            <template x-for="loc in locations" :key="loc.id">
+                                {% include "webshop/includes/_location_tile.html" %}
+                            </template>
+                        </div>
+                    </div>
+                {% endif %}
+                <!-- Calendar -->
+                <div class="landing-section" x-show="calendarVisible" x-transition>
+                    {% if customer_type == "business" %}
+                        <p class="section-label">{% translate "Voor welke dag wil je bestellen?" %}</p>
+                    {% else %}
+                        <div class="section-header-row">
+                            <span class="section-header-num">2</span>
+                            <p class="section-label" style="margin-bottom:0">{% translate "Wanneer wil je bestellen?" %}</p>
+                        </div>
+                    {% endif %}
+                    <div class="calendar">
+                        <div class="cal-header">
+                            <button type="button"
+                                    class="cal-nav"
+                                    @click="prevMonth()"
+                                    :disabled="!canGoPrevMonth">&lsaquo;</button>
+                            <span class="cal-month" x-text="calTitle"></span>
+                            <button type="button" class="cal-nav" @click="nextMonth()">&rsaquo;</button>
+                        </div>
+                        <div class="cal-weekdays">
+                            <span class="cal-weekday">{% translate "Ma" context "weekdag kort" %}</span><span class="cal-weekday">{% translate "Di" context "weekdag kort" %}</span><span class="cal-weekday">{% translate "Wo" context "weekdag kort" %}</span><span class="cal-weekday">{% translate "Do" context "weekdag kort" %}</span><span class="cal-weekday">{% translate "Vr" context "weekdag kort" %}</span><span class="cal-weekday">{% translate "Za" context "weekdag kort" %}</span><span class="cal-weekday">{% translate "Zo" context "weekdag kort" %}</span>
+                        </div>
+                        <div class="cal-grid">
+                            <template x-for="(day, i) in calDays" :key="i">
+                                <button type="button"
+                                        class="cal-day"
+                                        :class="{ 'available': day.isAvailable, 'selected': day.isSelected, 'today': day.isToday, 'closed': day.isClosed, 'extra': day.isExtra, 'other-month': day.empty }"
+                                        :disabled="!day.isAvailable"
+                                        :title="day.isClosed ? day.closedReason : (day.isExtra ? day.extraTitle : null)"
+                                        @click="day.isAvailable && selectDate(day.dateStr)">
+                                    <span class="cal-day-num" x-text="day.day"></span>
+                                    <span class="cal-day-label" x-show="day.isToday && !day.isExtra" x-cloak>{% translate "vandaag" context "kalenderdag" %}</span>
+                                    <span class="cal-day-label" x-show="day.isExtra" x-cloak>{% translate "extra" context "kalender" %}</span>
+                                </button>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+                <!-- CTA -->
+                <div class="landing-actions">
+                    <a href="{% url 'shop-products' %}?browse=1"
+                       class="btn btn-secondary btn-accent landing-cta-secondary"
+                       aria-label="{% translate "Bekijk assortiment zonder datum te kiezen" %}">{% translate "Eerst rondkijken" %}</a>
+                </div>
+                {% if deuren_aan %}
+                    <p class="deur-zijregel">
+                        {% translate "Alleen meel of bakspullen nodig?" %} <a href="{% url 'shop-kies-deur' 'post' %}">{% translate "Laat het thuis bezorgen" %}</a>
+                    </p>
+                {% endif %}
+            {% endif %}
+            <!-- FAQ backdrop -->
+            <div class="faq-backdrop"
+                 x-show="faqOpen"
+                 x-transition.opacity
+                 @click="faqOpen = false"></div>
+            <!-- FAQ panel (mobile: drawer, desktop: modal) -->
+            <div class="faq-panel" :class="{ 'open': faqOpen }">
+                <div class="faq-panel-handle" @click="faqOpen = false">
+                    <span class="faq-panel-handle-bar"></span>
+                </div>
+                <div class="faq-panel-header">
+                    <h2 class="faq-panel-title">{% translate "Hoe werkt bestellen?" %}</h2>
+                    <button type="button" class="faq-panel-close" @click="faqOpen = false">&times;</button>
+                </div>
+                <div class="faq-panel-body">
+                    <!-- FAQ items loaded from /api/faq/order-page/ -->
+                    <template x-for="(faq, i) in faqItems" :key="i">
+                        <div class="faq-item">
+                            <button type="button"
+                                    class="faq-question"
+                                    :class="{ 'open': faqOpenIndex === i }"
+                                    @click="faqOpenIndex = faqOpenIndex === i ? -1 : i">
+                                <span x-text="faq.q"></span>
+                                <svg class="faq-chevron"
+                                     viewBox="0 0 24 24"
+                                     fill="none"
+                                     stroke="currentColor"
+                                     stroke-width="2.5">
+                                    <polyline points="6 9 12 15 18 9" />
+                                </svg>
+                            </button>
+                            <div class="faq-answer"
+                                 x-show="faqOpenIndex === i"
+                                 x-transition.duration.200ms>
+                                <p x-text="faq.a"></p>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </div>
+        {% if not is_authenticated %}
+            <!-- Login modal: één outer overlay met flex-center; geen transform-positioning. -->
+            <div class="login-modal-overlay"
+                 x-show="loginOpen"
+                 x-transition.opacity
+                 @click="loginOpen = false"
+                 @keydown.escape.window="loginOpen && (loginOpen = false)"
+                 x-cloak>
+                <div class="login-modal-card"
+                     @click.stop
+                     role="dialog"
+                     aria-modal="true"
+                     aria-labelledby="login-modal-title">
+                    <button type="button"
+                            class="login-modal-close"
+                            @click="loginOpen = false"
+                            aria-label="{% translate "Sluiten" %}">&times;</button>
+                    <div class="login-modal-header">
+                        {% if brandkit_logo %}
+                            <img src="{{ brandkit_logo.url }}"
+                                 alt="{{ tenant_name }}"
+                                 class="login-modal-logo">
+                        {% endif %}
+                        <h2 id="login-modal-title" class="login-modal-title">{% translate "Inloggen" %}</h2>
+                    </div>
+                    <div class="login-modal-error"
+                         x-show="loginError"
+                         x-text="loginError"
+                         x-cloak></div>
+                    <form class="login-modal-form" @submit.prevent="submitLogin()">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" :value="loginNextUrl">
+                        {% include "includes/_turnstile.html" %}
+                        <div class="login-modal-field">
+                            <label for="login-modal-email">{% translate "E-mailadres" %}</label>
+                            <input id="login-modal-email"
+                                   type="email"
+                                   name="email"
+                                   x-model="loginEmail"
+                                   autocomplete="email"
+                                   required>
+                        </div>
+                        <div class="login-modal-field">
+                            <label for="login-modal-password">{% translate "Wachtwoord" %}</label>
+                            <input id="login-modal-password"
+                                   type="password"
+                                   name="password"
+                                   x-model="loginPassword"
+                                   autocomplete="current-password"
+                                   required>
+                        </div>
+                        <button type="submit" class="login-modal-submit" :disabled="loginLoading">
+                            <span x-show="!loginLoading">{% translate "Inloggen" %}</span>
+                            <span x-show="loginLoading" x-cloak>{% translate "Bezig..." %}</span>
+                        </button>
+                    </form>
+                    <div class="login-modal-footer">
+                        <a href="{% url 'shop-password-forgot' %}">{% translate "Wachtwoord vergeten?" %}</a>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}
+{% block extra_js %}
+    <script src="{% static 'js/webshop/calendar-utils.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/order-landing.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/checkout-gift-state.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/gift-cart.js' %}?v={{ static_version }}"></script>
+    {% if promo_link_code %}{{ promo_link_code|json_script:"promo-link-code" }}{% endif %}
+    <script src="{% static 'js/webshop/cart-availability.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/promo-link.js' %}?v={{ static_version }}"></script>
+{% endblock %}

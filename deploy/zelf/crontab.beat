@@ -1,0 +1,4 @@
+# Crontab bij PLANNING_BRON=beat (PLAN_CELERY_BEAT): alleen wat niet via Celery Beat loopt.
+# De rest plant Beat uit core/planning.py. Bron: deploy/zelf/crontab; tests/test_planning.py houdt ze gelijk.
+
+TZ=Europe/Amsterdam

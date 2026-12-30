@@ -1,0 +1,926 @@
+/* ============================================================
+   Recept-detail 1 scherm - page-CSS (rd-prefix)
+   Anker: docs/mockups/recept-detail-1-scherm.html (v4).
+   Kern: ALLE rijtypes (kolomkop, sectie-header, ingredient,
+   subtotaal) herhalen exact hetzelfde grid-stramien
+   naam (flex) | gram 110px | % 80px | acties 36px, zodat elk
+   getal in het hele scherm op dezelfde verticale lijn staat.
+   Alleen tenant-tokens (var(--...)), geen hex/rgba/!important.
+   ============================================================ */
+
+/* == Top-grid skelet: main + sticky zijpaneel (kaarten-stapel).
+   Zijpaneel-kaarten landen in COMMIT_7; het stramien ligt vast. == */
+.rd-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+.rd-grid__main,
+.rd-grid__side { min-width: 0; }
+.rd-grid .card { margin-bottom: 0; }
+.rd-grid__side {
+  align-self: start;
+  position: sticky;
+  top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* == De boom == */
+.rd-tree { font-size: 13px; }
+
+/* Kolomkoppen: 1 keer bovenaan de structuurkaart. Marges 3px/1px
+   compenseren de blok-borders (3px rol-rand links, 1px rechts)
+   zodat de koppen exact boven de kolommen in de secties staan. */
+.rd-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px 80px 36px;
+  column-gap: 8px;
+  margin: 0 1px 6px 3px;
+  padding: 0 6px 4px 0;
+  font: 600 10px var(--font-ui);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--color-text-light);
+}
+.rd-cols__name { padding-left: 10px; }
+.rd-cols__num { text-align: right; padding-right: 22px; }
+
+/* Sectie-kaart: rol-kleur op de linkerrand. Alle secties zijn
+   broers (platte lijst), zelfde insets, kolommen uitgelijnd. */
+.rd-block {
+  background: var(--color-background-light);
+  border: 1px solid var(--color-border);
+  border-left-width: 3px;
+  border-radius: var(--radius-lg);
+  box-shadow: 0 1px 3px var(--color-shadow);
+  margin-bottom: var(--space-sm);
+  position: relative;
+  /* GEEN overflow:hidden: de autocomplete- en picker-panelen steken
+     buiten het blok. Hoek-clipping doen de rijen zelf hieronder. */
+}
+
+/* Kruisje rechtsboven op een subrecept: uit dit recept halen (zoals .k-bon-x in de kassa). */
+.rd-sub-x {
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-background-light);
+  color: var(--color-text);
+  font: 14px/1 var(--font-ui);
+  box-shadow: 0 2px 6px var(--color-shadow);
+  cursor: pointer;
+}
+.rd-sub-x:hover,
+.rd-sub-x:focus-visible {
+  border-color: var(--color-error);
+  background: var(--color-error);
+  color: var(--color-background-light);
+}
+.rd-r:first-child {
+  border-top-left-radius: calc(var(--radius-lg) - 2px);
+  border-top-right-radius: calc(var(--radius-lg) - 2px);
+}
+.rd-r:last-child {
+  border-bottom-left-radius: calc(var(--radius-lg) - 2px);
+  border-bottom-right-radius: calc(var(--radius-lg) - 2px);
+}
+.rd-block--prep { border-left-color: var(--role-prep-color); }
+.rd-block--main { border-left-color: var(--role-main-color); }
+.rd-block--finish { border-left-color: var(--role-finish-color); }
+
+/* De rij: elke rij is hetzelfde grid. */
+.rd-r {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px 80px 36px;
+  column-gap: 8px;
+  align-items: center;
+  padding: 2px 6px 2px 0;
+  border-bottom: 1px solid var(--color-border-light);
+  position: relative;
+}
+.rd-r:last-child { border-bottom: none; }
+.rd-r:hover { background: var(--color-hover-tint); }
+
+/* Sectie-header: spant visueel de kaartkop maar houdt de
+   gram/%-kolommen aan (sectie-totaal in de gramkolom). */
+.rd-r--head {
+  background: var(--color-background-dark);
+  border-bottom: 1px solid var(--color-border);
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+.rd-r--head:hover { background: var(--color-background-dark); }
+.rd-r--head:last-child { border-bottom: none; }
+
+/* Kopregel van een sectie: naam, rol, via, aantal, slot en "Open recept" mogen
+   naar een tweede regel lopen in plaats van over de gramkolom heen te schuiven
+   (smal scherm, lange naam of via-label). Een lange naam breekt zelf af. */
+.rd-r--head .rd-name {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+.rd-r--head .bk-block-name {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.rd-r--head .bk-count {
+  margin-left: 0;
+  white-space: nowrap;
+}
+
+/* Alleen subrecept-headers zijn klikbaar (gluur-toggle). */
+.rd-r--head-toggle {
+  cursor: pointer;
+  user-select: none;
+}
+
+/* Gluur-rijen (inhoud van een ingeklapt subrecept, COMMIT_4+):
+   licht getint, 1 stapje ingesprongen in de naamkolom. */
+.rd-r--peek { background: var(--color-hover-tint); }
+
+/* Naamcel */
+.rd-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  position: relative;
+}
+.rd-d0 { padding-left: 10px; }
+.rd-d1 { padding-left: 32px; }
+.rd-name__ro {
+  color: var(--color-text);
+  padding: 3px 6px 3px 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Getalcellen: read-only spans krijgen dezelfde box-metrics als
+   de latere inputs (border 1px + padding 3px 6px + zelfde font),
+   zodat cijfers van beide soorten op dezelfde lijn staan. */
+.rd-num {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 3px;
+}
+.rd-num__ro {
+  display: inline-block;
+  font: 500 13px var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+  text-align: right;
+  padding: 3px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  width: 72px;
+  min-width: 0;
+}
+.rd-num--pct .rd-num__ro { width: 46px; }
+.rd-num__u {
+  font: 400 11px var(--font-ui);
+  color: var(--color-text-light);
+  width: 12px;
+  flex-shrink: 0;
+}
+
+/* Afgeleide waarde: lichter dan wat getypt/vastgelegd is. */
+.rd-num__ro--derived {
+  color: var(--color-text-light);
+  font-weight: 400;
+}
+.rd-num__ro--strong { font-weight: 600; }
+
+/* == Bewerken (COMMIT_5): inputs met exact dezelfde box-metrics als
+   de read-only spans, zodat de kolomlijnen identiek blijven. == */
+.rd-num__in {
+  font: 500 13px var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+  text-align: right;
+  padding: 3px 6px;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-sm);
+  background: var(--color-background-light);
+  width: 72px;
+  min-width: 0;
+}
+.rd-num--pct .rd-num__in { width: 46px; }
+.rd-num__in:focus {
+  border-color: var(--color-accent);
+  outline: none;
+}
+.rd-num__in:disabled {
+  background: transparent;
+  border-color: transparent;
+  color: var(--color-text-light);
+}
+.rd-num__in--derived {
+  color: var(--color-text-light);
+  font-weight: 400;
+}
+
+.rd-name__in {
+  font: 400 13px var(--font-ui);
+  color: var(--color-text);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  padding: 3px 6px;
+  min-width: 0;
+  flex: 0 1 auto;
+  width: 160px;
+}
+.rd-name__in:hover,
+.rd-name__in:focus {
+  border-color: var(--color-border);
+  background: var(--color-background-light);
+  outline: none;
+}
+.rd-name__in:focus { border-color: var(--color-accent); }
+
+/* Verwijder-x: pas zichtbaar bij hover op de rij. */
+.rd-del {
+  width: 22px;
+  height: 22px;
+  margin: 0 auto;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--color-text-light);
+  font: 700 13px var(--font-ui);
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+  display: block;
+}
+.rd-r:hover .rd-del { opacity: 1; }
+.rd-del:hover {
+  color: var(--color-error);
+  border-color: var(--color-error);
+}
+
+/* Sleep-handle: pas zichtbaar bij hover. */
+.rd-drag {
+  flex-shrink: 0;
+  width: 12px;
+  font: 400 11px var(--font-ui);
+  color: var(--color-text-light);
+  cursor: grab;
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+  text-align: center;
+}
+.rd-r:hover .rd-drag { opacity: 0.6; }
+.rd-r .rd-drag:hover { opacity: 1; }
+
+/* Meel-vangnet (voordeur-hint; whitelisted status-tinten). */
+.rd-r--check {
+  background: rgba(90, 138, 74, 0.07);
+  border-bottom: 1px solid var(--color-border-light);
+}
+.rd-r--check:hover { background: rgba(90, 138, 74, 0.07); }
+.rd-r--check-error,
+.rd-r--check-error:hover { background: rgba(176, 90, 74, 0.08); }
+.rd-check {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 500 11px var(--font-ui);
+  color: var(--color-success);
+  padding: 4px 6px 4px 10px;
+}
+.rd-check::before { content: "\2713"; font-weight: 700; }
+.rd-check--error { color: var(--color-error); }
+.rd-check--error::before { content: "\2717"; }
+
+/* Gereedschapsrij (+ Ingrediënt). */
+.rd-r--tools:hover { background: inherit; }
+.rd-tools {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 10px;
+}
+.rd-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 1.5px dashed var(--color-accent);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-accent);
+  font: 600 12px var(--font-ui);
+  cursor: pointer;
+}
+.rd-add:hover { background: var(--color-accent-light); }
+.rd-add--secondary {
+  border-color: var(--color-border);
+  color: var(--color-text-light);
+  background: transparent;
+}
+.rd-add--secondary:hover { background: var(--color-background-dark); }
+
+/* Subrecept-picker (paneel op de + Subrecept-knop). Binnenruimte van 10 px rondom, zodat velden en
+   knop niet tegen de rand van het paneel lopen (klikronde productowner 8 dec 2026). */
+.rd-picker {
+  box-sizing: border-box;
+  width: 320px;
+  max-width: calc(100vw - 32px);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+/* Het paneel zelf scrolt niet (anders verdwijnt "Maak aan"); dat doet alleen de lijst. */
+.rd-ac.rd-picker {
+  max-height: none;
+  overflow: visible;
+  padding: 10px;
+}
+/* De uitslagen scrollen in hun eigen vak; zoekveld en "Maak aan" blijven zichtbaar. */
+.rd-picker__lijst {
+  display: block;
+  max-height: 240px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0 -10px;
+}
+.rd-picker__search {
+  box-sizing: border-box;
+  width: 100%;
+  font: 400 13px var(--font-ui);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 5px 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.rd-picker__search:focus {
+  border-color: var(--color-accent);
+  outline: none;
+}
+.rd-picker__new {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  border-top: 1px solid var(--color-border-light);
+  padding-top: 10px;
+}
+/* Zoekveld en "Maak aan" even hoog op één lijn; het veld krimpt, de knop breekt niet. */
+.rd-picker__new .rd-picker__search {
+  width: auto;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.rd-picker__new .rd-add {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+/* Autocomplete-dropdown op de naam-input. */
+.rd-ac-anchor { position: relative; }
+.rd-ac {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0;
+  min-width: 220px;
+  background: var(--color-background-light);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 6px 16px var(--color-shadow);
+  z-index: 60;
+  padding: 3px 0;
+  display: block;
+  /* Geen oneindige lijst: hooguit zo hoog, daarna scrollen (klikronde productowner 8 dec 2026). */
+  max-height: 280px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.rd-ac__item {
+  padding: 6px 12px;
+  font: 400 13px var(--font-ui);
+  color: var(--color-text);
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.rd-ac__item:hover { background: var(--color-hover-tint); }
+.rd-ac__meta { font-size: 11px; color: var(--color-text-light); }
+
+/* == Zijpaneel-kaarten (Productie / Kostprijs / Allergenen / Gebruikt in) == */
+.rd-prod-field {
+  display: grid;
+  grid-template-columns: 1fr 86px;
+  gap: 10px;
+  align-items: center;
+  padding: 4px 0;
+}
+.rd-prod-field__label {
+  font: 500 12px var(--font-ui);
+  color: var(--color-text);
+}
+.rd-prod-field__input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.rd-prod-field__input {
+  font: 600 12px var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+  text-align: right;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-sm);
+  background: var(--color-background-light);
+  padding: 4px 6px;
+  width: 56px;
+  min-width: 0;
+}
+.rd-prod-field__input:focus {
+  border-color: var(--color-accent);
+  outline: none;
+}
+.rd-prod-field__unit {
+  font: 400 11px var(--font-ui);
+  color: var(--color-text-light);
+  width: 16px;
+}
+.rd-prod-field__value {
+  font: 600 12px var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+  text-align: right;
+  padding: 4px 0;
+  width: 56px;
+}
+
+/* Weekwater-toggle op vloeistof-rijen (bakker beslist). */
+.rd-soak-toggle {
+  font: 600 9px var(--font-ui);
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-light);
+  border: 1px dashed var(--color-border);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.rd-soak-toggle:hover { border-color: var(--color-accent); }
+.rd-soak-toggle.is-on {
+  background: var(--color-accent-light);
+  color: var(--color-text-accent);
+  border: 1px solid var(--color-accent);
+}
+
+.rd-cost-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  padding: 3px 0;
+  font-size: 12px;
+}
+.rd-cost-row__label { color: var(--color-text-light); }
+.rd-cost-row__value {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+}
+.rd-cost-row--big .rd-cost-row__value { font-size: 15px; }
+
+.rd-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.rd-chip {
+  font: 600 11px var(--font-ui);
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-light);
+  color: var(--color-text-accent);
+  border: 1px solid var(--color-accent);
+}
+
+/* Melding "N ingrediënten nog aanvullen" boven de boom: waarschuwingskleur, zelfde vorm als de desemband. */
+.rd-aanvullen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  font: 500 13px var(--font-ui);
+  background: color-mix(in srgb, var(--color-warning) 14%, var(--color-background));
+  border: 1px solid color-mix(in srgb, var(--color-warning) 55%, var(--color-background));
+  color: var(--color-text);
+}
+
+.rd-side-note {
+  font: 400 11px var(--font-ui);
+  font-style: italic;
+  color: var(--color-text-light);
+  margin: 8px 0 0;
+}
+
+/* Melding met knop boven het anker (de desemband; was ook de productgewicht-melding, weg sinds 5 dec 2026). */
+.rd-productmelding {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  margin: 0 0 var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  background: var(--color-accent-light);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-md);
+}
+
+.rd-productmelding__tekst {
+  margin: 0;
+  flex: 1 1 260px;
+  font: 400 12px var(--font-ui);
+  color: var(--color-text);
+}
+
+/* Afgeleide-waarde-toelichting op de Productie-kaart (batch-opbrengst):
+   "afgeleid uit jouw recept: 4.389 g deeg / 42 stuks". Zelfde toon als
+   rd-side-note, maar direct onder z'n veld (mockup-anker batch-opbrengst). */
+.rd-derived-note {
+  font: 400 11px var(--font-ui);
+  font-style: italic;
+  color: var(--color-text-light);
+  margin: 0 0 4px;
+}
+
+/* Placeholder ("5 (standaard)") is toelichting, geen waarde: kleiner en niet
+   vet, zodat hij in het smalle veld past i.p.v. afgekapt te worden. */
+.rd-prod-field__input::placeholder {
+  font-weight: 400;
+  font-size: 10px;
+  font-style: italic;
+}
+
+.rd-use-group {
+  font: 600 10px var(--font-ui);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--color-text-light);
+  margin: 8px 0 4px;
+}
+.rd-use-group:first-child { margin-top: 0; }
+.rd-use-link {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font: 500 13px var(--font-ui);
+  color: var(--color-text);
+  padding: 5px 6px;
+  border-radius: var(--radius-sm);
+}
+.rd-use-link:hover { background: var(--color-hover-tint); }
+.rd-use-link__arrow { color: var(--color-text-light); }
+.rd-use-empty {
+  font: 400 12px var(--font-ui);
+  font-style: italic;
+  color: var(--color-text-light);
+  margin: 0 0 4px;
+}
+
+/* Zachte uitleg-hint (kaart-headers, gluur-voetnoten). */
+.rd-edit-hint {
+  font: 400 11px var(--font-ui);
+  font-style: italic;
+  color: var(--color-text-light);
+}
+
+/* == Bereiding: bewerkbare stappen in de bk-bereiding-taal. == */
+.rd-bereiding { margin-top: 10px; }
+.rd-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--color-border-light);
+}
+.rd-step:last-of-type { border-bottom: none; }
+.rd-step .rd-drag { margin-top: 6px; }
+.rd-step:hover .rd-drag { opacity: 0.6; }
+.rd-step .rd-del { margin: 4px 0 0; }
+.rd-step:hover .rd-del { opacity: 1; }
+.rd-step__body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.rd-step__text {
+  font: 400 13px/1.5 var(--font-ui);
+  color: var(--color-text);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  padding: 4px 6px;
+  width: 100%;
+  resize: vertical;
+  min-height: 34px;
+}
+.rd-step__text:hover { border-color: var(--color-border-light); }
+.rd-step__text:focus {
+  border-color: var(--color-accent);
+  background: var(--color-background-light);
+  outline: none;
+}
+.rd-tag-in {
+  font: 600 11px var(--font-ui);
+  color: inherit;
+  background: transparent;
+  border: none;
+  border-bottom: 1px dashed var(--color-border);
+  width: 34px;
+  text-align: right;
+  padding: 0 2px;
+}
+.rd-tag-in:focus {
+  outline: none;
+  border-bottom-color: var(--color-accent);
+}
+.rd-step-add { padding: 8px 4px 2px 24px; }
+
+/* Naam-input voor een nieuw recept (in de page-title). */
+.rd-title-in {
+  font: 700 24px var(--font-heading);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-background-light);
+  padding: 4px 10px;
+  min-width: 320px;
+}
+.rd-title-in:focus {
+  border-color: var(--color-accent);
+  outline: none;
+}
+
+/* Toolbar rechts in de page-header: Opslaan | Dupliceren | Meer.
+   De dropdown zelf is het gedeelde component (components/_action_bar.css). */
+.rd-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Variant-van-deeg-dialoog: frame = gedeeld bo-modal-component (bo-modal.css),
+   hieronder alleen de zoek-binnenkant. */
+.rd-variant-desc {
+  color: var(--color-text-light);
+  font-size: 13px;
+  margin: 0 0 14px;
+}
+.rd-variant-search {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  background: var(--color-background-light);
+  color: var(--color-text);
+}
+.rd-variant-search:focus {
+  border-color: var(--color-accent);
+  outline: none;
+}
+.rd-variant-results {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  margin-top: 8px;
+  overflow: hidden;
+}
+.rd-variant-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  font-size: 14px;
+  cursor: pointer;
+  border: none;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-background-light);
+  color: var(--color-text);
+}
+.rd-variant-item:last-child {
+  border-bottom: none;
+}
+.rd-variant-item:hover,
+.rd-variant-item--active {
+  background: var(--color-accent-light);
+  font-weight: 600;
+}
+.rd-variant-empty {
+  color: var(--color-text-light);
+  font-size: 13px;
+  margin: 10px 2px 0;
+}
+
+/* Unsaved-dot op de Opslaan-knop (orderdetail-taal, eigen token-variant). */
+.rd-unsaved-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--color-warning);
+}
+
+/* Meel-tag */
+.rd-flour-tag {
+  font-size: 9px;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--color-accent-light);
+  color: var(--color-text-accent);
+  flex-shrink: 0;
+}
+
+/* "Open recept"-link naar het eigen scherm van een subrecept. */
+.rd-open-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font: 600 11px var(--font-ui);
+  color: var(--color-accent);
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.rd-open-link:hover { background: var(--color-hover-tint); }
+
+/* Slot-badge: subrecept in 2+ recepten; inhoud read-only, bewerken
+   via "Open recept" (de koppel-hoeveelheid blijft wel van de parent). */
+.rd-lock {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: 600 10px var(--font-ui);
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--color-accent-light);
+  color: var(--color-text-accent);
+  border: 1px solid var(--color-accent);
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* Via-label: hoeveelheid volgt uit een tussenliggend recept. */
+.rd-via {
+  font: 400 10px var(--font-ui);
+  font-style: italic;
+  color: var(--color-text-light);
+  white-space: nowrap;
+}
+
+/* Subtotaal-rij: zelfde grid, gram in dezelfde kolom; tint per rol. */
+.rd-r--sub {
+  font: 600 13px var(--font-ui);
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
+.rd-sub--prep { background: var(--role-prep-bg); }
+.rd-sub--main { background: var(--role-main-bg); }
+.rd-sub--finish { background: var(--role-finish-bg); }
+.rd-sub--prep:hover { background: var(--role-prep-bg); }
+.rd-sub--main:hover { background: var(--role-main-bg); }
+.rd-sub--finish:hover { background: var(--role-finish-bg); }
+
+/* == Responsive ==
+   <=900px: zijpaneel onder de structuur, niet meer sticky.
+   <=768px: de %-kolom wijkt (mockup-legenda), gram blijft. */
+@media (max-width: 900px) {
+  /* main.css zet .card hier op overflow:hidden; dat knipte de subrecept-kiezer en de
+     ingrediëntenlijst onderaan de structuurkaart af. Alleen horizontaal dicht (geen zijwaarts
+     scrollen, M1), verticaal mogen de keuzelijsten uit de kaart steken (8 dec 2026). */
+  .card.rd-structuurkaart {
+    overflow-x: clip;
+    overflow-y: visible;
+  }
+  .rd-grid { grid-template-columns: 1fr; }
+  .rd-grid__side { position: static; }
+}
+@media (max-width: 768px) {
+  /* Subrecept-kiezer op de telefoon: over de volle breedte van de knoppenrij in plaats van
+     vanaf "+ Subrecept" naar rechts het scherm uit (klikronde productowner 8 dec 2026). */
+  .rd-tools { position: relative; }
+  .rd-tools .rd-ac-anchor { position: static; }
+  .rd-tools .rd-picker {
+    left: 6px;
+    right: 6px;
+    width: auto;
+    min-width: 0;
+  }
+  .rd-cols,
+  .rd-r {
+    grid-template-columns: minmax(0, 1fr) 104px 28px;
+  }
+  .rd-num__ro,
+  .rd-num__in { width: 64px; }
+  .rd-num--pct,
+  .rd-cols__num--pct { display: none; }
+  /* Smal scherm (390, proef Ruben 6 dec 2026): het meel- en weeklabel schoof over de
+     gramkolom. Nu loopt het label onder de naam door en blijft de naam binnen zijn kolom. */
+  .rd-name {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .rd-name__ro { max-width: 100%; }
+  .rd-name .rd-ac-anchor {
+    flex: 1 1 88px;
+    min-width: 0;
+  }
+  .rd-name__in { width: 100%; }
+  .rd-d1 { padding-left: 18px; }
+  /* Slepen kan niet met een vinger; de greep kost alleen naamruimte. */
+  .rd-drag { display: none; }
+}
+
+/* Voorraad-kaart: de uitgang-rij verschijnt onder de toggle (opt-in aan).
+   Gestapeld i.p.v. de smalle getal-kolom, zodat de langere labels
+   ("Verkoop (per stuk)") volledig passen. */
+.rd-voorraad-uitgang {
+  display: block;
+  margin-top: var(--space-sm);
+}
+.rd-voorraad-uitgang .rd-prod-field__label {
+  display: block;
+  margin-bottom: 4px;
+}
+.rd-voorraad-uitgang .rd-prod-field__input-wrap {
+  display: block;
+}
+.rd-voorraad-uitgang .rd-prod-field__input {
+  width: 100%;
+  text-align: left;
+  padding-right: 26px;
+}
+
+/* Receptversies (ADR-0023, B8b): open versie/proef in de kop en de keuze per gedeeld subrecept. */
+.rd-link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.rd-subkeuze {
+  margin: 0 0 var(--space-md);
+}
+
+.rd-subkeuze .connected-btn-group {
+  flex-wrap: wrap;
+}
+
+.rd-subkeuze__uitleg {
+  margin: 0 0 var(--space-md);
+  font-size: 13px;
+  color: var(--color-text-light);
+}
+
+/* Laadregel tot het recept er is (zelfde maat als .pf-loading van het productformulier). */
+.rd-laden {
+  text-align: center;
+  padding: 3rem;
+}

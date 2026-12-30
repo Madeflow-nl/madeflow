@@ -1,0 +1,1113 @@
+/* Kassa Cluster B - navigatie (2 tabs: Kassa | Orders) + sub-balken.
+   Apart bestand zodat pos.css (op de architectuur-worklist) niet groeit.
+   Gebruikt uitsluitend bestaande K5-tokens (met dezelfde fallbacks als shell.html). */
+
+/* ---- Betaalkeuze variant C (Verkoop) ----
+   Pin groot/primair, Contant + QR als gelijk paar, Terug-chevron boven,
+   "Pin zonder terminal" + "Bon mailen" als rustige links. Bouwt op .k-btn-pay
+   uit _shell_styles.html (die file zit aan z'n size-backstop, dus hier). */
+.k-pay-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: var(--space-sm, 8px);
+    padding: 4px 2px;
+    border: none;
+    background: none;
+    color: var(--color-text-light);
+    font: 600 0.9rem var(--font-ui, sans-serif);
+    cursor: pointer;
+}
+.k-pay-back svg { width: 18px; height: 18px; }
+/* Dubbele-class-selector (.k-btn-pay.k-btn-pay--hero) = hoger dan de base
+   .k-btn-pay uit de inline shell-<style> (die ná cluster_b.css laadt), anders
+   wint het witte base-background. Context-onafhankelijk -> werkt in Verkoop EN
+   in de afhaal-modal (die niet in .k-verkoop zit). */
+.k-btn-pay.k-btn-pay--hero {
+    width: 100%;
+    min-height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-size: 1.1rem;
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    color: var(--color-text-button);
+}
+.k-btn-pay.k-btn-pay--hero svg { width: 24px; height: 24px; }
+/* Compact te-betalen-bedrag boven de knoppen (afhaal-modal). */
+.k-pay-amount {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: var(--space-sm, 8px);
+    font-size: 0.95rem;
+    color: var(--color-text-light);
+}
+.k-pay-amount .amt {
+    font-weight: 700;
+    font-size: 1.15rem;
+    color: var(--color-text-accent);
+}
+.k-pay-duo {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-sm, 8px);
+    margin-top: var(--space-sm, 8px);
+}
+.k-pay-duo .k-btn-pay {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+.k-pay-duo .k-btn-pay svg { width: 20px; height: 20px; }
+.k-pay-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    padding: 8px 2px;
+    border: none;
+    background: none;
+    color: var(--color-text-accent);
+    font: 600 0.9rem var(--font-ui, sans-serif);
+    cursor: pointer;
+}
+.k-pay-link:disabled { opacity: 0.5; cursor: default; }
+
+/* ---- Sub-balk onder de top-tabs ----
+   Kassa: knop "Plan deze bestelling in" / "Terug naar verkoop".
+   Orders: sub-schakelaar Afhalen | Geschiedenis. */
+.k-subbar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm, 8px);
+    margin-bottom: var(--space-md, 12px);
+}
+.k-subbar[hidden] { display: none; }
+
+/* Kassa: primaire knop (accent) en de terug-knop (subtiel). */
+.k-subbar-btn {
+    min-height: 44px;
+    padding: 0 18px;
+    border: 1px solid var(--color-accent, #c9a961);
+    border-radius: var(--radius-md, 8px);
+    background: var(--color-accent, #c9a961);
+    color: var(--color-text-button, #fff);
+    font: 600 0.95rem var(--font-ui, sans-serif);
+    cursor: pointer;
+}
+.k-subbar-btn[hidden] { display: none; }
+.k-subbar-back {
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--color-border-light, #e8ddd0);
+    border-radius: var(--radius-md, 8px);
+    background: transparent;
+    color: var(--color-text-accent, #a6893f);
+    font: 600 0.95rem var(--font-ui, sans-serif);
+    cursor: pointer;
+}
+.k-subbar-back[hidden] { display: none; }
+.k-subbar-btn:focus-visible,
+.k-subbar-back:focus-visible,
+.k-subseg-btn:focus-visible {
+    outline: 2px solid var(--color-accent, #c9a961);
+    outline-offset: 2px;
+}
+
+/* Orders: segmented sub-schakelaar (zelfde uitstraling als de top-tabs). */
+.k-subbar--seg {
+    display: inline-flex;
+    gap: 0;
+    border: 1px solid var(--color-border-light, #e8ddd0);
+    border-radius: var(--radius-md, 8px);
+    overflow: hidden;
+    background: var(--color-background-light, #fff);
+    width: fit-content;
+}
+.k-subbar--seg[hidden] { display: none; }
+.k-subseg-btn {
+    min-height: 44px;
+    padding: 0 22px;
+    border: none;
+    border-right: 1px solid var(--color-border-light, #e8ddd0);
+    background: transparent;
+    font: 600 0.9rem var(--font-ui, sans-serif);
+    color: var(--color-text, #3d3526);
+    cursor: pointer;
+}
+.k-subseg-btn:last-child { border-right: none; }
+.k-subseg-btn.is-active {
+    background: var(--color-accent, #c9a961);
+    color: var(--color-text-button, #fff);
+}
+
+/* ---- Bestelformulier: opmerkingen-textarea (matcht de .k-input-look). ---- */
+.k-textarea {
+    width: 100%;
+    min-height: 64px;
+    border: 1px solid var(--color-border, #d4c5b0);
+    border-radius: var(--radius-md, 8px);
+    padding: 10px 12px;
+    font: 400 0.95rem var(--font-ui, sans-serif);
+    background: var(--color-background, #faf8f4);
+    color: var(--color-text, #3d3526);
+    resize: vertical;
+}
+.k-textarea::placeholder { color: var(--color-text-light, #7a6f5f); }
+.k-textarea:focus {
+    outline: none;
+    border-color: var(--color-accent, #c9a961);
+    background: var(--color-background-light, #fff);
+}
+.k-hint {
+    margin-top: var(--space-xs, 4px);
+    font-size: 0.78rem;
+    color: var(--color-text-light, #7a6f5f);
+}
+
+/* ---- Conditioneel tijdslot: chips (alleen bij tijdsblokken-aan). ---- */
+.k-slot-block { margin-top: var(--space-sm, 8px); }
+.k-slot-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs, 4px);
+}
+.k-slot-chip {
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--color-border, #d4c5b0);
+    border-radius: var(--radius-md, 8px);
+    background: var(--color-background-light, #fff);
+    font: 600 0.85rem var(--font-ui, sans-serif);
+    color: var(--color-text, #3d3526);
+    cursor: pointer;
+}
+.k-slot-chip.is-active {
+    background: var(--color-accent, #c9a961);
+    border-color: var(--color-accent, #c9a961);
+    color: var(--color-text-button, #fff);
+}
+.k-slot-chip.is-full,
+.k-slot-chip:disabled {
+    opacity: 0.4;
+    cursor: default;
+    text-decoration: line-through;
+}
+.k-slot-chip:focus-visible {
+    outline: 2px solid var(--color-accent, #c9a961);
+    outline-offset: 2px;
+}
+
+/* ---- Geschiedenis-lijst (read-only): datum-kopjes + bedrag + retour-badge. ---- */
+.k-hist-daglabel {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--color-text-light, #7a6f5f);
+    font-weight: 700;
+    margin: var(--space-md, 12px) 0 var(--space-sm, 8px);
+}
+.k-hist-amount {
+    font-weight: 700;
+    font-size: 1.02rem;
+    color: var(--color-text-accent, #a6893f);
+    white-space: nowrap;
+}
+.k-afhaal-card.is-refunded {
+    opacity: 0.75;
+    border-left-color: var(--color-error, #c17a6b);
+}
+.k-hist-refunded {
+    display: inline-block;
+    margin-top: var(--space-xs, 4px);
+    padding: 2px 8px;
+    border-radius: var(--radius-md, 8px);
+    background: var(--color-error-light-bg, rgba(193, 122, 107, 0.15));
+    color: var(--color-error, #c17a6b);
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+/* ---- Retour-sheet (COMMIT_4b) ---- */
+.k-afhaal-card.is-returnable { cursor: pointer; }
+.k-afhaal-card.is-returnable:hover { border-color: var(--color-accent, #c9a961); }
+.k-retour-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.4);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: var(--k-z-venster-achter);
+}
+.k-retour-sheet {
+    width: 100%;
+    max-width: 480px;
+    background: var(--color-background-light, #fff);
+    border-radius: var(--radius-lg, 10px) var(--radius-lg, 10px) 0 0;
+    padding: var(--space-lg, 20px);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm, 8px);
+    max-height: 85vh;
+    overflow-y: auto;
+    box-shadow: 0 -8px 30px var(--color-shadow, rgba(0, 0, 0, 0.18));
+}
+.k-retour-title {
+    font-family: var(--font-heading, serif);
+    font-size: 1.2rem;
+    color: var(--color-text-accent, #a6893f);
+}
+.k-retour-amount {
+    font-weight: 700;
+    font-size: 1.3rem;
+    color: var(--color-text, #3d3526);
+}
+.k-retour-methodes {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs, 4px);
+}
+.k-retour-radio {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm, 8px);
+    min-height: 44px;
+    color: var(--color-text, #3d3526);
+}
+.k-retour-radio.is-disabled { color: var(--color-text-light, #7a6f5f); }
+
+/* ---- Topbar: bedrijfslogo i.p.v. de "K" (COMMIT_5) ---- */
+.k-brand-logo-img {
+    height: 34px;
+    max-width: 120px;
+    border-radius: var(--radius-md, 8px);
+    object-fit: contain;
+    display: block;
+}
+
+/* Telefoon: knop en sub-schakelaar vol breed. */
+@media (max-width: 640px) {
+    .k-subbar-btn { flex: 1; }
+    .k-subbar--seg { width: 100%; }
+    .k-subseg-btn { flex: 1; padding: 0 8px; }
+}
+
+/* ---- Upsell: extra artikelen op de afhaal-kaart (COMMIT_3) ---- */
+/* Knop in het actiepaneel (beide kaart-varianten). Gestippelde accent-rand
+   onderscheidt 'm van de gevulde betaalknoppen; touch-target >= 48px. */
+.k-btn-extra {
+    width: 100%;
+    min-height: 48px;
+    margin-bottom: var(--space-md, 12px);
+    border: 1px dashed var(--color-accent, #c9a961);
+    border-radius: var(--radius-md, 8px);
+    background: var(--color-background-light, #fff);
+    color: var(--color-text-accent, #a6893f);
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.k-btn-extra:hover { background: var(--color-accent-light, #e5d4a8); }
+/* Client-side subregel "waarvan EUR X extra artikelen" onder de knop. */
+.k-pay-sub {
+    font-size: 0.82rem;
+    color: var(--color-text-light, #7a6f5f);
+    margin: -4px 0 var(--space-sm, 8px);
+}
+
+/* Sheet hergebruikt .k-retour-sheet; de picker krijgt een eigen scrollzone
+   zodat de running-list + totaal + knoppen altijd zichtbaar blijven. */
+.k-upsell-picker {
+    max-height: 42vh;
+    overflow-y: auto;
+    border: 1px solid var(--color-accent-light, #e5d4a8);
+    border-radius: var(--radius-md, 8px);
+    padding: var(--space-xs, 4px);
+}
+.k-sheet-added-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs, 4px);
+}
+.k-sheet-added {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm, 8px);
+    padding: 10px 12px;
+    border: 1px solid var(--color-accent-light, #e5d4a8);
+    border-radius: var(--radius-md, 8px);
+    background: var(--color-background-light, #fff);
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--color-text, #3d3526);
+}
+.k-sheet-added .amt {
+    margin-left: auto;
+    color: var(--color-text-accent, #a6893f);
+    white-space: nowrap;
+}
+.k-sheet-total {
+    display: flex;
+    justify-content: space-between;
+    padding-top: var(--space-sm, 8px);
+    border-top: 1px solid var(--color-accent-light, #e5d4a8);
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--color-text, #3d3526);
+}
+.k-sheet-total .amt { color: var(--color-text-accent, #a6893f); }
+
+/* ---- Grote gecentreerde kassa-modal (order-detail #5 + artikelen toevoegen #2) ----
+   Eén gedeelde schil: donkere scrim, gecentreerd wit paneel met een kop-rij
+   (titel + sluiten) en een scrollende body. Vervangt de inline-uitklap op de
+   afhaal-kaart. Aparte classes (niet .k-retour-*, die is een bottom-sheet en wordt
+   ook door geschiedenis-retour gedeeld). */
+.k-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-lg, 20px);
+    z-index: var(--k-z-venster);
+}
+.k-modal {
+    width: 100%;
+    max-width: 680px;
+    max-height: 88vh;
+    background: var(--color-background-light);
+    border-radius: var(--radius-xl, 14px);
+    box-shadow: 0 18px 50px var(--color-shadow, rgba(0, 0, 0, 0.3));
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+.k-modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm, 8px);
+    flex-shrink: 0;
+    padding: var(--space-md, 12px) var(--space-lg, 20px);
+    border-bottom: 1px solid var(--color-border-light);
+}
+.k-modal-title {
+    font-family: var(--font-heading, serif);
+    font-size: 1.3rem;
+    color: var(--color-text-accent);
+}
+.k-modal-close {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: transparent;
+    color: var(--color-text-light);
+    cursor: pointer;
+}
+.k-modal-close svg { width: 22px; height: 22px; }
+.k-modal-body {
+    padding: var(--space-lg, 20px);
+    overflow-y: auto;
+    min-height: 0;
+}
+/* Vaste voet: actieknoppen blijven in beeld terwijl de body scrollt. */
+.k-modal-foot {
+    display: flex;
+    gap: var(--space-sm, 8px);
+    flex-shrink: 0;
+    padding: var(--space-md, 12px) var(--space-lg, 20px);
+    border-top: 1px solid var(--color-border-light);
+}
+.k-modal-foot > button {
+    flex: 1;
+    margin: 0;
+}
+/* Status + afhaalmoment-regel bovenin de detail-modal. */
+.k-modal-info {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-sm, 8px);
+    margin-bottom: var(--space-md, 12px);
+    font-size: 0.85rem;
+    color: var(--color-text-light);
+}
+
+/* ---- Touch-modus: categorie-accordion in de kassa-picker ----
+   De gedeelde picker draait in de kassa met collapsibleCategories=true: de
+   horizontaal scrollende categorie-balk wordt een knop die de categorieen INLINE
+   eronder openklapt (2-koloms grid). CSS-only nieuw; alleen actief waar de
+   collapsible-markup rendert (kassa). De backoffice order-detail-modal draait met
+   de flag uit en laadt deze file sowieso niet -> ongewijzigd. */
+.pos-cat-trigger {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm, 8px);
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 44px;
+    margin-top: 0;
+    padding: 0 5px 0 14px;
+    border: 1px solid var(--color-border, #d8c5b6);
+    border-radius: var(--radius-md, 8px);
+    background: var(--color-background-light, #fff);
+    color: var(--color-text, #452b17);
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.pos-cat-trigger.is-open { border-color: var(--color-accent, #b45309); }
+.pos-cat-trigger-label { flex: 1; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Kassa-picker: zoekbalk links, categorie-knop rechts (gelijke hoogte 44px).
+   order=-1 zet de zoekbalk vooraan; margin-left:0 neutraliseert de margin-left:auto
+   uit pos.css zodat de categorie-knop (flex:1) groeit en rechts uitlijnt. Alleen
+   actief waar cluster_b.css laadt (kassa), de gedeelde picker-DOM blijft ongemoeid. */
+.pos-tabbar-row .pos-search-bar { order: -1; margin-left: 0; }
+/* Chevron in een accent-blokje, zelfde taal als de "+"-knoppen (pos-add-btn). */
+.pos-cat-trigger-chev {
+    flex-shrink: 0;
+    width: 38px;
+    height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-md, 8px);
+    background: var(--color-accent, #b45309);
+    color: var(--color-text-button, #fff);
+    font-size: 0.85rem;
+}
+/* A4: quick-categorie-rij + "Alle categorieën"-paneel staan in categorie_paneel.css. */
+
+/* ---- Viewport-lock hoogte-keten (ALLEEN Verkoop, via .k-pos-fit) ----
+   De schil is viewport-locked (zie body.kassa/.k-content/.k-panel in
+   _shell_styles.html). Hier hangt de keten door naar het productraster zodat dat
+   INTERN scrollt en mandje + betaalknoppen altijd in beeld blijven, ZONDER
+   magic-number. Bewust gescoopt op `.k-pos-fit` (alleen de Verkoop-root), NIET op
+   `.k-verkoop`: de Bestelling-modus deelt `.k-verkoop` maar heeft een form-zware
+   `.pos-main` (klant/levering/tijdslot/notities + picker) die niet in één viewport
+   past en juist moet scrollen (zie `section[data-panel="bestelling"]` in
+   _shell_styles.html). pos.css blijft op de worklist, dus alles hier. */
+.k-pos-fit.pos-layout {
+    min-height: 0;
+    height: 100%;
+    overflow: hidden;
+    /* Eén rij die de volle hoogte vult (auto-rij zou inhoud-hoogte pakken en de
+       cellen niet laten vullen -> mandje-footer zou onder beeld vallen). In
+       table-mode wordt dit `auto 1fr` (banner + inhoud), zie tafels.css. */
+    grid-template-rows: 1fr;
+}
+.k-pos-fit .pos-main {
+    min-height: 0;
+}
+/* Picker = één witte kaart met een kop-rij ("Assortiment" + tools), spiegelbeeld
+   van de Mandje-kaart ernaast. De grid/list erbinnen scrollt; de kaart-rand zit op
+   de picker, niet meer op de grid (anders dubbele rand). */
+.k-pos-fit .pos-product-picker {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    height: 100%;
+    background: var(--color-background-light);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+}
+.k-pos-fit .pos-product-grid,
+.k-pos-fit .pos-product-list {
+    padding: var(--space-md);
+    overflow-y: auto;
+    flex: 1;
+    min-height: 0;
+}
+/* ROOT-CAUSE FIX (iPad + smalle schermen): de kassa-schil is viewport-locked
+   (body.kassa/.k-content/.k-panel = flex-kolom, _shell_styles). pos.css zet
+   `.pos-layout{margin:0 auto}` voor centreren in een block-layout - maar als
+   flex-item in die flex-kolom betekent auto-marge: NIET stretchen, krimp naar
+   content. Daardoor klapte pos-main/picker in tot ~173px -> grid 1 kolom.
+   width:100% dwingt de volle breedte terug (max-width:1200 blijft cappen +
+   centreren op brede schermen). Reproductie + verificatie in WebKit:
+   @810px -> 3 kol, @1400px -> 7 kol. */
+.k-verkoop.pos-layout {
+    width: 100%;
+}
+/* Rijen op content-hoogte (vangnet, geen kwaad op desktop). */
+.k-verkoop .pos-product-grid {
+    grid-auto-rows: max-content;
+    align-content: start;
+}
+/* Mandje vult de cel-hoogte: alleen de regellijst scrollt intern, de footer
+   (totalen + Afrekenen + Tafel opslaan/Mandje legen + betaalknoppen) blijft ALTIJD
+   in beeld - ook bij veel artikelen en in de betaalstap. Alleen onder de
+   viewport-lock (tablet+); telefoon houdt zijn drawer-gedrag. */
+@media (min-width: 769px) {
+    /* Productblok én checkout-blok vullen allebei de volle 1fr-rijhoogte
+       (pos.css zet .pos-layout op align-items:start = inhoud-hoogte; hier beide
+       grid-cellen weer stretchen zodat de kaarten exact even hoog zijn). */
+    .k-pos-fit .pos-main {
+        align-self: stretch;
+    }
+    .k-pos-fit .pos-summary {
+        align-self: stretch;
+        min-height: 0;
+    }
+    .k-pos-fit .pos-summary-inner {
+        max-height: none;
+        height: 100%;
+        min-height: 0;
+    }
+    .k-pos-fit .pos-order-lines {
+        max-height: none;
+        flex: 1;
+        min-height: 0;
+    }
+    /* Footer (totalen + knoppen) krimpt nooit: regellijst absorbeert de hoogte,
+       de knoppen blijven altijd volledig in beeld. */
+    .k-pos-fit .pos-summary-footer {
+        flex: 0 0 auto;
+    }
+}
+
+/* ---- Compacte picker-knoppen (kassa, via .k-verkoop) ----
+   Geldt voor Verkoop EN Bestelling (beide .k-verkoop): zoekknop krijgt een rand
+   zoals de invoervelden; de categorie-knop wordt alleen de gouden chevron (label
+   verborgen, opent de dropdown op klik). Backoffice-picker (geen .k-verkoop) houdt
+   de brede balk. */
+.k-verkoop .pos-search-toggle {
+    border: 1px solid var(--color-border);
+    background: var(--color-background-light);
+}
+.k-verkoop .pos-cat-trigger {
+    flex: 0 0 auto;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    border: none;
+    background: none;
+}
+.k-verkoop .pos-cat-trigger-label {
+    display: none;
+}
+
+/* ---- Picker-kop uitgelijnd op de Mandje-kop (ALLEEN Verkoop, via .k-pos-fit) ----
+   De tabbar-rij wordt een kop-rij: "Assortiment" links, zoek + categorie-chevron
+   rechts. Zelfde hoogte + onderrand als de Mandje-kop (.pos-summary-header) zodat
+   de twee kolommen horizontaal uitlijnen. Bewust op .k-pos-fit (Verkoop), NIET op
+   .k-verkoop: de Bestelling-picker deelt .k-verkoop maar staat in een scrollende
+   form zonder uitgelijnd mandje ernaast. */
+.k-pos-fit .pos-tabbar-row {
+    height: 56px;
+    min-height: 56px;
+    padding: 0 var(--space-md);
+    border-bottom: 1px solid var(--color-border-light);
+    gap: var(--space-sm, 8px);
+}
+/* "Assortiment"-label: alleen in Verkoop (x-show toont 'm ook in Bestelling, daar
+   verbergen via display:none; .k-pos-fit zet 'm weer aan). */
+.pos-picker-heading {
+    display: none;
+}
+.k-pos-fit .pos-picker-heading {
+    display: block;
+    margin: 0 auto 0 0;
+    font-family: var(--font-heading);
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--color-text-accent);
+}
+/* Mandje-kop exact even hoog als de picker-kop -> horizontale uitlijning.
+   Hogere specificiteit (.pos-summary .pos-summary-header) zodat dit wint van de
+   inline shell-regel; titel-marge weg zodat "Mandje" gelijk staat met "Assortiment"
+   (de base .pos-section-title heeft margin-bottom die 'm anders omhoog duwt). */
+.k-pos-fit .pos-summary .pos-summary-header {
+    height: 56px;
+    min-height: 56px;
+    padding-top: 0;
+    padding-bottom: 0;
+}
+.k-pos-fit .pos-summary-header .pos-section-title {
+    margin: 0;
+}
+/* Tools rechts, in mockup-volgorde: zoekknop dan chevron. */
+.k-pos-fit .pos-tabbar-row .pos-search-bar {
+    order: 2;
+    margin-left: 0;
+}
+.k-pos-fit .pos-cat-trigger {
+    order: 3;
+}
+
+/* ---- Geschiedenis: kaart open/dicht klappen + read-only inhoud ---- */
+.k-afhaal-row { cursor: pointer; }
+.k-afhaal-chev { transition: transform 0.15s ease; }
+.k-afhaal-chev.is-open { transform: rotate(90deg); }
+.k-hist-content {
+    margin-top: var(--space-sm);
+    padding-top: var(--space-sm);
+    border-top: 1px dashed var(--color-border-light);
+}
+.k-hist-line { align-items: center; }
+.k-hist-line-qty {
+    font-size: 0.85rem;
+    color: var(--color-text-light);
+    font-variant-numeric: tabular-nums;
+}
+.k-hist-nolines {
+    font-size: 0.85rem;
+    color: var(--color-text-light);
+    padding: var(--space-sm) 0;
+}
+.k-hist-retour-btn {
+    margin-top: var(--space-sm);
+    width: 100%;
+    min-height: 42px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-background-dark);
+    color: var(--color-text-light);
+    font: 600 0.9rem var(--font-ui);
+    cursor: pointer;
+}
+
+/* ---- Orders-balk: schakelaar Afhalen|Geschiedenis links, tools rechts ---- */
+.k-orders-bar {
+    width: 100%;
+    max-width: 1024px;
+    margin: 0 auto var(--space-md);
+    flex-wrap: wrap;
+    row-gap: var(--space-sm);
+}
+/* Tools-groep (uitklap-zoek + Nieuwe bestelling) duwt naar rechts. */
+.k-orders-tools {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm, 8px);
+}
+.k-orders-search-wrap {
+    display: flex;
+    align-items: center;
+}
+/* Icoonknop met rand (zoals de picker-zoekknop); klapt uit naar het veld. */
+.k-orders-search-toggle {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-background-light);
+    color: var(--color-text-light);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+.k-orders-search-toggle svg {
+    width: 20px;
+    height: 20px;
+}
+/* Inklapbaar veld: dicht = breedte 0 (icoon zichtbaar), open = uitgeklapt.
+   Hogere specificiteit dan .k-afhaal-search (shell-inline) zodat dit wint. */
+.k-orders-bar .k-orders-search {
+    height: 44px;
+    width: 0;
+    min-width: 0;
+    padding: 0;
+    border-width: 0;
+    opacity: 0;
+    margin-bottom: 0;
+    transition: width 250ms ease, opacity 150ms ease;
+}
+.k-orders-bar .k-orders-search-wrap.is-open .k-orders-search {
+    width: 240px;
+    padding: 0 14px;
+    border-width: 1px;
+    opacity: 1;
+}
+/* Omkaderd wit paneel om de orders-/verkopenlijst (aankleding). */
+.k-orders-panel {
+    background: var(--color-background-light);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-lg);
+    padding: var(--space-md);
+    box-shadow: var(--shadow-sm);
+    /* Viewport-lock: afhalen/geschiedenis-lijst scrollt intern i.p.v. de pagina
+       (de schil is op 100dvh vastgezet, zie _shell_styles.html). */
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+/* Mandje-regel = Variant A: één strakke rij (stepper links, info, prijs, kruis
+   rechts), geen productplaatje, via .pos-order-line--flat. Geldt in alle
+   kassa-mandjes (verkoop, bestelling, afhaal-bewerken, geschiedenis) én de
+   kassa-styleguide-demo; erft de enkele-rij-layout uit de pos.css-base. */
+.pos-order-line--flat .pos-remove-btn {
+    width: 44px;
+    height: 44px;
+}
+/* Regelprijs in de huisstijl-accentkleur i.p.v. de base-success-groen. */
+.pos-order-line--flat .pos-order-line-price {
+    color: var(--color-text-accent);
+}
+
+/* ---- Compact mandje-checkout ----
+   Groot totaal rechts + subtotaal/btw klein ernaast (1 rij i.p.v. 3), en de twee
+   secundaire acties (Tafel opslaan / Mandje legen) naast elkaar i.p.v. gestapeld.
+   Scheelt verticale ruimte zodat er meer artikelen in beeld passen. */
+.k-totaal {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-sm, 8px);
+    margin-bottom: var(--space-sm, 8px);
+}
+.k-totaal-sub {
+    display: flex;
+    flex-direction: column;
+    font-size: 0.72rem;
+    line-height: 1.3;
+    color: var(--color-text-light);
+}
+.k-totaal-groot {
+    font-family: var(--font-heading, serif);
+    font-weight: 700;
+    font-size: 1.4rem;
+    color: var(--color-text);
+    white-space: nowrap;
+}
+.k-cart-acties {
+    display: flex;
+    gap: var(--space-sm, 8px);
+    margin-top: var(--space-sm, 8px);
+}
+
+/* ---- Afhaal-order: bewerkbaar inhoud-lijstje (COMMIT_2 read-only -> COMMIT_5 edit) ----
+   In het open afhaal-paneel, boven de afreken-acties: wat zit er in de order
+   (naam, aantal, opties, tekst-op-product, regelprijs) + per regel een stepper
+   en verwijder-kruisje. Hergebruikt de Variant A-mandje-regel-classes
+   (.pos-order-line--flat/.pos-qty-*/.pos-remove-btn/.pos-order-line-*);
+   alleen de wrapper, kop, het "Nieuw totaal" en het contant-terug-paneel zijn
+   nieuw. Anker: PLAN_KASSA_AFHAAL_INHOUD_MOCKUP.html. */
+.k-afhaal-content {
+    margin-bottom: var(--space-md, 12px);
+    padding-bottom: var(--space-sm, 8px);
+    border-bottom: 1px solid var(--color-border-light);
+}
+.k-afhaal-content-cap {
+    display: block;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--color-text-light);
+    font-weight: 600;
+    margin-bottom: var(--space-sm, 8px);
+}
+/* Inhoud-regels = Variant A enkele rij (.pos-order-line--flat); erven de
+   enkele-rij-layout uit de pos.css-base. Alleen de scheidingslijn-uitzondering op
+   de laatste regel is afhaal-specifiek. */
+.k-afhaal-content .pos-order-line:last-child { border-bottom: none; }
+.k-afhaal-content-total {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: var(--space-sm, 8px);
+    font-weight: 700;
+}
+.k-afhaal-content-total .amt { font-size: 1.1rem; color: var(--color-text-accent); }
+.k-afhaal-content-total .was {
+    font-size: 0.8rem;
+    font-weight: 400;
+    color: var(--color-text-light);
+    text-decoration: line-through;
+    margin-right: var(--space-xs, 4px);
+}
+/* Contant-terug-paneel: rustige spatie boven de bevestigknop. */
+.k-afhaal-terug { margin-top: var(--space-sm, 8px); }
+
+/* =====================================================================
+   Kassa-datumkiezer (maandkalender) — vervangt de native <input type="date">
+   in het "Nieuwe bestelling"-formulier. Eigen .k-cal-prefix (geen webshop-
+   classes); tokens-only, 44px tap-targets, status leesbaar aan kleur EN tekst.
+   Structuur-patroon geleend van templates/webshop/products/_date_bar.html,
+   volledig in de kassa-look (gouden accent). Zie static/js/kassa/datepicker.js.
+   ===================================================================== */
+
+/* DICHT: het datumveld/knop dat de native box vervangt. */
+.k-datefield {
+    width: 100%;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm, 8px);
+    border: 1px solid var(--color-border, #d4c5b0);
+    border-radius: var(--radius-md, 8px);
+    padding: 0 12px;
+    background: var(--color-background, #faf8f4);
+    color: var(--color-text, #3d3526);
+    font: 400 0.95rem var(--font-ui, sans-serif);
+    cursor: pointer;
+    margin-bottom: var(--space-sm, 8px);
+    text-align: left;
+}
+.k-datefield:focus-visible {
+    outline: 2px solid var(--color-accent, #c9a961);
+    outline-offset: 2px;
+}
+.k-datefield.is-open {
+    border-color: var(--color-accent, #c9a961);
+    background: var(--color-background-light, #fff);
+}
+.k-datefield-icon {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    color: var(--color-text-accent, #a6893f);
+}
+.k-datefield-label { flex: 1; min-width: 0; }
+.k-datefield--empty .k-datefield-label { color: var(--color-text-light, #7a6f5f); }
+.k-datefield--chosen .k-datefield-label {
+    color: var(--color-text, #3d3526);
+    font-weight: 600;
+}
+.k-datefield-chev {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    color: var(--color-text-light, #7a6f5f);
+    transition: transform 0.15s ease;
+}
+.k-datefield.is-open .k-datefield-chev { transform: rotate(180deg); }
+
+/* De afhaallocatie-select staat direct onder het datumveld: geef hem dezelfde
+   chevron (glyph + plek, 12px van rechts) zodat datum + locatie een gelijk paar
+   vormen i.p.v. de native OS-pijl. Element-qualified (select.k-select, 0-2-1)
+   zodat het .k-input-`background`-shorthand de chevron niet wegpoetst, ook niet
+   op :focus. */
+.k-verkoop select.k-select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-left: 40px;
+    padding-right: 36px;
+    background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23a6893f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z'/%3E%3Ccircle cx='12' cy='10' r='3'/%3E%3C/svg%3E"),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%237a6f5f' stroke-width='2.5'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat, no-repeat;
+    background-position: left 12px center, right 12px center;
+    background-size: 20px 20px, 14px 14px;
+}
+.k-verkoop select.k-select:focus {
+    background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23a6893f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z'/%3E%3Ccircle cx='12' cy='10' r='3'/%3E%3C/svg%3E"),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%237a6f5f' stroke-width='2.5'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat, no-repeat;
+    background-position: left 12px center, right 12px center;
+    background-size: 20px 20px, 14px 14px;
+}
+
+/* OPEN: de maandkalender-kaart (inline, klapt onder het veld uit). */
+.k-cal {
+    border: 1px solid var(--color-border-light, #e8ddd0);
+    border-radius: var(--radius-lg, 10px);
+    background: var(--color-background-light, #fff);
+    padding: var(--space-md, 12px);
+    margin-bottom: var(--space-sm, 8px);
+    box-shadow: var(--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.05));
+}
+.k-cal-empty {
+    text-align: center;
+    padding: var(--space-md, 12px) 0;
+    font-size: 0.85rem;
+    color: var(--color-text-light, #7a6f5f);
+}
+.k-cal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--space-sm, 8px);
+}
+.k-cal-title {
+    font-family: var(--font-heading, serif);
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--color-text-accent, #a6893f);
+}
+.k-cal-nav {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--color-border-light, #e8ddd0);
+    border-radius: var(--radius-md, 8px);
+    background: var(--color-background-light, #fff);
+    color: var(--color-text-accent, #a6893f);
+    font-size: 1.3rem;
+    line-height: 1;
+    cursor: pointer;
+}
+.k-cal-nav:hover { border-color: var(--color-accent, #c9a961); }
+.k-cal-nav:disabled { opacity: 0.35; cursor: default; }
+.k-cal-nav:focus-visible {
+    outline: 2px solid var(--color-accent, #c9a961);
+    outline-offset: 2px;
+}
+.k-cal-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: var(--space-xs, 4px);
+    margin-bottom: var(--space-xs, 4px);
+}
+.k-cal-weekday {
+    text-align: center;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-text-light, #7a6f5f);
+    padding: 4px 0;
+}
+.k-cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: var(--space-xs, 4px);
+}
+
+/* Eén dag-cel (button): >= 44px tap-target, radius-ladder, accent-taal. */
+.k-cal-day {
+    position: relative;
+    min-height: 44px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-md, 8px);
+    background: transparent;
+    color: var(--color-text, #3d3526);
+    font: 600 0.92rem var(--font-ui, sans-serif);
+    cursor: default;
+    appearance: none;
+    -webkit-appearance: none;
+}
+.k-cal-day-num { line-height: 1; }
+/* Status-labeltje ("dicht"): absoluut onderin de cel zodat het de celgrootte
+   NIET beinvloedt (anders rekt het de kolom/rij op en krimpt de rest). Het
+   dagnummer blijft in alle cellen identiek gecentreerd. */
+.k-cal-day-tag {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 3px;
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none;
+    font-size: 0.5rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0;
+    line-height: 1;
+}
+
+/* Beschikbare dag: aanklikbaar, zachte accent-rand, accent-tekst. */
+.k-cal-day.is-available {
+    cursor: pointer;
+    border-color: var(--color-accent-light, #e5d4a8);
+    background: var(--color-background, #faf8f4);
+    color: var(--color-text-accent, #a6893f);
+}
+.k-cal-day.is-available:hover {
+    border-color: var(--color-accent, #c9a961);
+    background: var(--color-accent-light-bg, rgba(199, 154, 74, 0.18));
+}
+
+/* Vandaag: extra accent-rand + label "vandaag" (kleur EN tekst). */
+.k-cal-day.is-today {
+    border-color: var(--color-accent, #c9a961);
+    border-width: 2px;
+}
+.k-cal-day.is-today .k-cal-day-tag { color: var(--color-text-accent, #a6893f); }
+
+/* Gekozen dag: accent-gevuld, witte tekst. */
+.k-cal-day.is-selected {
+    background: var(--color-accent, #c9a961);
+    border-color: var(--color-accent, #c9a961);
+    color: var(--color-text-button, #fff);
+}
+.k-cal-day.is-selected .k-cal-day-tag { color: var(--color-text-button, #fff); }
+
+/* Gesloten dag (sluiting/feestdag): grijs, line-through + label "dicht". */
+.k-cal-day.is-closed {
+    color: var(--color-text-light, #7a6f5f);
+    background: var(--color-background-dark, #f5f1eb);
+    cursor: default;
+    opacity: 0.7;
+}
+.k-cal-day.is-closed .k-cal-day-num { text-decoration: line-through; }
+.k-cal-day.is-closed .k-cal-day-tag { color: var(--color-text-light, #7a6f5f); }
+
+/* Niet-beschikbaar (verleden of dichte weekdag, niet als sluiting gemarkeerd):
+   gedempt, niet klikbaar. CalendarUtils levert geen aparte verleden-flag. */
+.k-cal-day.is-unavailable {
+    color: var(--color-text-light, #7a6f5f);
+    opacity: 0.4;
+    cursor: default;
+}
+
+/* Lege cel (vorige/volgende maand): onzichtbaar, neemt wel ruimte. */
+.k-cal-day.is-empty { visibility: hidden; }
+
+.k-cal-day:focus-visible {
+    outline: 2px solid var(--color-accent, #c9a961);
+    outline-offset: 2px;
+}
+
+/* Legenda onder de kalender — status aan kleur EN tekst. */
+.k-cal-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm, 8px) var(--space-md, 12px);
+    margin-top: var(--space-sm, 8px);
+    padding-top: var(--space-sm, 8px);
+    border-top: 1px solid var(--color-border-light, #e8ddd0);
+    font-size: 0.72rem;
+    color: var(--color-text-light, #7a6f5f);
+}
+.k-cal-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.k-cal-legend i {
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    display: inline-block;
+    border: 1px solid var(--color-border, #d4c5b0);
+}
+.k-cal-legend i.lg-avail {
+    background: var(--color-background, #faf8f4);
+    border-color: var(--color-accent-light, #e5d4a8);
+}
+.k-cal-legend i.lg-today { border: 2px solid var(--color-accent, #c9a961); }
+.k-cal-legend i.lg-sel {
+    background: var(--color-accent, #c9a961);
+    border-color: var(--color-accent, #c9a961);
+}
+.k-cal-legend i.lg-closed { background: var(--color-background-dark, #f5f1eb); }

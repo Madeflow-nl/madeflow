@@ -1,0 +1,25 @@
+{% load i18n static %}
+{% comment %}
+Bestelstart met een cadeau uit de mail: vertelt wat er gebeurt ("kies waar en
+wanneer"), zonder extra knop. De locatie- en datumkeuze eronder blijven de
+enige acties. Leest $store.gift (checkout-gift-state.js + gift-cart.js).
+{% endcomment %}
+<div x-data class="gift-landing-wrap">
+    {% include "webshop/includes/_gift_notice.html" %}
+    <template x-if="$store.gift && $store.gift.active">
+        <div class="gift-landing" role="status">
+            <img class="gift-landing-photo"
+                 src="{% static 'img/gifts/broodje-gouden-strik.webp' %}"
+                 alt="{% translate "Een broodje met een gouden strik" %}"
+                 width="72"
+                 height="72">
+            <div class="gift-landing-body">
+                <p class="gift-landing-title">{% translate "Je cadeautje zit in je mandje" %}</p>
+                <p class="gift-landing-text">{% translate "Kies hieronder waar en wanneer je je cadeautje komt ophalen." %}</p>
+                <p class="gift-cart-error"
+                   x-show="$store.gift.error && !$store.gift.pending"
+                   x-text="$store.gift.error"></p>
+            </div>
+        </div>
+    </template>
+</div>

@@ -1,0 +1,144 @@
+/* Handheld: de vensters met een cijferblok (PLAN_KASSA_HANDHELD COMMIT_15). Splitsen, Korting geven,
+ * Losse verkoop en Cadeaubon delen de schil .pos-free-modal (_picker_diversen.css); op de handheld wordt
+ * dat een blad over de hele breedte vanaf de onderkant, zoals het mandje en het keuzeblad, in papier en
+ * inkt. Sluitknop als bon-blokje rechtsboven (44x44), toetsen en keuzes als bon-blokjes (rij 52),
+ * gekozen in inkt (zoals de tabs van het keuzeblad), ingedrukt in het goud van de bon, kleur van de zaak
+ * alleen op de hoofdknop. Alleen op een smal scherm; geen gedrag, geen bedragen en geen betaallogica.
+ */
+
+@media (max-width: 640px) {
+    /* Blad vanaf de onderkant: één duim haalt alle toetsen. */
+    body.kassa .pos-free-modal-overlay {
+        align-items: flex-end;
+        padding: 0;
+    }
+
+    body.kassa .pos-free-modal {
+        max-width: none;
+        max-height: 100dvh;
+        padding: 14px 10px 12px;
+        border-radius: var(--hh-r-paneel) var(--hh-r-paneel) 0 0;
+        background: var(--k-bon-papier);
+        box-shadow: none;
+        color: var(--k-bon-inkt);
+        overscroll-behavior: contain;
+    }
+
+    body.kassa .pos-free-modal-close {
+        top: 8px;
+        right: 8px;
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        border: 2px solid var(--k-bon-rand);
+        border-radius: var(--hh-r-tegel);
+        background: var(--k-bon-papier);
+        color: var(--k-bon-inkt);
+        font-size: 24px;
+    }
+
+    /* Titel op de hoogte van de sluitknop, met de stippellijn van de bon eronder. */
+    body.kassa .pos-free-modal-title {
+        min-height: 44px;
+        margin: -6px 52px 10px 4px;
+        display: flex;
+        align-items: center;
+        color: var(--k-bon-inkt);
+        font-weight: 700;
+    }
+
+    body.kassa .pos-free-amount-display {
+        border-top: 1.5px dashed var(--k-bon-lijn);
+        color: var(--k-bon-inkt);
+        font-variant-numeric: tabular-nums;
+    }
+
+    body.kassa .pos-free-vat-note,
+    body.kassa .pos-free-qty-label,
+    body.kassa .pos-free-modal .k-pay-amount,
+    body.kassa .pos-free-modal .k-korting-voorbeeld { color: var(--k-bon-zacht); }
+
+    body.kassa .pos-free-modal .k-pay-amount .amt,
+    body.kassa .pos-free-qty-total { color: var(--k-bon-inkt); }
+
+    body.kassa .pos-free-numpad,
+    body.kassa .pos-free-presets,
+    body.kassa .pos-free-modal .k-korting-snel,
+    body.kassa .pos-free-modal .k-pay-duo,
+    body.kassa .pos-free-modal .k-pay-trio { gap: var(--hh-gat); }
+
+    /* Toetsen, keuzes (bedrag/procent, 5%, btw) en Aantal: bon-blokjes. */
+    body.kassa .pos-free-key,
+    body.kassa .pos-free-preset-btn,
+    body.kassa .pos-free-modal .pos-qty-btn {
+        min-height: var(--hh-rij);
+        border: 1.5px solid var(--k-bon-regel);
+        border-radius: var(--hh-r-tegel);
+        background: var(--k-card);
+        color: var(--k-bon-inkt);
+        font-weight: 700;
+    }
+
+    body.kassa .pos-free-key--back { color: var(--k-bon-zacht); }
+
+    body.kassa .pos-free-key:active,
+    body.kassa .pos-free-preset-btn:active,
+    body.kassa .pos-free-modal .pos-qty-btn:active {
+        border-color: var(--k-bon-goud-rand);
+        background: var(--k-bon-goud);
+    }
+
+    body.kassa .pos-free-preset-btn.is-active {
+        border-color: var(--k-bon-inkt);
+        background: var(--k-bon-inkt);
+        color: var(--k-bon-papier);
+    }
+
+    body.kassa .pos-free-desc,
+    body.kassa .pos-free-amount-input {
+        min-height: var(--hh-rij);
+        border: 1.5px solid var(--k-bon-regel);
+        border-radius: var(--hh-r-tegel);
+        background: var(--k-card);
+        color: var(--k-bon-inkt);
+    }
+
+    body.kassa .pos-free-desc:focus,
+    body.kassa .pos-free-amount-input:focus {
+        border-color: var(--k-bon-inkt);
+        box-shadow: none;
+    }
+
+    /* Toevoegen, Toepassen en Pin in het venster: de hoofdknop, 64 hoog. */
+    body.kassa .pos-free-add,
+    body.kassa .pos-free-modal .k-btn-pay--hero {
+        min-height: 64px;
+        border-radius: var(--hh-r-paneel);
+        font-weight: 700;
+    }
+
+    /* Contant en QR in Splitsen: bon-blokjes zoals bij afrekenen. */
+    body.kassa .pos-free-modal .k-btn-pay:not(.k-btn-pay--hero) {
+        min-height: var(--hh-rij);
+        border: 2px solid var(--k-bon-regel);
+        border-radius: var(--hh-r-tegel);
+        background: var(--k-card);
+        color: var(--k-bon-inkt);
+        font-weight: 700;
+    }
+
+    /* Offline-melding: op de handheld bovenaan in de stroom, naast de wachtrij-melding. Vast onderaan dekte hij
+     * de voet met Afrekenen af, terwijl afrekenen met contant of pin zonder terminal offline juist moet kunnen. */
+    body.kassa .offline-balk {
+        position: static;
+        padding: 6px 10px;
+        font-size: 13px;
+        line-height: 1.35;
+    }
+
+    body.kassa .kassa-wachtrij {
+        padding: 6px 10px;
+        font-size: 13px;
+    }
+}

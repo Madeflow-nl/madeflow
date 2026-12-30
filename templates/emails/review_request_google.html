@@ -1,0 +1,48 @@
+{% extends "emails/base_email.html" %}
+{% load i18n mail_taal %}
+{# Reviewverzoek Google in de mailtaal (77T014); context: voornaam, product_lines, google_review_url. #}
+{% block preheader %}
+    {% mailtaal %}
+        {% translate "Hoe was het? We horen het graag!" context "preheader" %}
+    {% endmailtaal %}
+{% endblock %}
+{% block content %}
+    {% mailtaal %}
+        {% blocktranslate asvar t_hoi with naam=voornaam %}Hoi {{ naam }},{% endblocktranslate %}
+        {% translate "We hopen dat je hebt genoten van je bestelling!" as t_genoten %}
+        {% translate "Je doet ons een groot plezier door anderen te vertellen hoe blij je van ons wordt!" as t_plezier %}
+        {% translate "Vertel je erbij wat je kocht of bakte? Dan weten anderen meteen waar ze voor kunnen komen." as t_vertel %}
+    {% endmailtaal %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">{{ t_hoi }}</h2>
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ t_genoten }}</p>
+    {% include "emails/components/_order_card_simple.html" %}
+    <p style="margin: 16px 0 0 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ t_plezier }} &#128522; {{ t_vertel }}</p>
+{% endblock %}
+{% block cta %}
+    {# Geen klikvolgen: adblockers blokkeren de Postmark-tussenlink naar Google. #}
+    {% if google_review_url %}
+        {% mailtaal %}
+            {% translate "Review achterlaten op Google" as t_review %}
+        {% endmailtaal %}
+        {% include "emails/components/_cta_button.html" with cta_url=google_review_url cta_text=t_review cta_no_track=True %}
+    {% endif %}
+{% endblock %}
+{% block extra_content %}
+    {% mailtaal %}
+        {% translate "Niet helemaal tevreden?" as t_niet_tevreden %}
+        {% translate "We lossen het graag op!" as t_oplossen %}
+    {% endmailtaal %}
+    {% include "emails/components/_contact_block.html" with contact_header=t_niet_tevreden contact_subtitle=t_oplossen %}
+{% endblock %}

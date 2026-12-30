@@ -1,0 +1,125 @@
+{% comment %}
+Shared "Voeg toe uit assortiment"-modal.
+
+Vereist op de outer Alpine scope (typisch via Object.assign(addProductMixin(), {...})):
+  showAddModal (bool)            - x-show op overlay
+  openAddModal() / closeAddModal()
+  addSearch (str)                - filter-input model
+  categories ([])                - tabs-data
+  selectedCategory (int|null)
+  availableCatalog() (method)    - gefilterde producten
+  addProductToLines(productId)
+  qtyInLines(productId)
+
+Optionele include-variabelen:
+  add_modal_title            - kop van de modal (default "Voeg toe uit assortiment")
+  add_modal_hide_trigger     - laat de standaard trigger-knop weg (eigen knop elders)
+  add_modal_intro            - uitlegzin onder de kop
+  add_modal_close_label      - label van de sluitknop (default "Klaar")
+
+Bijbehorende CSS: oe-modal-* / oe-tabs-* / oe-cat-* / scroll-chevron
+in static/webshop/css/style.css + page-scoped overrides per consumer.
+{% endcomment %}
+{% load i18n %}
+{% translate "Voeg toe uit assortiment" as standaardtitel %}
+{% translate "Klaar" as standaardsluiten %}
+{% if not add_modal_hide_trigger %}
+    <button type="button" class="oe-add-trigger" @click="openAddModal()">+ {{ standaardtitel }}</button>
+{% endif %}
+<div x-show="showAddModal"
+     x-cloak
+     class="oe-modal-overlay"
+     @click.self="closeAddModal()"
+     @keydown.escape.window="closeAddModal()">
+    <div class="oe-modal">
+        <div class="oe-modal-head">
+            <span class="oe-modal-title">{{ add_modal_title|default:standaardtitel }}</span>
+            <button type="button"
+                    class="oe-modal-x"
+                    @click="closeAddModal()"
+                    aria-label="{% translate "Sluiten" %}">×</button>
+        </div>
+        {% if add_modal_intro %}<p class="oe-modal-intro">{{ add_modal_intro }}</p>{% endif %}
+        <input type="text"
+               class="oe-add-search"
+               x-model="addSearch"
+               placeholder="{% translate "Filter producten..." %}">
+        <div class="oe-tabs-wrap"
+             x-show="categories.length > 0"
+             x-data="{ canRight: false, canLeft: false, recalc() { var el = this.$refs.tabs; if (!el || el.offsetParent === null) return; this.canRight = el.scrollWidth - el.scrollLeft - el.clientWidth > 4; this.canLeft = el.scrollLeft > 4; } }"
+             x-init="window.addEventListener('resize', () => recalc()); setTimeout(() => recalc(), 200)"
+             @oe-modal-opened.window="setTimeout(() => recalc(), 30)"
+             @oe-tabs-changed.window="$nextTick(() => recalc())">
+            <div class="oe-tabs-fade-left" x-show="canLeft" x-cloak aria-hidden="true">
+                <span class="scroll-chevron scroll-chevron--left"
+                      @click="$refs.tabs.scrollBy({left: -$refs.tabs.clientWidth * 0.7, behavior: 'smooth'})">‹</span>
+            </div>
+            <div class="oe-tabs" x-ref="tabs" @scroll="recalc()">
+                <button type="button"
+                        class="oe-tab"
+                        :class="{ active: selectedCategory === null }"
+                        @click="selectedCategory = null; window.dispatchEvent(new CustomEvent('oe-tabs-changed'))">
+                    {% translate "Alles" %}
+                </button>
+                <template x-for="cat in categories" :key="cat.id">
+                    <button type="button"
+                            class="oe-tab"
+                            :class="{ active: selectedCategory === cat.id }"
+                            @click="selectedCategory = cat.id; window.dispatchEvent(new CustomEvent('oe-tabs-changed'))"
+                            x-text="cat.name"></button>
+                </template>
+            </div>
+            <div class="oe-tabs-fade-right"
+                 x-show="canRight"
+                 x-cloak
+                 aria-hidden="true">
+                <span class="scroll-chevron"
+                      @click="$refs.tabs.scrollBy({left: $refs.tabs.clientWidth * 0.7, behavior: 'smooth'})">›</span>
+            </div>
+        </div>
+        <div class="oe-modal-grid" x-show="availableCatalog().length > 0">
+            <template x-for="p in availableCatalog()" :key="p.id">
+                <div class="oe-cat-card"
+                     :class="{ 'oe-cat-card--in-cart': qtyInLines(p.id) > 0 }"
+                     @click="addProductToLines(p.id)">
+                    <template x-if="p.image">
+                        <img :src="p.image_small || p.image"
+                             alt=""
+                             class="oe-cat-img mf-fade"
+                             width="360"
+                             height="360"
+                             loading="lazy"
+                             decoding="async">
+                    </template>
+                    <template x-if="!p.image">
+                        <div class="oe-cat-img oe-cat-img-placeholder"></div>
+                    </template>
+                    <div class="oe-cat-name" x-text="p.name"></div>
+                    <div class="oe-cat-price" x-text="euro(p.price)"></div>
+                    <button type="button"
+                            class="oe-cat-plus"
+                            @click.stop="addProductToLines(p.id)"
+                            title="{% translate "Voeg toe" %}">+</button>
+                    <span class="oe-cat-badge"
+                          x-show="qtyInLines(p.id) > 0"
+                          x-cloak
+                          x-text="qtyInLines(p.id) + '×'"></span>
+                </div>
+            </template>
+        </div>
+        <p x-show="availableCatalog().length === 0" x-cloak class="oe-help">
+            <template x-if="addSearch">
+                {% blocktranslate asvar geen_gevonden with zoek="%(zoek)s" %}Geen producten gevonden voor "{{ zoek }}".{% endblocktranslate %}
+                <span x-text="'{{ geen_gevonden|escapejs }}'.replace('%(zoek)s', function () { return addSearch; })"></span>
+            </template>
+            <template x-if="!addSearch">
+                <span>{% translate "Geen producten beschikbaar." %}</span>
+            </template>
+        </p>
+        <div class="oe-modal-foot">
+            <button type="button" class="oe-btn oe-btn-primary" @click="closeAddModal()">
+                {{ add_modal_close_label|default:standaardsluiten }}
+            </button>
+        </div>
+    </div>
+</div>

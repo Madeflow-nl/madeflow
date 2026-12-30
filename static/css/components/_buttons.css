@@ -1,0 +1,297 @@
+/* ========================================
+   Buttons component (bo-btn + .btn legacy)
+
+   Moved from static/css/main.css (regels 1321-1570) als onderdeel van
+   PLAN_FRONTEND_GODFILES COMMIT_8c.
+
+   Combineert twee blokken: bo-btn UI-kit-classes (zaten ten onrechte
+   in sectie "11. Status badges") en .btn legacy classes uit sectie
+   "12. Buttons". Twee parallelle button-systemen blijven naast elkaar
+   bestaan; eventuele migratie is een toekomstige refactor (DESIGN_SYSTEM
+   beslissing nodig).
+
+   Globaal geladen via templates/base.html.
+   ======================================== */
+
+/* UI Kit buttons (spec section 5) */
+.bo-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 20px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  font: 500 14px var(--font-ui);
+  line-height: 1;
+  cursor: pointer;
+  transition: all 150ms ease;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.bo-btn:disabled,
+.bo-btn[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.bo-btn-primary {
+  background: var(--color-button);
+  color: var(--color-text-button);
+  border-color: var(--color-button);
+}
+
+.bo-btn-primary:hover:not(:disabled) {
+  background: var(--color-button-hover);
+  border-color: var(--color-button-hover);
+}
+
+
+.bo-btn-success {
+  background: var(--color-success);
+  color: #fff;
+  border-color: var(--color-success);
+}
+
+.bo-btn-success:hover:not(:disabled) {
+  filter: brightness(0.9);
+}
+
+.bo-btn-secondary {
+  background: var(--color-background-light);
+  color: var(--color-text);
+  border-color: var(--color-border-light);
+}
+
+.bo-btn-secondary:hover:not(:disabled) {
+  background: var(--color-background-dark);
+  border-color: var(--color-border);
+}
+
+.bo-btn-ghost {
+  background: none;
+  border: none;
+  color: var(--color-accent);
+  font-weight: 600;
+  font-size: 13px;
+  padding: 8px 12px;
+  min-height: auto;
+  cursor: pointer;
+}
+
+.bo-btn-ghost:hover:not(:disabled) {
+  background: var(--color-hover-tint);
+}
+
+.bo-btn-danger {
+  background: var(--color-background-light);
+  color: var(--color-error);
+  border-color: var(--color-border-light);
+}
+
+.bo-btn-danger:hover:not(:disabled) {
+  background: var(--color-hover-tint);
+  border-color: var(--color-error);
+}
+
+/* Outlined accent button: transparante achtergrond, gouden border + tekst,
+   subtiele accent-fill bij hover. Voor secundaire acties die wel prominentie
+   verdienen maar geen primary-vulling. */
+.bo-btn-accent-outline {
+  background: transparent;
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+  font-weight: 600;
+}
+
+.bo-btn-accent-outline:hover:not(:disabled) {
+  background: var(--color-hover-tint);
+  border-color: var(--color-accent);
+}
+
+.bo-btn-sm {
+  min-height: 32px;
+  padding: 6px 14px;
+  font-size: 12px;
+}
+
+/* Icon-only knop op bo-btn-basis: 44px vierkant tap-target (foto-rotatie). */
+.bo-btn-icon {
+  width: 44px;
+  min-width: 44px;
+  padding: 0;
+}
+
+.bo-btn-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Rij met naast elkaar geplaatste icoon-knoppen (foto-rotatie familie A). */
+.rotate-group {
+  display: flex;
+  gap: 8px;
+}
+
+.bo-btn-ghost--compact {
+  padding: 4px 6px;
+  min-height: 32px;
+  min-width: 32px;
+  font-size: 1rem;
+  color: var(--color-text-light);
+}
+
+.bo-btn-ghost--compact:hover:not(:disabled) {
+  background: var(--color-background-dark);
+  color: var(--color-text);
+}
+
+.bo-btn-ghost--danger:hover:not(:disabled) {
+  background: var(--color-hover-tint);
+  color: var(--color-error);
+}
+
+/* Icon buttons (UI Kit 5.6) */
+.bo-icon-btn {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--color-border-light);
+  background: var(--color-background-light);
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 100ms;
+  padding: 0;
+}
+
+.bo-icon-btn:hover:not(:disabled) {
+  background: var(--color-background-dark);
+}
+
+.bo-icon-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.bo-icon-btn svg {
+  width: 18px;
+  height: 18px;
+  color: var(--color-text-light);
+}
+
+.bo-icon-btn:hover:not(:disabled) svg {
+  color: var(--color-text);
+}
+
+.bo-icon-btn--sm {
+  width: 32px;
+  height: 32px;
+}
+
+.bo-icon-btn--sm svg {
+  width: 16px;
+  height: 16px;
+}
+
+.bo-icon-btn--xs {
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: none;
+}
+
+.bo-icon-btn--xs svg {
+  width: 14px;
+  height: 14px;
+}
+
+.bo-icon-btn--danger:hover:not(:disabled) {
+  background: var(--color-hover-tint);
+  border-color: var(--color-error);
+}
+
+.bo-icon-btn--danger:hover:not(:disabled) svg {
+  color: var(--color-error);
+}
+
+/* ========================================
+   12. Buttons
+   ======================================== */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-sm) var(--space-lg);
+  font-size: 1rem;
+  font-weight: 500;
+  font-family: var(--font-ui);
+  line-height: 1;
+  text-decoration: none;
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: var(--transition-base);
+  white-space: nowrap;
+}
+
+/* Default styling voor submit-buttons zonder expliciete class */
+button[type="submit"] {
+  background-color: var(--color-button);
+  color: var(--color-text-button);
+  padding: var(--space-sm) var(--space-lg);
+  border: none;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button[type="submit"]:hover {
+  background-color: var(--color-button-hover);
+}
+
+.btn-text {
+  background-color: transparent;
+  color: var(--color-text-accent);
+  padding: var(--space-xs) var(--space-sm);
+}
+
+.btn-text:hover {
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+
+.btn-small {
+  padding: var(--space-xs) var(--space-md);
+  font-size: 0.875rem;
+}
+
+.btn-link {
+  background: none;
+  border: none;
+  color: var(--color-accent);
+  cursor: pointer;
+  padding: 0;
+  font-size: inherit;
+}
+
+.btn-link:hover {
+  text-decoration: underline;
+}
+
+.btn-clear {
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  color: var(--color-text-light);
+  cursor: pointer;
+  padding: 0 var(--space-sm);
+  line-height: 1;
+}
+
+.btn-clear:hover {
+  color: var(--color-error);
+}

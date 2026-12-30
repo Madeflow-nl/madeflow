@@ -1,0 +1,96 @@
+{% load i18n %}
+{# Blok "Extra open dagen" in het locatieformulier (docs/features/extra-openingsdag.md). #}
+{# Verwacht: rows (komende extra dagen, mag leeg zijn) en prefix (uniek per formulier, voor de id's). #}
+<div class="form-group" data-extra-days data-extra-prefix="{{ prefix }}">
+    <label class="form-label">{% translate "Extra open dagen" %}</label>
+    <div data-extra-rows>
+        {% for row in rows %}
+            <div class="form-row" data-extra-row>
+                <div class="form-group">
+                    <label class="form-label"
+                           for="extra_date_{{ prefix }}_{{ forloop.counter }}">{% translate "Datum" %}</label>
+                    <input type="date"
+                           id="extra_date_{{ prefix }}_{{ forloop.counter }}"
+                           name="extra_date"
+                           value="{{ row.date|date:'Y-m-d' }}"
+                           class="form-input">
+                </div>
+                <div class="form-group">
+                    <label class="form-label"
+                           for="extra_from_{{ prefix }}_{{ forloop.counter }}">
+                        {% translate "Van" context "extra dag: begintijd" %}
+                    </label>
+                    <input type="time"
+                           id="extra_from_{{ prefix }}_{{ forloop.counter }}"
+                           name="extra_from"
+                           value="{{ row.from }}"
+                           class="form-input">
+                </div>
+                <div class="form-group">
+                    <label class="form-label"
+                           for="extra_until_{{ prefix }}_{{ forloop.counter }}">
+                        {% translate "Tot" context "extra dag: eindtijd" %}
+                    </label>
+                    <input type="time"
+                           id="extra_until_{{ prefix }}_{{ forloop.counter }}"
+                           name="extra_until"
+                           value="{{ row.until }}"
+                           class="form-input">
+                </div>
+                <div class="form-group">
+                    <span class="form-label" aria-hidden="true">&nbsp;</span>
+                    <button type="button"
+                            class="bo-btn bo-btn-secondary bo-btn-sm"
+                            data-extra-remove
+                            aria-label="{% blocktranslate with datum=row.date|date:'d-m-Y' %}Extra dag {{ datum }} verwijderen{% endblocktranslate %}">
+                        {% translate "Verwijderen" %}
+                    </button>
+                </div>
+            </div>
+        {% endfor %}
+        <div class="form-row" data-extra-row data-extra-blank>
+            <div class="form-group">
+                <label class="form-label" for="extra_date_{{ prefix }}_new">{% translate "Datum" %}</label>
+                <input type="date"
+                       id="extra_date_{{ prefix }}_new"
+                       name="extra_date"
+                       class="form-input">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="extra_from_{{ prefix }}_new">
+                    {% translate "Van" context "extra dag: begintijd" %}
+                </label>
+                <input type="time"
+                       id="extra_from_{{ prefix }}_new"
+                       name="extra_from"
+                       class="form-input">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="extra_until_{{ prefix }}_new">
+                    {% translate "Tot" context "extra dag: eindtijd" %}
+                </label>
+                <input type="time"
+                       id="extra_until_{{ prefix }}_new"
+                       name="extra_until"
+                       class="form-input">
+            </div>
+            <div class="form-group">
+                <span class="form-label" aria-hidden="true">&nbsp;</span>
+                <button type="button"
+                        class="bo-btn bo-btn-secondary bo-btn-sm"
+                        data-extra-remove
+                        aria-label="{% translate "Deze extra dag verwijderen" %}">
+                    {% translate "Verwijderen" %}
+                </button>
+            </div>
+        </div>
+    </div>
+    <button type="button"
+            class="bo-btn bo-btn-secondary bo-btn-sm"
+            data-extra-add>{% translate "+ Extra dag toevoegen" %}</button>
+    <p class="form-hint">
+        {% blocktranslate trimmed %}
+            Een losse datum waarop deze locatie open is, buiten de gewone dagen. Een sluiting op dezelfde dag gaat voor.
+        {% endblocktranslate %}
+    </p>
+</div>

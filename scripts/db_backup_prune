@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Retention for Postgres dump files created by scripts/db_backup.
+# Keeps newest KEEP_DAILY dumps (default 14) in BACKUP_DIR (default "backups").
+# Removes matching .sha256 files alongside removed .dump.
+
+BACKUP_DIR="${BACKUP_DIR:-backups}"
+KEEP_DAILY="${KEEP_DAILY:-14}"
+
+shopt -s nullglob
+
+mapfile -t dumps < <(ls -1t "$BACKUP_DIR"/pgdump_*.dump 2>/dev/null || true)
+
+count="${#dumps[@]}"
+if [[ "$count" -le "$KEEP_DAILY" ]]; then
+  echo "Retention OK: $count dumps <= KEEP_DAILY=$KEEP_DAILY"
+  exit 0
+fi
+
+echo "Pruning backups in $BACKUP_DIR: keeping $KEEP_DAILY of $count dumps"
+for ((i=KEEP_DAILY; i<count; i++)); do
+  f="${dumps[$i]}"
+  echo "Deleting: $f"
+  rm -f -- "$f" "${f}.sha256"
+done
+
+echo "OK: prune complete"

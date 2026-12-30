@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<title>Tier 4 - 4.4.d recipe-sheet brandkit doorwerking</title>
+<style>
+  :root {
+    --bg: #faf8f4;
+    --bg-card: #ffffff;
+    --bg-soft: #f5f1eb;
+    --border: #e8ddd0;
+    --text: #3d3526;
+    --text-muted: #7a6f5f;
+    --code-bg: #f5f2ec;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 32px 24px 64px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 26px; font-weight: 600; }
+  .subtitle { color: var(--text-muted); font-size: 14px; margin: 0 0 24px; }
+  h2 { margin: 36px 0 6px; font-size: 18px; font-weight: 600; }
+  h2 .nr { display: inline-flex; width: 24px; height: 24px; border-radius: 50%; background: #c9a961; color: #fff; font-size: 12px; align-items: center; justify-content: center; margin-right: 8px; vertical-align: 2px; font-weight: 700; }
+  .lead { color: var(--text-muted); font-size: 13px; margin: 0 0 14px; }
+  code { font-family: "SF Mono", Monaco, Consolas, monospace; font-size: 11px; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; color: #a6893f; }
+
+  /* Recipe sheet mockup */
+  .sheet {
+    background: var(--sheet-bg, #faf8f4);
+    border: 1px solid var(--sheet-border, #e8ddd0);
+    border-radius: 10px;
+    padding: 16px;
+    color: var(--sheet-text, #3d3526);
+    font-family: inherit;
+  }
+  .sheet h4 {
+    margin: 0 0 8px;
+    color: var(--sheet-accent, #c9a961);
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .sheet .settings {
+    background: var(--sheet-bg-soft, #f5f1eb);
+    border-radius: 6px;
+    padding: 8px 10px;
+    margin-bottom: 12px;
+    display: flex;
+    gap: 16px;
+    font-size: 11px;
+  }
+  .sheet .settings span { color: var(--sheet-text-light, #7a6f5f); }
+  .sheet .settings strong { color: var(--sheet-text, #3d3526); }
+  .sheet .ing {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 0;
+    font-size: 12px;
+    border-bottom: 1px solid var(--sheet-border, #e8ddd0);
+  }
+  .sheet .ing:last-child { border-bottom: 0; }
+  .sheet .ing-name { color: var(--sheet-text, #3d3526); }
+  .sheet .ing-pct { color: var(--sheet-text-light, #7a6f5f); font-variant-numeric: tabular-nums; }
+  .sheet .role-pill {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-right: 6px;
+    vertical-align: 1px;
+  }
+  .sheet .role-pill.prep { background: rgba(90,138,74,0.15); color: #5a8a4a; }
+  .sheet .role-pill.main { background: rgba(184,134,11,0.15); color: #b8860b; }
+  .sheet .role-pill.finish { background: rgba(122,107,138,0.15); color: #7a6b8a; }
+
+  /* Bakker presets via custom props - simuleer brandkit */
+  .bakker-A {
+    --sheet-accent: #c9a961;
+    --sheet-text: #3d3526;
+    --sheet-text-light: #7a6f5f;
+    --sheet-border: #e8ddd0;
+    --sheet-bg: #faf8f4;
+    --sheet-bg-soft: #f5f1eb;
+  }
+  .bakker-B {
+    --sheet-accent: #5a8a4a;
+    --sheet-text: #2d3526;
+    --sheet-text-light: #6f7a5f;
+    --sheet-border: #d8e0d0;
+    --sheet-bg: #f6faf4;
+    --sheet-bg-soft: #ecf2e8;
+  }
+  .bakker-C {
+    --sheet-accent: #b85c5c;
+    --sheet-text: #3d2828;
+    --sheet-text-light: #7a6060;
+    --sheet-border: #e8d0d0;
+    --sheet-bg: #faf4f4;
+    --sheet-bg-soft: #f2e8e8;
+  }
+
+  .grid3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+  @media (max-width: 720px) { .grid3 { grid-template-columns: 1fr; } }
+
+  .col h3 {
+    margin: 0 0 6px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--text-muted);
+    font-weight: 700;
+  }
+  .col .name {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .acc-chip { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; border: 1px solid rgba(0,0,0,0.1); }
+
+  .vs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin: 14px 0;
+  }
+  @media (max-width: 720px) { .vs { grid-template-columns: 1fr; } }
+  .vs-col {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+  }
+  .vs-col h3 {
+    margin: 0 0 4px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--text-muted);
+    font-weight: 700;
+  }
+  .vs-col .what { font-size: 13px; color: var(--text); margin: 0 0 12px; }
+  .vs-col.A { border-color: #c8dcb8; background: #fbfdf8; }
+  .vs-col.B { background: #f8f7f4; }
+
+  .qbox {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin: 16px 0;
+  }
+  .qbox h3 { margin: 0 0 4px; font-size: 14px; font-weight: 600; }
+  .qbox p { margin: 0; font-size: 13px; color: var(--text-muted); }
+
+  table.classify {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 12px;
+    font-size: 12px;
+  }
+  table.classify th, table.classify td {
+    padding: 6px 10px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  table.classify th {
+    background: var(--bg-soft);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+  table.classify tr:last-child td { border-bottom: 0; }
+  .swatch { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -3px; margin-right: 6px; border: 1px solid rgba(0,0,0,0.15); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>4.4.d - recipe-sheet brandkit doorwerking</h1>
+<p class="subtitle">Optie A versus B: laat bakker-kleur door werken in de recipe-sheet, of laat het stabiel-statisch.</p>
+
+<!-- ============================================================ -->
+<h2><span class="nr">1</span>Wat verandert er per kleur</h2>
+<p class="lead">Hex-codes in recipe-sheet.css en recipe-wizard.css zijn grotendeels K5-defaults raw gehardcoded. Optie A vervangt deze door <code>var(--color-X)</code> zodat ze brand-volgend worden.</p>
+
+<table class="classify">
+  <thead>
+    <tr><th>Hex</th><th>K5-rol</th><th>Optie A: vervang door</th><th>Voorkomen</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><span class="swatch" style="background:#c9a961;"></span><code>#c9a961</code></td>
+      <td>A (accent)</td>
+      <td><code>var(--color-accent)</code></td>
+      <td>headings, buttons</td>
+    </tr>
+    <tr>
+      <td><span class="swatch" style="background:#a6893f;"></span><code>#a6893f</code></td>
+      <td>F (text-accent)</td>
+      <td><code>var(--color-text-accent)</code></td>
+      <td>donkere accent variant</td>
+    </tr>
+    <tr>
+      <td><span class="swatch" style="background:#e5d4a8;"></span><code>#e5d4a8</code></td>
+      <td>B (accent-light)</td>
+      <td><code>var(--color-accent-light)</code></td>
+      <td>licht-accent achtergrond</td>
+    </tr>
+    <tr>
+      <td><span class="swatch" style="background:#3d3526;"></span><code>#3d3526</code></td>
+      <td>G (text)</td>
+      <td><code>var(--color-text)</code></td>
+      <td>primaire tekst</td>
+    </tr>
+    <tr>
+      <td><span class="swatch" style="background:#7a6f5f;"></span><code>#7a6f5f</code></td>
+      <td>H (text-light)</td>
+      <td><code>var(--color-text-light)</code></td>
+      <td>subtiele tekst</td>
+    </tr>
+    <tr>
+      <td><span class="swatch" style="background:#e8ddd0;"></span><code>#e8ddd0</code></td>
+      <td>J (border-light)</td>
+      <td><code>var(--color-border-light)</code></td>
+      <td>standaard randen</td>
+    </tr>
+    <tr>
+      <td><span class="swatch" style="background:#faf8f4;"></span><code>#faf8f4</code></td>
+      <td>C (background)</td>
+      <td><code>var(--color-background)</code></td>
+      <td>pagina/card achtergrond</td>
+    </tr>
+    <tr>
+      <td><span class="swatch" style="background:#f5f1eb;"></span><code>#f5f1eb</code></td>
+      <td>E (background-dark)</td>
+      <td><code>var(--color-background-dark)</code></td>
+      <td>sectie achtergrond</td>
+    </tr>
+    <tr>
+      <td><span class="swatch" style="background:#6b8e5a;"></span><code>#6b8e5a</code></td>
+      <td>K (success)</td>
+      <td><code>var(--color-success)</code></td>
+      <td>groen accent</td>
+    </tr>
+    <tr>
+      <td><span class="swatch" style="background:#d4a574;"></span><code>#d4a574</code></td>
+      <td>L (warning)</td>
+      <td><code>var(--color-warning)</code></td>
+      <td>warning</td>
+    </tr>
+    <tr>
+      <td><span class="swatch" style="background:#c17a6b;"></span><code>#c17a6b</code></td>
+      <td>M (danger)</td>
+      <td><code>var(--color-danger)</code></td>
+      <td>error</td>
+    </tr>
+  </tbody>
+</table>
+
+<p class="lead">Niet aangeraakt: extra recipe-eigen tints (<code>#fdfcfa</code>, <code>#fdf5ed</code>, <code>#f0f5ed</code>, <code>#a67c4a</code>, <code>#6b8ea4</code>, <code>#4a6d80</code>, etc) — die zijn geen K5-defaults en blijven statisch.</p>
+
+<!-- ============================================================ -->
+<h2><span class="nr">2</span>Optie A: brandkit doorwerking</h2>
+<p class="lead">Drie bakkers met verschillende brandkit. Recipe-sheet kleuren volgen mee.</p>
+
+<div class="grid3">
+  <div class="col bakker-A">
+    <h3><span class="acc-chip" style="background:#c9a961;"></span>Bakker A - Korstgoud</h3>
+    <p class="name">Speltbrood</p>
+    <div class="sheet">
+      <h4>Speltbrood</h4>
+      <div class="settings">
+        <span>Stuks <strong>2</strong></span>
+        <span>Gewicht <strong>800g</strong></span>
+      </div>
+      <div class="ing">
+        <span class="ing-name"><span class="role-pill main">hoofd</span>Speltmeel</span>
+        <span class="ing-pct">100%</span>
+      </div>
+      <div class="ing">
+        <span class="ing-name"><span class="role-pill main">hoofd</span>Water</span>
+        <span class="ing-pct">68%</span>
+      </div>
+      <div class="ing">
+        <span class="ing-name"><span class="role-pill main">hoofd</span>Zout</span>
+        <span class="ing-pct">2%</span>
+      </div>
+      <div class="ing">
+        <span class="ing-name"><span class="role-pill prep">prep</span>Voordeeg</span>
+        <span class="ing-pct">25%</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="col bakker-B">
+    <h3><span class="acc-chip" style="background:#5a8a4a;"></span>Bakker B - Mosgroen</h3>
+    <p class="name">Speltbrood</p>
+    <div class="sheet">
+      <h4>Speltbrood</h4>
+      <div class="settings">
+        <span>Stuks <strong>2</strong></span>
+        <span>Gewicht <strong>800g</strong></span>
+      </div>
+      <div class="ing">
+        <span class="ing-name"><span class="role-pill main">hoofd</span>Speltmeel</span>
+        <span class="ing-pct">100%</span>
+      </div>
+      <div class="ing">
+        <span class="ing-name"><span class="role-pill main">hoofd</span>Water</span>
+        <span class="ing-pct">68%</span>
+      </div>
+      <div class="ing">
+        <span class="ing-name"><span class="role-pill main">hoofd</span>Zout</span>
+        <span class="ing-pct">2%</span>
+      </div>
+      <div class="ing">
+        <span class="ing-name"><span class="role-pill prep">prep</span>Voordeeg</span>
+        <span class="ing-pct">25%</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="col bakker-C">
+    <h3><span class="acc-chip" style="background:#b85c5c;"></span>Bakker C - Terracotta</h3>
+    <p class="name">Speltbrood</p>
+    <div class="sheet">
+      <h4>Speltbrood</h4>
+      <div class="settings">
+        <span>Stuks <strong>2</strong></span>
+        <span>Gewicht <strong>800g</strong></span>
+      </div>
+      <div class="ing">
+        <span class="ing-name"><span class="role-pill main">hoofd</span>Speltmeel</span>
+        <span class="ing-pct">100%</span>
+      </div>
+      <div class="ing">
+        <span class="ing-name"><span class="role-pill main">hoofd</span>Water</span>
+        <span class="ing-pct">68%</span>
+      </div>
+      <div class="ing">
+        <span class="ing-name"><span class="role-pill main">hoofd</span>Zout</span>
+        <span class="ing-pct">2%</span>
+      </div>
+      <div class="ing">
+        <span class="ing-name"><span class="role-pill prep">prep</span>Voordeeg</span>
+        <span class="ing-pct">25%</span>
+      </div>
+    </div>
+  </div>
+</div>
+<p class="lead" style="font-size:11px;margin-top:8px;">Recipe-sheet harmonieert met bakker's huisstijl (accent-kleur in heading, achtergrond/border in matchende tint). Role-pills (prep/hoofd/finish) blijven statisch — die behouden hun functionele kleur (groen/goud/paars) ongeacht bakker.</p>
+
+<!-- ============================================================ -->
+<h2><span class="nr">3</span>Optie B: skip 4.4.d (huidige staat)</h2>
+<p class="lead">Recipe-sheet kleuren blijven hardcoded als Koekenhuis-default, ongeacht bakker.</p>
+
+<div class="grid3">
+  <div class="col bakker-A">
+    <h3><span class="acc-chip" style="background:#c9a961;"></span>Bakker A - Korstgoud</h3>
+    <div class="sheet">
+      <h4 style="color:#c9a961;">Speltbrood</h4>
+      <div class="settings" style="background:#f5f1eb;">
+        <span style="color:#7a6f5f;">Stuks <strong style="color:#3d3526;">2</strong></span>
+        <span style="color:#7a6f5f;">Gewicht <strong style="color:#3d3526;">800g</strong></span>
+      </div>
+      <div class="ing" style="border-color:#e8ddd0;">
+        <span style="color:#3d3526;"><span class="role-pill main">hoofd</span>Speltmeel</span>
+        <span style="color:#7a6f5f;">100%</span>
+      </div>
+      <div class="ing" style="border-color:#e8ddd0;">
+        <span style="color:#3d3526;"><span class="role-pill main">hoofd</span>Water</span>
+        <span style="color:#7a6f5f;">68%</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="col bakker-B">
+    <h3><span class="acc-chip" style="background:#5a8a4a;"></span>Bakker B - Mosgroen</h3>
+    <div class="sheet">
+      <h4 style="color:#c9a961;">Speltbrood</h4>
+      <div class="settings" style="background:#f5f1eb;">
+        <span style="color:#7a6f5f;">Stuks <strong style="color:#3d3526;">2</strong></span>
+        <span style="color:#7a6f5f;">Gewicht <strong style="color:#3d3526;">800g</strong></span>
+      </div>
+      <div class="ing" style="border-color:#e8ddd0;">
+        <span style="color:#3d3526;"><span class="role-pill main">hoofd</span>Speltmeel</span>
+        <span style="color:#7a6f5f;">100%</span>
+      </div>
+      <div class="ing" style="border-color:#e8ddd0;">
+        <span style="color:#3d3526;"><span class="role-pill main">hoofd</span>Water</span>
+        <span style="color:#7a6f5f;">68%</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="col bakker-C">
+    <h3><span class="acc-chip" style="background:#b85c5c;"></span>Bakker C - Terracotta</h3>
+    <div class="sheet">
+      <h4 style="color:#c9a961;">Speltbrood</h4>
+      <div class="settings" style="background:#f5f1eb;">
+        <span style="color:#7a6f5f;">Stuks <strong style="color:#3d3526;">2</strong></span>
+        <span style="color:#7a6f5f;">Gewicht <strong style="color:#3d3526;">800g</strong></span>
+      </div>
+      <div class="ing" style="border-color:#e8ddd0;">
+        <span style="color:#3d3526;"><span class="role-pill main">hoofd</span>Speltmeel</span>
+        <span style="color:#7a6f5f;">100%</span>
+      </div>
+      <div class="ing" style="border-color:#e8ddd0;">
+        <span style="color:#3d3526;"><span class="role-pill main">hoofd</span>Water</span>
+        <span style="color:#7a6f5f;">68%</span>
+      </div>
+    </div>
+  </div>
+</div>
+<p class="lead" style="font-size:11px;margin-top:8px;">Bakker B (mosgroen) en C (terracotta) krijgen recipe-sheet in Koekenhuis-korstgoud. Geen consistentie met de rest van hun backoffice-stijl. Recipe-sheet voelt als "ander product".</p>
+
+<!-- ============================================================ -->
+<h2><span class="nr">4</span>Voor en tegen, kort</h2>
+
+<div class="vs">
+  <div class="vs-col A">
+    <h3>Optie A: brandkit doorwerking <span style="font-size:9px;background:#6b8e5a;color:#fff;padding:2px 6px;border-radius:3px;margin-left:6px;">aanbevolen</span></h3>
+    <p class="what"><strong>Voor:</strong> consistente bakker-huisstijl door hele backoffice. Past bij Tier 4 doel ("bakker-kleur overal door laten werken").</p>
+    <p class="what"><strong>Tegen:</strong> ~20 wijzigingen per file (recipe-sheet + recipe-wizard). Bakkers met andere accent zien hun recipe-sheet visueel anders dan voor.</p>
+  </div>
+  <div class="vs-col B">
+    <h3>Optie B: skip 4.4.d</h3>
+    <p class="what"><strong>Voor:</strong> 0 wijzigingen, geen visuele schok voor recipes-gebruikers, recipes UX v2 (eigen plan) kan dit later samen oppakken met UX-rebuild.</p>
+    <p class="what"><strong>Tegen:</strong> recipe-sheet blijft "buiten brandkit"-eiland. Bakkers met groen/rood accent zien recipe-sheet in vreemde Koekenhuis-tinten.</p>
+  </div>
+</div>
+
+<div class="qbox">
+  <h3>Welke optie?</h3>
+  <p>A (brandkit doorwerking, consistent maar 20+ wijzigingen) of B (skip, recipe-sheet blijft eiland tot UX v2)?</p>
+</div>
+
+<p style="font-size:12px;color:var(--text-muted);margin-top:24px;border-top:1px solid var(--border);padding-top:14px;">
+Bron: trace van static/css/recipe-sheet.css en recipe-wizard.css (33 + 36 hex-codes). K5-tokens uit DESIGN_SYSTEM sectie 2. Geen code aangeraakt.
+</p>
+
+</div>
+</body>
+</html>

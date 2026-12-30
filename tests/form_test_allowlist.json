@@ -1,0 +1,30 @@
+{
+    "_comment": "Legacy Form classes zonder dedicated tests. Elke entry wordt vrijgesteld van de check_form_test_coverage hook. Lijst krimpt naarmate retroactieve tests worden toegevoegd. Format: relatief pad:ClassName.",
+    "allowlist": [
+        "accounts/forms.py:AccountForm",
+        "core/forms.py:BedrijfForm",
+        "core/forms.py:BestelprocessForm",
+        "core/forms.py:FacturatieForm",
+        "core/forms.py:JuridischForm",
+        "core/forms.py:MedewerkerDeactivateForm",
+        "core/forms.py:MedewerkerInviteForm",
+        "core/forms.py:MedewerkerResendForm",
+        "core/forms.py:MedewerkerRoleForm",
+        "core/forms.py:PaginaCreateForm",
+        "core/forms.py:PaginaUpdateForm",
+        "core/forms.py:PrintForm",
+        "core/forms.py:RecepturenForm",
+        "core/forms.py:ShippingFeeForm",
+        "core/forms.py:SocialsForm",
+        "core/forms.py:TextenForm",
+        "linkedin/forms.py:LinkedInOAuthCallbackForm",
+        "linkedin/forms.py:LinkedInScheduleForm",
+        "onboarding/forms.py:BrandingForm",
+        "onboarding/forms.py:BusinessForm",
+        "onboarding/forms.py:LocationForm",
+        "onboarding/forms.py:OrderSettingsForm",
+        "platform_admin/forms.py:FindingActionForm",
+        "products/forms.py:PriceCategoryForm",
+        "products/forms.py:ProductAdminForm"
+    ]
+}

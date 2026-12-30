@@ -1,0 +1,44 @@
+{% load i18n %}
+{# Pinbon (CCV_9b; anker docs/plans/PLAN_CCV_PINTERMINAL_MOCKUP.html, scherm 5). De tekst komt van de aanbieder. #}
+<template x-if="pinbonOpen">
+    <div class="k-modal-overlay" @click.self="sluitPinbon()">
+        <div class="k-modal" role="dialog" aria-modal="true">
+            <div class="k-modal-head">
+                <span class="k-modal-title" x-show="!pinbonDuplicaat">{% translate "Pinbon" %}</span>
+                <span class="k-modal-title" x-show="pinbonDuplicaat" x-cloak>{% translate "Laatste pinbon" %}</span>
+            </div>
+            <div class="k-modal-body">
+                <div class="k-pinbon-tabs" role="tablist">
+                    <button type="button"
+                            class="k-pinbon-tab"
+                            role="tab"
+                            :class="{ 'is-active': pinbonSoort === 'customer' }"
+                            :aria-selected="pinbonSoort === 'customer'"
+                            @click="kiesPinbonSoort('customer')">{% translate "Klantbon" %}</button>
+                    <button type="button"
+                            class="k-pinbon-tab"
+                            role="tab"
+                            :class="{ 'is-active': pinbonSoort === 'merchant' }"
+                            :aria-selected="pinbonSoort === 'merchant'"
+                            @click="kiesPinbonSoort('merchant')">{% translate "Winkelbon" %}</button>
+                    <button type="button"
+                            class="k-pinbon-tab"
+                            role="tab"
+                            :class="{ 'is-active': pinbonSoort === 'journal' }"
+                            :aria-selected="pinbonSoort === 'journal'"
+                            @click="kiesPinbonSoort('journal')">{% translate "Journaalbon" %}</button>
+                </div>
+                <pre class="k-pinbon-tekst" x-show="pinbonTekst" x-text="pinbonTekst"></pre>
+                <p class="k-pin-hint" x-show="!pinbonTekst && !pinbonLaden" x-cloak>
+                    {% translate "Er is nog geen pinbon op dit toestel." %}
+                </p>
+                <p class="k-pin-hint" x-show="pinbonTekst && !pinbonDuplicaat" x-cloak>
+                    {% translate "Geen bonprinter bij dit toestel: de bon staat alleen op het scherm." %}
+                </p>
+                <button type="button"
+                        class="pos-btn pos-btn-secondary"
+                        @click="sluitPinbon()">{% translate "Sluiten" %}</button>
+            </div>
+        </div>
+    </div>
+</template>

@@ -1,0 +1,138 @@
+{% extends "auth/_auth_base.html" %}
+{% load i18n static %}
+{% comment %}TOTP-verify: 6-cijfercode invoeren. Card + CSS uit _auth_base.html.{% endcomment %}
+{% block auth_title %}
+    {% blocktranslate with titel=brandkit_app_title %}Tweestapsverificatie - {{ titel }}{% endblocktranslate %}
+{% endblock %}
+{% block auth_extra_css %}
+    <style>
+        .totp-heading {
+            font-family: var(--font-serif, var(--font-sans, system-ui, sans-serif));
+            font-size: 1.15rem;
+            font-weight: 600;
+            color: var(--color-text, #333);
+            text-align: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .totp-help {
+            font-size: 0.9rem;
+            color: var(--color-text-light, #666);
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .totp-trust {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            min-height: 48px;
+            font-size: 0.9rem;
+            color: var(--color-text-light, #666);
+        }
+
+        .totp-trust input {
+            width: 1.1rem;
+            height: 1.1rem;
+        }
+
+        .totp-trouble {
+            border-top: 1px solid var(--color-border-light, #e7ddcf);
+            margin-top: 1.5rem;
+        }
+
+        .totp-trouble > summary {
+            list-style: none;
+            cursor: pointer;
+            padding: 0.8rem 0 0.4rem;
+            text-align: center;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--color-accent, #b8743f);
+        }
+
+        .totp-trouble > summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .totp-trouble-body {
+            font-size: 0.85rem;
+            color: var(--color-text-light, #7a6a58);
+            line-height: 1.5;
+        }
+
+        .totp-trouble-body ul {
+            margin: 0.25rem 0 0;
+            padding-left: 1.1rem;
+        }
+
+        .totp-trouble-body li {
+            margin-bottom: 0.5rem;
+        }
+
+        .totp-trouble-body a {
+            color: var(--color-accent, #b8743f);
+        }
+    </style>
+    <script src="{% static 'js/code-vakjes.js' %}" defer></script>
+{% endblock %}
+{% block auth_body %}
+    <p class="totp-heading">{% translate "Tweestapsverificatie" %}</p>
+    <p class="totp-help">{% translate "Voer de 6-cijfercode uit je Authenticator-app in." %}</p>
+    {% if form.non_field_errors %}
+        <div class="error-list">
+            <ul>
+                {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+    <form method="post" class="login-form">
+        {% csrf_token %}
+        <div class="form-group">
+            <label for="id_code" class="form-label">{% translate "6-cijfercode" %}</label>
+            <input type="text"
+                   name="code"
+                   id="id_code"
+                   class="form-input"
+                   inputmode="numeric"
+                   autocomplete="one-time-code"
+                   pattern="[0-9]*"
+                   maxlength="6"
+                   placeholder="123456"
+                   data-code-vakjes
+                   required
+                   autofocus>
+            {% if form.code.errors %}
+                <div class="error-list">
+                    <ul>
+                        {% for error in form.code.errors %}<li>{{ error }}</li>{% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+        </div>
+        <label class="totp-trust" for="id_trust_device">
+            <input type="checkbox" name="trust_device" id="id_trust_device">
+            {% translate "Vertrouw dit apparaat 30 dagen" %}
+        </label>
+        <button type="submit" class="login-button">{% translate "Verifiëren" %}</button>
+    </form>
+    <details class="totp-trouble">
+        <summary>{% translate "Code werkt niet, of kwijt?" %}</summary>
+        <div class="totp-trouble-body">
+            <ul>
+                <li>{% translate "De code ververst elke 30 seconden: gebruik altijd de nieuwste die de app toont." %}</li>
+                <li>
+                    {% blocktranslate trimmed %}
+                        Klopt de datum en tijd op je telefoon? De code is tijdgebonden; zet 'm op automatisch.
+                    {% endblocktranslate %}
+                </li>
+                <li>
+                    {% url 'totp-recovery-login' as herstel_url %}
+                    {% blocktranslate trimmed with url=herstel_url %}
+                        Telefoon of code kwijt? <a href="{{ url }}">Gebruik een herstelcode</a>, of vraag de eigenaar om je tweestapsverificatie opnieuw in te stellen.
+                    {% endblocktranslate %}
+                </li>
+            </ul>
+        </div>
+    </details>
+{% endblock %}

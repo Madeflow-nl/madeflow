@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Minimal Postgres restore script for bakery_backoffice.
+# Restores a pg_dump custom-format .dump made by scripts/db_backup.
+#
+# Usage:
+#   ENV_FILE=.env ./scripts/db_restore path/to/pgdump_*.dump postgres://...doel
+#
+# Het doel is verplicht en expliciet (BakteamROOD okt 2026, B6): nooit stil de
+# DATABASE_URL uit .env. Is het doel de database van de app, dan weigert het script.
+# De URL wordt nooit getoond (alleen host:poort/db). De eerste fout stopt de restore.
+# WARNING: This uses --clean --if-exists and will DROP existing objects in the target DB.
+
+ENV_FILE="${ENV_FILE:-.env}"
+DUMP_FILE="${1:-}"
+TARGET_URL="${2:-}"
+
+if [[ -z "$DUMP_FILE" || -z "$TARGET_URL" ]]; then
+  echo "Usage: ENV_FILE=.env ./scripts/db_restore path/to/pgdump_*.dump postgres://...doel" >&2
+  exit 2
+fi
+
+if [[ ! -f "$DUMP_FILE" ]]; then
+  echo "Dump file not found: $DUMP_FILE" >&2
+  exit 2
+fi
+
+# shellcheck source=scripts/restore_guard.sh
+. "$(dirname "$0")/restore_guard.sh"
+restore_guard_check "$TARGET_URL" "$ENV_FILE"
+
+echo "Restoring dump: $DUMP_FILE"
+echo "Target DB: $(restore_guard_label "$TARGET_URL")"
+echo "WARNING: --clean will drop/replace existing objects in the target database."
+
+pg_restore \
+  --clean --if-exists \
+  --no-owner --no-acl \
+  --exit-on-error \
+  --dbname "$TARGET_URL" \
+  "$DUMP_FILE"
+
+echo "OK: restore complete"

@@ -1,0 +1,24 @@
+{% comment %}
+Cloudflare Turnstile bot-bescherming. Rendert alleen als de site-key gezet is
+(TURNSTILE_SITE_KEY via env -> core.context_processors.turnstile). Leeg = geen
+widget, zodat de publieke formulieren blijven werken zolang de keys nog niet
+gezet zijn (verify_turnstile slaat dan ook over).
+
+data-response-field-name injecteert een hidden <input name="turnstile_token"> in
+het omsluitende <form>; native form-submits sturen die automatisch mee. JS/fetch-
+formulieren lezen diezelfde token uit input[name=turnstile_token] (zie de webshop-JS).
+{% endcomment %}
+{% if turnstile_site_key %}
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js"
+            async
+            defer></script>
+    <div class="turnstile-box">
+        <div class="cf-turnstile"
+             data-sitekey="{{ turnstile_site_key }}"
+             data-response-field-name="turnstile_token"
+             data-theme="light"
+             data-size="compact"
+             data-language="nl"
+             data-appearance="interaction-only"></div>
+    </div>
+{% endif %}

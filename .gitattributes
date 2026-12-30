@@ -1,0 +1,5 @@
+# Behoud de contextmarkeringen van de controleerbare upstream-backport.
+scripts/security/*.patch whitespace=-blank-at-eol,-space-before-tab
+
+# Beoordelingsregister: per pad samenvoegen, zie scripts/git/register_merge_driver.py
+docs/audit/open-source-2026-11-05/selection.json merge=register

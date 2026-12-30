@@ -1,0 +1,39 @@
+{% extends "webshop/base.html" %}
+{% load i18n %}
+{% block title %}
+    {% blocktranslate with bakkerij=tenant_name %}Herinnering uitgeschakeld — {{ bakkerij }}{% endblocktranslate %}
+{% endblock %}
+{% block meta_tags %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block logo_banner %}{% endblock %}
+{% block header %}{% endblock %}
+{% block main_layout %}
+    <div class="unsub-page">
+        <div class="unsub-card">
+            {% if success %}
+                <div class="unsub-icon">&#10003;</div>
+                <h1 class="unsub-title">{% translate "Herinnering uitgeschakeld" %}</h1>
+                <p class="unsub-text">
+                    {% blocktranslate with bakkerij=tenant_name %}Je ontvangt geen bestelherinneringen meer van {{ bakkerij }}.{% endblocktranslate %}
+                </p>
+            {% else %}
+                <div class="unsub-icon">&#10007;</div>
+                <h1 class="unsub-title">{% translate "Link ongeldig" %}</h1>
+                <p class="unsub-text">{% translate "Deze afmeldlink is niet meer geldig. Mogelijk ben je al uitgeschreven." %}</p>
+            {% endif %}
+            <a href="{% url 'shop-home' %}" class="unsub-link">{% translate "Naar de webshop" %}</a>
+        </div>
+    </div>
+{% endblock main_layout %}
+{% block page_sidebar %}{% endblock %}
+{% block sticky_bar %}{% endblock %}
+{% block extra_css %}
+    <style>
+        .unsub-page { display: flex; justify-content: center; align-items: center; min-height: 60vh; padding: 24px 16px; }
+        .unsub-card { text-align: center; max-width: 400px; }
+        .unsub-icon { font-size: 48px; margin-bottom: 16px; }
+        .unsub-title { font-family: var(--font-heading); font-size: 22px; font-weight: 700; margin: 0 0 8px; }
+        .unsub-text { font-size: 15px; color: var(--color-text-light); margin: 0 0 24px; line-height: 1.5; }
+        .unsub-link { display: inline-block; padding: 10px 28px; background: var(--color-button); color: var(--color-text-button); border-radius: 8px; font-weight: 600; text-decoration: none; font-size: 14px; }
+        .unsub-link:hover { opacity: .9; }
+    </style>
+{% endblock %}

@@ -1,0 +1,202 @@
+{% extends "webshop/base.html" %}
+{% load static i18n %}
+{% block title %}
+    {% blocktranslate trimmed with bakkerij=tenant_name %}
+        Welkom - {{ bakkerij }}
+    {% endblocktranslate %}
+{% endblock %}
+{% block meta_tags %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block logo_banner %}{% endblock %}
+{% block header %}{% endblock %}
+{% block main_layout %}
+    <main id="main" class="auth-page">
+        <div class="auth-card">
+            <div class="welkom-hallo">
+                {% if portret %}
+                    <img src="{{ portret.url }}"
+                         alt="{{ tenant_name }}"
+                         class="welkom-portret">
+                {% endif %}
+                <p class="welkom-groet">
+                    {% if voornaam %}
+                        {% blocktranslate trimmed with naam=voornaam %}
+                            Hoi {{ naam }},
+                        {% endblocktranslate %}
+                    {% else %}
+                        {% translate "Hoi," %}
+                    {% endif %}
+                    <br>
+                    {{ groet }}
+                </p>
+            </div>
+            <div class="welkom-stap">
+                <span class="welkom-nr">1</span>
+                <div>
+                    <p class="welkom-kop">{{ bestel_kop }}</p>
+                    <p class="welkom-tekst">{{ bestel_uitleg }}</p>
+                </div>
+            </div>
+            <div class="welkom-stap">
+                <span class="welkom-nr">2</span>
+                <div>
+                    <p class="welkom-kop">{% translate "Ik geef je een seintje" %}</p>
+                    <p class="welkom-tekst">
+                        {% translate "Op welke dag bestel je meestal? Dan stuur ik je die ochtend een berichtje, zodat je het nooit vergeet." %}
+                    </p>
+                    <form method="post" action="{% url 'shop-welcome' %}" class="welkom-dagen">
+                        {% csrf_token %}
+                        {% for label in day_labels %}
+                            <button type="submit"
+                                    name="weekday"
+                                    value="{{ forloop.counter0 }}"
+                                    class="welkom-dag {% if gekozen_dag == forloop.counter0 or gekozen_dag is None and forloop.counter0 == suggested_day %}aan{% endif %}">
+                                {{ label }}
+                            </button>
+                        {% endfor %}
+                    </form>
+                </div>
+            </div>
+            <div class="welkom-stap">
+                <span class="welkom-nr">3</span>
+                <div>
+                    <p class="welkom-kop">{% translate "Ik bewaar je bestellingen" %}</p>
+                    <p class="welkom-tekst">
+                        {% translate "Onder Mijn account vind je alles terug wat je eerder bestelde. Met een klik zet je het opnieuw in je mandje." %}
+                    </p>
+                </div>
+            </div>
+            {% if toont_vaste_bestelling %}
+                <div class="welkom-stap">
+                    <span class="welkom-nr">4</span>
+                    <div>
+                        <p class="welkom-kop">{% translate "Plan een vaste bestelling in" %}</p>
+                        <p class="welkom-tekst">
+                            {% translate "Bestel je elke week hetzelfde? Vink dat aan bij het bestellen, dan ligt jouw bestelling elke week voor je klaar en betaal je per automatische incasso." %}
+                        </p>
+                    </div>
+                </div>
+            {% endif %}
+            <a href="{% url 'shop-products' %}" class="auth-submit welkom-knop">{% translate "Direct bestellen" %}</a>
+        </div>
+    </main>
+{% endblock %}
+{% block footer %}
+    {% include "webshop/includes/_herroepen_voetregel.html" %}
+{% endblock %}
+{% block extra_css %}
+    <style>
+        .auth-page {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 16px;
+            background: var(--color-background);
+        }
+        .auth-card {
+            width: 100%;
+            max-width: 400px;
+            background: var(--color-surface);
+            border-radius: 10px;
+            padding: 32px 28px;
+            box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 4px 24px rgba(0,0,0,.04);
+        }
+        .welkom-hallo {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            margin-bottom: 16px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--color-border-light, #e8ddd0);
+        }
+        .welkom-portret {
+            width: 56px;
+            height: 56px;
+            flex-shrink: 0;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+        .welkom-groet {
+            font-size: 14px;
+            line-height: 1.6;
+            color: var(--color-text);
+            margin: 0;
+        }
+        .welkom-stap {
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+            padding: 13px 14px;
+            margin-bottom: 10px;
+            border: 1px solid var(--color-border-light, #e8ddd0);
+            border-radius: 8px;
+        }
+        .welkom-nr {
+            width: 26px;
+            height: 26px;
+            flex-shrink: 0;
+            border-radius: 50%;
+            background: var(--color-button);
+            color: var(--color-text-button);
+            font-size: 12px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .welkom-kop {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--color-text-accent, var(--color-text));
+            margin: 0 0 3px;
+        }
+        .welkom-tekst {
+            font-size: 13px;
+            line-height: 1.55;
+            color: var(--color-text-light);
+            margin: 0;
+        }
+        .welkom-dagen {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+        .welkom-dag {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: 2px solid var(--color-border-light, #e8ddd0);
+            background: transparent;
+            font-family: var(--font-ui);
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--color-text);
+            cursor: pointer;
+        }
+        .welkom-dag.aan {
+            border-color: var(--color-success, #6b8e5a);
+            background: var(--color-success-light-bg, #eef4ea);
+            color: var(--color-success, #6b8e5a);
+        }
+        .auth-submit {
+            width: 100%;
+            height: 48px;
+            margin-top: 8px;
+            background: var(--color-button);
+            color: var(--color-text-button);
+            border: none;
+            border-radius: 8px;
+            font-family: var(--font-ui);
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .welkom-knop {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+        }
+    </style>
+{% endblock %}

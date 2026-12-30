@@ -1,0 +1,383 @@
+/* Inkoopfactuur: het overzicht en het afstemscherm (factuur naast de eigen invoer).
+   Mockup: docs/mockups/levering_handmatig_invoeren_2026-09-08.html, sectie 3. */
+
+.fc-page {
+  max-width: 1000px;
+}
+
+.fc-upload {
+  display: grid;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-lg);
+  padding: var(--space-lg);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-lg);
+  background: var(--color-background-light);
+}
+
+.fc-upload-knop {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 10px 18px;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text-accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fc-upload-input {
+  display: none;
+}
+
+.fc-upload-klaar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+}
+
+.fc-upload-naam {
+  font-size: 13px;
+  color: var(--color-text-light);
+}
+
+.fc-melding {
+  margin: 0;
+  color: var(--color-success);
+  font-size: 13px;
+}
+
+.fc-fout {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+  font-size: 13px;
+}
+
+.fc-noot {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-light);
+  line-height: 1.5;
+}
+
+.fc-kop {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-lg);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-md);
+  padding: var(--space-md) var(--space-lg);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  background: var(--color-background-dark);
+}
+
+.fc-kop-datum {
+  display: block;
+  font-weight: 600;
+}
+
+.fc-kop-nummer {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-light);
+}
+
+.fc-kop-totaal {
+  text-align: right;
+}
+
+.fc-kop-totaal strong {
+  display: block;
+  font-size: 18px;
+}
+
+.fc-kop-totaal span {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-light);
+}
+
+/* Brede tabel scrollt in zijn eigen kader, de pagina zelf niet. */
+.fc-tabel-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  background: var(--color-background-light);
+}
+
+.fc-tabel {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.fc-tabel th {
+  text-align: left;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--color-border-light);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+  white-space: nowrap;
+}
+
+.fc-tabel td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--color-border-light);
+  font-size: 13px;
+  vertical-align: middle;
+}
+
+.fc-tabel tr:last-child td {
+  border-bottom: 0;
+}
+
+.fc-r {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.fc-nm {
+  font-weight: 500;
+}
+
+.fc-koppel {
+  color: var(--color-text-light);
+  font-size: var(--font-size-xs);
+}
+
+.fc-koppel strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+.fc-onbekend {
+  color: var(--color-text-light);
+  font-style: italic;
+}
+
+.fc-rij-open td {
+  background: var(--color-warning-bg);
+}
+
+.fc-chip {
+  display: inline-block;
+  padding: 3px 10px;
+  border: 1px solid;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.fc-chip-ok {
+  border-color: var(--color-success);
+  color: var(--color-success);
+}
+
+.fc-chip-let {
+  border-color: var(--color-warning-light);
+  color: var(--color-warning-text);
+}
+
+.fc-chip-open {
+  border-color: var(--color-error);
+  color: var(--color-error);
+}
+
+/* Niet te vergelijken is geen bevestiging: eigen, neutrale markering. */
+.fc-chip-onbekend {
+  border-color: var(--color-border);
+  color: var(--color-text-light);
+}
+
+.fc-rij-onbekend td {
+  background: var(--color-background-dark);
+}
+
+.fc-voet {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-lg);
+  flex-wrap: wrap;
+  margin-top: var(--space-md);
+  padding: var(--space-md) var(--space-lg);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  background: var(--color-background-dark);
+}
+
+.fc-som {
+  display: flex;
+  gap: var(--space-xl);
+  flex-wrap: wrap;
+}
+
+.fc-som span {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.fc-som strong {
+  font-size: 15px;
+}
+
+.fc-som-open strong {
+  color: var(--color-warning-text);
+}
+
+.fc-blok {
+  margin-top: var(--space-xl);
+}
+
+.fc-blok-kop {
+  margin: 0 0 var(--space-sm);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.fc-lijst {
+  margin: 0 0 var(--space-sm);
+  padding-left: var(--space-lg);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+/* "Levering maken" voor een factuurregel zonder levering: de chip klapt het
+   formuliertje open, zodat de tabel rustig blijft zolang je niets doet. */
+.fc-maak summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.fc-maak summary::-webkit-details-marker {
+  display: none;
+}
+
+.fc-maak-form {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: var(--space-sm);
+}
+
+.fc-maak-select {
+  min-height: 40px;
+  max-width: 220px;
+  padding: 6px 8px;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-sm);
+  background: var(--color-background-light);
+  color: var(--color-text);
+  font: 13px var(--font-body);
+}
+
+/* De leverancier-correctie boven de tabel: klein, maar zonder deze regel zoekt het
+   scherm bij de verkeerde leverancier en lijkt de hele factuur ongedekt. */
+.fc-leverancier {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-md);
+}
+
+.fc-leverancier-label {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-light);
+}
+
+/* Waarschuwing die geen fout is, maar wel gelezen moet worden. */
+.fc-noot-let {
+  margin-top: var(--space-sm);
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+}
+
+/* Op een telefoon valt de knop onder de kop en wordt elke factuurregel een kaartje: zijwaarts
+   schuiven verstopte juist "klopt" en "levering maken". */
+.fc-page .page-header {
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+@media (max-width: 767px) {
+  .fc-kop-totaal {
+    text-align: left;
+  }
+
+  .fc-tabel,
+  .fc-tabel tbody {
+    display: block;
+  }
+
+  .fc-tabel thead {
+    display: none;
+  }
+
+  .fc-tabel tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--color-border-light);
+  }
+
+  .fc-tabel tr:last-child {
+    border-bottom: 0;
+  }
+
+  .fc-tabel td {
+    min-width: 0;
+    padding: 0;
+    border-bottom: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .fc-tabel .fc-nm,
+  .fc-tabel .fc-koppel,
+  .fc-tabel td:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .fc-tabel td.fc-r:nth-child(2) {
+    text-align: left;
+  }
+
+  .fc-rij-open {
+    background: var(--color-warning-bg);
+  }
+
+  .fc-rij-onbekend {
+    background: var(--color-background-dark);
+  }
+
+  .fc-maak summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .fc-maak-select {
+    flex: 1 1 100%;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 44px;
+  }
+}

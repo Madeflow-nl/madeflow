@@ -1,0 +1,38 @@
+{# Zijpaneel-kaart: Voorraad (maak-artikel). Opt-in per recept; opgeslagen via #}
+{# het bestaande production-update-pad (saveAll bedient structuur + productie). #}
+{% load i18n %}
+<div class="card">
+    <div class="card-header">
+        <span>{% translate "Voorraad" %}</span>
+    </div>
+    <div class="card-body">
+        <label class="toggle" :class="{ on: houdVoorraad }">
+            <input type="checkbox"
+                   :checked="houdVoorraad"
+                   @change="onVoorraadInput('houdVoorraad', $event.target.checked)">
+            <span class="toggle-knob"></span>
+            <span class="toggle-label">{% translate "Voorraad bijhouden" %}</span>
+        </label>
+        <template x-if="houdVoorraad">
+            <div>
+                <div class="rd-prod-field rd-voorraad-uitgang">
+                    <span class="rd-prod-field__label">{% translate "Uitgang" %}</span>
+                    <span class="rd-prod-field__input-wrap">
+                        <select class="rd-prod-field__input"
+                                aria-label="{% translate "Voorraad-uitgang" %}"
+                                @change="onVoorraadInput('uitgang', $event.target.value)">
+                            <option value="verkoop" :selected="uitgang === 'verkoop'">{% translate "Verkoop (per stuk)" %}</option>
+                            <option value="verbruik" :selected="uitgang === 'verbruik'">{% translate "Verbruik (per gram)" %}</option>
+                        </select>
+                    </span>
+                </div>
+                <p class="rd-side-note">
+                    {% translate "Uitgang = hoe je dit artikel gebruikt. Verkoop is los per stuk (taart, makronen); verbruik is per gram in een ander recept (bijvoorbeeld amandelspijs in een taart)." %}
+                </p>
+            </div>
+        </template>
+        <p class="rd-side-note">
+            {% translate "Aan = de geschatte voorraad verschijnt als chip in de productie-matrix (alleen als de bakkerij voorraad aan heeft staan)." %}
+        </p>
+    </div>
+</div>

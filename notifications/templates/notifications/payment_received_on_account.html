@@ -1,0 +1,83 @@
+{% extends "emails/base_email.html" %}
+{% load i18n mail_taal %}
+{# Betaling ontvangen op rekening in de mailtaal (77T009); context: customer_name, order_number, amount, payment_date. #}
+{% block preheader %}
+    {% mailtaal %}
+        {% blocktranslate trimmed context "preheader" with nummer=order_number %}
+            Je betaling voor bestelling {{ nummer }} is ontvangen
+        {% endblocktranslate %}
+    {% endmailtaal %}
+{% endblock %}
+{% block status_banner %}
+    {% mailtaal %}
+        {% translate "Betaling ontvangen" as t_ontvangen %}
+    {% endmailtaal %}
+    {% include "emails/components/_status_banner.html" with banner_text=t_ontvangen banner_color=success banner_tint=success_tint %}
+{% endblock %}
+{% block content %}
+    {% mailtaal %}
+        {% blocktranslate asvar t_bedankt with naam=customer_name %}Bedankt, {{ naam }}!{% endblocktranslate %}
+        {% translate "We hebben je betaling in goede orde ontvangen." as t_ontvangen_zin %}
+        {% translate "Bestelnummer" as t_bestelnummer %}
+        {% translate "Bedrag" as t_bedrag %}
+        {% translate "Betaaldatum" as t_betaaldatum %}
+    {% endmailtaal %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-size: 22px;
+               color: {{ text_accent }}">{{ t_bedankt }}</h2>
+    <p style="margin: 0 0 24px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ t_ontvangen_zin }}</p>
+    <table role="presentation"
+           width="100%"
+           cellspacing="0"
+           cellpadding="0"
+           border="0"
+           style="border: 1px solid {{ border_light }};
+                  border-radius: 8px;
+                  background-color: {{ bg }}">
+        <tr>
+            <td style="padding: 12px 20px;
+                       font-family: {{ font_body }};
+                       font-size: 14px;
+                       color: {{ text }}">
+                <table role="presentation"
+                       width="100%"
+                       cellspacing="0"
+                       cellpadding="0"
+                       border="0">
+                    <tr>
+                        <td style="padding: 4px 0; font-size: 13px; color: {{ text_light }}">{{ t_bestelnummer }}</td>
+                        <td align="right"
+                            style="padding: 4px 0;
+                                   font-size: 14px;
+                                   font-weight: 600;
+                                   color: {{ text_accent }}">#{{ order_number }}</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 4px 0; font-size: 13px; color: {{ text_light }}">{{ t_bedrag }}</td>
+                        <td align="right"
+                            style="padding: 4px 0;
+                                   font-size: 14px;
+                                   font-weight: 600;
+                                   color: {{ text_accent }}">{{ amount|mailbedrag:"entiteit" }}</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 4px 0; font-size: 13px; color: {{ text_light }}">{{ t_betaaldatum }}</td>
+                        <td align="right"
+                            style="padding: 4px 0;
+                                   font-size: 14px;
+                                   font-weight: 600;
+                                   color: {{ text_accent }}">{{ payment_date }}</td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+{% endblock %}
+{% block extra_content %}
+    {% include "emails/components/_contact_block.html" %}
+{% endblock %}

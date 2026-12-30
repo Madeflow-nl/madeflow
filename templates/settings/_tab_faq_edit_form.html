@@ -1,0 +1,93 @@
+{# djlint:off H006 #}
+{% load i18n %}
+{% translate "Vraag bewerken" as t_vraag_bewerken %}
+{% translate "Nieuwe vraag" as t_nieuwe_vraag %}
+{% translate "Opslaan" as t_opslaan %}
+{% translate "Toevoegen" as t_toevoegen %}
+{# Edit/create formulier voor FAQ-item. Wordt inline gerendered binnen x-if. #}
+<div class="card st-margin-bottom-0-5rem">
+    <div class="card-header">
+        <h3 class="card-title"
+            x-text="editingId ? '{{ t_vraag_bewerken|escapejs }}' : '{{ t_nieuwe_vraag|escapejs }}'"></h3>
+    </div>
+    <div class="card-body">
+        <div class="form-group">
+            <label class="form-label">{% translate "Vraag" %}</label>
+            <input type="text"
+                   class="form-input"
+                   x-model="form.question"
+                   maxlength="300"
+                   placeholder="Bijv. Hoe kan ik bestellen?">
+        </div>
+        <div class="form-group">
+            <label class="form-label">{% translate "Antwoord" %}</label>
+            <div class="tiptap-toolbar" x-show="editorReady">
+                <button type="button"
+                        class="tiptap-btn"
+                        :class="{ 'tiptap-btn--active': editorActive.bold }"
+                        @click="editorCmd('toggleBold')"
+                        title="{% translate "Vet" context "tekstopmaak" %}">
+                    <strong>B</strong>
+                </button>
+                <button type="button"
+                        class="tiptap-btn"
+                        :class="{ 'tiptap-btn--active': editorActive.italic }"
+                        @click="editorCmd('toggleItalic')"
+                        title="{% translate "Cursief" %}">
+                    <em>I</em>
+                </button>
+                <span class="tiptap-sep"></span>
+                <button type="button"
+                        class="tiptap-btn"
+                        :class="{ 'tiptap-btn--active': editorActive.bulletList }"
+                        @click="editorCmd('toggleBulletList')"
+                        title="{% translate "Opsomming" %}">&#8226;</button>
+                <button type="button"
+                        class="tiptap-btn"
+                        :class="{ 'tiptap-btn--active': editorActive.orderedList }"
+                        @click="editorCmd('toggleOrderedList')"
+                        title="{% translate "Genummerde lijst" %}">1.</button>
+                <span class="tiptap-sep"></span>
+                <button type="button"
+                        class="tiptap-btn"
+                        :class="{ 'tiptap-btn--active': editorActive.link }"
+                        @click="editorToggleLink()"
+                        title="{% translate "Link" %}">&#128279;</button>
+            </div>
+            <div id="faq-tiptap-editor" class="tiptap-editor"></div>
+            <div x-show="!editorReady && !editorFallback"
+                 class="form-textarea st-editor-laden">{% translate "Editor laden..." %}</div>
+        </div>
+        <div class="form-group">
+            <label class="toggle"
+                   :class="{ on: form.is_active }"
+                   @click="form.is_active = !form.is_active">
+                <input type="checkbox" :checked="form.is_active">
+                <span class="toggle-knob"></span>
+                <span class="toggle-label">{% translate "Actief" %}</span>
+            </label>
+        </div>
+        <div class="form-group">
+            <label class="toggle" :class="{ on: form.show_on_order_page }">
+                <input type="checkbox" x-model="form.show_on_order_page">
+                <span class="toggle-knob"></span>
+                <span class="toggle-label">{% translate "Toon bij bestellen" %}</span>
+            </label>
+            <p class="form-hint st-margin-top-0-25rem">{% translate "Toon deze vraag op de bestelpagina." %}</p>
+        </div>
+    </div>
+    <div class="card-footer st-kaartvoet">
+        <div class="form-actions st-margin-top-0">
+            <button type="button"
+                    class="bo-btn bo-btn-primary"
+                    @click="saveItem()"
+                    :disabled="saving">
+                <span x-show="!saving"
+                      x-text="editingId ? '{{ t_opslaan|escapejs }}' : '{{ t_toevoegen|escapejs }}'"></span>
+                <span x-show="saving">{% translate "Opslaan..." %}</span>
+            </button>
+            <button type="button" class="bo-btn bo-btn-secondary" @click="cancelEdit()">{% translate "Annuleren" %}</button>
+        </div>
+    </div>
+</div>
+{# djlint:on #}

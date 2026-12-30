@@ -1,0 +1,80 @@
+{# Binnenkomst (commitplan recept_versies R2, besluit productowner 27 nov 2026): bij openen kiest de bakker #}
+{# bekijken (voorop, Enter/Esc) of wijzigen in een proef. Frame = gedeeld bo-modal-component. #}
+{% load i18n %}
+{% blocktranslate asvar t_verder with naam="%(naam)s" %}Verder met proef “{{ naam }}”{% endblocktranslate %}
+{% blocktranslate asvar t_status_versie with nummer="%(nummer)s" %}v{{ nummer }} is in gebruik. Wat wil je doen?{% endblocktranslate %}
+{% blocktranslate asvar t_bewaard with datum="%(datum)s" %}Bewaard {{ datum }}{% endblocktranslate %}
+{% blocktranslate asvar t_stop_desc with naam="%(naam)s" %}Je proef “{{ naam }}” heeft wijzigingen die nog niet bewaard zijn.{% endblocktranslate %}
+<template x-if="binnenkomstOpen">
+    <div class="bo-modal-overlay"
+         @click.self="kiesBekijken()"
+         @keydown.escape.window="kiesBekijken()">
+        <div class="bo-modal-card"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="rd-binnen-titel">
+            <h2 class="bo-modal-title" id="rd-binnen-titel">{{ recipe.name }}</h2>
+            <p class="rd-variant-desc"
+               x-text="'{{ t_status_versie|escapejs }}'.replace('%(nummer)s', inGebruikNummer())"></p>
+            <button type="button"
+                    class="rd-keuze rd-keuze--voorop"
+                    @click="kiesBekijken()"
+                    x-init="$nextTick(() => $el.focus())">
+                <span class="rd-keuze__titel">{% translate "Bekijken" %} <span class="rd-toets">{% translate "Enter" %}</span></span>
+                <span class="rd-keuze__uitleg">{% translate "Alleen lezen. Er kan niets per ongeluk veranderen." %}</span>
+            </button>
+            <div class="rd-keuze rd-keuze--open">
+                <span class="rd-keuze__titel">{% translate "Wijzigen in een nieuwe proef" %}</span>
+                <span class="rd-keuze__uitleg">{% translate "Er wordt met de versie in gebruik gebakken tot je de proef in gebruik neemt." %}</span>
+                <span class="rd-keuze__naam">
+                    <input type="text"
+                           class="rd-variant-search"
+                           maxlength="80"
+                           placeholder="{% translate "Naam, bijvoorbeeld: meer water" %}"
+                           aria-label="{% translate "Naam van de proef" %}"
+                           x-model="binnenkomstNaam"
+                           @keydown.enter.prevent.stop="kiesNieuweProef()">
+                    <button type="button"
+                            class="bo-btn bo-btn-primary bo-btn-sm"
+                            :disabled="!binnenkomstNaam.trim()"
+                            @click="kiesNieuweProef()">{% translate "Begin" %}</button>
+                </span>
+            </div>
+            <template x-for="p in proevenOmVerderTeGaan()" :key="p.id">
+                <button type="button" class="rd-keuze" @click="kiesProef(p.id)">
+                    <span class="rd-keuze__titel"
+                          x-text="'{{ t_verder|escapejs }}'.replace('%(naam)s', p.naam)"></span>
+                    <span class="rd-keuze__uitleg"
+                          x-text="'{{ t_bewaard|escapejs }}'.replace('%(datum)s', versieDatumKort(p.bijgewerkt))"></span>
+                </button>
+            </template>
+        </div>
+    </div>
+</template>
+<template x-if="stopVraagOpen">
+    <div class="bo-modal-overlay"
+         @click.self="stopVerderWijzigen()"
+         @keydown.escape.window="stopVerderWijzigen()">
+        <div class="bo-modal-card"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="rd-stop-titel">
+            <h2 class="bo-modal-title" id="rd-stop-titel">{% translate "Niet-opgeslagen wijzigingen" %}</h2>
+            <p class="rd-variant-desc"
+               x-text="'{{ t_stop_desc|escapejs }}'.replace('%(naam)s', nieuweProefNaam || (openVersie && openVersie.naam) || '')">
+            </p>
+            <div class="bo-modal-actions">
+                <button type="button"
+                        class="bo-btn bo-btn-secondary bo-btn-sm"
+                        @click="stopVerderWijzigen()">{% translate "Verder wijzigen" %}</button>
+                <button type="button"
+                        class="bo-btn bo-btn-ghost bo-btn-sm"
+                        @click="_stopNu()">{% translate "Wijzigingen weggooien" %}</button>
+                <button type="button"
+                        class="bo-btn bo-btn-primary bo-btn-sm"
+                        :disabled="isSaving"
+                        @click="stopOpslaan()">{% translate "Opslaan en stoppen" %}</button>
+            </div>
+        </div>
+    </div>
+</template>

@@ -1,0 +1,123 @@
+{% extends "settings/wizard/wizard.html" %}
+{% load i18n static %}
+{% block step_title %}
+    {% if info.logo %}
+        <img class="sw-logo"
+             src="{% static info.logo %}"
+             alt=""
+             width="32"
+             height="32">
+    {% endif %}
+    {% blocktranslate with naam=info.title %}Koppel {{ naam }}{% endblocktranslate %}
+{% endblock %}
+{% block step_body %}
+    {% url 'core:settings_tab' tab='boekhouding' as tab_url %}
+    {% if state.connected %}
+        {% if approval %}
+            {% include "settings/wizard/_approval.html" %}
+        {% endif %}
+        {% if can_check_rights %}
+            {% include "settings/wizard/_rights.html" with can_recheck=True %}
+        {% endif %}
+        {# Ontkoppelen gaat via de tab: daar telt MadeFlow eerst wat nog wacht en vraagt bevestiging. #}
+        <section class="card sw-panel" aria-labelledby="sw-connection-title">
+            <div class="card-header">
+                <h2 class="card-title" id="sw-connection-title">{% translate "Boekhoudkoppeling" %}</h2>
+                <a class="sw-head-action" href="{{ tab_url }}">{% translate "Ontkoppelen" %}</a>
+            </div>
+            <div class="card-body">
+                <p>{% blocktranslate with naam=info.title %}Gekoppeld met {{ naam }}.{% endblocktranslate %}</p>
+            </div>
+        </section>
+        {% if state.route != "accountant" %}
+            {% if accountant_invite %}
+                {% include "settings/wizard/_accountant.html" %}
+            {% else %}
+                <form method="post"
+                      class="sw-actions"
+                      action="{% url 'orders:setup_wizard_route' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="route" value="accountant">
+                    <button type="submit" class="bo-btn bo-btn-secondary">{% translate "Laat je boekhouder dit invullen" %}</button>
+                </form>
+            {% endif %}
+        {% endif %}
+    {% elif other_info %}
+        <p class="sw-lead sw-warn">
+            {% blocktranslate with naam=other_info.title %}Je bent nu gekoppeld met {{ naam }}. Ontkoppel dat eerst in Instellingen › Boekhouding; daarna koppel je hier het nieuwe pakket.{% endblocktranslate %}
+        </p>
+        <p>
+            <a href="{{ tab_url }}">{% translate "Naar Instellingen › Boekhouding" %}</a>
+        </p>
+    {% elif pending_divisions %}
+        <section class="card sw-panel" aria-labelledby="sw-division-title">
+            <div class="card-header">
+                <h2 class="card-title" id="sw-division-title">{% translate "Administratie" %}</h2>
+            </div>
+            <div class="card-body">
+                {% include "settings/_tab_boekhouding_exact.html" with exact_divisions=pending_divisions for_wizard=True %}
+            </div>
+        </section>
+    {% else %}
+        {% if accountant_choosing %}
+            <p class="sw-lead">
+                {% translate "Je boekhouder heeft gekoppeld en kiest nu de administratie. Daarna bevestig jij die hier." %}
+            </p>
+        {% elif state.unfinished %}
+            <p class="sw-lead sw-warn">
+                {% translate "De koppeling is nog niet af. Koppel opnieuw, of maak hem af in Instellingen › Boekhouding." %}
+            </p>
+        {% endif %}
+        {% if login_help.requirements %}
+            <section class="card sw-panel" aria-labelledby="sw-needs-title">
+                <div class="card-header">
+                    <h2 class="card-title" id="sw-needs-title">{% translate "Dit moet je login kunnen" %}</h2>
+                </div>
+                <div class="card-body">
+                    <ul>
+                        {% for need in login_help.requirements %}<li>{{ need }}</li>{% endfor %}
+                    </ul>
+                </div>
+            </section>
+        {% endif %}
+        {% if info.connect == connect_oauth %}
+            <p class="sw-lead">
+                {% blocktranslate with naam=info.title %}Je logt in bij {{ naam }} en komt daarna vanzelf hier terug.{% endblocktranslate %}
+            </p>
+            <a class="bo-btn bo-btn-primary"
+               href="{% url 'orders:setup_wizard_oauth_start' %}">{% blocktranslate with naam=info.title %}Koppel met {{ naam }}{% endblocktranslate %}</a>
+        {% elif info.connect == connect_activation %}
+            <form method="post"
+                  action="{% url 'orders:setup_wizard_activate' %}"
+                  class="sw-form">
+                {% csrf_token %}
+                {% include "settings/_snelstart_scopes.html" %}
+                <label class="checkbox-label">
+                    <input type="checkbox"
+                           class="form-checkbox"
+                           name="scopes_akkoord"
+                           id="sw-scopes-akkoord"
+                           value="on">
+                    {% translate "Ik geef MadeFlow deze toegang tot mijn administratie." %}
+                </label>
+                <p class="form-hint">{% translate "Werk je met een maatwerksleutel? Koppel dan in Instellingen › Boekhouding." %}</p>
+                <button type="submit" class="bo-btn bo-btn-primary">
+                    {% blocktranslate with naam=info.title %}Koppel met {{ naam }}{% endblocktranslate %}
+                </button>
+            </form>
+        {% endif %}
+        {% if login_help %}
+            {% include "settings/wizard/_login_help.html" %}
+        {% endif %}
+        {% if guest_connect %}
+            {% include "settings/wizard/_accountant.html" %}
+        {% endif %}
+    {% endif %}
+    <div class="sw-actions">
+        <a class="bo-btn bo-btn-ghost"
+           href="{% url 'orders:setup_wizard' %}?step=1">{% translate "Ander pakket kiezen" %}</a>
+        {% if next_url %}
+            <a class="bo-btn bo-btn-primary" href="{{ next_url }}">{% translate "Volgende" %}</a>
+        {% endif %}
+    </div>
+{% endblock %}

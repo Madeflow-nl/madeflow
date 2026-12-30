@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title_prefix %}Boekhoudexport -{% endblock %}
+{% block content %}
+    <div class="bo-page-header">
+        <div>
+            <h1 class="bo-page-title">Boekhoudexport</h1>
+            <span class="bo-page-count">CSV export voor SnelStart / boekhoudpakket</span>
+        </div>
+    </div>
+    <div class="card" style="max-width:500px">
+        <div class="card-header">
+            <h2 class="card-title">Exporteer facturen</h2>
+        </div>
+        <div class="card-body">
+            <form method="post">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label class="form-label" for="date_from">Van</label>
+                    <input type="date"
+                           id="date_from"
+                           name="date_from"
+                           class="form-input"
+                           value="{{ default_from }}"
+                           required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="date_to">Tot en met</label>
+                    <input type="date"
+                           id="date_to"
+                           name="date_to"
+                           class="form-input"
+                           value="{{ default_to }}"
+                           required>
+                </div>
+                <p style="font-size:13px;
+                          color:var(--color-text-light);
+                          margin-bottom:16px">
+                    Alleen verstuurde facturen worden geexporteerd. De download bevat twee CSV-bestanden:
+                    BOEKINGEN.CSV (journaalregels) en KLANTEN.CSV (debiteurenlijst).
+                </p>
+                <button type="submit" class="bo-btn bo-btn-primary">Download ZIP</button>
+            </form>
+        </div>
+    </div>
+{% endblock %}

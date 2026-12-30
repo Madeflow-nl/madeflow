@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% load i18n navigatie_tags core_tags %}
+{# Mijn dag > Pin niet bevestigd (CCV_9d; anker docs/plans/PLAN_CCV_PINTERMINAL_MOCKUP.html, scherm 6). #}
+{% block title_prefix %}
+    {% translate "Niet bevestigde pinbetalingen" %} -
+{% endblock %}
+{% block header_title %}
+    {% translate "Bestellingen" %}
+{% endblock %}
+{% block content %}
+    <div class="page-container bo-list-page">
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">{% translate "Niet bevestigde pinbetalingen" %}</h1>
+                <p class="page-subtitle">
+                    {% translate "Van deze betalingen weet de pinterminal niet of ze gelukt zijn. Ze staan niet als betaald. Kijk bij je betaalaanbieder of het geld binnen is en kies dan per betaling wat er gebeurd is." %}
+                </p>
+            </div>
+        </div>
+        {% subnav "bestellingen" %}
+        {% for rij in rijen %}
+            {% with payment=rij.payment order=rij.payment.order %}
+                <div class="card" x-data="{ keuze: '' }">
+                    <div class="card-body">
+                        <div class="location-header">
+                            <h2 class="location-name">
+                                <a href="{% url 'orders:detail' order.pk %}">{{ order.order_number|default:order.pk }}</a>
+                            </h2>
+                            <strong>{{ payment.amount|bedrag }}</strong>
+                        </div>
+                        <p class="form-hint">
+                            {{ payment.pos_needs_human_at|date:"j F Y, H:i" }}
+                            {% if rij.terminal %}· {{ rij.terminal }}{% endif %}
+                        </p>
+                        <div class="location-actions" x-show="keuze === ''">
+                            <button type="button" class="bo-btn bo-btn-primary" @click="keuze = 'binnen'">
+                                {% translate "Het geld is binnen" %}
+                            </button>
+                            <button type="button"
+                                    class="bo-btn bo-btn-secondary"
+                                    @click="keuze = 'afschrijven'">{% translate "Afschrijven" %}</button>
+                        </div>
+                        <form method="post"
+                              action="{% url 'orders:pin_niet_bevestigd_afhandelen' pk=payment.pk %}"
+                              x-show="keuze === 'binnen'"
+                              x-cloak>
+                            {% csrf_token %}
+                            <input type="hidden" name="actie" value="binnen">
+                            <input type="hidden" name="bevestigd" value="on">
+                            <p>
+                                <strong>{% translate "Het geld is binnen." %}</strong>
+                                {% blocktranslate trimmed with nummer=order.order_number bedrag=payment.amount|bedrag %}
+                                    Bestelling {{ nummer }} wordt op betaald gezet met {{ bedrag }} pin en afgerond, en in het logboek komt te staan dat jij dit hebt bevestigd.
+                                {% endblocktranslate %}
+                            </p>
+                            <div class="location-actions">
+                                <button type="submit" class="bo-btn bo-btn-primary">{% translate "Ja, het geld is binnen" %}</button>
+                                <button type="button" class="bo-btn bo-btn-secondary" @click="keuze = ''">{% translate "Annuleren" %}</button>
+                            </div>
+                        </form>
+                        <form method="post"
+                              action="{% url 'orders:pin_niet_bevestigd_afhandelen' pk=payment.pk %}"
+                              x-show="keuze === 'afschrijven'"
+                              x-cloak>
+                            {% csrf_token %}
+                            <input type="hidden" name="actie" value="afschrijven">
+                            <input type="hidden" name="bevestigd" value="on">
+                            <p>
+                                <strong>{% translate "Afschrijven." %}</strong>
+                                {% blocktranslate trimmed with nummer=order.order_number bedrag=payment.amount|bedrag %}
+                                    Deze pinbetaling van {{ bedrag }} wordt gesloten als niet betaald, bestelling {{ nummer }} blijft onbetaald, en in het logboek komt te staan dat jij dit hebt afgeschreven.
+                                {% endblocktranslate %}
+                            </p>
+                            <div class="location-actions">
+                                <button type="submit" class="bo-btn bo-btn-danger">{% translate "Ja, afschrijven" %}</button>
+                                <button type="button" class="bo-btn bo-btn-secondary" @click="keuze = ''">{% translate "Annuleren" %}</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            {% endwith %}
+        {% empty %}
+            <div class="card">
+                <div class="empty-state" role="status">
+                    <div class="empty-state-title">{% translate "Geen niet bevestigde betalingen" %}</div>
+                    <p class="form-hint">{% translate "Alle pinbetalingen hebben een uitkomst." %}</p>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% endblock %}

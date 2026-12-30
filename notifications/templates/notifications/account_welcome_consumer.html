@@ -1,0 +1,188 @@
+{% extends "emails/base_email.html" %}
+{% load i18n mail_taal %}
+{% block preheader %}{{ preheader }}{% endblock %}
+{% block email_footer_reason %}
+    {% if from_signup %}
+        {% mailtaal %}
+            {% blocktranslate trimmed with bakkerij=bakkerij_naam %}
+                Je ontvangt deze e-mail omdat er bij {{ bakkerij }} een account is aangemaakt
+                voor dit e-mailadres.
+            {% endblocktranslate %}
+        {% endmailtaal %}
+    {% else %}
+        {{ block.super }}
+    {% endif %}
+{% endblock %}
+{% block status_banner %}
+    <table role="presentation"
+           width="100%"
+           cellspacing="0"
+           cellpadding="0"
+           border="0">
+        <tr>
+            <td style="padding: 14px 24px;
+                       background-color: {{ accent_light }};
+                       border-radius: 8px;
+                       text-align: center;
+                       font-family: {{ font_heading }};
+                       font-size: 20px;
+                       font-weight: 700;
+                       color: {{ text_accent }}">
+                {% mailtaal %}
+                    {% if voornaam %}
+                        {% blocktranslate with naam=voornaam %}Welkom, {{ naam }}!{% endblocktranslate %}
+                    {% else %}
+                        {% translate "Welkom!" %}
+                    {% endif %}
+                {% endmailtaal %}
+            </td>
+        </tr>
+    </table>
+{% endblock %}
+{% block content %}
+    <p style="margin: 0 0 12px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">
+        {% mailtaal %}
+            {% translate "Je account staat klaar. Hieronder vind je je inloggegevens." %}
+        {% endmailtaal %}
+    </p>
+    {# ── Inloggegevens blok ── #}
+    <table role="presentation"
+           width="100%"
+           cellspacing="0"
+           cellpadding="0"
+           border="0"
+           style="margin: 0 0 8px 0;
+                  border: 1px solid {{ border_light }};
+                  border-radius: 8px">
+        <tr>
+            <td style="padding: 16px 20px;
+                       font-family: {{ font_body }};
+                       font-size: 14px;
+                       line-height: 1.8;
+                       color: {{ text }}">
+                <p style="margin: 0 0 8px 0;
+                          font-weight: 700;
+                          font-size: 15px;
+                          color: {{ text_accent }}">
+                    {% mailtaal %}
+                        {% translate "Jouw inloggegevens" %}
+                    {% endmailtaal %}
+                </p>
+                {% mailtaal %}
+                    <p style="margin: 0 0 10px 0">
+                        <strong>{% translate "Inlognaam:" %}</strong> {{ login_email }}
+                        <br>
+                        <strong>{% translate "Wachtwoord:" %}</strong> {% translate "het wachtwoord dat je zelf hebt gekozen" %}
+                    </p>
+                    <p style="margin: 0; font-size: 13px; color: {{ text_light }}">
+                        {% translate "Wachtwoord vergeten?" %}
+                        <a href="{{ forgot_pw_url }}"
+                           style="color: {{ accent }};
+                                  text-decoration: none">{% translate "stel een nieuw wachtwoord in" %}</a>.
+                    </p>
+                {% endmailtaal %}
+            </td>
+        </tr>
+    </table>
+{% endblock %}
+{% block cta %}
+    {% include "emails/components/_cta_button.html" with cta_url=orders_url cta_text=cta_text|default:"Bekijk je bestellingen" %}
+{% endblock %}
+{% block extra_content %}
+    {# ── Wat kun je met je account (elke regel heeft een echte route) ── #}
+    <table role="presentation"
+           width="100%"
+           cellspacing="0"
+           cellpadding="0"
+           border="0"
+           style="margin: 24px 0 0 0;
+                  border: 1px solid {{ border_light }};
+                  border-radius: 8px">
+        <tr>
+            <td style="padding: 16px 20px;">
+                <p style="margin: 0 0 12px 0;
+                          font-family: {{ font_body }};
+                          font-size: 15px;
+                          font-weight: 700;
+                          color: {{ text_accent }}">
+                    {% mailtaal %}
+                        {% translate "Wat kun je met je account?" %}
+                    {% endmailtaal %}
+                </p>
+                <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                    {% for regel in account_voordelen %}
+                        <tr>
+                            <td style="padding: 3px 0;
+                                       font-family: {{ font_body }};
+                                       font-size: 14px;
+                                       line-height: 1.5;
+                                       color: {{ text }}">&#x2713;&ensp;{{ regel }}</td>
+                        </tr>
+                    {% endfor %}
+                </table>
+            </td>
+        </tr>
+    </table>
+    {# ── Opt-in blok ── #}
+    <table role="presentation"
+           width="100%"
+           cellspacing="0"
+           cellpadding="0"
+           border="0"
+           style="margin: 24px 0 0 0;
+                  border: 1px solid {{ border_light }};
+                  border-radius: 8px;
+                  overflow: hidden">
+        <tr>
+            <td style="padding: 16px 20px;
+                       font-family: {{ font_body }};
+                       font-size: 14px;
+                       line-height: 1.6;
+                       color: {{ text }}">
+                <p style="margin: 0 0 4px 0;
+                          font-weight: 700;
+                          font-size: 15px;
+                          color: {{ text_accent }}">
+                    {% mailtaal %}
+                        {% translate "Nooit meer vergeten te bestellen?" %}
+                    {% endmailtaal %}
+                </p>
+                <p style="margin: 0 0 14px 0; color: {{ text_light }}">
+                    {% mailtaal %}
+                        {% translate "Kies op welke dag je een herinnering wil ontvangen." %}
+                    {% endmailtaal %}
+                </p>
+                <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                    <tr>
+                        {% for day in reminder_days %}
+                            <td style="padding: 0 {% if forloop.last %}0{% else %}6px{% endif %} 0 0">
+                                <a href="{{ day.url }}"
+                                   style="display: inline-block;
+                                          width: 40px;
+                                          height: 40px;
+                                          line-height: 40px;
+                                          text-align: center;
+                                          border-radius: 50%;
+                                          border: 2px solid {{ border_light }};
+                                          color: {{ text }};
+                                          font-family: {{ font_body }};
+                                          font-size: 13px;
+                                          font-weight: 600;
+                                          text-decoration: none">{{ day.label }}</a>
+                            </td>
+                        {% endfor %}
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+    {# ── Contact blok ── #}
+    {% mailtaal %}
+        {% translate "Vragen? Neem contact op" as t_contact %}
+    {% endmailtaal %}
+    {% include "emails/components/_contact_block.html" with contact_header=t_contact %}
+{% endblock %}

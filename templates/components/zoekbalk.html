@@ -1,0 +1,51 @@
+{% load i18n %}
+{# Zoekbalk bovenin elke backoffice-pagina (PLAN_BACKOFFICE_OPRUIMEN COMMIT_22). #}
+{# Teksten komen hier vandaan (vertaald op de server); static/js/globaal-zoeken.js zoekt en toont. #}
+<div class="zoekbalk"
+     x-data="globaleZoekbalk"
+     data-url="{% url 'core:globaal_zoeken' %}"
+     data-tekst-niets="{% translate "Niets gevonden" %}"
+     data-tekst-recent="{% translate "Recent gezocht" %}"
+     @click.outside="sluit()"
+     @keydown.window="sneltoets($event)">
+    <label class="sr-only" for="zoekbalk-veld">{% translate "Zoek in de backoffice" %}</label>
+    <input id="zoekbalk-veld"
+           x-ref="veld"
+           class="form-input zoekbalk-veld"
+           type="search"
+           autocomplete="off"
+           placeholder="{% translate "Zoek bestelling, klant, product of instelling" %}"
+           x-model="q"
+           @input="typ()"
+           @focus="open = true"
+           @keydown.down.prevent="volgende(1)"
+           @keydown.up.prevent="volgende(-1)"
+           @keydown.enter.prevent="kies()"
+           @keydown.escape.prevent="sluit(true)"
+           role="combobox"
+           aria-controls="zoekbalk-lijst"
+           :aria-expanded="String(open && heeftInhoud())">
+    <div class="zoekbalk-lijst"
+         id="zoekbalk-lijst"
+         role="listbox"
+         x-show="open && heeftInhoud()"
+         x-cloak>
+        <template x-for="groep in getoond()" :key="groep.label">
+            <div class="zoekbalk-groep">
+                <div class="zoekbalk-groep-label" x-text="groep.label"></div>
+                <template x-for="t in groep.treffers" :key="t.href">
+                    <a class="zoekbalk-treffer"
+                       role="option"
+                       :href="t.href"
+                       :class="{ 'is-gekozen': t.href === gekozenHref() }"
+                       :aria-selected="t.href === gekozenHref()"
+                       @click="bewaar(t)">
+                        <span class="zoekbalk-titel" x-text="t.titel"></span>
+                        <span class="zoekbalk-sub" x-text="t.sub"></span>
+                    </a>
+                </template>
+            </div>
+        </template>
+        <p class="zoekbalk-leeg" x-show="leeg" x-text="tekstNiets"></p>
+    </div>
+</div>

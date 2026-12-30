@@ -1,0 +1,68 @@
+{% comment %}
+R8.8: capacity-override modal. Wordt gebruikt door zowel +Product
+(addLine) als de Opslaan-knop voor bestaande regels (saveLines).
+Alpine state in orderDetail: capacityModal { open, productName,
+available, rawMessage, _retry }.
+
+'Toch doorzetten' roept capacityModal._retry() aan, wat door de
+caller-functie wordt gezet voordat de modal opent.
+{% endcomment %}
+{% load i18n %}
+{% if staff_level >= 40 %}
+    <div class="order-detail-modal-overlay"
+         x-show="capacityModal.open"
+         x-cloak
+         @click.self="capacityModal.open = false"
+         @keydown.escape.window="if (capacityModal.open) capacityModal.open = false">
+        <div class="order-detail-modal order-detail-modal--capacity" @click.stop>
+            <button type="button"
+                    class="order-detail-modal-close"
+                    @click="capacityModal.open = false"
+                    aria-label="{% translate "Sluiten" %}">&times;</button>
+            <h2 class="order-detail-modal-title">{% translate "Niet genoeg productie-capaciteit" %}</h2>
+            <div class="order-detail-modal-text">
+                <p x-show="capacityModal.isPot" x-text="capacityModal.rawMessage"></p>
+                <p x-show="!capacityModal.isPot && capacityModal.available !== null">
+                    {% blocktranslate trimmed %}
+                        Voor <strong x-text="capacityModal.productName"></strong> zijn er nog maar <strong x-text="capacityModal.available"></strong> beschikbaar in de productie voor de gekozen afhaaldatum.
+                    {% endblocktranslate %}
+                </p>
+                <p x-show="!capacityModal.isPot && capacityModal.available === null">
+                    {% blocktranslate trimmed %}
+                        Voor <strong x-text="capacityModal.productName"></strong> is er onvoldoende beschikbaar in de productie voor de gekozen afhaaldatum.
+                    {% endblocktranslate %}
+                </p>
+                <p x-show="capacityModal.requested !== null" style="margin-top: 6px">
+                    <span x-show="capacityModal.overage !== null && capacityModal.overage > 0">
+                        {% blocktranslate trimmed %}
+                            Je vraagt nu in totaal <strong x-text="capacityModal.requested"></strong>, dat is <strong x-text="capacityModal.overage"></strong> boven de capaciteit.
+                        {% endblocktranslate %}
+                    </span>
+                    <span x-show="!(capacityModal.overage !== null && capacityModal.overage > 0)">
+                        {% blocktranslate trimmed %}
+                            Je vraagt nu in totaal <strong x-text="capacityModal.requested"></strong>.
+                        {% endblocktranslate %}
+                    </span>
+                </p>
+            </div>
+            <p class="order-detail-modal-hint">
+                {% blocktranslate trimmed %}
+                    Je mag dit handmatig overschrijven, bijvoorbeeld wanneer je weet dat er extra ruimte is. Weet je zeker dat je toch wilt doorzetten?
+                {% endblocktranslate %}
+            </p>
+            <div class="order-detail-modal-actions order-detail-modal-actions--with-border">
+                <button type="button"
+                        class="bo-btn bo-btn-secondary"
+                        x-show="capacityModal.problems.length > 0"
+                        x-cloak
+                        @click="openLimitsFromCapacity()">{% translate "Bekijk limieten" %}</button>
+                <button type="button"
+                        class="bo-btn bo-btn-secondary"
+                        @click="capacityModal.open = false">{% translate "Annuleren" %}</button>
+                <button type="button"
+                        class="bo-btn bo-btn-primary"
+                        @click="confirmCapacityOverride()">{% translate "Toch doorzetten" %}</button>
+            </div>
+        </div>
+    </div>
+{% endif %}

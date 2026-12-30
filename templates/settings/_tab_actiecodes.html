@@ -1,0 +1,57 @@
+{% comment %}Settings-tab "Actiecodes" (docs/features/actiecodes.md). Alleen met Tenant.promo_codes_enabled.{% endcomment %}
+{% load i18n %}
+{% translate "Gekopieerd" as t_gekopieerd %}
+<div class="locations-header">
+    <h2>{% translate "Actiecodes" %}</h2>
+    <button type="button"
+            class="bo-btn bo-btn-primary bo-btn-sm"
+            onclick="document.getElementById('new-promo-form').classList.toggle('hidden')">
+        {% translate "+ Actiecode toevoegen" %}
+    </button>
+</div>
+<p class="form-hint">
+    {% blocktranslate trimmed %}
+        Vanaf een bedrag een product cadeau, of korting: een vast bedrag, een percentage, of sats bij betalen met bitcoin. De klant vult de code in bij het afrekenen; elk e-mailadres kan hem één keer gebruiken. Na de einddatum zet de code zichzelf uit.
+    {% endblocktranslate %}
+</p>
+<form method="post" id="new-promo-form" class="card hidden">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="create">
+    <div class="card-header">
+        <h3 class="card-title">{% translate "Nieuwe actiecode" %}</h3>
+    </div>
+    <div class="card-body">{% include "settings/_promo_fields.html" with row=None prefix="new" %}</div>
+    <div class="card-footer">
+        <button type="submit" class="bo-btn bo-btn-primary">{% translate "Aanmaken" %}</button>
+        <button type="button"
+                class="bo-btn bo-btn-secondary"
+                onclick="document.getElementById('new-promo-form').classList.add('hidden')">
+            {% translate "Annuleren" %}
+        </button>
+    </div>
+</form>
+<script>
+    // Kopieerknop bij de deeplink; zonder klembord (oude browser, http) wordt de link geselecteerd.
+    document.addEventListener('click', function(event) {
+        var btn = event.target.closest('[data-kopieer^="#promo-link-"]');
+        if (!btn) return;
+        var veld = document.querySelector(btn.dataset.kopieer);
+        if (!veld) return;
+        var kies = function() { veld.focus(); veld.select(); };
+        if (!navigator.clipboard) { kies(); return; }
+        navigator.clipboard.writeText(veld.value).then(function() {
+            var origineel = btn.textContent;
+            btn.textContent = '{{ t_gekopieerd|escapejs }}';
+            setTimeout(function() { btn.textContent = origineel; }, 2000);
+        }).catch(kies);
+    });
+</script>
+<div class="locations-grid">
+    {% for row in promo_rows %}
+        {% include "settings/_promo_item.html" with row=row %}
+    {% empty %}
+        <div class="empty-state">
+            <p>{% translate "Nog geen actiecodes. Voeg er een toe; hij werkt pas als hij aan staat." %}</p>
+        </div>
+    {% endfor %}
+</div>

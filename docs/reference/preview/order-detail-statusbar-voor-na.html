@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Order-detail status-elementen — VOOR / NA (3 varianten)</title>
+<style>
+/* ============================================================
+   Representatieve default-brandkit tokens (accent #c9a961).
+   Afgeleid uit branding/models/brandkit.py + bestaande CSS.
+   Alleen voor deze mockup; geen invloed op de echte app.
+   ============================================================ */
+:root{
+  --color-accent:#c9a961;
+  --color-accent-light:#f5f0e5;
+  --color-background:#faf8f4;
+  --color-background-light:#fdfcfb;
+  --color-background-dark:#f3f1ed;
+  --color-text-accent:#725e32;
+  --color-text:#3a3226;
+  --color-text-light:#6b6560;
+  --color-border:#d8d2c8;
+  --color-border-light:#e8e5df;
+  --color-success:#6b8e5a;
+  --color-warning:#d4a574;
+  --color-error:#c17a6b;
+  --color-neutral:#9a8d7e;
+  --green-dark:#4a6e3f;
+  --green-light-bg:rgba(107,142,90,0.30);
+  --radius-xs:4px;
+  --radius-sm:6px;
+  --radius-md:8px;
+  --font-ui:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --font-heading:Georgia,"Times New Roman",serif;
+}
+
+/* ---- mockup chrome (niet uit de app) ---- */
+*{box-sizing:border-box}
+body{
+  margin:0;padding:32px 24px 80px;
+  background:var(--color-background);
+  color:var(--color-text);
+  font-family:var(--font-ui);
+  line-height:1.5;
+}
+.wrap{max-width:1180px;margin:0 auto}
+.doc-h1{font-family:var(--font-heading);font-size:26px;margin:0 0 4px;color:var(--color-text-accent)}
+.doc-sub{color:var(--color-text-light);font-size:14px;margin:0 0 28px}
+.legend{
+  background:var(--color-background-light);border:1px solid var(--color-border-light);
+  border-radius:10px;padding:14px 18px;margin:0 0 32px;font-size:13px;
+}
+.legend table{border-collapse:collapse;width:100%;margin-top:8px;font-size:12.5px}
+.legend th,.legend td{text-align:left;padding:5px 10px;border-bottom:1px solid var(--color-border-light)}
+.legend th{color:var(--color-text-light);font-weight:600;text-transform:uppercase;font-size:10px;letter-spacing:.5px}
+.legend code{background:var(--color-background-dark);padding:1px 5px;border-radius:4px;font-size:11.5px}
+
+.grid{
+  display:grid;grid-template-columns:repeat(2,1fr);gap:22px;
+}
+@media(max-width:920px){.grid{grid-template-columns:1fr}}
+.panel{
+  background:var(--color-background-light);
+  border:1px solid var(--color-border-light);
+  border-radius:12px;padding:20px 20px 24px;
+}
+.panel--voor{border-color:var(--color-warning);background:rgba(212,165,116,.05)}
+.panel-h{display:flex;align-items:baseline;gap:10px;margin:0 0 4px}
+.panel-tag{
+  font:700 10px var(--font-ui);letter-spacing:.6px;text-transform:uppercase;
+  padding:3px 9px;border-radius:4px;background:var(--color-text-accent);color:#fff;
+}
+.panel--voor .panel-tag{background:var(--color-error)}
+.panel-title{font:700 15px var(--font-ui);margin:0}
+.panel-note{font-size:12px;color:var(--color-text-light);margin:2px 0 18px;min-height:32px}
+.stage{padding:4px 2px}
+.sep-lbl{font:600 9px var(--font-ui);text-transform:uppercase;letter-spacing:.6px;color:var(--color-text-light);margin:18px 0 6px}
+.sep-lbl:first-child{margin-top:0}
+
+/* ============================================================
+   ECHTE app-CSS (gekopieerd uit de bron, ongewijzigd).
+   ============================================================ */
+
+/* --- page-header (static/css/main.css §7) --- */
+.page-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:0}
+.page-title{font-family:var(--font-heading);font-size:24px;font-weight:700;color:var(--color-text-accent);margin:0}
+.page-subtitle{font-size:1.125rem;color:var(--color-text-light);font-weight:400;line-height:1.75;margin:0}
+
+/* --- titel-pill = status badge (static/css/backoffice/orders-list.css) --- */
+.badge--success-light{display:inline-flex;align-items:center;padding:1px 8px;border:1px solid rgba(107,142,90,0.5);border-radius:var(--radius-xs);font:700 9px var(--font-ui);white-space:nowrap;text-transform:none;letter-spacing:0.2px;background:var(--green-light-bg);color:var(--green-dark);vertical-align:middle;margin-left:8px}
+
+/* --- top-banner (static/css/backoffice/_order_detail_layout.css) --- */
+.order-detail-top-banner{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;margin-bottom:0;font-size:13px;border:1px solid transparent}
+.order-detail-top-banner--accent{background:rgba(212,165,116,0.10);border-color:var(--color-warning)}
+.order-detail-top-banner__label{color:var(--color-text-light);font-size:12px}
+.order-detail-top-banner__value{font-weight:700;color:var(--color-text)}
+.order-detail-top-banner__action{margin-left:auto;margin-bottom:0}
+.order-detail-top-banner__button{background:none;border:none;color:var(--color-text-accent);font:600 13px var(--font-ui);cursor:pointer;padding:4px 8px;border-radius:6px;transition:background .15s ease}
+.order-detail-top-banner__button:hover{background:rgba(201,169,97,0.15)}
+
+/* --- card + status-track-card (DESIGN_SYSTEM §6 + _order_detail_layout.css) --- */
+.card{background:var(--color-background-light);border:1px solid var(--color-border);border-radius:10px;box-shadow:0 1px 3px rgba(58,50,38,.06);margin:0}
+.card-header{padding:8px 14px;font:700 11px var(--font-ui);text-transform:uppercase;letter-spacing:.6px;color:var(--color-text-light);border-bottom:1px solid var(--color-border-light)}
+.card-body{padding:10px 14px}
+.status-track-card{background:var(--color-background-light);border:1px solid var(--color-border-light);border-radius:12px;padding:0;box-shadow:0 1px 3px rgba(58,50,38,0.04)}
+.status-track-card .card-header{border-bottom:none;padding:12px 14px 0;color:var(--color-text-light)}
+.status-track{list-style:none;padding:0;margin:0 0 12px;display:flex;flex-direction:column;
+  --status-track-dot-size:18px;--status-track-step-pad-y:8px;--status-track-line-w:2px}
+.status-track__step{position:relative;margin:0;padding:8px 0;display:grid;grid-template-columns:18px 1fr auto;gap:8px;align-items:center}
+.status-track__step:not(:last-child)::after{content:'';position:absolute;left:calc((var(--status-track-dot-size) - var(--status-track-line-w))/2);top:calc(var(--status-track-step-pad-y) + var(--status-track-dot-size));bottom:0;width:var(--status-track-line-w);background:var(--color-border-light);z-index:0}
+.status-track__step:not(:first-child)::before{content:'';position:absolute;left:calc((var(--status-track-dot-size) - var(--status-track-line-w))/2);top:0;bottom:calc(100% - var(--status-track-step-pad-y) - var(--status-track-dot-size)/2);width:var(--status-track-line-w);background:var(--color-border-light);z-index:0}
+.status-track__step--done:not(:last-child)::after,.status-track__step--done + .status-track__step::before{background:var(--color-success)}
+.status-track__dot{width:18px;height:18px;border-radius:50%;background:var(--color-background-dark);border:2px solid var(--color-border);z-index:1}
+.status-track__step--done .status-track__dot{background:var(--color-success);border-color:var(--color-success)}
+.status-track__step--current .status-track__dot{background:var(--color-accent);border-color:var(--color-accent);box-shadow:0 0 0 4px rgba(201,169,97,0.18)}
+.status-track__step--upcoming .status-track__dot{background:#fff;border-color:var(--color-accent)}
+.status-track__label{font:600 13px var(--font-ui);color:var(--color-text)}
+.status-track__step--done .status-track__label{color:var(--color-text-light);font-weight:500}
+.status-track__step--current .status-track__label{color:var(--color-text-accent)}
+.status-track__chip{display:inline-block;font:600 13px var(--font-ui);color:var(--color-text-accent);background:rgba(201,169,97,0.12);padding:3px 6px;margin-left:-6px;border:none;border-radius:4px;cursor:pointer;text-align:left}
+.status-track__time{font:400 11px var(--font-ui);color:var(--color-text-light);white-space:nowrap}
+.status-track__step--upcoming .status-track__time{color:var(--color-text-accent);font-weight:500}
+.status-track__form{display:contents;margin:0}
+.status-track__actions{display:flex;flex-direction:column;gap:8px;margin-top:0;padding:12px 14px;border-top:1px solid var(--color-border-light)}
+.bo-btn{display:inline-flex;align-items:center;justify-content:center;width:100%;padding:7px 12px;border-radius:var(--radius-md);font:600 12px var(--font-ui);cursor:pointer;border:1px solid transparent}
+.bo-btn-secondary{background:var(--color-background-light);border-color:var(--color-border);color:var(--color-text)}
+.bo-btn-danger{background:rgba(193,122,107,.08);border-color:var(--color-error);color:var(--color-error)}
+
+/* helper: smalle kolom voor de track-card zodat hij oogt als in de side-col */
+.track-wrap{max-width:320px}
+
+/* ============================================================
+   VARIANT A — Token-harmonie (minimaal)
+   - radii naar de ladder: card 12->10, pill blijft 4
+   - pill naar 10px/700 (DESIGN_SYSTEM badge-spec)
+   - pill + banner delen dezelfde accent-tint-familie per status
+   ============================================================ */
+.va .badge--success-light{
+  font:700 10px var(--font-ui);padding:2px 8px;border-radius:4px;
+  background:rgba(212,165,116,0.16);border:1px solid var(--color-warning);color:var(--color-text-accent);
+}
+.va .status-track-card{border-radius:10px}
+
+/* ============================================================
+   VARIANT B — Mini-banner pill
+   - pill = verkleinde banner: zelfde tint + 1px semantische border
+   - card krijgt linker kleur-accent in dezelfde semantische kleur
+   - alle drie: "getinte surface + semantische rand/accent"
+   ============================================================ */
+.vb .badge--success-light{
+  font:700 10px var(--font-ui);padding:3px 9px;border-radius:6px;
+  background:rgba(212,165,116,0.10);border:1px solid var(--color-warning);color:var(--color-text-accent);
+}
+.vb .order-detail-top-banner--accent{border-width:1px 1px 1px 4px}
+.vb .status-track-card{
+  border-radius:10px;border-left:4px solid var(--color-warning);
+  background:rgba(212,165,116,.04);
+}
+.vb .status-track-card .card-header{color:var(--color-text-accent)}
+
+/* ============================================================
+   VARIANT C — Neutraal chassis, kleur als signaal
+   - alles op neutrale surface (bg-light / border-light)
+   - kleur enkel als dot of links-balkje
+   - strikte type-schaal, gelijke verticale padding
+   ============================================================ */
+.vc .badge--success-light{
+  font:600 10px var(--font-ui);padding:3px 9px 3px 7px;border-radius:4px;
+  background:var(--color-background-dark);border:1px solid var(--color-border-light);color:var(--color-text);
+  gap:6px;
+}
+.vc .badge--success-light::before{
+  content:"";width:7px;height:7px;border-radius:50%;background:var(--color-accent);display:inline-block;
+}
+.vc .order-detail-top-banner--accent{
+  background:var(--color-background-light);border-color:var(--color-border-light);
+  border-left:3px solid var(--color-accent);
+}
+.vc .status-track-card{border-radius:10px;border-color:var(--color-border-light)}
+.vc .status-track-card .card-header{border-bottom:1px solid var(--color-border-light);padding-bottom:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 class="doc-h1">Order-detail — status-elementen uitlijnen</h1>
+  <p class="doc-sub">VOOR de huidige staat, plus drie NA-richtingen. Alleen styling, geen structuur of conditionals. Order in de mockup: <strong>#1042 — Klaar voor ophalen</strong> (in-progress).</p>
+
+  <div class="legend">
+    <strong>Diagnose — waarom het nu niet samenhangt</strong>
+    <table>
+      <tr><th>Element</th><th>Radius</th><th>Type</th><th>Kleur voor dezelfde status</th></tr>
+      <tr><td>Titel-pill <code>badge--success-light</code></td><td>4px</td><td>9px / 700</td><td>groene semantische tint</td></tr>
+      <tr><td>Top-banner <code>--accent</code></td><td>10px</td><td>13px</td><td>goud/accent + warning-border</td></tr>
+      <tr><td>Status-track-card</td><td><code>12px</code> (buiten 4/6/8/10-ladder)</td><td>11px caps</td><td>neutrale border, accent/groen in dots</td></tr>
+    </table>
+  </div>
+
+  <div class="grid">
+
+    <!-- ============ VOOR ============ -->
+    <div class="panel panel--voor">
+      <div class="panel-h"><span class="panel-tag">Voor</span><h2 class="panel-title">Huidige staat</h2></div>
+      <p class="panel-note">Drie radii (4/10/12), drie type-schalen, drie kleurcoderingen voor één status. De pill is een mini-tabelbadge die niets deelt met de banner eronder.</p>
+
+      <div class="stage">
+        <div class="sep-lbl">Page-header</div>
+        <div class="page-header"><div>
+          <h1 class="page-title">Bestelling #1042
+            <span class="badge--success-light">Klaar voor ophalen</span>
+          </h1>
+          <p class="page-subtitle">Bakkerij De Korenbloem</p>
+        </div></div>
+
+        <div class="sep-lbl">Top-banner</div>
+        <div class="order-detail-top-banner order-detail-top-banner--accent">
+          <span class="order-detail-top-banner__label">Status:</span>
+          <strong class="order-detail-top-banner__value">Klaar voor ophalen</strong>
+          <div class="order-detail-top-banner__action">
+            <button class="order-detail-top-banner__button">→ Voltooien</button>
+          </div>
+        </div>
+
+        <div class="sep-lbl">Status-track-card</div>
+        <div class="track-wrap">
+          <div class="card status-track-card">
+            <div class="card-header">Status</div>
+            <ol class="status-track">
+              <li class="status-track__step status-track__step--done"><span class="status-track__dot"></span><span class="status-track__label">Nieuw</span><span class="status-track__time">20 mei 09:14</span></li>
+              <li class="status-track__step status-track__step--done"><span class="status-track__dot"></span><span class="status-track__label">In productie</span><span class="status-track__time">21 mei 07:30</span></li>
+              <li class="status-track__step status-track__step--current"><span class="status-track__dot"></span><span class="status-track__label">Klaar voor ophalen</span><span class="status-track__time">huidig</span></li>
+              <li class="status-track__step status-track__step--upcoming"><span class="status-track__dot"></span><div class="status-track__form"><button class="status-track__chip">Voltooid</button><span class="status-track__time">tik om door te zetten</span></div></li>
+            </ol>
+            <div class="status-track__actions">
+              <button class="bo-btn bo-btn-secondary">Andere status…</button>
+              <button class="bo-btn bo-btn-danger">Order annuleren</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ VARIANT A ============ -->
+    <div class="panel va">
+      <div class="panel-h"><span class="panel-tag">Na · A</span><h2 class="panel-title">Token-harmonie (minimaal)</h2></div>
+      <p class="panel-note">Radii naar de ladder (card 12→10). Pill naar 10px/700 en deelt de accent-tint van de banner. Kleinste ingreep; pill verliest wel zijn groen/semantisch kleurverschil.</p>
+
+      <div class="stage">
+        <div class="sep-lbl">Page-header</div>
+        <div class="page-header"><div>
+          <h1 class="page-title">Bestelling #1042
+            <span class="badge--success-light">Klaar voor ophalen</span>
+          </h1>
+          <p class="page-subtitle">Bakkerij De Korenbloem</p>
+        </div></div>
+
+        <div class="sep-lbl">Top-banner</div>
+        <div class="order-detail-top-banner order-detail-top-banner--accent">
+          <span class="order-detail-top-banner__label">Status:</span>
+          <strong class="order-detail-top-banner__value">Klaar voor ophalen</strong>
+          <div class="order-detail-top-banner__action">
+            <button class="order-detail-top-banner__button">→ Voltooien</button>
+          </div>
+        </div>
+
+        <div class="sep-lbl">Status-track-card</div>
+        <div class="track-wrap">
+          <div class="card status-track-card">
+            <div class="card-header">Status</div>
+            <ol class="status-track">
+              <li class="status-track__step status-track__step--done"><span class="status-track__dot"></span><span class="status-track__label">Nieuw</span><span class="status-track__time">20 mei 09:14</span></li>
+              <li class="status-track__step status-track__step--done"><span class="status-track__dot"></span><span class="status-track__label">In productie</span><span class="status-track__time">21 mei 07:30</span></li>
+              <li class="status-track__step status-track__step--current"><span class="status-track__dot"></span><span class="status-track__label">Klaar voor ophalen</span><span class="status-track__time">huidig</span></li>
+              <li class="status-track__step status-track__step--upcoming"><span class="status-track__dot"></span><div class="status-track__form"><button class="status-track__chip">Voltooid</button><span class="status-track__time">tik om door te zetten</span></div></li>
+            </ol>
+            <div class="status-track__actions">
+              <button class="bo-btn bo-btn-secondary">Andere status…</button>
+              <button class="bo-btn bo-btn-danger">Order annuleren</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ VARIANT B ============ -->
+    <div class="panel vb">
+      <div class="panel-h"><span class="panel-tag">Na · B</span><h2 class="panel-title">Mini-banner pill</h2></div>
+      <p class="panel-note">De pill wordt een verkleinde banner: zelfde tint + semantische rand. De card krijgt een linker kleur-accent in dezelfde kleur. Sterkste familie-gelijkenis, iets meer kleur op het scherm.</p>
+
+      <div class="stage">
+        <div class="sep-lbl">Page-header</div>
+        <div class="page-header"><div>
+          <h1 class="page-title">Bestelling #1042
+            <span class="badge--success-light">Klaar voor ophalen</span>
+          </h1>
+          <p class="page-subtitle">Bakkerij De Korenbloem</p>
+        </div></div>
+
+        <div class="sep-lbl">Top-banner</div>
+        <div class="order-detail-top-banner order-detail-top-banner--accent">
+          <span class="order-detail-top-banner__label">Status:</span>
+          <strong class="order-detail-top-banner__value">Klaar voor ophalen</strong>
+          <div class="order-detail-top-banner__action">
+            <button class="order-detail-top-banner__button">→ Voltooien</button>
+          </div>
+        </div>
+
+        <div class="sep-lbl">Status-track-card</div>
+        <div class="track-wrap">
+          <div class="card status-track-card">
+            <div class="card-header">Status</div>
+            <ol class="status-track">
+              <li class="status-track__step status-track__step--done"><span class="status-track__dot"></span><span class="status-track__label">Nieuw</span><span class="status-track__time">20 mei 09:14</span></li>
+              <li class="status-track__step status-track__step--done"><span class="status-track__dot"></span><span class="status-track__label">In productie</span><span class="status-track__time">21 mei 07:30</span></li>
+              <li class="status-track__step status-track__step--current"><span class="status-track__dot"></span><span class="status-track__label">Klaar voor ophalen</span><span class="status-track__time">huidig</span></li>
+              <li class="status-track__step status-track__step--upcoming"><span class="status-track__dot"></span><div class="status-track__form"><button class="status-track__chip">Voltooid</button><span class="status-track__time">tik om door te zetten</span></div></li>
+            </ol>
+            <div class="status-track__actions">
+              <button class="bo-btn bo-btn-secondary">Andere status…</button>
+              <button class="bo-btn bo-btn-danger">Order annuleren</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ VARIANT C ============ -->
+    <div class="panel vc">
+      <div class="panel-h"><span class="panel-tag">Na · C</span><h2 class="panel-title">Neutraal chassis, kleur als signaal</h2></div>
+      <p class="panel-note">Alle drie op neutrale surface; kleur enkel als dot of links-balkje. Strikte type-schaal en gelijke padding. Rustigst, "saai maar betrouwbaar" — maar de statuskleur is subtieler.</p>
+
+      <div class="stage">
+        <div class="sep-lbl">Page-header</div>
+        <div class="page-header"><div>
+          <h1 class="page-title">Bestelling #1042
+            <span class="badge--success-light">Klaar voor ophalen</span>
+          </h1>
+          <p class="page-subtitle">Bakkerij De Korenbloem</p>
+        </div></div>
+
+        <div class="sep-lbl">Top-banner</div>
+        <div class="order-detail-top-banner order-detail-top-banner--accent">
+          <span class="order-detail-top-banner__label">Status:</span>
+          <strong class="order-detail-top-banner__value">Klaar voor ophalen</strong>
+          <div class="order-detail-top-banner__action">
+            <button class="order-detail-top-banner__button">→ Voltooien</button>
+          </div>
+        </div>
+
+        <div class="sep-lbl">Status-track-card</div>
+        <div class="track-wrap">
+          <div class="card status-track-card">
+            <div class="card-header">Status</div>
+            <ol class="status-track">
+              <li class="status-track__step status-track__step--done"><span class="status-track__dot"></span><span class="status-track__label">Nieuw</span><span class="status-track__time">20 mei 09:14</span></li>
+              <li class="status-track__step status-track__step--done"><span class="status-track__dot"></span><span class="status-track__label">In productie</span><span class="status-track__time">21 mei 07:30</span></li>
+              <li class="status-track__step status-track__step--current"><span class="status-track__dot"></span><span class="status-track__label">Klaar voor ophalen</span><span class="status-track__time">huidig</span></li>
+              <li class="status-track__step status-track__step--upcoming"><span class="status-track__dot"></span><div class="status-track__form"><button class="status-track__chip">Voltooid</button><span class="status-track__time">tik om door te zetten</span></div></li>
+            </ol>
+            <div class="status-track__actions">
+              <button class="bo-btn bo-btn-secondary">Andere status…</button>
+              <button class="bo-btn bo-btn-danger">Order annuleren</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</body>
+</html>

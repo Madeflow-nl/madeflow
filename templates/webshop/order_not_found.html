@@ -1,0 +1,27 @@
+{% extends "webshop/base.html" %}
+{% load i18n %}
+{% block title %}
+    {% blocktranslate with bakkerij=tenant_name %}Bestelling niet gevonden | {{ bakkerij }}{% endblocktranslate %}
+{% endblock %}
+{% block content %}
+    <div class="status-page">
+        <div class="status-icon status-icon-failed">
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 width="48"
+                 height="48"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="2"
+                 stroke-linecap="round"
+                 stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="15" y1="9" x2="9" y2="15"></line>
+                <line x1="9" y1="9" x2="15" y2="15"></line>
+            </svg>
+        </div>
+        <h1>{% translate "Deze link is niet meer geldig" %}</h1>
+        <p class="status-message">{% translate "Heb je een vraag over je bestelling? Neem contact op met de bakkerij." %}</p>
+        <a href="{% url 'shop-products' %}" class="btn btn-primary">{% translate "Naar de winkel" %}</a>
+    </div>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% comment %}
+Kassa: tegels "Code" en "Korting" naast de Diversen-tegel (PLAN_KASSA_ACTIECODES).
+Wordt in de gedeelde productkiezer ingevoegd; verschijnt alleen waar de ouder
+`kortingTegels` heeft (kassa, korting.js), nooit in de backoffice-picker.
+{% endcomment %}
+{% load i18n %}
+{% translate "Er staat al een korting op deze verkoop." as t_al_korting %}
+<template x-if="$data.kortingTegels && showDiversenTile">
+    <div class="k-korting-tegels">
+        <button type="button"
+                class="pos-tile pos-tile--diversen k-korting-tegel"
+                :class="{ 'is-unavailable': !codeTegelAan }"
+                :aria-disabled="(!codeTegelAan).toString()"
+                :title="codeTegelUitleg"
+                @click="openKorting('code')">
+            <span class="pos-tile-diversen-label">{% translate "Code" %}</span>
+            <small class="k-korting-tegel-sub">{% translate "actiecode of bon" %}</small>
+        </button>
+        <button type="button"
+                class="pos-tile pos-tile--diversen k-korting-tegel"
+                :class="{ 'is-unavailable': !kortingTegelAan }"
+                :aria-disabled="(!kortingTegelAan).toString()"
+                :title="korting ? '{{ t_al_korting|escapejs }}' : ''"
+                @click="openKorting('handmatig')">
+            <span class="pos-tile-diversen-label">{% translate "Korting" %}</span>
+            <small class="k-korting-tegel-sub">{% translate "€ of %" %}</small>
+        </button>
+    </div>
+</template>

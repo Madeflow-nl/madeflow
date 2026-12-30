@@ -1,0 +1,89 @@
+<table role="presentation"
+       width="100%"
+       cellspacing="0"
+       cellpadding="0"
+       border="0"
+       style="margin-top: 8px">
+    <tr>
+        <td style="padding: 4px 0;
+                   font-family: {{ font_body }};
+                   font-size: 13px;
+                   color: {{ text_light }}">Subtotaal</td>
+        <td align="right"
+            style="padding: 4px 0;
+                   font-family: {{ font_body }};
+                   font-size: 13px;
+                   font-weight: 500;
+                   color: {{ text }};
+                   min-width: 80px">&euro;&nbsp;{{ subtotal }}</td>
+    </tr>
+    {% if vat %}
+        <tr>
+            <td style="padding: 4px 0 4px 12px;
+                       font-family: {{ font_body }};
+                       font-size: 12px;
+                       color: {{ text_light }}">Waarvan BTW</td>
+            <td align="right"
+                style="padding: 4px 0;
+                       font-family: {{ font_body }};
+                       font-size: 12px;
+                       color: {{ text_light }}">&euro;&nbsp;{{ vat }}</td>
+        </tr>
+    {% endif %}
+    <tr>
+        <td colspan="2"
+            style="border-top: 1px dashed {{ border_light }};
+                   padding: 0;
+                   font-size: 0;
+                   line-height: 0;
+                   height: 1px"></td>
+    </tr>
+    {% if transaction_fee %}
+        <tr>
+            <td style="padding: 4px 0;
+                       font-family: {{ font_body }};
+                       font-size: 13px;
+                       color: {{ text_light }}">Transactiekosten</td>
+            <td align="right"
+                style="padding: 4px 0;
+                       font-family: {{ font_body }};
+                       font-size: 13px;
+                       color: {{ text_light }}">&minus; &euro;&nbsp;{{ transaction_fee }}</td>
+        </tr>
+    {% endif %}
+    <tr>
+        <td colspan="2"
+            style="border-top: 2px solid {{ accent }};
+                   padding: 0;
+                   font-size: 0;
+                   line-height: 0;
+                   height: 1px"></td>
+    </tr>
+    <tr>
+        <td style="padding: 8px 0 0 0;
+                   font-family: {{ font_body }};
+                   font-size: 15px;
+                   font-weight: 700;
+                   color: {{ text_accent }}">Totaal</td>
+        <td align="right"
+            style="padding: 8px 0 0 0;
+                   font-family: {{ font_body }};
+                   font-size: 15px;
+                   font-weight: 700;
+                   color: {{ text_accent }}">&euro;&nbsp;{{ total }}</td>
+    </tr>
+    {% if net_amount %}
+        <tr>
+            <td style="padding: 4px 0 0 0;
+                       font-family: {{ font_body }};
+                       font-size: 13px;
+                       color: {{ text_light }}">Netto uitbetaling</td>
+            <td align="right"
+                style="padding: 4px 0 0 0;
+                       font-family: {{ font_body }};
+                       font-size: 13px;
+                       font-weight: 500;
+                       color: {{ text }}">&euro;&nbsp;{{ net_amount }}</td>
+        </tr>
+    {% endif %}
+</table>

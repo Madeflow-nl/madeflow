@@ -1,0 +1,128 @@
+{% load i18n %}
+{% translate "actief" as t_actief %}{% translate "niet actief" as t_niet_actief %}{% translate "aan" as t_aan %}{% translate "uit" as t_uit %}{% translate "leeg = geen" as t_leeg_geen %}
+{% blocktranslate asvar t_actief_voor with categorie="%(categorie)s" %}Actief voor {{ categorie }}{% endblocktranslate %}
+<!-- Variant prijs/gewicht editor (COMMIT_5, optie C). Verwacht editingVariant + variantPriceRows. -->
+<div class="pf-variant-editor">
+    <div class="pf-active-row">
+        <span class="form-label-sm">{% translate "Variant actief" %}</span>
+        <span class="pf-toggle-wrap">
+            <button type="button"
+                    class="qvp-toggle"
+                    :class="{ 'is-on': editingVariant.is_active }"
+                    @click="editingVariant.is_active = !editingVariant.is_active">
+                <span class="qvp-toggle-track"><span class="qvp-toggle-thumb"></span></span>
+            </button>
+            <span class="pf-toggle-label"
+                  x-text="editingVariant.is_active ? '{{ t_actief|escapejs }}' : '{{ t_niet_actief|escapejs }}'"></span>
+        </span>
+    </div>
+    <div class="form-group pf-variant-weight">
+        <label class="form-label-sm" :for="'vw-' + editingVariantId">{% translate "Gewicht (g)" %}</label>
+        <input type="text"
+               class="form-input pf-price-input"
+               :id="'vw-' + editingVariantId"
+               x-model="editingVariant.weight_grams"
+               :readonly="editingVariant.volgt_recept"
+               placeholder="{{ t_leeg_geen }}"
+               inputmode="numeric">
+        <span class="form-hint" x-show="editingVariant.volgt_recept" x-cloak>{% translate "Volgt het recept: wijzig dit in een proef van het recept." %}</span>
+        <span class="form-hint pf-weight-hint"
+              x-show="!editingVariant.weight_grams">
+            {% translate "Zonder gewicht: geen prijs-per-kilo en productie slaat de receptberekening over." %}
+        </span>
+    </div>
+    <div class="form-group pf-variant-weight"
+         x-show="editingVariant.recept_per_batch"
+         x-cloak>
+        <label class="form-label-sm" :for="'vb-' + editingVariantId">{% translate "Stuks per batch" %}</label>
+        <input type="text"
+               class="form-input pf-price-input"
+               :id="'vb-' + editingVariantId"
+               x-model="editingVariant.stuks_per_batch"
+               :readonly="editingVariant.volgt_recept"
+               :placeholder="editingVariant.recept_per_batch ? editingVariant.recept_per_batch.aantal : ''"
+               inputmode="numeric">
+        <span class="form-hint">{% translate "Hoeveel stuks van deze variant één keer het recept oplevert. Leeg = het aantal van het recept." %}</span>
+    </div>
+    <!-- Voorraad per variant: elke variant is zijn eigen pot (28 sep 2026). -->
+    <div class="pf-active-row" x-show="voorraadActief" x-cloak>
+        <span class="form-label-sm">{% translate "Houd voorraad bij" %}</span>
+        <span class="pf-toggle-wrap">
+            <button type="button"
+                    class="qvp-toggle"
+                    :class="{ 'is-on': editingVariant.houd_voorraad }"
+                    aria-label="{% translate "Houd voorraad bij" %}"
+                    @click="toggleVariantVoorraad()">
+                <span class="qvp-toggle-track"><span class="qvp-toggle-thumb"></span></span>
+            </button>
+            <span class="pf-toggle-label"
+                  x-text="editingVariant.houd_voorraad ? '{{ t_aan|escapejs }}' : '{{ t_uit|escapejs }}'"></span>
+        </span>
+    </div>
+    <div class="form-group pf-variant-weight"
+         x-show="voorraadActief && editingVariant.houd_voorraad"
+         x-cloak>
+        <label class="form-label-sm" :for="'vs-' + editingVariantId">{% translate "Op voorraad" %}</label>
+        <input type="number"
+               class="form-input pf-price-input"
+               :id="'vs-' + editingVariantId"
+               x-model.number="editingVariant.voorraad_stand"
+               min="0"
+               placeholder="{% translate "bijv. 4" %}">
+        <span class="form-hint pf-hint-block pf-mt-6"
+              x-show="editingVariant.voorraad_beschikbaar !== null"
+              x-text="variantVoorraadTekst()"></span>
+    </div>
+    <label class="form-label-sm">{% translate "Prijzen" %}</label>
+    <div class="pf-price-rows">
+        <template x-for="(row, idx) in variantPriceRows" :key="row.category">
+            <div class="pf-price-row" :class="{ 'is-off': !row.is_available }">
+                <span class="pf-price-cat">
+                    <span x-text="row.category_name"></span>
+                </span>
+                <span class="pf-toggle-wrap">
+                    <button type="button"
+                            class="qvp-toggle"
+                            :class="{ 'is-on': row.is_available }"
+                            :aria-label="'{{ t_actief_voor|escapejs }}'.split('%(categorie)s').join(row.category_name)"
+                            @click="row.is_available = !row.is_available">
+                        <span class="qvp-toggle-track"><span class="qvp-toggle-thumb"></span></span>
+                    </button>
+                    <span class="pf-toggle-label"
+                          x-text="row.is_available ? '{{ t_actief|escapejs }}' : '{{ t_niet_actief|escapejs }}'"></span>
+                </span>
+                <div class="pf-price-inputs">
+                    <div class="form-group pf-price-field">
+                        <label class="form-label-sm">{% translate "incl. BTW" %}</label>
+                        <input type="text"
+                               class="form-input pf-price-input"
+                               x-model="row.price_incl"
+                               @input="variantCalcFromIncl(idx)"
+                               :disabled="!row.is_available"
+                               placeholder="0,00"
+                               inputmode="decimal">
+                    </div>
+                    <div class="form-group pf-price-field">
+                        <label class="form-label-sm">{% translate "excl. BTW" %}</label>
+                        <input type="text"
+                               class="form-input pf-price-input"
+                               x-model="row.price_excl"
+                               @input="variantCalcFromExcl(idx)"
+                               :disabled="!row.is_available"
+                               placeholder="0,00"
+                               inputmode="decimal">
+                    </div>
+                </div>
+            </div>
+        </template>
+    </div>
+    <div class="pf-inline-actions">
+        <button type="button"
+                class="bo-btn bo-btn-primary bo-btn-sm"
+                @click="saveVariantEdit()"
+                :disabled="savingVariant">{% translate "opslaan" %}</button>
+        <button type="button"
+                class="bo-btn bo-btn-secondary bo-btn-sm"
+                @click="cancelVariantEdit()">{% translate "annuleer" %}</button>
+    </div>
+</div>

@@ -1,0 +1,360 @@
+{% load i18n static core_tags maatwerk_tags %}
+<!DOCTYPE html>
+<html lang="{{ request.LANGUAGE_CODE|default:'nl' }}">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>
+            {% block title %}{{ meta_title|default:brandkit_app_title|default:tenant_name }}{% endblock %}
+        </title>
+        {% block meta_tags %}
+            {% if meta_description %}<meta name="description" content="{{ meta_description }}">{% endif %}
+            {% if meta_noindex or seo_noindex_host %}<meta name="robots" content="noindex, nofollow">{% endif %}
+            {% if meta_canonical_url %}<link rel="canonical" href="{{ meta_canonical_url }}">{% endif %}
+            <!-- Open Graph -->
+            <meta property="og:title" content="{{ meta_title|default:tenant_name }}">
+            <meta property="og:description"
+                  content="{{ meta_description|default:brandkit_tagline|default:tenant_name }}">
+            <meta property="og:type" content="{{ meta_og_type|default:'website' }}">
+            <meta property="og:url"
+                  content="{{ meta_canonical_url|default:request.build_absolute_uri }}">
+            {% if meta_og_image %}
+                <meta property="og:image" content="{{ meta_og_image }}">
+            {% elif brandkit_logo %}
+                <meta property="og:image"
+                      content="{{ request.scheme }}://{{ request.get_host }}{{ brandkit_logo.url }}">
+            {% endif %}
+            <meta property="og:locale" content="{% language_og_locale %}">
+            <meta property="og:site_name" content="{{ tenant_name }}">
+            <meta name="twitter:card" content="summary_large_image">
+        {% endblock meta_tags %}
+        {% if favicon_url %}
+            <link rel="icon" type="image/png" sizes="96x96" href="{{ favicon_url }}">
+        {% else %}
+            <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}">
+        {% endif %}
+        {% if apple_touch_icon_url %}
+            <link rel="apple-touch-icon"
+                  sizes="180x180"
+                  href="{{ apple_touch_icon_url }}">
+        {% endif %}
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="preload" href="{{ brandkit_google_fonts_url }}" as="style">
+        <link href="{{ brandkit_google_fonts_url }}" rel="stylesheet">
+        {# Statische taalcatalogus (django.gettext) vóór elk script dat hem kan gebruiken. #}
+        <script src="{% language_catalog_url %}"></script>
+        {# Bedragen in de paginataal (46C002), vóór de winkelscripts. #}
+        <script src="{% static 'js/webshop/bedrag.js' %}?v={{ static_version }}"></script>
+        {# Cadeaulink uit de mail: haalt #cadeau=... uit de URL vóór beacon en telemetrie hem kunnen zien. #}
+        <script src="{% static 'js/webshop/gift-link.js' %}?v={{ static_version }}"></script>
+        {% include "webshop/includes/_js_error_beacon.html" %}
+        {# Geheimen uit telemetrie (Sentry en PostHog), vóór beide snippets. #}
+        {% if sentry_config or posthog_config %}
+            <script src="{% static 'js/telemetry-scrub.js' %}?v={{ static_version }}"></script>
+        {% endif %}
+        {% include "webshop/includes/_sentry_sdk.html" %}
+        {% include "webshop/includes/_posthog_snippet.html" %}
+        {# Mandje-houdbaarheid (48 uur): synchroon en vóór Alpine, zodat een verlopen mandje al opgeruimd is voordat de componenten het lezen. #}
+        <script src="{% static 'js/webshop/cart-expiry.js' %}?v={{ static_version }}"></script>
+        {# Kleine productfoto's zacht laten invloeien; synchroon zodat hij vóór de eerste <img> luistert. #}
+        <script src="{% static 'js/webshop/foto-invloeien.js' %}?v={{ static_version }}"></script>
+        <script defer src="{% static 'vendor/alpinejs-3.14.8.min.js' %}"></script>
+        <link rel="stylesheet"
+              href="{% url 'branding:brandkit_css' %}?v={{ brandkit_updated_at|date:'U' }}">
+        <link rel="stylesheet"
+              href="{% static 'webshop/css/style.css' %}?v={{ static_version }}">
+        {# Webshop CSS-splits (PLAN_FRONTEND_GODFILES COMMIT_10*): pages en components allemaal globaal geladen omdat veel classes cross-page gebruikt worden (cart-drawer, calendar, status-page, etc). Cascade na style.css zodat overrides werken. Safari 14 baseline. #}
+        <link rel="stylesheet"
+              href="{% static 'webshop/css/components/_detail-panel.css' %}?v={{ static_version }}">
+        <link rel="stylesheet"
+              href="{% static 'webshop/css/components/_cookie-banner.css' %}?v={{ static_version }}">
+        <link rel="stylesheet"
+              href="{% static 'webshop/css/components/_whatsapp-fab.css' %}?v={{ static_version }}">
+        <link rel="stylesheet"
+              href="{% static 'css/webshop/bloemkiezer.css' %}?v={{ static_version }}">
+        <link rel="stylesheet"
+              href="{% static 'webshop/css/components/_footer.css' %}?v={{ static_version }}">
+        <link rel="stylesheet"
+              href="{% static 'webshop/css/components/_cart-sidebar.css' %}?v={{ static_version }}">
+        <link rel="stylesheet"
+              href="{% static 'webshop/css/components/_scroll-chevron.css' %}?v={{ static_version }}">
+        <link rel="stylesheet"
+              href="{% static 'webshop/css/components/_add-product-modal.css' %}?v={{ static_version }}">
+        <link rel="stylesheet"
+              href="{% static 'webshop/css/components/_gift-cart.css' %}?v={{ static_version }}">
+        <link rel="stylesheet"
+              href="{% static 'webshop/css/pages/_print.css' %}?v={{ static_version }}">
+        <link rel="stylesheet"
+              href="{% static 'webshop/css/pages/_checkout.css' %}?v={{ static_version }}">
+        <link rel="stylesheet"
+              href="{% static 'webshop/css/components/_calendar-extra.css' %}?v={{ static_version }}">
+        <link rel="stylesheet"
+              href="{% static 'webshop/css/pages/_status.css' %}?v={{ static_version }}">
+        <link rel="stylesheet"
+              href="{% static 'webshop/css/pages/_order-landing.css' %}?v={{ static_version }}">
+        <link rel="stylesheet"
+              href="{% static 'webshop/css/pages/_home.css' %}?v={{ static_version }}">
+        <link rel="stylesheet"
+              href="{% static 'webshop/css/pages/_static.css' %}?v={{ static_version }}">
+        {# Webshop-scoped thema (PLAN_WEBSHOP_ACHTERGROND_TILE_KLEUR): als laatste zodat het de gedeelde .card-basis uit _home.css overschrijft. #}
+        <link rel="stylesheet"
+              href="{% static 'webshop/css/components/_shop-theme.css' %}?v={{ static_version }}">
+        {# Winkelweergave "rijen" (docs/features/winkelweergave.md): na het thema, alleen binnen .winkel actief. #}
+        <link rel="stylesheet"
+              href="{% static 'webshop/css/pages/_winkel.css' %}?v={{ static_version }}">
+        <link rel="stylesheet"
+              href="{% static 'webshop/css/components/_foto-invloeien.css' %}?v={{ static_version }}">
+        <link rel="stylesheet"
+              href="{% static 'webshop/css/components/_language-selector.css' %}?v={{ static_version }}">
+        {% if tour_actief %}
+            {% include "demo_tour/_webshop_head.html" %}
+        {% endif %}
+        {% block extra_head %}{% endblock %}
+        {% block extra_css %}{% endblock %}
+        {% comment %}
+            Onboarding-wizard live preview: server-berekende :root-override (kleur uit
+            derive_palette + font uit FONT_PRESET_MAP). Alleen gevalideerde hex +
+            whitelist-preset, geen vrije gebruikerstekst; wint van brandkit_css.
+        {% endcomment %}
+        {% if preview_override_css %}<style>{{ preview_override_css|safe }}</style>{% endif %}
+        {# Maatwerk voor één klant (docs/features/website-stekkerdoos.md): als allerlaatste. #}
+        {% if maatwerk.css %}
+            <link rel="stylesheet"
+                  href="{% static maatwerk.css %}?v={{ static_version }}">
+        {% endif %}
+    </head>
+    <body {% if maatwerk.actief %}class="maatwerk maatwerk-{{ maatwerk.slug }}"{% endif %}>
+        {% language_choices as language_options %}
+        {# Niet op de losse taalpagina zelf: die is de keuze, en echoot geen ongeteste next. #}
+        {% if language_options|length > 1 and not language_base %}
+            {% firstof True as show_language_selector %}
+        {% endif %}
+        <a class="skip-link" href="#main">{% translate "Ga naar inhoud" %}</a>
+        {% include "webshop/includes/_announcement_banner.html" %}
+        {% load announcements_tags %}
+        {% announcement_banner %}
+        {% maatwerk_blok "kop" %}
+        {% block logo_banner %}
+            {% if brandkit_show_logo_above_hero and brandkit_logo %}
+                <div class="logo-banner">
+                    <a href="{% url 'shop-home' %}">
+                        <img src="{{ brandkit_logo.url }}"
+                             alt="{% blocktranslate %}{{ tenant_name }} logo{% endblocktranslate %}"
+                             class="logo-banner-img"
+                             loading="eager">
+                    </a>
+                </div>
+            {% endif %}
+        {% endblock logo_banner %}
+        {% block header %}
+            <header class="header{% if show_language_selector %} header-met-taal{% endif %}"
+                    x-data="{ menuOpen: false }">
+                <button class="hamburger"
+                        @click="menuOpen = !menuOpen"
+                        :class="{ 'is-open': menuOpen }"
+                        aria-label="{% translate "Menu" %}"
+                        aria-expanded="false"
+                        :aria-expanded="menuOpen">
+                    <span class="hamburger-line"></span>
+                    <span class="hamburger-line"></span>
+                    <span class="hamburger-line"></span>
+                </button>
+                {% if not brandkit_show_logo_above_hero or not brandkit_logo %}
+                    <a href="{% url 'shop-home' %}" class="header-brand">{{ tenant_name }}</a>
+                {% endif %}
+                <nav class="nav">
+                    {% for page in nav_pages %}
+                        {# djlint:off D018 #}
+                        <a href="/{{ page.slug }}/">{{ page.title }}</a>
+                        {# djlint:on #}
+                    {% empty %}
+                        <a href="{% url 'shop-products' %}">{% translate "Assortiment" %}</a>
+                        {% if brandkit_about_text %}
+                            <a href="{% url 'shop-about' %}">{% translate "Over ons" %}</a>
+                        {% endif %}
+                        <a href="{% url 'shop-home' %}#locaties">{% translate "Locaties" %}</a>
+                    {% endfor %}
+                </nav>
+                <div class="header-actions">
+                    {% if show_language_selector %}
+                        {% include "webshop/_language_selector.html" with choices=language_options %}
+                    {% endif %}
+                    {% if request.user.is_authenticated %}
+                        <a href="{% url 'shop-orders' %}" class="login-btn">
+                            <svg width="16"
+                                 height="16"
+                                 viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.8"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                            <span class="login-btn-text">{{ request.user.first_name|default:request.user.email|truncatechars:18 }}</span>
+                        </a>
+                        <form method="post" action="{% url 'shop-logout' %}" class="logout-form">
+                            {% csrf_token %}
+                            <button type="submit" class="login-btn">{% translate "Uitloggen" %}</button>
+                        </form>
+                    {% else %}
+                        <a href="{% url 'shop-login' %}" class="login-btn">
+                            <svg width="16"
+                                 height="16"
+                                 viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.8"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                            <span class="login-btn-text">{% translate "Inloggen" %}</span>
+                        </a>
+                    {% endif %}
+                    {% block header_cart %}{% endblock %}
+                </div>
+                <!-- Mobile menu overlay -->
+                <div class="mobile-menu"
+                     :class="{ 'open': menuOpen }"
+                     @click.self="menuOpen = false">
+                    <div class="mobile-menu-panel">
+                        <button class="mobile-menu-close"
+                                @click="menuOpen = false"
+                                aria-label="{% translate "Menu sluiten" %}">×</button>
+                        <nav class="mobile-menu-nav">
+                            {% for page in nav_pages %}
+                                {# djlint:off D018 #}
+                                <a href="/{{ page.slug }}/"
+                                   class="mobile-menu-link"
+                                   @click="menuOpen = false">{{ page.title }}</a>
+                                {# djlint:on #}
+                            {% empty %}
+                                <a href="{% url 'shop-products' %}" class="mobile-menu-link">{% translate "Assortiment" %}</a>
+                                {% if brandkit_about_text %}
+                                    <a href="{% url 'shop-about' %}"
+                                       class="mobile-menu-link"
+                                       @click="menuOpen = false">{% translate "Over ons" %}</a>
+                                {% endif %}
+                                <a href="{% url 'shop-home' %}#locaties"
+                                   class="mobile-menu-link"
+                                   @click="menuOpen = false">{% translate "Locaties" %}</a>
+                            {% endfor %}
+                        </nav>
+                        <div class="mobile-menu-footer">
+                            {% if request.user.is_authenticated %}
+                                <a href="{% url 'shop-orders' %}" class="mobile-menu-link secondary">{% translate "Mijn bestellingen" %}</a>
+                                <form method="post" action="{% url 'shop-logout' %}" style="display:inline">
+                                    {% csrf_token %}
+                                    <button type="submit"
+                                            class="mobile-menu-link secondary"
+                                            style="background:none;
+                                                   border:none;
+                                                   cursor:pointer;
+                                                   text-align:left;
+                                                   width:100%">{% translate "Uitloggen" %}</button>
+                                </form>
+                            {% else %}
+                                <a href="{% url 'shop-login' %}" class="mobile-menu-link secondary">{% translate "Inloggen" %}</a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </header>
+        {% endblock header %}
+        {% if show_language_selector %}
+            {% include "webshop/includes/_language_feedback.html" %}
+        {% endif %}
+        {% block main_layout %}
+            <div class="page-layout {% block layout_class %}{% endblock %}">
+                <main id="main" class="page-main">
+                    {% block content %}{% endblock %}
+                </main>
+                {% block page_sidebar %}{% endblock %}
+            </div>
+        {% endblock main_layout %}
+        {% block footer %}
+            {% maatwerk_blok "voet" as maatwerk_voet %}
+            {% if maatwerk_voet %}
+                {{ maatwerk_voet }}
+            {% else %}
+                {% include "webshop/includes/_footer.html" %}
+            {% endif %}
+        {% endblock footer %}
+        {% block sticky_bar %}{% endblock %}
+        {% if not is_checkout_page %}
+            {% include "webshop/includes/_whatsapp_button.html" %}
+            {% include "webshop/includes/_vandaag_te_koop.html" %}
+            {# Bloemkiezer alleen bij de producten; pagina's met producten vullen dit blok. #}
+            {% block bloemkiezer_knop %}
+            {% endblock bloemkiezer_knop %}
+        {% endif %}
+        {% include "webshop/includes/_cookie_banner.html" %}
+        {% if is_demo_tenant %}
+            <div x-data="demoEmailCapture" x-cloak>
+                <template x-if="open">
+                    <div class="demo-capture-overlay" @click.self="close()">
+                        <div class="demo-capture-card">
+                            <button class="demo-capture-close"
+                                    @click="close()"
+                                    aria-label="{% translate "Sluiten" %}">&times;</button>
+                            <template x-if="!sent">
+                                <div>
+                                    <div class="demo-capture-badge">
+                                        <span>&#10022;</span> {% translate "Demo" %}
+                                    </div>
+                                    <h2 class="demo-capture-title">{% translate "Ontvang deze mail zelf" %}</h2>
+                                    <p class="demo-capture-text" x-text="contextText"></p>
+                                    <div class="demo-capture-form">
+                                        <template x-if="error">
+                                            <div class="demo-capture-error" x-text="error"></div>
+                                        </template>
+                                        <div class="demo-capture-field">
+                                            <label for="demo-email">{% translate "Emailadres" %}</label>
+                                            <input type="email"
+                                                   id="demo-email"
+                                                   x-ref="emailInput"
+                                                   x-model="email"
+                                                   placeholder="jan@bakkerij.nl"
+                                                   required
+                                                   @keydown.enter="submit()">
+                                        </div>
+                                        <button class="demo-capture-submit"
+                                                :disabled="sending || !email"
+                                                @click="submit()">
+                                            <span x-show="!sending">{% translate "Verstuur naar mijn mailbox" %}</span>
+                                            <span x-show="sending">{% translate "Even geduld..." %}</span>
+                                        </button>
+                                        <p class="demo-capture-hint">{% translate "Je ontvangt exact de mail die je klant ook krijgt." %}</p>
+                                    </div>
+                                </div>
+                            </template>
+                            <template x-if="sent">
+                                <div class="demo-capture-success">
+                                    <div class="demo-capture-success-icon">&#10003;</div>
+                                    <h3>{% translate "Check je inbox!" %}</h3>
+                                    <p>
+                                        {% blocktranslate trimmed %}
+                                            De mail is onderweg naar <strong x-text="email"></strong>
+                                        {% endblocktranslate %}
+                                    </p>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </template>
+            </div>
+            <script src="{% static 'js/demo-email-capture.js' %}"></script>
+        {% endif %}
+        {% if tour_actief %}
+            {% include "demo_tour/_webshop_scripts.html" %}
+        {% endif %}
+        {% if show_language_selector %}
+            {% include "webshop/includes/_language_mount.html" %}
+        {% endif %}
+        {% block extra_js %}{% endblock %}
+    </body>
+</html>

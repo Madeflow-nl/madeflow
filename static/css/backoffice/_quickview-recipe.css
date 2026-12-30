@@ -1,0 +1,424 @@
+/* ========================================
+   QuickView - Recipe content
+   Verhuisd uit _quickview-content.css (regels 177-580 in HEAD voor
+   COMMIT_1 PLAN_QUICKVIEW_CONTENT_OPDELEN). Bevat:
+   - Ingredients card (.qv-ingredients-card, .qv-ingredient-*)
+   - Nested references (.qv-nested-*)
+   - Preparation steps (.qv-prep-*)
+   - Bereidingskaart (.bk-* classes)
+   Geladen via templates/base.html NA _quickview-content.css zodat
+   shell-cascade als basis blijft.
+   ======================================== */
+
+/* Ingredients card */
+.qv-ingredients-card {
+    background: var(--color-background-light);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+}
+
+.qv-ingredients-head {
+    padding: 10px 12px;
+    font: 600 10px var(--font-ui);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--color-text-light);
+    border-bottom: 1px solid var(--color-border-light);
+    background: var(--color-background);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.qv-accordion-head {
+    cursor: pointer;
+    user-select: none;
+}
+
+.qv-accordion-collapsed {
+    border-bottom: none;
+}
+
+.qv-accordion-head:hover {
+    background: var(--color-background-light);
+}
+
+.qv-chevron {
+    display: inline-block;
+    transition: transform 0.15s ease;
+    margin-right: 4px;
+    font-size: 9px;
+}
+
+.qv-chevron-open {
+    transform: rotate(90deg);
+}
+
+.qv-ingredients-count {
+    font: 500 10px var(--font-ui);
+    background: var(--color-background-dark);
+    color: var(--color-text-light);
+    border-radius: 8px;
+    padding: 0 5px;
+    min-width: 18px;
+    text-align: center;
+}
+
+.qv-role-tag {
+    font: 400 9px var(--font-ui);
+    text-transform: none;
+    letter-spacing: 0;
+    margin-left: 6px;
+}
+
+.qv-prep-badge {
+    font: 400 9px var(--font-ui);
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--color-text-light);
+    margin-left: 6px;
+}
+
+.qv-ingredient {
+    display: flex;
+    align-items: center;
+    padding: 8px 12px;
+    font-size: 13px;
+    border-bottom: 1px solid var(--color-border-light);
+}
+
+.qv-ingredient:last-child {
+    border-bottom: none;
+}
+
+.qv-ingredient-name {
+    flex: 1;
+    font-weight: 400;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* QV Nested references */
+.qv-nested-ref {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 8px;
+    margin: 4px 8px;
+    background: rgba(184, 134, 11, 0.06);
+    border-radius: var(--radius-sm);
+    font: 400 13px var(--font-ui);
+}
+
+.qv-nested-name {
+    font-weight: 500;
+    color: var(--color-text);
+}
+
+.qv-nested-role {
+    font-size: 11px;
+    color: var(--color-text-light);
+}
+
+.qv-ingredient-pct {
+    font: 500 12px var(--font-ui);
+    color: var(--color-text-light);
+    min-width: 42px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+/* QV Preparation steps */
+.qv-prep-steps {
+    padding: 8px 12px 12px;
+    border-top: 1px solid var(--color-border-light);
+}
+
+.qv-prep-steps-label {
+    font: 600 10px var(--font-ui);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--color-text-light);
+    margin-bottom: 8px;
+}
+
+.qv-prep-step {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.qv-prep-step:last-child {
+    margin-bottom: 0;
+}
+
+.qv-prep-step-num {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-border);
+    border-radius: 6px;
+    font: 600 10px var(--font-ui);
+    color: var(--color-text);
+}
+
+.qv-prep-step-content {
+    font: 400 12px/1.4 var(--font-ui);
+    color: var(--color-text);
+}
+
+.qv-prep-step-tags {
+    display: flex;
+    gap: 4px;
+    margin-top: 4px;
+}
+
+/* Bereidingskaart (bk-*) classes */
+.bk-card {
+    background: white;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 1px 3px rgba(58, 50, 38, 0.04);
+    margin-bottom: var(--space-sm);
+    overflow: hidden;
+}
+
+.bk-card-header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    padding: 10px 14px;
+    background: var(--color-background-dark);
+    cursor: pointer;
+    user-select: none;
+}
+
+.bk-chevron {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    transition: transform 200ms;
+    color: var(--color-text-light);
+}
+
+.bk-chevron.is-open {
+    transform: rotate(90deg);
+}
+
+.bk-block-name {
+    font: 600 14px var(--font-ui);
+    color: var(--color-text);
+}
+
+.bk-role-label {
+    font: 400 11px var(--font-ui);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--color-text-light);
+}
+
+.bk-badge {
+    font: 500 11px var(--font-ui);
+    color: var(--color-text-light);
+    margin-left: auto;
+}
+
+.bk-count {
+    font: 400 12px var(--font-ui);
+    color: var(--color-text-light);
+    margin-left: auto;
+}
+
+.bk-badge + .bk-count {
+    margin-left: var(--space-xs);
+}
+
+.bk-body {
+    padding: var(--space-sm) 14px 14px;
+}
+
+.bk-bereiding-toggle {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    background: none;
+    border: none;
+    font: 500 12px var(--font-ui);
+    color: var(--color-accent);
+    cursor: pointer;
+    padding: var(--space-xs) 0;
+    margin-bottom: var(--space-sm);
+}
+
+.bk-bereiding-arrow {
+    width: 14px;
+    height: 14px;
+    transition: transform 200ms;
+}
+
+.bk-bereiding-arrow.is-open {
+    transform: rotate(180deg);
+}
+
+.bk-bereiding-card {
+    background: var(--color-background);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    margin-bottom: var(--space-sm);
+    overflow: hidden;
+}
+
+.bk-bereiding-header {
+    font: 600 11px var(--font-ui);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--color-text-light);
+    padding: var(--space-xs) var(--space-sm);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.bk-bereiding-steps {
+    padding: var(--space-sm);
+}
+
+.bk-bereiding-step {
+    display: flex;
+    gap: 10px;
+    margin-bottom: var(--space-sm);
+}
+
+.bk-bereiding-step:last-child {
+    margin-bottom: 0;
+}
+
+.bk-step-num {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-border);
+    border-radius: 6px;
+    font: 600 11px var(--font-ui);
+    color: var(--color-text);
+}
+
+.bk-step-content {
+    font: 400 13px var(--font-ui);
+    color: var(--color-text);
+    line-height: 1.4;
+}
+
+.bk-step-tags {
+    display: flex;
+    gap: var(--space-xs);
+    margin-top: 4px;
+}
+
+.bk-step-tag {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font: 500 11px var(--font-ui);
+}
+
+.bk-step-tag--tijd {
+    background: rgba(90, 138, 74, 0.10);
+    color: var(--color-accent);
+}
+
+.bk-step-tag--temp {
+    background: rgba(208, 112, 48, 0.10);
+    color: var(--color-temp);
+}
+
+.bk-ref-chip {
+    display: grid;
+    grid-template-columns: 1fr 70px 50px;
+    align-items: center;
+    padding: 6px 0;
+    border-radius: var(--radius-sm);
+    margin-bottom: var(--space-xs);
+    font: 400 13px var(--font-ui);
+}
+
+.bk-ref-info {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+}
+
+.bk-ref-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 6px;
+    flex-shrink: 0;
+}
+
+.bk-ref-hint {
+    font-size: 11px;
+    color: var(--color-text-light);
+}
+
+.bk-ref-weight {
+    font: 500 13px var(--font-ui);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text);
+    text-align: right;
+}
+
+.bk-row {
+    display: grid;
+    grid-template-columns: 1fr 70px 50px;
+    gap: var(--space-sm);
+    padding: var(--space-xs) 0;
+    font: 400 14px var(--font-ui);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.bk-row:last-child {
+    border-bottom: none;
+}
+
+.bk-row-name {
+    color: var(--color-text);
+}
+
+.bk-row-weight {
+    text-align: right;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text);
+}
+
+.bk-row-pct {
+    text-align: right;
+    color: var(--color-text-light);
+    font-size: 13px;
+}
+
+.bk-subtotal {
+    display: flex;
+    justify-content: space-between;
+    padding: var(--space-sm);
+    margin-top: var(--space-sm);
+    border-radius: var(--radius-sm);
+    font: 600 14px var(--font-ui);
+    color: var(--color-text);
+}
+
+/* Receptenlijst en ingredienten: opmaak die eerst inline stond (badge Gearchiveerd, pil Vrij, knop in de lege staat). */
+span.badge.rl-badge-gearchiveerd { background: var(--color-neutral); color: #fff; }
+span.qvp-allergen.qvp-allergen-vrij { background: rgba(61,139,55,0.10); color: var(--color-success); border-color: rgba(61,139,55,0.25); }
+button.bo-btn.ig-leeg-nieuw { margin-top: 12px; }
+
+/* Snelpaneel receptenlijst: opmaak die eerst inline stond (laadtekst, kleine meldingen). */
+span.qvr-laden { color: var(--color-text-light); font-size: 13px; }
+div.bo-alert.qvr-alert-klein { margin-bottom: 8px; font-size: 12px; }

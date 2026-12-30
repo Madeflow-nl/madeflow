@@ -1,0 +1,108 @@
+/* Handheld: afrekenen in het mandje (PLAN_KASSA_HANDHELD COMMIT_15). Betaalkeuze, contant, wachten op
+ * de pinautomaat, betaald en mislukt volgen de afspraken van het verkoopscherm (plan Context): papier en
+ * inkt, knoppen als bon-blokjes, kleur van de zaak alleen op de hoofdknop (Pin, Nieuwe verkoop,
+ * Opnieuw), rij 52 en Afrekenen/Pin 64 hoog. Alleen op een smal scherm; geen gedrag en geen
+ * betaallogica: de knoppen, hun volgorde en hun klik blijven zoals ze zijn.
+ */
+
+@media (max-width: 640px) {
+    /* Betaalkeuze: Contant, QR en Splitsen als bon-blokjes; geen groene randen of tekst. */
+    body.kassa .pos-summary .k-btn-pay {
+        min-height: var(--hh-rij);
+        border: 2px solid var(--k-bon-regel);
+        border-radius: var(--hh-r-tegel);
+        background: var(--k-card);
+        color: var(--k-bon-inkt);
+        font-weight: 700;
+    }
+
+    /* Ingedrukt meteen zichtbaar (C7), in het goud van de bon in plaats van krimpen. */
+    body.kassa .pos-summary .k-btn-pay:active {
+        border-color: var(--k-bon-goud-rand);
+        background: var(--k-bon-goud);
+        transform: none;
+    }
+
+    /* Pin is de hoofdknop: kleur van de zaak en even hoog als Afrekenen. */
+    body.kassa .pos-summary .k-btn-pay--hero {
+        min-height: 64px;
+        border-color: var(--k-knop);
+        border-radius: var(--hh-r-paneel);
+        background: var(--k-knop);
+        color: var(--k-knop-tekst);
+    }
+
+    body.kassa .pos-summary .k-btn-pay--hero:active {
+        border-color: var(--k-knop);
+        background: var(--k-knop);
+        opacity: 0.85;
+    }
+
+    body.kassa .pos-summary .k-pay-duo,
+    body.kassa .pos-summary .k-pay-trio { gap: var(--hh-gat); }
+
+    /* Terug, Pin zonder terminal en Bon mailen: inkt, een volle rij om op te tikken. */
+    body.kassa .pos-summary .k-pay-back,
+    body.kassa .pos-summary .k-pay-link {
+        min-height: 44px;
+        color: var(--k-bon-inkt);
+        font-weight: 700;
+    }
+
+    body.kassa .pos-summary .k-pin-hint,
+    body.kassa .pos-summary .k-qr-wait,
+    body.kassa .pos-summary .k-qr-lead { color: var(--k-bon-zacht); }
+
+    /* Wachten op de pinautomaat: bedrag in inkt, Annuleren als bon-blokje over de hele breedte. */
+    body.kassa .pos-summary .k-qr-amt,
+    body.kassa .pos-summary .k-paid-amt {
+        color: var(--k-bon-inkt);
+        font-variant-numeric: tabular-nums;
+    }
+
+    body.kassa .pos-summary .k-pin-spin {
+        border-color: var(--k-bon-regel);
+        border-top-color: var(--k-bon-inkt);
+    }
+
+    body.kassa .pos-summary .pos-btn--cancel,
+    body.kassa .pos-summary .k-paid .pos-btn-secondary,
+    body.kassa .pos-summary .k-pay-error .pos-btn-secondary {
+        align-self: stretch;
+        min-height: var(--hh-rij);
+        border: 2px solid var(--k-bon-regel);
+        border-radius: var(--hh-r-tegel);
+        background: var(--k-card);
+        color: var(--k-bon-inkt);
+        font-weight: 700;
+    }
+
+    /* Betaald en mislukt: de vervolgknop is de hoofdknop, over de hele breedte en 64 hoog. */
+    body.kassa .pos-summary .k-paid,
+    body.kassa .pos-summary .k-pay-error { padding: 16px 10px; }
+
+    body.kassa .pos-summary .k-pay-error {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--hh-gat);
+    }
+
+    body.kassa .pos-summary .k-paid .pos-btn-primary,
+    body.kassa .pos-summary .k-pay-error .pos-btn-primary {
+        align-self: stretch;
+        min-height: 64px;
+        border-radius: var(--hh-r-paneel);
+        font-weight: 700;
+    }
+
+    body.kassa .pos-summary .k-paid-big { color: var(--k-bon-inkt); }
+
+    body.kassa .pos-summary .k-paid-sub { color: var(--k-bon-zacht); }
+
+    /* Mislukt zonder melding: geen leeg rood kader. */
+    body.kassa .pos-summary .k-pay-error-msg:empty { display: none; }
+
+    /* De stempel blijft groen of rood (betekenis), zonder de zware schaduw (plan: geen zware schaduwen). */
+    body.kassa .pos-summary .status-icon { box-shadow: none; }
+}

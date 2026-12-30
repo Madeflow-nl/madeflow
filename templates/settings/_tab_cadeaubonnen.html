@@ -1,0 +1,238 @@
+{% comment %}
+Settings-tab "Cadeaubonnen" (docs/features/kassa-cadeaubon.md). Alleen de eigenaar.
+Anker: docs/mockups/kassa_cadeaubon_2026-12-05.html (kaart 9); opbouw van de tab Actiecodes.
+{% endcomment %}
+{% load i18n %}
+<div class="locations-header">
+    <h2>{% translate "Cadeaubonnen" %}</h2>
+    {% if tenant.gift_vouchers_enabled %}
+        <button type="button"
+                class="bo-btn bo-btn-secondary bo-btn-sm"
+                onclick="document.getElementById('voucher-import-form').classList.toggle('hidden')">
+            {% translate "Bon overnemen" %}
+        </button>
+    {% endif %}
+</div>
+<p class="form-hint">
+    {% blocktranslate trimmed %}
+        Een cadeaubon heeft een eigen code en een saldo. De kassa verkoopt hem als product of met een vrije-verkoopknop, en neemt hem in als betaalmiddel, ook voor een deel. Zet het bonproduct in een categorie met grootboekcode tegoedbon en op 0% btw.
+    {% endblocktranslate %}
+</p>
+{% if voucher_new_code %}
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">{% translate "Bon overgenomen" %}</h3>
+        </div>
+        <div class="card-body">
+            <p>
+                {% translate "Code van de nieuwe bon:" %} <strong>{{ voucher_new_code }}</strong>
+            </p>
+            <p class="form-hint">
+                {% translate "Schrijf deze code nu op de bon. Hij wordt niet opnieuw getoond; daarna zie je alleen de laatste vier tekens." %}
+            </p>
+        </div>
+    </div>
+{% endif %}
+<form method="post" class="card">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="settings">
+    <div class="card-body">
+        <div class="form-group">
+            <label class="form-label" for="voucher-enabled">
+                <input type="checkbox"
+                       id="voucher-enabled"
+                       name="enabled"
+                       {% if tenant.gift_vouchers_enabled %}checked{% endif %}
+                       {% if not voucher_package_ok and not tenant.gift_vouchers_enabled %}disabled{% endif %}>
+                {% translate "Cadeaubonnen verkopen en innemen aan de kassa" %}
+            </label>
+            {% if not voucher_package_ok %}
+                <span class="form-hint">{% translate "Cadeaubonnen kunnen nog niet met dit boekhoudpakket. Vraag MadeFlow wanneer dat kan." %}</span>
+            {% endif %}
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="voucher-months">{% translate "Geldigheid van een nieuwe bon, in maanden" %}</label>
+            <input type="number"
+                   id="voucher-months"
+                   name="valid_months"
+                   class="form-input"
+                   min="24"
+                   max="120"
+                   inputmode="numeric"
+                   value="{{ tenant.gift_voucher_valid_months|default_if_none:'' }}">
+            <span class="form-hint">{% translate "Leeg laten: een bon blijft geldig tot het saldo op is. Anders minimaal 24 maanden." %}</span>
+        </div>
+        {% if voucher_single_purpose_choices %}
+            <fieldset class="form-group">
+                <legend class="form-label">{% translate "Bonnen voor één btw-tarief" %}</legend>
+                {% for cat in voucher_single_purpose_choices %}
+                    <label class="form-label" for="voucher-single-{{ cat.pk }}">
+                        <input type="checkbox"
+                               id="voucher-single-{{ cat.pk }}"
+                               name="single_purpose"
+                               value="{{ cat.pk }}"
+                               {% if cat.single_purpose_voucher %}checked{% endif %}>
+                        {{ cat.name }}
+                    </label>
+                {% endfor %}
+                <span class="form-hint">{% translate "Een product in een aangevinkte categorie is een bon die alleen geldt voor producten met zijn eigen btw-tarief, zoals een ijsbon met 9 procent btw. De btw telt bij de verkoop; inwisselen telt niet nog eens als omzet." %}</span>
+            </fieldset>
+        {% endif %}
+    </div>
+    <div class="card-footer">
+        <button type="submit" class="bo-btn bo-btn-primary">{% translate "Opslaan" %}</button>
+    </div>
+</form>
+{% if tenant.gift_vouchers_enabled %}
+    <form method="post" id="voucher-import-form" class="card hidden">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="import">
+        <div class="card-header">
+            <h3 class="card-title">{% translate "Bon uit de vorige kassa overnemen" %}</h3>
+        </div>
+        <div class="card-body">
+            <p class="form-hint">
+                {% blocktranslate trimmed %}
+                    Voor een bon die al verkocht was voordat je met MadeFlow begon. Je krijgt een nieuwe code om op de bon te schrijven. Dit is geen verkoop: je boekhouder zet het bedrag als beginsaldo op de rekening voor cadeaubonnen.
+                {% endblocktranslate %}
+            </p>
+            <div class="form-group">
+                <label class="form-label" for="voucher-import-amount">{% translate "Saldo op de bon (€)" %}</label>
+                <input type="text"
+                       id="voucher-import-amount"
+                       name="amount"
+                       class="form-input"
+                       inputmode="decimal"
+                       required>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="voucher-import-until">{% translate "Geldig tot en met (mag leeg)" %}</label>
+                <input type="date"
+                       id="voucher-import-until"
+                       name="valid_until"
+                       class="form-input">
+            </div>
+        </div>
+        <div class="card-footer">
+            <button type="submit" class="bo-btn bo-btn-primary">{% translate "Overnemen" %}</button>
+            <button type="button"
+                    class="bo-btn bo-btn-secondary"
+                    onclick="document.getElementById('voucher-import-form').classList.add('hidden')">
+                {% translate "Annuleren" %}
+            </button>
+        </div>
+    </form>
+{% endif %}
+{% with o=voucher_overview %}
+    {% if o.total_count %}
+        <p class="form-hint">
+            {% blocktranslate trimmed with bedrag=o.outstanding|floatformat:2 te_besteden=o.usable|floatformat:2 aantal=o.usable_count %}
+                Op alle bonnen samen staat € {{ bedrag }}. Dat hoort gelijk te zijn aan de rekening voor cadeaubonnen in de boekhouding. Nu te besteden: € {{ te_besteden }} op {{ aantal }} bonnen; de rest staat op verlopen of geblokkeerde bonnen.
+            {% endblocktranslate %}
+        </p>
+    {% endif %}
+    <div class="locations-grid">
+        {% for row in o.rows %}
+            {% with bon=row.voucher %}
+                <div class="location-card" id="voucher-{{ bon.pk }}">
+                    <div class="location-view">
+                        <div class="location-header">
+                            <h3 class="location-name">...{{ bon.code_tail }}</h3>
+                            {% if row.status == "actief" %}
+                                <span class="badge badge-success">{% translate "Actief" %}</span>
+                            {% elif row.status == "leeg" %}
+                                <span class="badge badge-muted">{% translate "Leeg" %}</span>
+                            {% elif row.status == "verlopen" %}
+                                <span class="badge badge-muted">{% translate "Verlopen" %}</span>
+                            {% else %}
+                                <span class="badge badge-muted">{% translate "Geblokkeerd" %}</span>
+                            {% endif %}
+                        </div>
+                        <p class="location-address">
+                            {% blocktranslate trimmed with saldo=bon.balance|floatformat:2 waarde=bon.initial_amount|floatformat:2 %}
+                                Saldo € {{ saldo }} van € {{ waarde }}
+                            {% endblocktranslate %}
+                            {% if row.tarief %}
+                                ·
+                                {% blocktranslate trimmed with tarief=row.tarief %}
+                                    Alleen voor {{ tarief }} btw
+                                {% endblocktranslate %}
+                            {% endif %}
+                            ·
+                            {% if row.order_number %}
+                                {% blocktranslate trimmed with nummer=row.order_number datum=bon.created_at|date:"j M Y" %}
+                                    Verkocht op {{ datum }}, bestelling {{ nummer }}
+                                {% endblocktranslate %}
+                            {% else %}
+                                {% blocktranslate trimmed with datum=bon.created_at|date:"j M Y" %}
+                                    Overgenomen op {{ datum }}
+                                {% endblocktranslate %}
+                            {% endif %}
+                            {% if bon.valid_until %}
+                                ·
+                                {% blocktranslate trimmed with datum=bon.valid_until|date:"j M Y" %}
+                                    Geldig t/m {{ datum }}
+                                {% endblocktranslate %}
+                            {% endif %}
+                        </p>
+                        <details>
+                            <summary>{% translate "Mutaties" %}</summary>
+                            <ul>
+                                {% for m in row.mutations %}
+                                    <li>
+                                        {{ m.created_at|date:"j M Y H:i" }} · {{ m.get_kind_display }} · € {{ m.amount|floatformat:2 }}
+                                        {% if m.order %}· {{ m.order.order_number }}{% endif %}
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        </details>
+                        <form method="post" class="form-actions">
+                            {% csrf_token %}
+                            <input type="hidden" name="item_id" value="{{ bon.pk }}">
+                            {% if bon.blocked_at %}
+                                <button type="submit"
+                                        name="action"
+                                        value="unblock"
+                                        class="bo-btn bo-btn-secondary bo-btn-sm">
+                                    {% translate "Deblokkeren" %}
+                                </button>
+                            {% else %}
+                                <button type="submit"
+                                        name="action"
+                                        value="block"
+                                        class="bo-btn bo-btn-secondary bo-btn-sm">{% translate "Blokkeren" %}</button>
+                            {% endif %}
+                            {% if row.can_mail %}
+                                <button type="submit"
+                                        name="action"
+                                        value="mail"
+                                        class="bo-btn bo-btn-secondary bo-btn-sm">
+                                    {% translate "Bonmail opnieuw sturen" %}
+                                </button>
+                            {% endif %}
+                        </form>
+                    </div>
+                </div>
+            {% endwith %}
+        {% empty %}
+            <div class="empty-state">
+                <p>{% translate "Nog geen cadeaubonnen verkocht." %}</p>
+            </div>
+        {% endfor %}
+    </div>
+    {% if o.pages > 1 %}
+        <p class="form-actions">
+            {% if o.page > 1 %}
+                <a class="bo-btn bo-btn-secondary bo-btn-sm"
+                   href="?pagina={{ o.page|add:"-1" }}">{% translate "Vorige" %}</a>
+            {% endif %}
+            {% blocktranslate trimmed with pagina=o.page totaal=o.pages %}
+                Pagina {{ pagina }} van {{ totaal }}
+            {% endblocktranslate %}
+            {% if o.page < o.pages %}
+                <a class="bo-btn bo-btn-secondary bo-btn-sm"
+                   href="?pagina={{ o.page|add:"1" }}">{% translate "Volgende" %}</a>
+            {% endif %}
+        </p>
+    {% endif %}
+{% endwith %}

@@ -1,0 +1,155 @@
+{% extends "backoffice/styleguide/_face_base.html" %}
+{% load static %}
+{% block face_title %}Webshop{% endblock %}
+{% block face_h1 %}Styleguide — Webshop{% endblock %}
+{% block face_css %}
+    <link rel="stylesheet" href="{% static 'webshop/css/style.css' %}">
+    <link rel="stylesheet"
+          href="{% static 'webshop/css/components/_detail-panel.css' %}">
+    <link rel="stylesheet"
+          href="{% static 'webshop/css/pages/_checkout.css' %}">
+{% endblock %}
+{% block face_body %}
+    <div class="sgd-narrow">
+        <!-- Header-strook -->
+        <section class="sgd-face-section" data-specimen="header">
+            <h2>Header</h2>
+            <p>Plakt bovenaan tijdens scrollen; het mandje telt mee.</p>
+            <div class="sgd-demo-frame">
+                <header class="header">
+                    <a class="header-brand" href="#">De Korenschoof</a>
+                    <nav class="nav">
+                        <a href="#" class="active">Bestellen</a>
+                        <a href="#">Over ons</a>
+                        <a href="#">Contact</a>
+                    </nav>
+                    <div class="header-actions">
+                        <a class="cart-btn" href="#">Mandje <span class="cart-count">3</span></a>
+                    </div>
+                </header>
+            </div>
+        </section>
+        <!-- Productkaarten -->
+        <section class="sgd-face-section" data-specimen="product-cards">
+            <h2>Productkaarten</h2>
+            <p>Normaal (met Nieuw-badge), in het mandje (teller), en niet beschikbaar (vervaagd).</p>
+            <div class="grid">
+                <article class="card">
+                    <div class="card-img-wrap">
+                        <span class="card-badge card-badge-new">Nieuw</span>
+                        <img class="card-img"
+                             src="{% static 'img/styleguide/zondagsbrood.webp' %}"
+                             alt="Zondagsbrood">
+                    </div>
+                    <div class="card-body">
+                        <h3 class="card-name">Zondagsbrood</h3>
+                        <p class="card-desc">Zacht en luchtig, perfect voor een uitgebreid ontbijt.</p>
+                    </div>
+                    <div class="card-buy">
+                        <div class="price-row">
+                            <span class="price">&euro; 4,95</span>
+                            <span class="price-per">per stuk</span>
+                        </div>
+                        <div class="buy-row">
+                            <button class="btn-order">In mandje</button>
+                        </div>
+                    </div>
+                </article>
+                <article class="card">
+                    <div class="card-img-wrap">
+                        <img class="card-img"
+                             src="{% static 'img/styleguide/boterkoek.webp' %}"
+                             alt="Boterkoek">
+                    </div>
+                    <div class="card-body">
+                        <h3 class="card-name">Boterkoek</h3>
+                        <p class="card-desc">Roomboterkoek, rijk en zoet, vers uit de oven.</p>
+                    </div>
+                    <div class="card-buy">
+                        <div class="price-row">
+                            <span class="price">&euro; 3,75</span>
+                            <span class="price-per">per stuk</span>
+                        </div>
+                        <div class="buy-row">
+                            <div class="card-counter">
+                                <button type="button" aria-label="Minder">&minus;</button>
+                                <span>1</span>
+                                <button type="button" aria-label="Meer">+</button>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+                <article class="card unavailable">
+                    <div class="card-img-wrap">
+                        <img class="card-img"
+                             src="{% static 'img/styleguide/baguette.webp' %}"
+                             alt="Baguette de Cereales">
+                    </div>
+                    <div class="card-body">
+                        <h3 class="card-name">Baguette de Cereales</h3>
+                        <p class="card-desc">Stokbrood met meergranen en een knapperige korst.</p>
+                    </div>
+                    <div class="card-buy">
+                        <div class="price-row">
+                            <span class="price">&euro; 3,90</span>
+                            <span class="price-per">per stuk</span>
+                        </div>
+                        <div class="buy-row">
+                            <button class="btn-order btn-unavailable" disabled>Niet beschikbaar</button>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </section>
+        <!-- Mobiele betaalbalk -->
+        <section class="sgd-face-section" data-specimen="paybar">
+            <h2>Betaalbalk (mobiel)</h2>
+            <p>Plakt op de telefoon aan de onderkant; links het totaal (opent het mandje), rechts afrekenen.</p>
+            <div class="sgd-demo-frame sgd-demo-frame--tall">
+                <span class="sgd-paybar-note">Alleen zichtbaar op een smal/mobiel scherm (&le; 1100px); zie de mobiel-render.</span>
+                <div class="mobile-pay-bar">
+                    <button class="mobile-pay-info" type="button">
+                        <span class="mobile-pay-top">
+                            <span class="mobile-pay-count">3 producten</span>
+                        </span>
+                        <span class="mobile-pay-total">&euro; 14,85</span>
+                    </button>
+                    <button class="btn-pay mobile-pay-btn">Afrekenen</button>
+                </div>
+            </div>
+        </section>
+        <!-- Afhaalkalender -->
+        <section class="sgd-face-section" data-specimen="calendar">
+            <h2>Afhaalkalender</h2>
+            <p>
+                Licht getint = kiesbaar, vol accent = gekozen, rood met streep = gesloten (vaste rode tinten, los van de huisstijl).
+            </p>
+            <div class="cal-weekdays">
+                <span class="cal-weekday">ma</span><span class="cal-weekday">di</span><span class="cal-weekday">wo</span><span class="cal-weekday">do</span><span class="cal-weekday">vr</span><span class="cal-weekday">za</span><span class="cal-weekday">zo</span>
+            </div>
+            <div class="cal-grid">
+                <button class="cal-day">
+                    <span class="cal-day-num">8</span>
+                </button>
+                <button class="cal-day available">
+                    <span class="cal-day-num">9</span>
+                </button>
+                <button class="cal-day available">
+                    <span class="cal-day-num">10</span>
+                </button>
+                <button class="cal-day selected">
+                    <span class="cal-day-num">11</span><span class="cal-day-label">afhalen</span>
+                </button>
+                <button class="cal-day available">
+                    <span class="cal-day-num">12</span>
+                </button>
+                <button class="cal-day closed" title="Gesloten: vakantie">
+                    <span class="cal-day-num">13</span>
+                </button>
+                <button class="cal-day">
+                    <span class="cal-day-num">14</span>
+                </button>
+            </div>
+        </section>
+    </div>
+{% endblock %}

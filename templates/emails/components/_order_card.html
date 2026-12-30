@@ -1,0 +1,48 @@
+{% load i18n mail_taal %}
+{% mailtaal %}
+    {% translate "Je bestelling" as t_kaart_kop %}
+{% endmailtaal %}
+<table role="presentation"
+       width="100%"
+       cellspacing="0"
+       cellpadding="0"
+       border="0"
+       style="margin: 16px 0;
+              border: 1px solid {{ accent }};
+              border-radius: 8px;
+              background-color: {{ bg }};
+              overflow: hidden">
+    <tr>
+        <td style="padding: 12px 20px; background-color: {{ accent }}">
+            <table role="presentation"
+                   width="100%"
+                   cellspacing="0"
+                   cellpadding="0"
+                   border="0">
+                <tr>
+                    <td style="font-family: {{ font_body }};
+                               font-size: 11px;
+                               font-weight: 700;
+                               letter-spacing: 0.05em;
+                               text-transform: uppercase;
+                               color: {{ button_text }}">{{ t_kaart_kop }}</td>
+                    {% if order_number %}
+                        <td align="right"
+                            style="font-family: {{ font_body }};
+                                   font-size: 11px;
+                                   font-weight: 400;
+                                   letter-spacing: 0.05em;
+                                   text-transform: uppercase;
+                                   color: {{ button_text }}">#{{ order_number }}</td>
+                    {% endif %}
+                </tr>
+            </table>
+        </td>
+    </tr>
+    <tr>
+        <td style="padding: 12px 20px 0 20px">{% include "emails/components/_product_rows.html" %}</td>
+    </tr>
+    <tr>
+        <td style="padding: 8px 20px 16px 20px">{% include "emails/components/_price_breakdown.html" %}</td>
+    </tr>
+</table>

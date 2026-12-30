@@ -1,0 +1,110 @@
+{% comment %} Tab-bar + search + sort voor klantenlijst.
+   Tabs: alle / met-login / op-rekening / gearchiveerd. Alpine-state
+   `activeTab` synct met `?tab=...` querystring; `tabCount(name)` leest uit
+API-counts. {% endcomment %}
+{% load i18n %}
+<div class="tab-bar" :class="{ 'is-searching': isSearching }">
+    <div class="tab-bar-tabs">
+        <button class="tab"
+                :class="{ 'is-active': activeTab === 'alle' }"
+                @click="switchTab('alle')">
+            {% translate "Alle klanten" %}
+            <span class="tab-count"
+                  :class="{ 'is-active-count': activeTab === 'alle' }"
+                  x-text="tabCount('alle')"></span>
+        </button>
+        <button class="tab"
+                :class="{ 'is-active': activeTab === 'met-login' }"
+                @click="switchTab('met-login')">
+            {% translate "Met webshop-login" %}
+            <span class="tab-count"
+                  :class="{ 'is-active-count': activeTab === 'met-login' }"
+                  x-text="tabCount('met-login')"></span>
+        </button>
+        <button class="tab"
+                :class="{ 'is-active': activeTab === 'op-rekening' }"
+                @click="switchTab('op-rekening')">
+            {% translate "Op rekening" %}
+            <span class="tab-count"
+                  :class="{ 'is-active-count': activeTab === 'op-rekening' }"
+                  x-text="tabCount('op-rekening')"></span>
+        </button>
+        <button class="tab"
+                :class="{ 'is-active': activeTab === 'gearchiveerd' }"
+                @click="switchTab('gearchiveerd')">
+            {% translate "Gearchiveerd" %}
+            <span class="tab-count"
+                  :class="{ 'is-active-count': activeTab === 'gearchiveerd' }"
+                  x-text="tabCount('gearchiveerd')"></span>
+        </button>
+    </div>
+    <div class="tab-bar-actions">
+        <div class="tab-bar-search">
+            <input type="text"
+                   class="search-input"
+                   x-model="search"
+                   @input="onSearchInput()"
+                   placeholder="{% translate "Zoeken..." %}"
+                   x-ref="searchInput"
+                   @blur="onSearchBlur()">
+        </div>
+        <button class="tab-icon-btn"
+                @click="toggleSearch(); $nextTick(() => { if (isSearching && $refs.searchInput) $refs.searchInput.focus() })"
+                title="{% translate "Zoeken" %}">
+            <svg viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="2"
+                 stroke-linecap="round">
+                <circle cx="11" cy="11" r="7" />
+                <line x1="16.5" y1="16.5" x2="21" y2="21" />
+            </svg>
+        </button>
+        <div class="sort-wrapper" @click.outside="sortPopoverOpen = false">
+            <button class="tab-icon-btn"
+                    @click="toggleSortPopover()"
+                    title="{% translate "Sorteren" %}">
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2"
+                     stroke-linecap="round">
+                    <path d="M3 6h18M6 12h12M9 18h6" />
+                </svg>
+            </button>
+            <div class="sort-popover" :class="{ 'is-open': sortPopoverOpen }">
+                <button class="sort-option"
+                        :class="{ 'is-active': sort.key === 'name' && sort.order === 'asc' }"
+                        @click="pickSort('name')">
+                    {% translate "Naam" %} <span class="sort-dir">{% translate "A‑Z" %}</span>
+                </button>
+                <button class="sort-option"
+                        :class="{ 'is-active': sort.key === 'company' }"
+                        @click="pickSort('company')">{% translate "Bedrijf" %}</button>
+                <button class="sort-option"
+                        :class="{ 'is-active': sort.key === 'price_category' }"
+                        @click="pickSort('price_category')">{% translate "Categorie" %}</button>
+                <button class="sort-option"
+                        :class="{ 'is-active': sort.key === 'order_count' && sort.order === 'desc' }"
+                        @click="pickSort('order_count')">
+                    {% translate "Bestellingen" %} <span class="sort-dir">{% translate "meest‑minst" %}</span>
+                </button>
+                <button class="sort-option"
+                        :class="{ 'is-active': sort.key === 'last_order_date' && sort.order === 'desc' }"
+                        @click="pickSort('last_order_date')">
+                    {% translate "Laatst besteld" %} <span class="sort-dir">{% translate "nieuw‑oud" %}</span>
+                </button>
+                <button class="sort-option"
+                        :class="{ 'is-active': sort.key === 'total_spent' && sort.order === 'desc' }"
+                        @click="pickSort('total_spent')">
+                    {% translate "Totaal besteed" %} <span class="sort-dir">{% translate "hoog‑laag" %}</span>
+                </button>
+                <button class="sort-option"
+                        :class="{ 'is-active': sort.key === 'outstanding_amount' && sort.order === 'desc' }"
+                        @click="pickSort('outstanding_amount')">
+                    {% translate "Openstaand" %} <span class="sort-dir">{% translate "hoog‑laag" %}</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

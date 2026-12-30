@@ -1,0 +1,64 @@
+{% extends "emails/base_email.html" %}
+{% load i18n core_tags %}
+{% comment %}
+Doorgeefmail, twee dagen na het ophalen van een cadeaubroodje (besluit
+sep 2026). Zelfde opbouw als de cadeaumail (gift_received.html): kicker, titel,
+groet, strikfoto, één knop. Tekst uit het vroegere doorgeefblok. Geen cadeaucode.
+Alleen tabellen en inline stijlen, zodat Outlook en Gmail hetzelfde tonen.
+In de taal van de cadeaubestelling (78T021, 78T025).
+{% endcomment %}
+{% block preheader %}
+    {% translate "Je hebt nog één cadeautje om door te geven: een eigen broodje voor iemand anders." %}
+{% endblock %}
+{% block content %}
+    <p style="margin: 0 0 12px;
+              font-family: {{ font_body }};
+              font-size: 12px;
+              font-weight: 700;
+              letter-spacing: 2px;
+              text-transform: uppercase;
+              color: {{ accent }}">{% translate "Nog één cadeautje over" %}</p>
+    <h1 style="font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               color: {{ text_accent }};
+               font-size: 32px;
+               line-height: 1.15;
+               margin: 0 0 20px">{% translate "Een klein gebaar kan verder rijzen" %}</h1>
+    <p>
+        {% if first_name %}
+            {% blocktranslate with naam=first_name %}Hoi {{ naam }},{% endblocktranslate %}
+        {% else %}
+            {% translate "Hoi," %}
+        {% endif %}
+    </p>
+    <p>
+        {% translate "Misschien ken je iemand die je ook zo’n warm welkom gunt. Je hebt nog één cadeautje om door te geven: een eigen broodje voor iemand anders." %}
+    </p>
+    <img src="{{ gift_image_url }}"
+         alt="{% translate "Een broodje met een gouden strik" %}"
+         width="536"
+         height="536"
+         style="display: block;
+                width: 100%;
+                max-width: 536px;
+                height: auto;
+                border-radius: 10px;
+                margin: 24px 0">
+    <p>{% translate "Diegene krijgt een persoonlijke code en kiest zelf wanneer het broodje wordt opgehaald." %}</p>
+    {% translate "Geef een broodje door" as t_doorgeven %}
+    {% include "emails/components/_cta_button.html" with cta_url=share_url cta_text=t_doorgeven %}
+    <p style="text-align: center; font-size: 14px; color: {{ text_light }}">
+        {% blocktranslate with datum=last_share_day|taaldatum:"j F Y" %}Doorgeven kan tot en met {{ datum }}.{% endblocktranslate %}
+    </p>
+    <p style="margin-top: 24px">
+        {% translate "Een warme groet," %}
+        <br>
+        <strong>{{ bakkerij_naam }}</strong>
+    </p>
+{% endblock %}
+{% block email_footer_reason %}
+    {% translate "Je ontvangt deze mail omdat je een cadeaubroodje bij ons hebt opgehaald." %}
+{% endblock %}
+{% block email_footer_actions %}
+    {% include "emails/components/_footer_actions.html" %}
+{% endblock %}

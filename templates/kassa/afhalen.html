@@ -1,0 +1,548 @@
+{% comment %}
+Afhaal-modus: klikbare kaartlijst van de afhaal-orders van vandaag. Tik een kaart
+aan -> grote gecentreerde detail-modal (al betaald: "Markeer afgehaald"; nog te
+betalen: Contant/Pin synchroon of Online QR). Anker: docs/mockups/afhaal_klik_mock.html
++ docs/mockups/kassa_orders_modals_2026-06-19.html. Controller:
+static/js/kassa/afhalen.js. Hergebruikt .k-pay-*/.k-qr-*/.k-paid-* uit shell.html.
+{% endcomment %}
+{% load i18n %}
+{% translate "Al betaald" as t_al_betaald %}
+{% translate "Op rekening" as t_op_rekening %}
+{% blocktranslate asvar t_nog_te_betalen with bedrag="%(bedrag)s" %}Nog te betalen · {{ bedrag }}{% endblocktranslate %}
+{% translate "Afbreken..." as t_afbreken_bezig %}
+{% translate "Pinnen afbreken" as t_pinnen_afbreken %}
+{% translate "Inhoud · gefactureerd, ligt vast" as t_inhoud_vast %}
+{% translate "Inhoud · pas aan wat de klant meeneemt" as t_inhoud_aanpassen %}
+{% blocktranslate asvar t_tekst with tekst="%(tekst)s" %}tekst: “{{ tekst }}”{% endblocktranslate %}
+{% blocktranslate asvar t_waarvan_extra with bedrag="%(bedrag)s" %}waarvan {{ bedrag }} extra artikelen{% endblocktranslate %}
+{% translate "Naar afrekenen" as t_naar_afrekenen %}
+{% translate "Klaar" as t_klaar %}
+{% translate "Een korting" as t_een_korting %}
+{% blocktranslate asvar t_staat_erop with korting="%(korting)s" %}{{ korting }} staat erop{% endblocktranslate %}
+<div class="k-afhaal k-orders-panel"
+     x-data="kassaAfhalen()"
+     x-ignore
+     data-k-later>
+    {# Omkaderd wit paneel; de zoekbalk staat in de Orders-balk (shell). #}
+    <template x-if="loading">
+        <p class="k-afhaal-status">{% translate "Laden..." %}</p>
+    </template>
+    <template x-if="loadError">
+        <p class="k-afhaal-status k-afhaal-status--error" x-text="loadError"></p>
+    </template>
+    <template x-if="!loading && !loadError && filteredOrders.length === 0">
+        <div class="k-empty">
+            <span class="k-empty-icon" aria-hidden="true">🛍️</span>
+            <span class="k-empty-title">{% translate "Geen afhaal-bestellingen" %}</span>
+            <span>{% translate "Er staan vandaag geen bestellingen klaar om af te halen." %}</span>
+        </div>
+    </template>
+    <div class="k-afhaal-list">
+        <template x-for="order in filteredOrders" :key="order.id">
+            <div class="k-afhaal-card"
+                 :class="{ 'is-open': openId === order.id, 'is-due': !order.payment_paid && !order.is_on_account, 'is-account': !order.payment_paid && order.is_on_account }">
+                <div class="k-afhaal-row" @click="openCard(order.id)">
+                    <div class="k-tile-top">
+                        <span class="k-afhaal-name" x-text="order.customer_name"></span>
+                        <span class="k-afhaal-badge"
+                              :class="order.payment_paid ? 'is-ok' : (order.is_on_account ? 'is-account' : 'is-due')"
+                              x-text="order.payment_paid ? '{{ t_al_betaald|escapejs }}' : (order.is_on_account ? '{{ t_op_rekening|escapejs }}' : ('{{ t_nog_te_betalen|escapejs }}'.split('%(bedrag)s').join(euro(saldo(order)))))"></span>
+                    </div>
+                    <div class="k-tile-meta">
+                        <span class="k-afhaal-num" x-text="order.order_number"></span>
+                        <span class="k-afhaal-sub" x-text="orderSub(order)"></span>
+                        <span class="k-afhaal-chev" aria-hidden="true">›</span>
+                    </div>
+                </div>
+            </div>
+        </template>
+    </div>
+    {% comment %}Order-detail = grote gecentreerde modal (#5). Toont alle info +
+    de actie-keuze voor de open order (openOrder = order met id===openId). Sluiten
+    via kruis, klik-buiten of Escape -> closeCard (stopt QR/pin-polling).{% endcomment %}
+    <template x-if="openOrder">
+        <div class="k-modal-overlay"
+             @click.self="closeCard()"
+             @keydown.escape.window="closeCard()">
+            <div class="k-modal" role="dialog" aria-modal="true">
+                <div class="k-modal-head">
+                    <span class="k-modal-title"
+                          x-text="openOrder.customer_name + ' · ' + openOrder.order_number"></span>
+                    <button type="button"
+                            class="k-modal-close"
+                            @click="closeCard()"
+                            aria-label="{% translate "Sluiten" %}">
+                        <svg viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="2"
+                             stroke-linecap="round"
+                             aria-hidden="true">
+                            <line x1="6" y1="6" x2="18" y2="18" />
+                            <line x1="18" y1="6" x2="6" y2="18" />
+                        </svg>
+                    </button>
+                </div>
+                <div class="k-modal-body">
+                    {# Status + afhaalmoment bovenaan (read-only context). #}
+                    <div class="k-modal-info">
+                        <span class="k-afhaal-badge"
+                              :class="openOrder.payment_paid ? 'is-ok' : (openOrder.is_on_account ? 'is-account' : 'is-due')"
+                              x-text="openOrder.payment_paid ? '{{ t_al_betaald|escapejs }}' : (openOrder.is_on_account ? '{{ t_op_rekening|escapejs }}' : ('{{ t_nog_te_betalen|escapejs }}'.split('%(bedrag)s').join(euro(saldo(openOrder)))))"></span>
+                        <span class="k-afhaal-sub" x-text="orderSub(openOrder)"></span>
+                    </div>
+                    {% include "kassa/_betaald_stroken.html" with lijst="openOrder.betalingen" %}
+                    {# Bevestiging #}
+                    <template x-if="step === 'done'">
+                        <div class="k-paid">
+                            {# Scheef stempel-vinkje, gelijk aan de verkoop-succesweergave. #}
+                            <div class="status-icon success" aria-hidden="true">
+                                <svg viewBox="0 0 24 24"
+                                     fill="none"
+                                     stroke="currentColor"
+                                     stroke-width="2.5"
+                                     stroke-linecap="round"
+                                     stroke-linejoin="round">
+                                    <polyline points="20 6 9 17 4 12" />
+                                </svg>
+                            </div>
+                            <span class="k-paid-big">{% translate "Afgehaald" %}</span>
+                            <span class="k-paid-sub" x-show="doneVia" x-text="doneVia"></span>
+                        </div>
+                    </template>
+                    {# Bitcoin-betaling: klant scant met zijn eigen wallet (Lightning). #}
+                    <template x-if="step === 'bitcoin'">
+                        <div class="k-qr">
+                            <p class="k-qr-lead">{% translate "Laat de klant deze QR scannen met zijn bitcoin-wallet." %}</p>
+                            <img class="k-qr-img"
+                                 :src="qrDataUri"
+                                 alt="{% translate "QR-code voor een bitcoin-betaling" %}"
+                                 x-show="qrDataUri">
+                            <p class="k-qr-amt" x-text="euro(teBetalenNu(openOrder))"></p>
+                            <p class="k-qr-wait">{% translate "Wachten op betaling..." %}</p>
+                            <button type="button"
+                                    class="k-btn-pay k-btn-pay--full"
+                                    @click="cancelBitcoin()">{% translate "Afbreken" %}</button>
+                        </div>
+                    </template>
+                    {# QR-betaling #}
+                    <template x-if="step === 'qr'">
+                        <div class="k-qr">
+                            <p class="k-qr-lead">{% translate "Laat de klant deze QR scannen om te betalen." %}</p>
+                            <img class="k-qr-img"
+                                 :src="qrDataUri"
+                                 alt="{% translate "QR-code voor betaling" %}"
+                                 x-show="qrDataUri">
+                            <p class="k-qr-amt" x-text="euro(teBetalenNu(openOrder))"></p>
+                            <p class="k-qr-wait">{% translate "Wachten op betaling..." %}</p>
+                            <button type="button" class="k-btn-pay k-btn-pay--full" @click="cancelQr()">{% translate "Afbreken" %}</button>
+                        </div>
+                    </template>
+                    {% comment %}Pinterminal-betaling (alleen op een toestel met gekoppelde
+                    terminal). Spinner + wachttekst = zichtbare voortgang zodat de kassier
+                    niet uit ongeduld een tweede pin start (order 2026-0748). Zelfde beeld als
+                    de verkoop-pinstap; de pin-start-knoppen staan in de idle-stap en zijn
+                    hier dus niet zichtbaar (geen dubbele start mogelijk).{% endcomment %}
+                    <template x-if="step === 'pin'">
+                        <div class="k-qr">
+                            <div class="k-pin-spin" aria-hidden="true"></div>
+                            <p class="k-qr-lead">
+                                <strong>{% translate "Volg de pinterminal" %}</strong>
+                                <br>
+                                {% translate "De klant kan nu pinnen." %}
+                            </p>
+                            <p class="k-qr-amt" x-text="euro(pinAmount)"></p>
+                            <p class="k-qr-wait" x-show="!pinTimedOut && !pinMelding">{% translate "Wachten op de terminal..." %}</p>
+                            <div class="k-pin-melding" x-show="pinMelding" x-cloak>
+                                <span class="k-pin-melding-label">{% translate "Op de pinautomaat" %}</span>
+                                <span class="k-pin-melding-tekst" x-text="pinMelding"></span>
+                            </div>
+                            {% comment %}Na twintig seconden stilte de rustige regel, na negentig seconden de achtervang. Beide onderbreken de poll niet: de klant kan nog tikken.{% endcomment %}
+                            <p class="k-pin-hint" x-show="pinQuiet && !pinTimedOut" x-cloak>{% translate "De pinautomaat reageert niet." %}</p>
+                            <p class="k-pin-hint" x-show="pinTimedOut" x-cloak>
+                                {% blocktranslate trimmed %}
+                                    De pinautomaat reageert al anderhalve minuut niet. Afbreken kan,
+                                    de bestelling blijft staan.
+                                {% endblocktranslate %}
+                            </p>
+                            <button type="button"
+                                    class="pos-btn pos-btn-secondary pos-btn--cancel"
+                                    :disabled="pinCancelling"
+                                    @click="cancelPin()"
+                                    x-text="pinCancelling ? '{{ t_afbreken_bezig|escapejs }}' : '{{ t_pinnen_afbreken|escapejs }}'">
+                                {{ t_pinnen_afbreken }}
+                            </button>
+                        </div>
+                    </template>
+                    {% comment %}Terminal kiezen: alleen als deze bakkerij meer dan een
+                    pinautomaat heeft en dit toestel er nog geen gekozen heeft. Bij precies
+                    een terminal koppelt payPin() zelf, dus dan komt de kassier hier nooit.
+                    Zonder deze stap viel pin stil terug op handmatig afboeken.{% endcomment %}
+                    <template x-if="step === 'pin_terminal'">
+                        <div class="k-qr">
+                            <p class="k-qr-lead">
+                                <strong>{% translate "Welke pinautomaat hoort bij dit toestel?" %}</strong>
+                            </p>
+                            <p class="k-pin-hint">{% translate "Dit toestel onthoudt je keuze." %}</p>
+                            <template x-for="terminal in pinTerminals" :key="terminal.id">
+                                <button type="button"
+                                        class="k-btn-pay k-btn-pay--full"
+                                        :disabled="busy"
+                                        @click="kiesTerminal(terminal, pinKiesOrder)">
+                                    <span x-text="terminal.label"></span>
+                                    <small x-text="terminalLabel(terminal)"></small>
+                                </button>
+                            </template>
+                            <button type="button"
+                                    class="pos-btn pos-btn-secondary"
+                                    :disabled="busy"
+                                    @click="step = 'idle'; pinKiesOrder = null;">{% translate "Terug" %}</button>
+                        </div>
+                    </template>
+                    {% comment %}Inhoud-lijstje, bewerkbaar (COMMIT_5): per regel een
+                    aantal-stepper + verwijder-kruisje en een live "Nieuw totaal" (oud
+                    doorgestreept). Hergebruikt de mandje-regel-classes
+                    (.pos-order-line--flat/.pos-qty-*/.pos-remove-btn). De
+                    stepper/verwijder muteren lokaal (optimistisch) en POSTen naar
+                    /api/pickup/edit-lines/; de respons is leidend.{% endcomment %}
+                    <template x-if="step === 'idle'">
+                        <div class="k-afhaal-content"
+                             x-show="openOrder.lines && openOrder.lines.length > 0">
+                            {# Gefactureerd: inhoud ligt vast (geen steppers/kruisje); extra's via de losse bon. #}
+                            <span class="k-afhaal-content-cap"
+                                  x-text="openOrder.is_invoiced ? '{{ t_inhoud_vast|escapejs }}' : '{{ t_inhoud_aanpassen|escapejs }}'">{{ t_inhoud_aanpassen }}</span>
+                            <template x-for="line in openOrder.lines" :key="line.id">
+                                <div class="pos-order-line pos-order-line--flat">
+                                    <div class="pos-qty-control">
+                                        <button type="button"
+                                                class="pos-qty-btn"
+                                                x-show="!openOrder.is_invoiced"
+                                                @click="decLine(openOrder, line)"
+                                                :disabled="line.quantity <= 1"
+                                                aria-label="{% translate "Minder" %}">&minus;</button>
+                                        <span class="pos-qty-value" x-text="line.quantity"></span>
+                                        <button type="button"
+                                                class="pos-qty-btn"
+                                                x-show="!openOrder.is_invoiced"
+                                                @click="incLine(openOrder, line)"
+                                                aria-label="{% translate "Meer" %}">+</button>
+                                    </div>
+                                    <div class="pos-order-line-info">
+                                        <span class="pos-order-line-name" x-text="line.name"></span>
+                                        <span x-show="line.variant_name"
+                                              class="pos-order-line-sub"
+                                              x-text="line.variant_name"></span>
+                                        <span x-show="line.options && line.options.length > 0"
+                                              class="pos-order-line-sub"
+                                              x-text="line.options.join(', ')"></span>
+                                        <span x-show="line.custom_text"
+                                              class="pos-order-line-sub"
+                                              x-text="'{{ t_tekst|escapejs }}'.split('%(tekst)s').join(line.custom_text)"></span>
+                                    </div>
+                                    <span class="pos-order-line-price" x-text="euro(line.line_price_display)"></span>
+                                    <button type="button"
+                                            class="pos-btn-icon pos-remove-btn"
+                                            x-show="!openOrder.is_invoiced"
+                                            @click="removeLine(openOrder, line)"
+                                            :disabled="openOrder.lines.length <= 1"
+                                            aria-label="{% translate "Verwijderen" %}">
+                                        <svg viewBox="0 0 24 24"
+                                             fill="none"
+                                             stroke="currentColor"
+                                             stroke-width="2"
+                                             stroke-linecap="round"
+                                             aria-hidden="true">
+                                            <line x1="6" y1="6" x2="18" y2="18" />
+                                            <line x1="18" y1="6" x2="6" y2="18" />
+                                        </svg>
+                                    </button>
+                                </div>
+                            </template>
+                            <div class="k-afhaal-content-total">
+                                <span>{% translate "Nieuw totaal" %}</span>
+                                <span>
+                                    <span class="was"
+                                          x-show="totalChanged(openOrder)"
+                                          x-cloak
+                                          x-text="euro(openOrder._origTotal)"></span>
+                                    <span class="amt" x-text="euro(openOrder.total)"></span>
+                                </span>
+                            </div>
+                        </div>
+                    </template>
+                    {% comment %}Extra artikelen-knop + client-side subregel (alleen in
+                    de idle-keuze, niet tijdens QR of na afronden).{% endcomment %}
+                    <template x-if="step === 'idle'">
+                        <div>
+                            <button type="button" class="k-btn-extra" @click="openUpsell(openOrder)">{% translate "+ Extra artikelen" %}</button>
+                            {# Korting of actiecode op deze onbetaalde order (afhaal_korting.js). #}
+                            <div class="k-afhaal-korting" x-show="$data.kortingTegels">
+                                <button type="button"
+                                        class="k-btn-extra"
+                                        :class="{ 'is-unavailable': !codeTegelAan }"
+                                        :aria-disabled="(!codeTegelAan).toString()"
+                                        :title="codeTegelUitleg"
+                                        @click="openKorting('code')">{% translate "Code" %}</button>
+                                <button type="button"
+                                        class="k-btn-extra"
+                                        :class="{ 'is-unavailable': !kortingTegelAan }"
+                                        :aria-disabled="(!kortingTegelAan).toString()"
+                                        :title="codeTegelUitleg"
+                                        @click="openKorting('handmatig')">{% translate "Korting € of %" %}</button>
+                            </div>
+                            <p class="k-pay-sub"
+                               x-show="openOrder._korting || openOrder.heeft_korting"
+                               x-cloak
+                               x-text="'{{ t_staat_erop|escapejs }}'.split('%(korting)s').join(openOrder._korting || '{{ t_een_korting|escapejs }}')">
+                            </p>
+                            <p class="k-pay-sub"
+                               x-show="openOrder._extraArtikelen > 0"
+                               x-cloak
+                               x-text="'{{ t_waarvan_extra|escapejs }}'.split('%(bedrag)s').join(euro(openOrder._extraArtikelen))">
+                            </p>
+                        </div>
+                    </template>
+                    {% comment %}Contant terug (COMMIT_5): een vooruitbetaalde order
+                    die aan de balie onder het betaalde bedrag is verlaagd heeft een
+                    terug-saldo. Server-leidend (order.terug_saldo); bevestigen legt
+                    het vast via /api/pickup/refund/. Daarna is terug_saldo 0 en valt
+                    de modal terug op "Markeer afgehaald".{% endcomment %}
+                    <template x-if="step === 'idle' && terugSaldo(openOrder) > 0">
+                        <div class="k-afhaal-terug">
+                            <div class="k-pay-q">
+                                {% translate "Contant terug:" %} <span x-text="euro(terugSaldo(openOrder))"></span>
+                            </div>
+                            <button type="button"
+                                    class="k-afhaal-primary"
+                                    :disabled="busy"
+                                    @click="confirmRefund(openOrder)">{% translate "Bevestig contant terug" %}</button>
+                        </div>
+                    </template>
+                    {% comment %}Actiekeuze. Volledig betaald (saldo 0, geen terug-saldo)
+                    -> alleen afhalen; openstaand saldo (onbetaald OF restbedrag na upsell
+                    op een vooruitbetaalde order) -> betaalpaneel voor dat saldo.{% endcomment %}
+                    <template x-if="step === 'idle' && saldo(openOrder) <= 0 && terugSaldo(openOrder) <= 0">
+                        <button type="button"
+                                class="k-afhaal-primary"
+                                :disabled="busy"
+                                @click="markPickedUp(openOrder)">{% translate "Markeer afgehaald" %}</button>
+                    </template>
+                    {# Op rekening: afgeven zonder innen, de betaling loopt via de factuur. #}
+                    <template x-if="step === 'idle' && saldo(openOrder) > 0 && openOrder.is_on_account">
+                        <button type="button"
+                                class="k-afhaal-primary"
+                                :disabled="busy"
+                                @click="markPickedUp(openOrder)">
+                            {% translate "Markeer afgehaald (op rekening)" %}
+                        </button>
+                    </template>
+                    <template x-if="step === 'idle' && saldo(openOrder) > 0 && !openOrder.is_on_account">
+                        <div>
+                            {# Compact te-betalen-bedrag (kan na extra artikelen afwijken van het totaal). Knoppen = variant C, gelijk aan Verkoop. #}
+                            <div class="k-pay-amount">
+                                <span>{% translate "Te betalen" %}</span>
+                                <span class="amt" x-text="euro(saldo(openOrder))"></span>
+                            </div>
+                            {% comment %}Na afbreken kan het bedrag nog op de pinautomaat staan; wij kunnen dat daar niet weghalen, dus de kassier moet het weten voor hij opnieuw begint.{% endcomment %}
+                            <template x-if="pinUnconfirmedOrder === openOrder.id">
+                                <p class="k-pin-hint" role="alert">
+                                    <strong>{% translate "Niet bevestigd" %}</strong>
+                                    {% translate "Deze betaling is niet bevestigd. Reken dit niet als betaald. Vraag de klant om opnieuw te betalen of noteer het voor de eigenaar." %}
+                                </p>
+                            </template>
+                            <template x-if="pinRestOpTerminal">
+                                <p class="k-pin-hint">{% translate "Staat er nog een bedrag op de pinautomaat? Druk het daar weg." %}</p>
+                            </template>
+                            <button type="button"
+                                    class="k-btn-pay k-btn-pay--hero"
+                                    :disabled="busy"
+                                    @click="payPin(openOrder)">
+                                <svg viewBox="0 0 24 24"
+                                     fill="none"
+                                     stroke="currentColor"
+                                     stroke-width="2"
+                                     aria-hidden="true">
+                                    <rect x="2" y="5" width="20" height="14" rx="2" />
+                                    <line x1="2" y1="10" x2="22" y2="10" />
+                                </svg>
+                                {% translate "Pin" context "betaalknop" %}
+                            </button>
+                            {% if cadeaubon_available %}
+                                {% include "kassa/_betaaltegels_afhalen_bon.html" %}
+                            {% else %}
+                                <div class="k-pay-duo">
+                                    <button type="button"
+                                            class="k-btn-pay"
+                                            :disabled="busy"
+                                            @click="settleAndPickup(openOrder, 'contant')">
+                                        <svg viewBox="0 0 24 24"
+                                             fill="none"
+                                             stroke="currentColor"
+                                             stroke-width="2"
+                                             aria-hidden="true">
+                                            <rect x="2" y="6" width="20" height="12" rx="2" />
+                                            <circle cx="12" cy="12" r="3" />
+                                        </svg>
+                                        {% translate "Contant" %}
+                                    </button>
+                                    <button type="button"
+                                            class="k-btn-pay"
+                                            :disabled="busy"
+                                            @click="startQr(openOrder)">
+                                        <svg viewBox="0 0 24 24"
+                                             fill="none"
+                                             stroke="currentColor"
+                                             stroke-width="2"
+                                             aria-hidden="true">
+                                            <rect x="3" y="3" width="7" height="7" rx="1" />
+                                            <rect x="14" y="3" width="7" height="7" rx="1" />
+                                            <rect x="3" y="14" width="7" height="7" rx="1" />
+                                            <rect x="14" y="14" width="3" height="3" />
+                                            <rect x="18" y="18" width="3" height="3" />
+                                        </svg>
+                                        QR
+                                    </button>
+                                    {% if bitcoin_available %}
+                                        <button type="button"
+                                                class="k-btn-pay"
+                                                :disabled="busy"
+                                                @click="startBitcoin(openOrder)">
+                                            <svg viewBox="0 0 24 24"
+                                                 fill="none"
+                                                 stroke="currentColor"
+                                                 stroke-width="2"
+                                                 stroke-linecap="round"
+                                                 stroke-linejoin="round"
+                                                 aria-hidden="true">
+                                                <circle cx="12" cy="12" r="9" />
+                                                <path d="M9.5 8h3.8a2 2 0 0 1 0 4H9.5zM9.5 12h4.1a2 2 0 0 1 0 4H9.5zM11 6.3V8M13.2 6.3V8M11 16v1.7M13.2 16v1.7" />
+                                            </svg>
+                                            Bitcoin
+                                        </button>
+                                    {% endif %}
+                                    <button type="button"
+                                            class="k-btn-pay{% if not bitcoin_available %} k-btn-pay--full{% endif %}"
+                                            :disabled="busy"
+                                            @click="openSplitsen()">
+                                        {% include "kassa/_betaal_icoon.html" with weg="splitsen" %}
+                                        {% translate "Splitsen" context "rekening splitsen" %}
+                                    </button>
+                                </div>
+                            {% endif %}
+                            {% comment %}Vangnet als de terminal hapert: pin handmatig
+                            vastleggen, net als "Pin zonder terminal" op het verkoopscherm.
+                            Alleen zichtbaar bij een bakkerij die een pinautomaat gekoppeld
+                            heeft; zonder terminal doet de knop Pin dit al.{% endcomment %}
+                            <button type="button"
+                                    class="k-pay-link"
+                                    x-show="pinTerminals.length > 0"
+                                    x-cloak
+                                    :disabled="busy"
+                                    @click="pinZonderTerminal(openOrder)">
+                                {% translate "Pin zonder terminal" %}
+                            </button>
+                            <div x-data="{ mailOpen: false }">
+                                <button type="button"
+                                        class="k-pay-link"
+                                        x-show="!mailOpen"
+                                        @click="mailOpen = true">{% translate "+ Bon mailen" %}</button>
+                                <div x-show="mailOpen" x-cloak>
+                                    <label class="k-pay-label">
+                                        {% translate "Bon e-mailen naar..." %} <span class="k-pay-optional">{% translate "(optioneel)" %}</span>
+                                    </label>
+                                    <input type="email"
+                                           class="k-afhaal-email"
+                                           placeholder="klant@email.nl"
+                                           x-model="openOrder._receiptEmail">
+                                </div>
+                            </div>
+                            <p class="k-afhaal-hint">{% translate 'Na betalen gaat de order automatisch naar "afgehaald".' %}</p>
+                        </div>
+                    </template>
+                    <template x-if="actionError">
+                        <p class="k-pay-error" x-text="actionError"></p>
+                    </template>
+                </div>
+            </div>
+        </div>
+    </template>
+    {# Afhalen kent nog geen cadeaubon als betaalwijze: het venster hier zonder die tegel. #}
+    {% include "kassa/_splitsen_venster.html" %}
+    {% if cadeaubon_available %}
+        {% include "kassa/_cadeaubon_venster.html" with zonder_merkteken=True %}
+    {% endif %}
+    {% comment %}Upsell-sheet: extra artikelen op de open afhaal-order. Spiegelt
+    het retour-sheet-patroon (geschiedenis.html). x-if (niet x-show) zodat de
+    picker per order VERS mount met de juiste order_id + prijscategorie en de
+    idempotency_key per sheet-sessie nieuw is. De sheet (kassaUpsellSheet) bezit
+    de running-list + de POST; deze controller ververst de kaart uit de respons
+    via @upsell:applied.{% endcomment %}
+    <template x-if="upsellOrder">
+        <div class="k-modal-overlay"
+             @click.self="closeUpsell()"
+             @keydown.escape.window="closeUpsell()"
+             @upsell:applied="onUpsellApplied($event.detail)">
+            <div class="k-modal"
+                 role="dialog"
+                 aria-modal="true"
+                 x-data="kassaUpsellSheet({ orderId: upsellOrder.id, orderNumber: upsellOrder.order_number, baseTotal: upsellOrder.total, priceSlug: upsellOrder.price_category_slug, invoiced: upsellOrder.is_invoiced, customerName: upsellOrder.customer_name })"
+                 @product-picker:add="kassaVastOnline($event.detail, 0, () => addToCart($event.detail))">
+                <div class="k-modal-head">
+                    <span class="k-modal-title">
+                        {% translate "Artikelen toevoegen" %} <span x-show="orderNumber" x-text="'· ' + orderNumber"></span>
+                    </span>
+                    <button type="button"
+                            class="k-modal-close"
+                            @click="closeUpsell()"
+                            aria-label="{% translate "Sluiten" %}">
+                        <svg viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="2"
+                             stroke-linecap="round"
+                             aria-hidden="true">
+                            <line x1="6" y1="6" x2="18" y2="18" />
+                            <line x1="18" y1="6" x2="6" y2="18" />
+                        </svg>
+                    </button>
+                </div>
+                <div class="k-modal-body">
+                    {# Gefactureerd: de order verandert niet, de extra's worden een losse bon. #}
+                    <p class="k-upsell-uitleg" x-show="invoiced" x-cloak>{% translate "Gefactureerd: extra's gaan op een losse bon." %}</p>
+                    <div class="k-upsell-picker"
+                         x-data="kassaKiezerGroepen(productPicker({ orderId: orderId, priceCategory: priceSlug || 'retail', lineQuantityFn: (pid) => qtyInCart(pid), pageSize: 500, collapsibleCategories: true, altijdTegels: true, productbron: window.kassaProductbron, startOnFirstCategory: true }))">
+                        {% include "orders/_product_picker.html" with kassa_tegel=True %}
+                    </div>
+                    {# Lopende lijst van toegevoegde artikelen. #}
+                    <div class="k-sheet-added-list" x-show="orderLines.length > 0" x-cloak>
+                        <template x-for="(line, i) in orderLines" :key="i">
+                            <div class="k-sheet-added">
+                                <span x-text="line.qty + 'x ' + line.productName"></span>
+                                <span class="amt" x-text="formatPrice(lineTotal(line))"></span>
+                            </div>
+                        </template>
+                    </div>
+                    <div class="k-sheet-total" x-show="!invoiced">
+                        <span>{% translate "Totaal wordt:" %}</span>
+                        <span class="amt" x-text="formatPrice(projectedTotal)"></span>
+                    </div>
+                    <p class="k-pay-error" x-show="sheetError" x-cloak x-text="sheetError"></p>
+                </div>
+                <div class="k-modal-foot">
+                    <button type="button"
+                            class="pos-btn pos-btn-secondary"
+                            @click="closeUpsell()">{% translate "Sluiten" %}</button>
+                    <button type="button"
+                            class="k-afhaal-primary"
+                            :disabled="busy || orderLines.length === 0"
+                            @click="invoiced ? (naarLosseBon() && closeUpsell()) : confirm()"
+                            x-text="invoiced ? '{{ t_naar_afrekenen|escapejs }}' : '{{ t_klaar|escapejs }}'">
+                        {{ t_klaar }}
+                    </button>
+                </div>
+            </div>
+        </div>
+    </template>
+    {% include "kassa/_korting_modal.html" %}
+    {% include "kassa/_pin_vraag.html" %}
+</div>

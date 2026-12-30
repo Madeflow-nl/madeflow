@@ -1,0 +1,31 @@
+{% extends "settings/wizard/wizard.html" %}
+{% load i18n %}
+{% comment %}Route van de boekhouder (3 dec 2026): code sturen, en daarna wachten.{% endcomment %}
+{% block step_title %}
+    {% if accountant_invite %}
+        {% translate "Je boekhouder is aan zet" %}
+    {% else %}
+        {% translate "Laat je boekhouder dit invullen" %}
+    {% endif %}
+{% endblock %}
+{% block step_body %}
+    {% if approval %}
+        {% include "settings/wizard/_approval.html" %}
+    {% endif %}
+    {% if accountant_invite %}
+        <p class="sw-lead">
+            {% translate "Jij hoeft nu niets te doen. Je krijgt een mail en een melding in de bel zodra het klaar is." %}
+        </p>
+    {% endif %}
+    {% include "settings/wizard/_accountant.html" %}
+    <div class="sw-actions">
+        <form method="post" action="{% url 'orders:setup_wizard_route' %}">
+            {% csrf_token %}
+            <input type="hidden" name="route" value="self">
+            <button type="submit" class="bo-btn bo-btn-secondary">{% translate "Toch zelf invullen" %}</button>
+        </form>
+        {% if next_url %}
+            <a class="bo-btn bo-btn-primary" href="{{ next_url }}">{% translate "Volgende" %}</a>
+        {% endif %}
+    </div>
+{% endblock %}

@@ -1,0 +1,77 @@
+{# Eén sleutel in de lijst van de kaart Agent-toegang. #}
+{% load i18n %}
+<li class="agt-key{% if not s.actief %} is-inactive{% endif %}">
+    <div>
+        <span class="agt-key__name">{{ s.label }}</span>
+        <span class="agt-key__prefix"
+              aria-label="{% blocktranslate trimmed with prefix=s.prefix %}Begint met {{ prefix }}{% endblocktranslate %}">{{ s.prefix }}…</span>
+        {% if s.beheer and s.actief %}
+            <div class="agt-key__rights">
+                {% if s.gepauzeerd %}
+                    <span class="agl-slot agl-slot--pauze">⏸ Op pauze na alarm</span>
+                {% elif s.ontgrendeld_tot %}
+                    <span class="agl-slot agl-slot--open">🔓 Ontgrendeld tot {{ s.ontgrendeld_tot|date:"H:i" }}</span>
+                {% else %}
+                    <span class="agl-slot agl-slot--dicht">🔒 Op slot (ontgrendel met een code)</span>
+                {% endif %}
+            </div>
+        {% endif %}
+        <div class="agt-key__rights">
+            {% for scope, naam in s.rechten %}
+                <span class="badge {% if scope == 'capaciteit.overrulen' %}badge-warning{% else %}badge-gold{% endif %}">{{ naam }}</span>
+            {% endfor %}
+        </div>
+        <div class="agt-key__meta">
+            {% if s.actief %}
+                {% if s.binnenkort %}
+                    {% blocktranslate trimmed with duur=s.verloopt_op|timeuntil datum=s.verloopt_op|date:"j b Y" %}
+                        Verloopt <strong>over {{ duur }}</strong> ({{ datum }})
+                    {% endblocktranslate %}
+                {% else %}
+                    {% blocktranslate trimmed with datum=s.verloopt_op|date:"j b Y" %}
+                        Verloopt op {{ datum }}
+                    {% endblocktranslate %}
+                {% endif %}
+            {% elif s.ingetrokken_op %}
+                {% blocktranslate trimmed with datum=s.ingetrokken_op|date:"j b Y" %}
+                    Ingetrokken op {{ datum }}
+                {% endblocktranslate %}
+            {% else %}
+                {% blocktranslate trimmed with datum=s.verloopt_op|date:"j b Y" %}
+                    Verlopen op {{ datum }}
+                {% endblocktranslate %}
+            {% endif %}
+            ·
+            {% if s.laatst_gebruikt %}
+                {% blocktranslate trimmed with tijd=s.laatst_gebruikt|date:"j b Y, H:i" %}
+                    Laatst gebruikt {{ tijd }}
+                {% endblocktranslate %}
+            {% else %}
+                {% translate "Nog nooit gebruikt" %}
+            {% endif %}
+        </div>
+        <div class="agt-key__meta">
+            {% if s.week.geweigerd %}
+                {% blocktranslate trimmed with geweigerd=s.week.geweigerd count aantal=s.week.aanroepen %}
+                    Afgelopen 7 dagen: {{ aantal }} aanroep, <strong>{{ geweigerd }} geweigerd</strong>
+                {% plural %}
+                    Afgelopen 7 dagen: {{ aantal }} aanroepen, <strong>{{ geweigerd }} geweigerd</strong>
+                {% endblocktranslate %}
+            {% else %}
+                {% blocktranslate trimmed count aantal=s.week.aanroepen %}
+                    Afgelopen 7 dagen: {{ aantal }} aanroep
+                {% plural %}
+                    Afgelopen 7 dagen: {{ aantal }} aanroepen
+                {% endblocktranslate %}
+            {% endif %}
+            · <a href="?agent_log=1&amp;sleutel={{ s.id }}">{% translate "Bekijk wat hij deed" %}</a>
+        </div>
+    </div>
+    {% if s.actief and kan_intrekken %}
+        <button type="button"
+                class="bo-btn bo-btn-danger"
+                @click="intrekId = {{ s.id }}; intrekNaam = '{{ s.label|escapejs }}'">
+            {% translate "Intrekken" %}
+        </button>
+    {% endif %}
+</li>

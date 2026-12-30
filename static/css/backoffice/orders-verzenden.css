@@ -1,0 +1,56 @@
+/* Verzenden per post: actiebalk, kaart Verzending, adresformulier (docs/features/verzendkoppeling.md).
+   Eigen bestand: orders-list.css zit dicht bij de backstop. Anker:
+   docs/mockups/verzendflow_een_scherm/lijst_v2.html. Alleen tokens. */
+
+/* Acties en meldingen in de kaart Verzending */
+.vz-actions { display: flex; align-items: center; gap: var(--space-sm); flex-wrap: wrap; }
+.vz-link { min-height: 44px; display: inline-flex; align-items: center; color: var(--color-text-accent); font-weight: 600; text-decoration: underline; }
+.vz-melding { font-size: 13px; }
+.vz-melding.is-fout { padding: 8px 12px; border-radius: var(--radius-md); background: var(--color-error-light-bg); border: 1px solid var(--color-error); color: var(--color-text); }
+
+
+/* Rijrand op de telefoon voor de verzendkleuren (orders-cards.css doet dit voor de rest). */
+@media (max-width: 767px) {
+  .orders-row.ostat--paars, .orders-row.ostat--paars-licht { border-color: var(--role-finish-border); }
+  .orders-row.ostat--oranje { border-color: var(--color-temp); }
+}
+
+/* Knoppen en actiebalk (selectie) */
+.vz-btn { min-height: 44px; }
+.vz-btn[disabled] { opacity: 0.45; cursor: not-allowed; }
+/* Vast onderin beeld: .page-container en main hebben overflow:auto, dus sticky plakt niet. */
+.vz-actiebalk { position: fixed; left: calc(var(--layout-sidebar-width) + 24px); right: 24px; bottom: 16px; z-index: 6; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 14px; border: 1px solid var(--color-accent); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.15); }
+.vz-actiebalk-ruimte { height: 96px; }
+.vz-actiebalk-tekst { display: flex; flex-direction: column; font-size: 13px; }
+.vz-actiebalk-tekst span { color: var(--color-text-light); }
+.vz-actiebalk-knoppen { display: flex; gap: var(--space-sm); flex-wrap: wrap; }
+
+@media (max-width: 900px) {
+  .vz-actiebalk { left: 12px; right: 12px; }
+}
+
+@media (max-width: 767px) {
+  .vz-actions .vz-btn { flex: 1; }
+  .vz-actiebalk { left: 0; right: 0; bottom: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+  .vz-actiebalk-knoppen { width: 100%; }
+  .vz-actiebalk-knoppen .vz-btn { flex: 1; padding: 0 8px; }
+}
+
+/* Adres aanvullen in de rij */
+.vz-adres { flex: 1 1 100%; min-width: 0; box-sizing: border-box; padding: 10px 12px; border-radius: var(--radius-md); background: var(--color-warning-bg); border: 1px solid var(--color-warning); }
+.vz-adres-uitleg { margin: 0 0 8px; font-size: 13px; color: var(--color-warning-text); }
+.vz-adres-uitleg em { color: var(--color-text); }
+/* Altijd in een smalle kolom (snelweergave, zijkant orderdetail): straat over de volle
+   breedte, daaronder nr. + toev. en postcode + plaats. */
+.vz-adres-velden { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-sm); margin-bottom: var(--space-sm); }
+.vz-adres-velden label:first-child { grid-column: 1 / -1; }
+.vz-adres-velden label { min-width: 0; display: flex; flex-direction: column; gap: 2px; font: 600 11px var(--font-ui); color: var(--color-text-light); text-transform: uppercase; letter-spacing: 0.04em; }
+.vz-adres-velden input { width: 100%; min-width: 0; box-sizing: border-box; min-height: 44px; padding: 0 10px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); font: 400 15px var(--font-ui); color: var(--color-text); text-transform: none; letter-spacing: 0; }
+.vz-adres .vz-melding { margin: 0 0 var(--space-sm); }
+
+.card .vz-actions form { margin: 0; }
+
+/* Kaart Status bij post: ruimte onder de stappen (statusblok-vorm, _order_detail_layout.css). */
+.status-track-card .vz-actions { margin-top: var(--space-sm); gap: 6px; }
+.status-track-card .vz-adres { margin-top: var(--space-sm); }
+.status-track-card .vz-melding.is-fout { margin: 0 0 var(--space-sm); padding: 6px 8px; font-size: 12px; }

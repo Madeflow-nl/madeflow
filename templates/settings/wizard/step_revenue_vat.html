@@ -1,0 +1,10 @@
+{% extends "settings/wizard/step_choices.html" %}
+{% load i18n %}
+{% block step_title %}
+    {% translate "Op welke omzetrekening boekt MadeFlow?" %}
+{% endblock %}
+{% block step_lead %}
+    <p class="sw-lead">
+        {% translate "Per btw-tarief een omzetrekening, en waar je pakket dat vraagt een btw-code. MadeFlow vult een voorstel in uit het standaard rekeningschema." %}
+    </p>
+{% endblock %}

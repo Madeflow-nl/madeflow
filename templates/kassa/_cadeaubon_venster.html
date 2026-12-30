@@ -1,0 +1,71 @@
+{% comment %}
+Venster Cadeaubon (cadeaubon.js): code scannen of tikken, saldo zien, betalen.
+Zelfde vorm als "Actiecode of waardebon" en "Splitsen".
+Anker: docs/mockups/kassa_cadeaubon_2026-12-05.html.
+{% endcomment %}
+{% load i18n %}
+{# Merkteken voor cadeaubon.js: cadeaubonnen staan aan voor deze zaak (één keer per pagina). #}
+{% if not zonder_merkteken %}<span id="k-cadeaubon-aan" hidden></span>{% endif %}
+<template x-if="bonOpen">
+    <div class="pos-free-modal-overlay"
+         @click.self="sluitCadeaubon()"
+         @keydown.escape.window="sluitCadeaubon()">
+        <div class="pos-free-modal"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="k-cadeaubon-titel">
+            <button type="button"
+                    class="pos-free-modal-close"
+                    @click="sluitCadeaubon()"
+                    aria-label="{% translate "Sluiten" %}">&times;</button>
+            <h2 class="pos-free-modal-title" id="k-cadeaubon-titel">{% translate "Cadeaubon" %}</h2>
+            <p class="pos-free-vat-note">{% translate "Scan de QR op de bon of tik de code in." %}</p>
+            <label class="k-korting-label" for="k-cadeaubon-code">{% translate "Code van de bon" %}</label>
+            <input id="k-cadeaubon-code"
+                   type="text"
+                   class="pos-free-desc k-korting-code"
+                   maxlength="40"
+                   autocomplete="off"
+                   autocapitalize="characters"
+                   autocorrect="off"
+                   spellcheck="false"
+                   x-model="bonCode"
+                   x-init="$nextTick(() => $el.focus())"
+                   @input="bonCodeGewijzigd()"
+                   @keydown.enter="bonGevonden() ? bonBetaal() : bonZoek()">
+            <p class="pos-free-cap-msg" aria-live="polite" x-text="bonMelding"></p>
+            <template x-if="!bonGevonden()">
+                <button type="button"
+                        class="pos-free-add"
+                        :disabled="!bonCode.trim() || bonBezig"
+                        @click="bonZoek()">
+                    <span class="pos-spinner" x-show="bonBezig" x-cloak></span>
+                    {% translate "Zoek bon" %}
+                </button>
+            </template>
+            <template x-if="bonGevonden()">
+                <div>
+                    <div class="k-pay-amount">
+                        <span>{% translate "Saldo op de bon" %}</span>
+                        <span class="amt" x-text="_bonEuro(bonSaldo)"></span>
+                    </div>
+                    <div class="k-pay-amount">
+                        <span>{% translate "Nog te betalen" %}</span>
+                        <span class="amt" x-text="_bonEuro(bonTeBetalen())"></span>
+                    </div>
+                    <button type="button"
+                            class="k-btn-pay k-btn-pay--hero"
+                            :disabled="bonBezig || bonBedrag() <= 0"
+                            @click="bonBetaal()">
+                        {% include "kassa/_betaal_icoon.html" with weg="cadeaubon" %}
+                        <span x-text="bonKnopTekst()"></span>
+                    </button>
+                    <p class="pos-free-vat-note" x-text="bonUitleg()"></p>
+                    <p class="pos-free-vat-note"
+                       x-show="bonTarief"
+                       x-text="bonTariefTekst()"></p>
+                </div>
+            </template>
+        </div>
+    </div>
+</template>

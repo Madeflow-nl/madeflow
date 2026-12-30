@@ -1,0 +1,139 @@
+/* Kassa: categoriekeuze (variant B, 24 nov 2026; mockup
+   docs/mockups/kassa_categoriekeuze_varianten.html). Eigen bestand zodat
+   cluster_b.css onder z'n size-backstop blijft (ADR-0007). Laadt na cluster_b.css. */
+
+/* A4: quick-categorie-rij (touch) als één rustige segmentbalk: een zachte trog
+   met randloze knoppen, de gekozen categorie als wit vakje met lichte schaduw.
+   "Meer" opent het zwevende paneel hieronder. Alleen actief waar cluster_b.css
+   laadt (kassa); de backoffice-picker heeft geen quick-slugs -> rij rendert niet.
+   Neutrale vlakken via rgba op de kaartkleur, zodat elke huisstijl klopt
+   (geen color-mix: Safari 14-baseline). */
+.pos-quick-cats {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    flex: 0 1 auto;
+    min-width: 0;
+    padding: 3px;
+    border-radius: var(--radius-lg, 12px);
+    background: rgba(60, 45, 20, 0.06);
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.pos-quick-cats::-webkit-scrollbar { display: none; }
+.pos-quick-cats .pos-category-tab,
+.pos-quick-more {
+    flex: 0 0 auto;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--color-text-light);
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+.pos-quick-cats .pos-category-tab:hover,
+.pos-quick-more:hover { color: var(--color-text); }
+.pos-quick-cats .pos-category-tab.is-active,
+.pos-quick-more.is-active,
+.pos-quick-more.is-open {
+    background: var(--color-background-light);
+    color: var(--color-text);
+    font-weight: 600;
+    box-shadow: 0 1px 3px rgba(40, 30, 10, 0.14), 0 0 0 1px rgba(40, 30, 10, 0.04);
+}
+.pos-quick-more {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+/* Pijltje zoals de demo; wijst omhoog zolang het paneel open is. */
+.pos-quick-more-pijl {
+    width: 12px;
+    height: 12px;
+    flex: none;
+    transition: transform 0.15s ease;
+}
+.pos-quick-more.is-open .pos-quick-more-pijl { transform: rotate(180deg); }
+
+/* "Alle categorieën": zwevend paneel over de productlijst. De laag begint onder
+   de kop-rij (top zet de template), de producten blijven staan en dimmen. */
+.pos-product-picker { position: relative; }
+.pos-cat-layer {
+    position: absolute;
+    top: 56px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+}
+.pos-cat-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(40, 30, 10, 0.16);
+}
+.pos-cat-dropdown {
+    position: absolute;
+    top: var(--space-sm, 8px);
+    right: var(--space-md, 16px);
+    width: 560px;
+    max-width: calc(100% - 2 * var(--space-md, 16px));
+    max-height: calc(100% - 2 * var(--space-sm, 8px));
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-sm, 8px);
+    padding: 14px;
+    border-radius: 16px;
+    background: var(--color-background-light);
+    box-shadow: 0 12px 40px rgba(40, 30, 10, 0.18), 0 0 0 1px rgba(40, 30, 10, 0.06);
+}
+.pos-cat-dropdown-head {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2px 4px 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-text-light);
+}
+.pos-cat-dropdown-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: var(--radius-md, 8px);
+    background: rgba(60, 45, 20, 0.06);
+    color: var(--color-text);
+    cursor: pointer;
+}
+.pos-cat-dropdown-close svg { width: 18px; height: 18px; }
+.pos-cat-dropdown .pos-category-tab {
+    min-height: 56px;
+    padding: 0 16px;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    background: rgba(60, 45, 20, 0.045);
+    color: var(--color-text);
+    font-size: 0.95rem;
+    text-align: left;
+    white-space: normal;
+}
+.pos-cat-dropdown .pos-category-tab:hover { background: rgba(60, 45, 20, 0.09); }
+.pos-cat-dropdown .pos-category-tab.is-active {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-text-button);
+    font-weight: 600;
+}
+@media (max-width: 600px) {
+    .pos-cat-dropdown { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

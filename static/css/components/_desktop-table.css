@@ -1,0 +1,181 @@
+/* ========================================
+   Desktop-table component (.desktop-table + .dt-* + sortable-th)
+
+   Geextraheerd uit static/css/backoffice/_quickview-content.css als onderdeel
+   van PLAN_KLANTPROFIEL_TABS COMMIT_1c (volledige tabel-stijl-migratie van
+   klantprofiel naar deze conventie). Was eerder alleen geladen op
+   klantenlijst-pagina; nu globaal gedeelde component zoals andere
+   components/_*.css files.
+
+   Gebruik:
+     <table class="desktop-table">
+       <thead>
+         <tr>
+           <th>Naam</th>                            <!-- standaard -->
+           <th class="sortable-th">Datum <span class="sort-tri"></span></th>
+           <th class="dt-amount">Bedrag</th>        <!-- rechts + tabular-nums -->
+           <th class="dt-actions"></th>             <!-- 40px, action-kolom -->
+         </tr>
+       </thead>
+       <tbody>
+         <tr> ... </tr>
+       </tbody>
+     </table>
+
+   Per DESIGN_SYSTEM 16.4 (Tabellen).
+   ======================================== */
+
+@media (min-width: 768px) {
+  .desktop-table {
+    display: table;
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .desktop-table thead th {
+    font: 600 11px var(--font-ui);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--color-text-light);
+    text-align: left;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--color-border-light);
+    white-space: nowrap;
+  }
+
+  .desktop-table tbody tr {
+    border-bottom: 1px solid var(--color-border-light);
+    transition: background 120ms;
+    position: relative;
+  }
+
+  .desktop-table tbody tr:last-child {
+    border-bottom: none;
+  }
+
+  .desktop-table tbody tr:hover {
+    background: var(--color-hover-tint);
+  }
+
+  /* Klikbare rij via data-row-href (handler: static/js/row_click.js, globaal
+     geladen). Cursor: pointer als hint voor klikbaarheid. Klantenlijst zet
+     dit via .bo-list-page-wrapper; profile-tabellen gebruiken data-row-href
+     direct op TR. */
+  .desktop-table tbody tr[data-row-href] {
+    cursor: pointer;
+  }
+
+  .desktop-table tbody td {
+    padding: 11px 14px;
+    font-size: 13px;
+    vertical-align: middle;
+  }
+
+  .dt-name {
+    font-weight: 500;
+  }
+
+  .dt-product,
+  .dt-yield,
+  .dt-ingredients {
+    color: var(--color-text-light);
+    font-size: 12px;
+  }
+
+  .dt-allergens {
+    width: 90px;
+    text-align: center;
+  }
+
+  .dt-allergens .pf-allergen-pill {
+    min-width: 72px;
+    justify-content: center;
+  }
+
+  .dt-updated {
+    color: var(--color-text-light);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .dt-category,
+  .dt-amount {
+    color: var(--color-text-light);
+    font-size: 12px;
+  }
+
+  .dt-amount {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  .desktop-table thead th.dt-amount {
+    text-align: right;
+  }
+
+  .dt-date {
+    white-space: nowrap;
+    color: var(--color-text-light);
+    font-size: 12px;
+  }
+
+  .dt-phone {
+    white-space: nowrap;
+  }
+
+  .dt-status {
+    white-space: nowrap;
+  }
+
+  .dt-actions {
+    width: 40px;
+    text-align: center;
+    position: relative;
+  }
+
+  .products-list .desktop-table th.dt-actions,
+  .products-list .desktop-table td.dt-actions {
+    width: 28px;
+    padding: 0;
+    border-bottom-color: transparent;
+  }
+
+  .dt-kebab {
+    opacity: 0;
+    transition: opacity 120ms;
+  }
+
+  .desktop-table tbody tr:hover .dt-kebab {
+    opacity: 1;
+  }
+
+  /* Sort triangles */
+  .sort-tri {
+    display: inline-block;
+    width: 0;
+    height: 0;
+    vertical-align: middle;
+    margin-left: 4px;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 5px solid currentColor;
+    opacity: 0.25;
+    transition: opacity 100ms;
+  }
+
+  .sortable-th { cursor: pointer; user-select: none; }
+  .sortable-th:hover .sort-tri { opacity: 0.5; }
+  .sortable-th.is-sorted { color: var(--color-accent); }
+  .sortable-th.is-sorted .sort-tri { opacity: 1; }
+  .sortable-th.is-sorted.sort-asc .sort-tri {
+    border-top: none;
+    border-bottom: 5px solid currentColor;
+  }
+}
+
+/* Mobile: hide desktop table; consumers tonen een eigen mobile-card-view */
+@media (max-width: 767px) {
+  .desktop-table {
+    display: none;
+  }
+}

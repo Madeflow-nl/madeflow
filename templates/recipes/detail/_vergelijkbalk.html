@@ -1,0 +1,8 @@
+{# Vergelijkbalk (B11) buiten de structuurkaart: blijft bruikbaar in de bekijkstand (R2), #}
+{# want de kaart zit daar in een uitgeschakelde fieldset. #}
+{% load i18n %}
+{% blocktranslate asvar t_vgl_uitleg with versie="%(versie)s" %}Grijs: de grammen van {{ versie }}, met het verschil en of je het zelf aanpaste of dat het meeschaalde.{% endblocktranslate %}
+<div class="rd-vgl-balk" x-show="vergelijkActief()" x-cloak>
+    <span x-text="'{{ t_vgl_uitleg|escapejs }}'.replace('%(versie)s', vergelijkLabel)"></span>
+    <button type="button" class="rd-link-btn" @click="stopVergelijk()">{% translate "Niet meer vergelijken" %}</button>
+</div>

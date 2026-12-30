@@ -1,0 +1,124 @@
+{% load i18n mail_taal %}
+{% comment %}Vaste teksten in de presentatietaal van de mail (73T003).{% endcomment %}
+{% mailtaal %}
+    {% translate "Afhaalgegevens" as t_afhaal_kop %}
+    {% translate "Ophalen op" as t_ophalen_op %}
+    {% translate "Tijd" as t_tijd %}
+    {% translate "Locatie" as t_locatie %}
+    {% translate "Adres" as t_adres %}
+    {% translate "Openingstijden" as t_openingstijden %}
+    {% translate "Bekijk op Google Maps" as t_maps %}
+{% endmailtaal %}
+<table role="presentation"
+       width="100%"
+       cellspacing="0"
+       cellpadding="0"
+       border="0"
+       style="margin: 16px 0;
+              border: 1px solid {{ border_light }};
+              border-radius: 8px;
+              background-color: {{ bg_light }};
+              overflow: hidden">
+    <tr>
+        <td style="padding: 10px 20px;
+                   background-color: {{ bg }};
+                   font-family: {{ font_body }};
+                   font-size: 11px;
+                   font-weight: 700;
+                   letter-spacing: 0.05em;
+                   text-transform: uppercase;
+                   color: {{ text_light }}">{{ t_afhaal_kop }}</td>
+    </tr>
+    <tr>
+        <td style="padding: 12px 20px 16px 20px">
+            <table role="presentation"
+                   width="100%"
+                   cellspacing="0"
+                   cellpadding="0"
+                   border="0">
+                {% if pickup_date %}
+                    <tr>
+                        <td style="padding: 4px 0;
+                                   font-family: {{ font_body }};
+                                   font-size: 14px;
+                                   color: {{ text_light }};
+                                   width: 130px;
+                                   vertical-align: top">{{ t_ophalen_op }}</td>
+                        <td style="padding: 4px 0;
+                                   font-family: {{ font_body }};
+                                   font-size: 14px;
+                                   font-weight: 700;
+                                   color: {{ text_accent }}">{{ pickup_date }}</td>
+                    </tr>
+                {% endif %}
+                {% if pickup_time_window %}
+                    <tr>
+                        <td style="padding: 4px 0;
+                                   font-family: {{ font_body }};
+                                   font-size: 14px;
+                                   color: {{ text_light }};
+                                   width: 130px;
+                                   vertical-align: top">{{ t_tijd }}</td>
+                        <td style="padding: 4px 0;
+                                   font-family: {{ font_body }};
+                                   font-size: 14px;
+                                   font-weight: 700;
+                                   color: {{ text_accent }}">{{ pickup_time_window }}</td>
+                    </tr>
+                {% endif %}
+                {% if pickup_location %}
+                    <tr>
+                        <td style="padding: 4px 0;
+                                   font-family: {{ font_body }};
+                                   font-size: 14px;
+                                   color: {{ text_light }};
+                                   vertical-align: top">{{ t_locatie }}</td>
+                        <td style="padding: 4px 0;
+                                   font-family: {{ font_body }};
+                                   font-size: 14px;
+                                   font-weight: 700;
+                                   color: {{ text_accent }}">{{ pickup_location }}</td>
+                    </tr>
+                {% endif %}
+                {% if pickup_address %}
+                    <tr>
+                        <td style="padding: 4px 0;
+                                   font-family: {{ font_body }};
+                                   font-size: 14px;
+                                   color: {{ text_light }};
+                                   vertical-align: top">{{ t_adres }}</td>
+                        <td style="padding: 4px 0;
+                                   font-family: {{ font_body }};
+                                   font-size: 14px;
+                                   font-weight: 700;
+                                   color: {{ text_accent }}">{{ pickup_address }}</td>
+                    </tr>
+                {% endif %}
+                {% if opening_hours %}
+                    <tr>
+                        <td style="padding: 4px 0;
+                                   font-family: {{ font_body }};
+                                   font-size: 14px;
+                                   color: {{ text_light }};
+                                   vertical-align: top">{{ t_openingstijden }}</td>
+                        <td style="padding: 4px 0;
+                                   font-family: {{ font_body }};
+                                   font-size: 14px;
+                                   font-weight: 700;
+                                   color: {{ text_accent }}"
+                            {% if opening_hours_nl %}lang="nl"{% endif %}>{{ opening_hours }}</td>
+                    </tr>
+                {% endif %}
+            </table>
+            {% if google_maps_url %}
+                <p style="margin: 8px 0 0 0;
+                          font-family: {{ font_body }};
+                          font-size: 13px">
+                    <a href="{{ google_maps_url }}"
+                       style="color: {{ accent }};
+                              text-decoration: underline">{{ t_maps }}</a>
+                </p>
+            {% endif %}
+        </td>
+    </tr>
+</table>

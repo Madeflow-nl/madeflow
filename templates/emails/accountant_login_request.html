@@ -1,0 +1,55 @@
+{% extends "emails/base_email.html" %}
+{# Boekhoudwizard V4: de bakkerij vraagt haar boekhouder om een login. Geen link, geen code. #}
+{% block email_footer_actions %}{% endblock %}
+{% block email_footer_reason %}
+    Je ontvangt deze e-mail omdat {{ bakkerij_naam }} je vraagt om een login voor {{ package }}.
+{% endblock %}
+{% block preheader %}{{ preheader }}{% endblock %}
+{% block content %}
+    <h2 style="margin: 0 0 12px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               line-height: 1.3;
+               color: {{ text_accent }}">Wil je een login voor {{ package }} maken?</h2>
+    <p style="margin: 0 0 18px 0;
+              font-family: {{ font_body }};
+              font-size: 15px;
+              line-height: 1.6;
+              color: {{ text }}">
+        <strong>{{ bakkerij_naam }}</strong> heeft jou opgegeven als boekhouder en koppelt {{ package }} aan MadeFlow, zodat de dagomzet, facturen en betalingen elke nacht vanzelf in de administratie komen. Daarvoor is een login nodig waarmee {{ bakkerij_naam }} de koppeling maakt.
+    </p>
+    <p style="margin: 0 0 6px 0;
+              font-family: {{ font_body }};
+              font-size: 15px;
+              line-height: 1.6;
+              color: {{ text }}">
+        <strong>Dit moet de login kunnen:</strong>
+    </p>
+    <ul style="margin: 0 0 18px 0;
+               padding-left: 20px;
+               font-family: {{ font_body }};
+               font-size: 15px;
+               line-height: 1.6;
+               color: {{ text }}">
+        {% for eis in requirements %}<li style="margin: 0 0 6px 0">{{ eis }}</li>{% endfor %}
+    </ul>
+    <p style="margin: 0 0 18px 0;
+              font-family: {{ font_body }};
+              font-size: 15px;
+              line-height: 1.6;
+              color: {{ text }}">
+        Geef de login aan {{ bakkerij_naam }}, niet aan MadeFlow. MadeFlow vraagt nooit om een wachtwoord. Na het koppelen controleert MadeFlow de rechten. Twijfel je of deze mail echt is? Bel {{ bakkerij_naam }}.
+    </p>
+{% endblock %}
+{% block extra_content %}
+    <p style="margin: 0;
+              font-family: {{ font_body }};
+              font-size: 15px;
+              line-height: 1.6;
+              color: {{ text }}">
+        Alvast bedankt,
+        <br>
+        <strong>{{ bakkerij_naam }}</strong>
+    </p>
+{% endblock %}

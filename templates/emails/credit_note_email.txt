@@ -1,0 +1,19 @@
+{% load i18n mail_taal %}{% mailtaal %}{% translate "Creditfactuur" as t_kop %}{{ t_kop|upper }} {{ credit_note_number }}
+
+{% if klant_zonder_naam %}{% translate "Beste klant," %}{% else %}{% blocktranslate with naam=klantnaam %}Beste {{ naam }},{% endblocktranslate %}{% endif %}
+
+{% blocktranslate with origineel=original_number nummer=credit_note_number bedrag=credit_amount_display|mailbedrag:"teken_spatie" %}Wij hebben een correctie doorgevoerd op factuur {{ origineel }}. Hierbij ontvang je creditfactuur {{ nummer }} van {{ bedrag }}.{% endblocktranslate %}
+{% if correction_reason %}
+{{ correction_reason }}
+{% endif %}{% if correction_lines %}
+{% translate "Gecrediteerde regels" %}:
+{% for line in correction_lines %}  {{ line.description }}: EUR {{ line.amount|mailgetal }}
+{% endfor %}
+{% translate "Te crediteren" %}: EUR {{ credit_amount|mailgetal }}
+{% endif %}
+{% if refund_via_mollie %}{% blocktranslate with bedrag=credit_amount_display|mailbedrag:"teken_spatie" %}Wij storten {{ bedrag }} terug op de rekening waarmee je betaald hebt. Je hoeft hiervoor niets te doen.{% endblocktranslate %}{% else %}{% blocktranslate with bedrag=credit_amount_display|mailbedrag:"teken_spatie" %}Wij maken {{ bedrag }} binnenkort naar je over.{% endblocktranslate %}{% if original_open %} {% blocktranslate with nummer=original_number %}Factuur {{ nummer }} betaal je gewoon volledig.{% endblocktranslate %}{% endif %}{% endif %}
+
+{% translate "De creditfactuur zit als PDF bij deze mail." %}
+
+{% translate "Met vriendelijke groet," %}{% endmailtaal %}
+{{ bakkerij_naam }}

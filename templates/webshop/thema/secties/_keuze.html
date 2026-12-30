@@ -1,0 +1,31 @@
+{% load pagina_opmaak %}
+{% comment %}
+Producten met een portret: wie kiest, met de tekst van het blok als citaat en de gekozen
+producten klein ernaast ("Wat ik deze week zou kiezen"). Zonder portret staat het gewone
+productenblok er (_secties.html).
+{% endcomment %}
+<section class="section section--tight">
+    <div class="wrap">
+        <div class="keuze">
+            <img class="keuze__portret"
+                 src="{{ sectie.portret.url }}"
+                 alt=""
+                 loading="lazy">
+            <div>
+                {% if sectie.kicker %}<span class="kicker">{{ sectie.kicker }}</span>{% endif %}
+                <h2>{{ sectie.heading|default:"Onze favorieten" }}</h2>
+                <span class="lijn" aria-hidden="true"></span>
+                {% if sectie.body %}
+                    <blockquote class="keuze__citaat">
+                        &ldquo;{{ sectie.body|citaat }}&rdquo;
+                    </blockquote>
+                {% endif %}
+                <div class="keuze__producten">
+                    {% for product in blok.producten %}
+                        {% include "webshop/thema/secties/_prodkaart.html" %}
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

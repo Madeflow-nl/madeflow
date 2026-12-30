@@ -1,0 +1,165 @@
+{% load i18n %}
+{# CCV-blok in de pinterminal-kaart (CCV_7c, anker: docs/plans/PLAN_CCV_PINTERMINAL_MOCKUP.html). #}
+{# De sleutel wordt nooit terug-gerenderd: alleen of hij er is en wanneer CCV hem aannam. #}
+<div {% if show_pinterminal %}class="mt-lg"{% endif %}
+     x-data="ccvBlok"
+     data-sleutel-url="{% url 'core:ccv_sleutel_opslaan' %}"
+     data-koppel-url="{% url 'core:ccv_terminal_koppel' %}">
+    <div class="location-header">
+        <h3 class="location-name">CCV</h3>
+        {% if ccv_key_set %}
+            <span class="badge--success">{% translate "Sleutel gecontroleerd" %}</span>
+        {% else %}
+            <span class="badge--neutral">{% translate "Geen sleutel" %}</span>
+        {% endif %}
+    </div>
+    <div class="form-group">
+        <label class="form-label" for="ccv-sleutel">{% translate "CCV-sleutel" %}</label>
+        <input type="password"
+               id="ccv-sleutel"
+               class="form-input"
+               :class="{ 'is-error': fout }"
+               autocomplete="off"
+               x-model="sleutel"
+               @input="fout = ''"
+               @keydown.enter.prevent="opslaan()"
+               {% if ccv_key_set %} placeholder="{% translate 'Ingesteld, vul in om te vervangen' %}" {% else %} placeholder="{% translate 'Nog niet ingesteld' %}" {% endif %}>
+        <p class="form-error" x-show="fout" x-text="fout" x-cloak role="alert"></p>
+        {% if ccv_key_set %}
+            <p class="form-hint">
+                {% blocktranslate trimmed with moment=ccv_key_checked_at|date:"j F Y, H:i" %}
+                    Gecontroleerd bij CCV op {{ moment }}. De sleutel is versleuteld opgeslagen en wordt nooit meer getoond.
+                {% endblocktranslate %}
+            </p>
+        {% else %}
+            <p class="form-hint">
+                {% translate "Je vindt de sleutel in je CCV-omgeving. Zonder sleutel kan er niet op CCV gepind worden." %}
+            </p>
+        {% endif %}
+        <div class="location-actions">
+            <button type="button"
+                    class="bo-btn {% if ccv_key_set %}bo-btn-secondary{% else %}bo-btn-primary{% endif %}"
+                    :disabled="bezig || !sleutel"
+                    @click="opslaan()">
+                <span x-show="!bezig">
+                    {% if ccv_key_set %}
+                        {% translate "Sleutel vervangen" %}
+                    {% else %}
+                        {% translate "Opslaan en controleren" %}
+                    {% endif %}
+                </span>
+                <span x-show="bezig" x-cloak>{% translate "Controleren bij CCV…" %}</span>
+            </button>
+        </div>
+    </div>
+    {% if ccv_key_set %}
+        <h4 class="form-label mt-lg">{% translate "Gekoppelde CCV-terminals" %}</h4>
+        {% if ccv_terminals %}
+            <div class="locations-grid">
+                {% for t in ccv_terminals %}
+                    <div class="location-card">
+                        <div class="location-view">
+                            <div class="location-header">
+                                <h3 class="location-name">{{ t.label|default:t.mollie_terminal_id }}</h3>
+                                <span class="badge--neutral">CCV</span>
+                            </div>
+                            <p class="form-hint">
+                                {% blocktranslate trimmed with terminal_id=t.mollie_terminal_id ms_id=t.management_system_id locatie=t.location.name %}
+                                    Terminal-id {{ terminal_id }} · Managementsysteem-id {{ ms_id }} · Locatie: {{ locatie }}
+                                {% endblocktranslate %}
+                            </p>
+                            <div class="location-actions">
+                                <button type="button"
+                                        class="bo-btn bo-btn-danger"
+                                        data-url="{% url 'core:ccv_terminal_ontkoppel' pk=t.pk %}"
+                                        @click="ontkoppel($event)">{% translate "Ontkoppelen" %}</button>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="form-hint">{% translate "Nog geen CCV-terminal gekoppeld." %}</p>
+        {% endif %}
+        <h4 class="form-label mt-lg">{% translate "CCV-terminal koppelen" %}</h4>
+        <p class="form-hint mb-md">
+            {% translate "Een CCV-terminal is niet te zoeken: vul de gegevens in die je van CCV hebt gekregen." %}
+        </p>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label" for="ccv-terminal-id">{% translate "Terminal-id" %}</label>
+                <input type="text"
+                       id="ccv-terminal-id"
+                       class="form-input"
+                       maxlength="64"
+                       autocomplete="off"
+                       x-model="terminal.terminal_id">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="ccv-ms-id">{% translate "Managementsysteem-id" %}</label>
+                <input type="text"
+                       id="ccv-ms-id"
+                       class="form-input"
+                       maxlength="32"
+                       autocomplete="off"
+                       x-model="terminal.management_system_id">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label" for="ccv-naam">{% translate "Naam" %}</label>
+                <input type="text"
+                       id="ccv-naam"
+                       class="form-input"
+                       maxlength="200"
+                       x-model="terminal.label">
+                <p class="form-hint">{% translate "Zo heet hij aan de kassa." %}</p>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="ccv-locatie">{% translate "Locatie" %}</label>
+                <select id="ccv-locatie" class="form-input" x-model="terminal.location">
+                    <template x-for="loc in locations" :key="loc.id">
+                        <option :value="loc.id" x-text="loc.name"></option>
+                    </template>
+                </select>
+            </div>
+        </div>
+        <details class="mb-md">
+            <summary class="form-hint">{% translate "Alleen als de browser de terminal wakker maakt: ip en poort" %}</summary>
+            <div class="form-row mt-md">
+                <div class="form-group">
+                    <label class="form-label" for="ccv-ip">{% translate "Ip-adres (optioneel)" %}</label>
+                    <input type="text"
+                           id="ccv-ip"
+                           class="form-input"
+                           inputmode="decimal"
+                           autocomplete="off"
+                           x-model="terminal.ip">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="ccv-poort">{% translate "Poort (optioneel)" %}</label>
+                    <input type="text"
+                           id="ccv-poort"
+                           class="form-input"
+                           inputmode="numeric"
+                           autocomplete="off"
+                           x-model="terminal.port">
+                </div>
+            </div>
+        </details>
+        <p class="form-error"
+           x-show="koppelFout"
+           x-text="koppelFout"
+           x-cloak
+           role="alert"></p>
+        <p class="form-hint" x-show="!locations.length" x-cloak>
+            {% translate "Maak eerst een ophaallocatie aan om een terminal te kunnen koppelen." %}
+        </p>
+        <button type="button"
+                class="bo-btn bo-btn-primary"
+                :disabled="koppelBezig || !locations.length || !terminal.terminal_id || !terminal.management_system_id || !terminal.label"
+                @click="koppel()">{% translate "Terminal koppelen" %}</button>
+    {% else %}
+        <p class="form-hint">{% translate "Sla eerst een sleutel op. Daarna kun je hier een terminal koppelen." %}</p>
+    {% endif %}
+</div>

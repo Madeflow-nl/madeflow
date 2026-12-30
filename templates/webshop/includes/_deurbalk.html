@@ -1,0 +1,22 @@
+{% load i18n %}
+{# Welke deur staat open (shop/services/deur.py), met de weg naar de andere. #}
+{% if deur == "post" %}
+    <a class="deur-brood-kaart" href="{% url 'shop-kies-deur' 'ophalen' %}">
+        {% if deur_fotos.brood %}<img src="{{ deur_fotos.brood }}" alt="">{% endif %}
+        <span class="deur-brood-tekst">
+            <strong>{% translate "Brood bestellen?" %}</strong>
+            <span>{% translate "Vers brood kun je alleen afhalen." %}</span>
+        </span>
+        <span class="deur-knop">{% translate "Klik hier om brood te bestellen" %}</span>
+    </a>
+{% else %}
+    <a class="deur-brood-kaart" href="{% url 'shop-kies-deur' 'post' %}">
+        {% if deur_fotos.winkel %}<img src="{{ deur_fotos.winkel }}" alt="">{% endif %}
+        <span class="deur-brood-tekst">
+            <strong>{% translate "Alleen meel of bakspullen?" %}</strong>
+            <span>{% translate "Die kun je ook thuis laten bezorgen per post." %}</span>
+        </span>
+        <span class="deur-knop">{% translate "Klik hier voor meel en bakspullen" %}</span>
+    </a>
+{% endif %}
+<p class="deur-melding" id="deur-melding" role="status" hidden></p>

@@ -1,0 +1,17 @@
+/* Zijbalk op een lage laptop (bijvoorbeeld 1366x773): het onderblok (voet en
+   gebruikersregel) krijgt minder binnenruimte, zodat het laatste menu-onderdeel
+   (Rapportage) boven het onderblok zichtbaar blijft zonder te scrollen.
+   Alleen aanvullend op main.css en alleen geladen door templates/base.html;
+   de kassa laadt dit bestand niet. Regelhoogtes en letters blijven gelijk.
+   Alleen waar de zijbalk vast in beeld staat (vanaf 901 breed), niet in de lade. */
+@media (min-width: 901px) and (max-height: 800px) {
+  .sidebar-voet {
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+
+  .sidebar-footer {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+}

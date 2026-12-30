@@ -1,0 +1,45 @@
+{% extends "webshop/thema/base.html" %}
+{% comment %}
+Menukaart in het thema (/kaart/, shop/views/kaart.py): het hele assortiment per groep met de
+consumentenprijs, alleen om te bekijken. Leest `site` en `kaart` (de stekkerdoos); maatwerk of
+een ontwerp mag een eigen kaart.html hebben (docs/features/website-stekkerdoos.md, "Menukaart").
+{% endcomment %}
+{% load i18n %}
+{% block body_class %}thema-kaart{% endblock %}
+{% block content %}
+    <div class="page-kop">
+        <div class="wrap wrap--mid">
+            <h1>{% translate "Kaart" %}</h1>
+            {% if site.maker.slogan %}<p class="lead">{{ site.maker.slogan }}</p>{% endif %}
+        </div>
+    </div>
+    <div class="section section--tight">
+        <div class="wrap wrap--mid">
+            {% if kaart %}
+                {% if kaart|length > 1 %}
+                    <nav class="kaart-groepen"
+                         aria-label="{% translate "Groepen op de kaart" %}">
+                        {% for groep in kaart %}<a href="#groep-{{ forloop.counter }}">{{ groep.naam|default:_("Overig") }}</a>{% endfor %}
+                    </nav>
+                {% endif %}
+                {% for groep in kaart %}
+                    <section class="kaart-groep" id="groep-{{ forloop.counter }}">
+                        <h2>{{ groep.naam|default:_("Overig") }}</h2>
+                        <ul class="kaart-lijst">
+                            {% for regel in groep.regels %}
+                                <li class="kaart-regel">
+                                    <span class="kaart-regel__naam">{{ regel.naam }}</span>
+                                    <span class="kaart-regel__stip" aria-hidden="true"></span>
+                                    {% if regel.prijs is not None %}<span class="kaart-regel__prijs">€ {{ regel.prijs|floatformat:2 }}</span>{% endif %}
+                                    {% if regel.beschrijving %}<p class="kaart-regel__tekst">{{ regel.beschrijving }}</p>{% endif %}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </section>
+                {% endfor %}
+            {% else %}
+                <p>{% translate "De kaart wordt nog gevuld." %}</p>
+            {% endif %}
+        </div>
+    </div>
+{% endblock content %}

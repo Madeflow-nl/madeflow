@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block title_prefix %}
+    {% translate "Klanten samenvoegen" %} -
+{% endblock %}
+{% block breadcrumbs %}
+    <nav class="breadcrumbs" aria-label="{% translate "Kruimelpad" %}">
+        <a href="{% url 'customers:list' %}">{% translate "Klanten" %}</a>
+        <span class="sep" aria-hidden="true">›</span>
+        <a href="{% url 'customers:detail' bron.id %}">{{ bron.display_name }}</a>
+        <span class="sep" aria-hidden="true">›</span>
+        <span aria-current="page">{% translate "Samenvoegen" %}</span>
+    </nav>
+{% endblock %}
+{% block content %}
+    <link rel="stylesheet"
+          href="{% static 'css/backoffice/customer-detail.css' %}">
+    <div class="page-header">
+        <h1 class="page-title">{% translate "Klanten samenvoegen" %}</h1>
+    </div>
+    <div class="page-header">
+        <p class="page-subtitle">
+            {% blocktranslate with adres=doel.email %}Het e-mailadres {{ adres }} hoort al bij een andere klant. Je kunt de twee klanten samenvoegen tot één.{% endblocktranslate %}
+        </p>
+    </div>
+    {% if overzicht.blokkades %}
+        <div class="kg-error-banner">
+            <div>{% translate "Samenvoegen kan nu niet:" %}</div>
+            {% for reden in overzicht.blokkades %}<div>{{ reden }}</div>{% endfor %}
+        </div>
+    {% endif %}
+    <div class="card">
+        <div class="card-header">{% translate "Wat er gebeurt" %}</div>
+        <div class="card-body">
+            <div class="kg-2col">
+                <div class="kg-col">
+                    <h4 class="kg-col-title">{% translate "Deze klant blijft" %}</h4>
+                    <div class="kg-row">
+                        <span class="kg-lbl">{% translate "Naam" %}</span>
+                        <span class="kg-val"><a href="{% url 'customers:detail' doel.id %}">{{ doel.display_name }}</a></span>
+                    </div>
+                    <div class="kg-row">
+                        <span class="kg-lbl">{% translate "E-mail" %}</span>
+                        <span class="kg-val">{{ doel.email|default:"-" }}</span>
+                    </div>
+                    <div class="kg-row">
+                        <span class="kg-lbl">{% translate "Telefoon" %}</span>
+                        <span class="kg-val">{{ doel.phone|default:"-" }}</span>
+                    </div>
+                </div>
+                <div class="kg-col">
+                    <h4 class="kg-col-title">{% translate "Deze klant verdwijnt naar het archief" %}</h4>
+                    <div class="kg-row">
+                        <span class="kg-lbl">{% translate "Naam" %}</span>
+                        <span class="kg-val">{{ bron.display_name }}</span>
+                    </div>
+                    <div class="kg-row">
+                        <span class="kg-lbl">{% translate "E-mail" %}</span>
+                        <span class="kg-val">{{ bron.email|default:"-" }}</span>
+                    </div>
+                    <div class="kg-row">
+                        <span class="kg-lbl">{% translate "Verhuist mee" %}</span>
+                        <span class="kg-val">
+                            {% blocktranslate with bestellingen=overzicht.bestellingen beoordelingen=overzicht.beoordelingen adressen=overzicht.adressen %}Bestellingen: {{ bestellingen }}, beoordelingen: {{ beoordelingen }}, adressen: {{ adressen }}{% endblocktranslate %}
+                        </span>
+                    </div>
+                </div>
+            </div>
+            <form method="post" action="{% url 'customers:merge' bron.id %}">
+                {% csrf_token %}
+                <input type="hidden" name="doel" value="{{ doel.id }}">
+                <div class="edit-actions">
+                    <a href="{{ terug_url }}" class="bo-btn bo-btn-secondary">{% translate "Annuleren" %}</a>
+                    {% if overzicht.mag %}
+                        <button type="submit" class="bo-btn bo-btn-primary">{% translate "Samenvoegen" %}</button>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+    </div>
+{% endblock %}

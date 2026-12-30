@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% comment %}
+    Boekhoudwizard (PLAN_BOEKHOUDWIZARD, W7): stappenbalk plus één stap. Elke stap is een eigen
+    template die deze uitbreidt; de boekhouderpagina (W9) gebruikt dezelfde stapblokken.
+{% endcomment %}
+{% block title_prefix %}
+    {% translate "Boekhouding inrichten" %} -
+{% endblock %}
+{% block content %}
+    <link rel="stylesheet"
+          href="{% static 'css/backoffice/setup-wizard.css' %}">
+    <div class="sw-layout">
+        {% include "settings/wizard/_stepper.html" %}
+        <main class="sw-main" aria-labelledby="sw-title">
+            <header class="sw-head">
+                <h1 class="sw-title" id="sw-title" tabindex="-1" autofocus>
+                    {% block step_title %}{% endblock %}
+                </h1>
+                <p class="sw-sub">{% blocktranslate %}Stap {{ number }} van {{ total }}{% endblocktranslate %}</p>
+            </header>
+            <div class="sw-body">
+                {% block step_body %}{% endblock %}
+            </div>
+        </main>
+    </div>
+{% endblock %}

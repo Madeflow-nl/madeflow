@@ -1,0 +1,52 @@
+{% comment %}
+Orderkaart uit Mijn bestellingen (_order_card.html) voor de bevestigingen in Mijn herhalingen.
+Gevuld door Alpine: de aanroeper zet `kaart` (uit een preview van de server, vorm
+OrderKaartSerializer). Klassen uit static/css/shop-order-card.css.
+{% endcomment %}
+{% load i18n %}
+{% translate "eenmalig" context "regel" as eenmalig_woord %}
+{% blocktranslate trimmed asvar waarvan_eenmalig with aantal="__AANTAL__" %}
+    waarvan {{ aantal }} eenmalig
+{% endblocktranslate %}
+<article class="account-order-card rec-bev-kaart">
+    <div class="aoc-head">
+        <div class="oc-head-info">
+            <span class="oc-date-strong">
+                <span x-text="kaart.datum_tekst"></span>
+                <span class="oc-relative" x-show="kaart.relatief" x-text="kaart.relatief"></span>
+            </span>
+            <span class="oc-location"><span x-text="kaart.locatie_label"></span> <strong x-text="kaart.locatie"></strong></span>
+            <span class="oc-sub">{% translate "Bestelling" %} <span x-text="kaart.order_number"></span></span>
+        </div>
+    </div>
+    <div class="aoc-meta">
+        <span class="aoc-amount" x-text="kaart.bedrag_tekst"></span>
+        <div class="aoc-status-row">
+            <span class="order-status"
+                  :class="'order-status-' + kaart.status_code"
+                  x-text="kaart.status"></span>
+            <span class="order-recurring-label">{% translate "Vaste bestelling" %}</span>
+            <span class="aoc-payment" x-text="kaart.betaalwijze"></span>
+        </div>
+    </div>
+    <div class="confirmation-items recurring-card-products rec-bev-regels">
+        <template x-for="regel in kaart.regels">
+            <div class="confirmation-item">
+                <img x-show="regel.image_url"
+                     :src="regel.image_url"
+                     alt=""
+                     class="ci-img mf-fade"
+                     width="40"
+                     height="40"
+                     loading="lazy"
+                     decoding="async">
+                <div x-show="!regel.image_url" class="ci-img ci-img-placeholder"></div>
+                <span class="ci-qty" x-text="regel.quantity + '×'"></span>
+                <span class="ci-name"><span x-text="regel.name"></span> <span class="rec-eenmalig-pill"
+       x-show="regel.eenmalig"
+       x-text="regel.eenmalig_deel < regel.quantity ? '{{ waarvan_eenmalig|escapejs }}'.split('__AANTAL__').join(regel.eenmalig_deel) : '{{ eenmalig_woord|escapejs }}'"></span></span>
+                <span class="ci-price" x-text="regel.bedrag_tekst"></span>
+            </div>
+        </template>
+    </div>
+</article>

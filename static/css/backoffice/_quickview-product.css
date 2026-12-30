@@ -1,0 +1,1396 @@
+/* ========================================
+   QuickView - Product content + availability editing
+   Verhuisd uit _quickview-content.css (regels 333-1586 in HEAD voor
+   COMMIT_3 PLAN_QUICKVIEW_CONTENT_OPDELEN). Bevat:
+   - Product list (.p-cell, .p-info, .p-name, etc.)
+   - Beschikbaarheid column
+   - Product QuickView content (.qv-product-*, availability section)
+   - Availability editing (edit mode, day-pills, warning/suggestion)
+   - Desktop responsive overrides (>=768px) voor product+availability
+   - Section headers + Samenvatting card + Mobile-hide
+
+   Bewust niet verder gesplitst (product-content vs availability-editing):
+   availability is een samenhangend onderdeel van product-QV met diepe
+   cascade-overlap. Splitsen zou fragiel zijn. Boven default 600r CSS-
+   budget; expliciete baseline-pin met deze rationale.
+
+   Geladen via templates/base.html NA _quickview-content.css.
+   ======================================== */
+
+/* Product list */
+.p-cell {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.p-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.p-name {
+    font-weight: 500;
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.p-sku {
+    font: 400 11px var(--font-ui);
+    color: var(--color-text-light);
+}
+
+.p-thumb {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-border-light);
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+.p-thumb-fallback {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-sm);
+    background: var(--color-background-dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font: 600 13px var(--font-ui);
+    color: var(--color-text-light);
+    flex-shrink: 0;
+}
+
+.p-thumb-wrap {
+    flex-shrink: 0;
+}
+
+.p-expand {
+    width: 20px;
+    height: 20px;
+    border: none;
+    background: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-text-light);
+    flex-shrink: 0;
+    padding: 0;
+    transition: color 120ms;
+}
+
+.p-expand:hover {
+    color: var(--color-text);
+}
+
+.p-expand svg {
+    transition: transform 150ms ease;
+}
+
+.p-expand.is-expanded svg {
+    transform: rotate(90deg);
+}
+
+.p-expand-placeholder {
+    display: none;
+}
+
+.variant-row {
+    background: var(--color-background);
+}
+
+.variant-row td:first-child {
+    padding-left: 0;
+}
+
+.variant-row .p-cell {
+    padding-left: 28px;
+}
+
+.variant-row .p-name {
+    font-weight: 400;
+    color: var(--color-text-light);
+}
+
+.status-badge--active {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 8px;
+    border: 1px solid rgba(0,0,0,0.15);
+    border-radius: var(--radius-sm);
+    font: 700 9px var(--font-ui);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    background: var(--color-button);
+    color: var(--color-text-button);
+}
+
+.status-badge--inactive {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 8px;
+    border: 1px solid rgba(0,0,0,0.15);
+    border-radius: var(--radius-sm);
+    font: 700 9px var(--font-ui);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    background: var(--color-neutral);
+    color: #fff;
+}
+
+.bulk-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    background: var(--color-background-dark);
+    border-bottom: 1px solid var(--color-border-light);
+    font: 500 13px var(--font-ui);
+    color: var(--color-text);
+}
+
+.bulk-bar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.bulk-bar-actions .btn-sm {
+    padding: 5px 14px;
+    font-size: 12px;
+    min-height: 30px;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    font-family: var(--font-ui);
+    font-weight: 500;
+    transition: all 100ms;
+}
+
+.bulk-bar-actions .btn-secondary {
+    background: var(--color-background-light);
+    color: var(--color-text);
+    border: 1px solid var(--color-border-light);
+}
+
+.bulk-bar-actions .btn-secondary:hover {
+    background: var(--color-background-dark);
+    border-color: var(--color-border);
+}
+
+.bulk-bar-actions .btn-danger {
+    background: var(--color-background-light);
+    color: var(--color-error);
+    border: 1px solid rgba(176, 90, 74, 0.3);
+}
+
+.bulk-bar-actions .btn-danger:hover {
+    background: var(--color-error);
+    color: #fff;
+    border-color: var(--color-error);
+}
+
+.bulk-category-wrapper {
+    position: relative;
+    display: inline-flex;
+}
+
+.bulk-category-dropdown {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    min-width: 180px;
+    max-height: 240px;
+    overflow-y: auto;
+    background: var(--color-background-light);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-md);
+    box-shadow: 0 8px 28px rgba(58, 50, 38, 0.12), 0 2px 6px rgba(58, 50, 38, 0.06);
+    z-index: 50;
+    padding: 4px;
+}
+
+.bulk-category-option {
+    display: block;
+    width: 100%;
+    padding: 8px 12px;
+    border: none;
+    background: none;
+    font: 400 13px var(--font-ui);
+    color: var(--color-text);
+    text-align: left;
+    cursor: pointer;
+    border-radius: var(--radius-sm);
+    transition: background 100ms;
+}
+
+.bulk-category-option:hover {
+    background: var(--color-background-dark);
+}
+
+.dt-check {
+    width: 32px;
+    padding-left: 8px;
+    padding-right: 0;
+    text-align: center;
+}
+
+.dt-check input[type="checkbox"] {
+    cursor: pointer;
+}
+
+.table-card.is-loading {
+    opacity: 0.5;
+    pointer-events: none;
+}
+
+.dt-variants {
+    width: 80px;
+    text-align: center;
+    color: var(--color-text-light);
+    font-size: 12px;
+}
+
+/* Status-stip in de Status-kolom: grijs = uit (inactief of niet te koop),
+   groen = actief (online + balie), oranje = alleen kassa. Uitleg via data-tooltip. */
+.webshop-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 6px;
+    background: var(--color-border);
+    transition: background 150ms;
+}
+
+.webshop-dot.is-live {
+    background: var(--color-accent);
+}
+
+.webshop-dot.is-kassa {
+    background: #f59e0b;
+}
+
+/* Beschikbaarheid column */
+.dt-avail {
+    width: 110px;
+    font-size: 12px;
+    color: var(--color-text-light);
+}
+
+.avail-text {
+    font-size: 12px;
+    color: var(--color-text-light);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 140px;
+    display: inline-block;
+}
+
+.p-avail-tag {
+    display: inline-block;
+    font-size: 11px;
+    color: var(--color-warning, #d4a574);
+    margin-top: 2px;
+}
+
+/* Limieten-blok in de qv (B1, read-only): dag/week/periode/afwijkende dagen.
+   Vervangt de inline styles van het oude "Dagelijkse limiet"-blok. */
+.qvp-limit-block {
+    margin-top: 10px;
+    border-top: 1px solid var(--color-border);
+    padding-top: 8px;
+}
+
+.qvp-limit-label {
+    font: 500 11px var(--font-ui);
+    color: var(--color-text-light);
+    margin-bottom: 4px;
+}
+
+/* Opener naar de limieten-modal (per-dag overzicht + bewerken). */
+.qvp-limit-open {
+    font: 500 11px var(--font-ui);
+    margin-left: 8px;
+    padding: 1px 8px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--color-text);
+    cursor: pointer;
+}
+
+.qvp-limit-open:hover {
+    border-color: var(--color-accent);
+}
+
+.qvp-limit-row {
+    font: 400 12px var(--font-ui);
+}
+
+.qvp-limit-row--muted {
+    color: var(--color-text-light);
+}
+
+.qvp-limit-hint {
+    color: var(--color-text-light);
+    margin-left: 8px;
+}
+
+.qvp-limit-subblock {
+    margin-top: 6px;
+}
+
+/* Product QuickView content */
+
+.qvp-hero {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+}
+
+.qvp-hero-img {
+    width: 72px;
+    height: 72px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-border-light);
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+.qvp-hero-placeholder {
+    width: 72px;
+    height: 72px;
+    border-radius: var(--radius-md);
+    background: var(--color-background-dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font: 600 24px var(--font-ui);
+    color: var(--color-text-light);
+    flex-shrink: 0;
+}
+
+.qvp-hero-info {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.qvp-hero-name {
+    font: 600 16px var(--font-heading);
+    color: var(--color-text-accent);
+    margin: 0;
+}
+
+.qvp-hero-sku {
+    font: 400 12px var(--font-ui);
+    color: var(--color-text-light);
+}
+
+.qvp-hero-cats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 2px;
+}
+
+.qvp-cat-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 8px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-xs);
+    font: 700 9px var(--font-ui);
+    letter-spacing: 0.2px;
+    white-space: nowrap;
+    background: var(--color-background-dark);
+    color: var(--color-text-light);
+}
+
+.qvp-cat-pill--more {
+    background: var(--color-border-light);
+}
+
+.qvp-section {
+    padding: 14px 0;
+    border-top: 1px solid var(--color-border-light);
+}
+
+.qvp-section:first-child {
+    border-top: none;
+    padding-top: 0;
+}
+
+.qvp-section-title {
+    font: 600 11px var(--font-ui);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--color-text-light);
+    margin-bottom: 8px;
+}
+
+.qvp-hint {
+    font: 400 12px var(--font-ui);
+    color: var(--color-text-light);
+    font-style: italic;
+    margin-bottom: 6px;
+}
+
+.qvp-muted {
+    font: 400 13px var(--font-ui);
+    color: var(--color-text-light);
+}
+
+.qvp-toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.qvp-toggle-row + .qvp-toggle-row {
+    margin-top: 12px;
+}
+
+.qvp-toggle-label {
+    font: 500 13px var(--font-ui);
+    color: var(--color-text);
+}
+
+.qvp-toggle {
+    border: none;
+    background: none;
+    cursor: pointer;
+    padding: 0;
+}
+
+/* Niet van toepassing (bv. webshop-toggle bij een inactief product): gedimd. */
+.qvp-toggle:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.qvp-toggle-track {
+    display: block;
+    width: 36px;
+    height: 20px;
+    border-radius: 4px;
+    background: var(--color-border);
+    position: relative;
+    transition: background 200ms;
+}
+
+.qvp-toggle.is-on .qvp-toggle-track {
+    background: var(--color-accent);
+}
+
+.qvp-toggle-thumb {
+    display: block;
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    background: #fff;
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    transition: transform 200ms;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+}
+
+.qvp-toggle.is-on .qvp-toggle-thumb {
+    transform: translateX(16px);
+}
+
+.qvp-toggle--sm .qvp-toggle-track {
+    width: 28px;
+    height: 16px;
+    border-radius: 4px;
+}
+
+.qvp-toggle--sm .qvp-toggle-thumb {
+    width: 12px;
+    height: 12px;
+}
+
+.qvp-toggle--sm.is-on .qvp-toggle-thumb {
+    transform: translateX(12px);
+}
+
+/* QV availability editing */
+.qvp-avail-season {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.qvp-avail-date-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.qvp-avail-date-label {
+    font: 500 12px var(--font-ui);
+    color: var(--color-text-light);
+    width: 60px;
+    flex-shrink: 0;
+}
+
+.qvp-avail-date-input {
+    font: 400 12px var(--font-ui);
+    padding: 4px 8px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-background);
+    color: var(--color-text);
+    flex: 1;
+    min-width: 0;
+}
+
+.qvp-avail-date-input:focus {
+    outline: none;
+    border-color: var(--color-accent);
+}
+
+.qvp-avail-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font: 400 12px var(--font-ui);
+    color: var(--color-text);
+    cursor: pointer;
+    margin-top: 2px;
+}
+
+.qvp-avail-checkbox input[type="checkbox"] {
+    accent-color: var(--color-accent);
+}
+
+.qvp-price-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 0;
+    transition: opacity 200ms;
+}
+
+.qvp-price-row + .qvp-price-row {
+    border-top: 1px dashed var(--color-border-light);
+}
+
+.qvp-price-name {
+    flex: 1;
+    font: 500 13px var(--font-ui);
+    color: var(--color-text);
+}
+
+.qvp-price-amount {
+    text-align: right;
+    font: 500 13px var(--font-ui);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+}
+
+.qvp-price-vat {
+    font: 400 10px var(--font-ui);
+    color: var(--color-text-light);
+}
+
+.qvp-price-derived {
+    font: 400 11px var(--font-ui);
+    color: var(--color-text-light);
+    margin-left: 4px;
+}
+
+.qvp-price-discount {
+    font-size: 12px;
+    color: var(--color-text-light);
+    margin-left: 4px;
+}
+
+.qvp-info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.qvp-info-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.qvp-info-label {
+    font: 600 11px var(--font-ui);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--color-text-light);
+}
+
+.qvp-info-value {
+    font: 500 13px var(--font-ui);
+    color: var(--color-text);
+}
+
+.qvp-price-kg {
+    display: block;
+    font: 400 11px var(--font-ui);
+    color: var(--color-text-light);
+}
+
+.qvp-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.qvp-tag {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 4px;
+    font: 500 12px var(--font-ui);
+    background: var(--color-background-dark);
+    color: var(--color-text);
+}
+
+.qvp-variants {
+    display: flex;
+    flex-direction: column;
+}
+
+.qvp-variant-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 0;
+    font: 400 13px var(--font-ui);
+    color: var(--color-text);
+}
+
+.qvp-variant-row + .qvp-variant-row {
+    border-top: 1px dashed var(--color-border-light);
+}
+
+/* Variant-rij: artikel-foto (hoofdproduct, varianten delen die) + naam/gewicht
+ * links, prijs rechts. Geeft de balie houvast welke variant het is. */
+.qvp-variant-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.qvp-variant-thumb {
+    width: 36px;
+    height: 36px;
+    object-fit: cover;
+    border-radius: 6px;
+    flex-shrink: 0;
+}
+
+.qvp-variant-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.qvp-variant-name {
+    font-weight: 600;
+}
+
+.qvp-variant-meta {
+    font-size: 11px;
+    color: var(--color-text-light);
+}
+
+.qvp-variant-price {
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-light);
+}
+
+.qvp-stale-banner {
+    padding: 8px 12px;
+    margin: 0 16px;
+    background: var(--color-warning-light);
+    border-left: 3px solid var(--color-warning, #d4a574);
+    border-radius: var(--radius-md);
+    font: 400 12px var(--font-ui);
+    color: var(--color-warning-text);
+}
+
+.qvp-recipe-link {
+    font: 500 13px var(--font-ui);
+    color: var(--color-accent);
+    cursor: default;
+}
+
+.qvp-ingredients {
+    font: 400 12px/1.6 var(--font-body);
+    color: var(--color-text-light);
+    margin: 0;
+}
+
+.qvp-allergens {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.qvp-allergen {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 8px;
+    border-radius: var(--radius-sm);
+    font: 700 9px var(--font-ui);
+    letter-spacing: 0.2px;
+    white-space: nowrap;
+    background: var(--color-warning-bg);
+    color: var(--color-warning-text);
+    border: 1px solid var(--color-warning-light);
+}
+
+.qvp-changelog {
+    border-top: 1px solid var(--color-border-light);
+}
+
+.qvp-changelog-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    border: none;
+    background: none;
+    cursor: pointer;
+    font: 600 11px var(--font-ui);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--color-text-light);
+    padding: 4px 0;
+}
+
+.qvp-changelog-header:hover {
+    color: var(--color-text);
+}
+
+.qvp-changelog-chevron {
+    transition: transform 150ms;
+}
+
+.qvp-changelog-chevron.is-open {
+    transform: rotate(90deg);
+}
+
+.qvp-changelog-body {
+    margin-top: 10px;
+}
+
+.qvp-changelog-entry {
+    padding: 8px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.qvp-changelog-entry + .qvp-changelog-entry {
+    border-top: 1px dashed var(--color-border-light);
+}
+
+.qvp-changelog-text {
+    font: 400 12px var(--font-ui);
+    color: var(--color-text);
+}
+
+.qvp-changelog-meta {
+    font: 400 11px var(--font-ui);
+    color: var(--color-text-light);
+}
+
+.qvp-actions {
+    display: flex;
+    gap: 8px;
+    padding-top: 14px;
+    border-top: 1px solid var(--color-border-light);
+    /* Sticky footer: Bewerken plakt onderaan het scrollbare paneel zodat hij
+       altijd zichtbaar is i.p.v. helemaal weg te scrollen (en op iOS terug te
+       schieten). Achtergrond dekt de doorscrollende inhoud erachter af. */
+    position: sticky;
+    bottom: 0;
+    margin-top: auto;
+    padding-bottom: 16px;
+    background: var(--color-background-light);
+}
+
+.qvp-btn {
+    flex: 1;
+    padding: 10px 16px;
+    border: none;
+    border-radius: var(--radius-md);
+    font: 500 13px var(--font-ui);
+    cursor: pointer;
+    text-align: center;
+    text-decoration: none;
+    transition: all 100ms;
+}
+
+.qvp-btn--primary {
+    background: var(--color-button);
+    color: var(--color-text-button);
+}
+
+.qvp-btn--primary:hover {
+    opacity: 0.9;
+    text-decoration: none;
+}
+
+.qvp-btn--secondary {
+    background: var(--color-background-dark);
+    color: var(--color-text);
+    border: 1px solid var(--color-border-light);
+}
+
+.qvp-btn--secondary:hover {
+    background: var(--color-background);
+    border-color: var(--color-border);
+}
+
+/* ----------------------------------------
+   15p-a. Allergen pills
+   ---------------------------------------- */
+
+.pf-allergen-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.pf-allergen-pill {
+  display: inline-flex;
+  align-items: center;
+  font: 500 11px var(--font-ui);
+  padding: 4px 10px;
+  border-radius: var(--radius-xs);
+  border: 1px solid transparent;
+  cursor: default;
+  white-space: nowrap;
+  transition: background 120ms, border-color 120ms;
+  background: var(--color-background);
+  color: var(--color-text-light);
+  border-color: var(--color-border);
+}
+
+.pf-allergen-pill.is-selected {
+  background: var(--color-warning-light);
+  border-color: var(--color-warning);
+  color: var(--color-warning-dark);
+}
+
+.pf-allergen-pill--sm {
+  font-size: 10px;
+  padding: 2px 6px;
+}
+
+/* Interactive context (edit mode) */
+.pf-allergen-pills--edit .pf-allergen-pill {
+  cursor: pointer;
+}
+
+.pf-allergen-pills--edit .pf-allergen-pill:hover {
+  border-color: var(--color-warning);
+  background: var(--color-hover-tint);
+}
+
+/* Day-pills: accent-derived instead of warning */
+.pf-day-pills .pf-allergen-pill.is-selected {
+  background: var(--color-accent-light-bg);
+  border-color: var(--color-accent-border);
+  color: var(--color-accent);
+}
+
+.pf-day-pills .pf-allergen-pill:hover {
+  border-color: var(--color-accent-border);
+}
+
+.pf-allergen-pill--free {
+  background: rgba(61, 139, 55, 0.10);
+  color: var(--color-success);
+  border-color: rgba(61, 139, 55, 0.25);
+}
+
+.badge-check {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: var(--radius-xs);
+    font: 700 11px var(--font-ui);
+    line-height: 1;
+}
+.badge-check--success {
+    background: rgba(61, 139, 55, 0.10);
+    color: var(--color-success);
+    border: 1px solid rgba(61, 139, 55, 0.25);
+}
+.badge-check--warning {
+    background: rgba(212, 165, 116, 0.15);
+    color: var(--color-warning);
+    border: 1px solid rgba(212, 165, 116, 0.35);
+}
+
+/* Warning / suggestion hint */
+.pf-allergen-warning {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--color-warning-light);
+  border: 1px solid var(--color-warning);
+  border-radius: var(--radius-md);
+  font: 400 12px var(--font-ui);
+  color: var(--color-warning-dark);
+}
+
+/* ----------------------------------------
+   15p-b. Ingredient QuickView detail
+   ---------------------------------------- */
+
+.qv-ingredient-detail {
+  display: flex;
+  flex-direction: column;
+}
+
+.qv-hero-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 700 18px var(--font-heading);
+  flex-shrink: 0;
+  background: var(--color-background-dark);
+  color: var(--color-text-light);
+}
+
+.qv-hero-icon--bloem {
+  background: var(--color-accent-light-bg);
+  color: var(--color-accent);
+}
+
+.qv-hero-icon--vloeistof {
+  background: var(--color-success-light-bg);
+  color: var(--color-success);
+}
+
+.qv-hero-icon--vet {
+  background: var(--color-warning-light);
+  color: var(--color-warning-dark);
+}
+
+.qv-hero-icon--zout {
+  background: var(--color-error-light-bg);
+  color: var(--color-error);
+}
+
+.qv-hero-icon--gist_desem {
+  background: var(--color-accent-light-bg);
+  color: var(--color-accent);
+}
+
+.qvi-allergen-warning {
+  margin-top: 8px;
+}
+
+/* Lichte waarschuwingsgrond met de waarschuwingstekst: donkere letters op fel oranje waren bijna
+   onleesbaar (klikproef 9 dec 2026, ronde 2). */
+.pf-allergen-warning.qvi-allergen-warning {
+  background: var(--color-warning-bg);
+  border-color: var(--color-warning-light);
+  color: var(--color-warning-text);
+}
+
+.qvi-suggest-add-btn {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  line-height: 1.6;
+  color: var(--color-warning);
+  background: transparent;
+  border: 1px solid var(--color-warning);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.qvi-suggest-add-btn:hover {
+  background: var(--color-warning);
+  color: #fff;
+}
+
+.qvi-recipe-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.qvi-recipe-badge {
+  text-decoration: none;
+  font-size: 11px;
+}
+
+.qvi-cost-group {
+  max-width: 200px;
+}
+
+.qvi-cost-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.qvi-form-row {
+  display: flex;
+  gap: 10px;
+}
+
+.qvi-form-col {
+  flex: 1;
+  min-width: 0;
+}
+
+.qv-form-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font: 400 13px var(--font-ui);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.qv-form-check input[type="checkbox"] {
+  margin-top: 2px;
+  accent-color: var(--color-accent);
+}
+
+/* ── Nutrition grid (QV edit/create) ── */
+.qvi-nutrition-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.qvi-nutrition-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.qvi-nutrition-row > label {
+  font: 400 13px var(--font-ui);
+  color: var(--color-text);
+  min-width: 0;
+  flex: 1;
+}
+
+.qvi-nutrition-sub > label {
+  padding-left: 16px;
+  color: var(--color-text-light);
+  font-style: italic;
+}
+
+.qvi-nutrition-input {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 120px;
+}
+
+.qvi-nutrition-input .form-input {
+  width: 80px;
+  text-align: right;
+}
+
+.qvi-nutrition-unit {
+  font: 400 12px var(--font-ui);
+  color: var(--color-text-light);
+  min-width: 20px;
+}
+
+/* ── Nutrition table (QV detail, EU-format) ── */
+.qvp-nutrition-table {
+  width: 100%;
+  border-collapse: collapse;
+  font: 400 13px var(--font-ui);
+}
+
+.qvp-nutrition-bron {
+  margin-top: 6px;
+  font: 400 11px var(--font-ui);
+  color: var(--color-text-light);
+}
+
+.qvp-nutrition-table td {
+  padding: 4px 0;
+}
+
+.qvp-nutrition-table thead th:not(:first-child) {
+  text-align: right;
+  font-size: 11px;
+  color: var(--color-text-light);
+}
+
+.qvp-nutrition-table td:not(:first-child) {
+  text-align: right;
+}
+
+.qvp-nutrition-table td:first-child {
+  color: var(--color-text);
+}
+
+.qvp-nutrition-table td:last-child {
+  text-align: right;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.qvp-nutrition-table tr.qvp-nutrition-sub td:first-child {
+  padding-left: 16px;
+  color: var(--color-text-light);
+  font-style: italic;
+}
+
+/* Desktop (>= 768px) */
+@media (min-width: 768px) {
+    .mobile-rows {
+        display: none;
+    }
+
+    .desktop-table {
+        display: table;
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .desktop-table thead th {
+        font: 600 11px var(--font-ui);
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        color: var(--color-text-light);
+        text-align: left;
+        padding: 10px 14px;
+        border-bottom: 1px solid var(--color-border-light);
+        white-space: nowrap;
+    }
+
+    .desktop-table tbody tr {
+        border-bottom: 1px solid var(--color-border-light);
+        cursor: pointer;
+        transition: background 120ms;
+        position: relative;
+    }
+
+    .desktop-table tbody tr:last-child {
+        border-bottom: none;
+    }
+
+    .desktop-table tbody tr:hover {
+        background: var(--color-hover-tint);
+    }
+
+    .desktop-table tbody td {
+        padding: 11px 14px;
+        font-size: 13px;
+        vertical-align: middle;
+    }
+
+    .dt-name {
+        font-weight: 500;
+    }
+
+    .dt-product,
+    .dt-yield,
+    .dt-ingredients {
+        color: var(--color-text-light);
+        font-size: 12px;
+    }
+
+    .dt-allergens {
+        width: 90px;
+        text-align: center;
+    }
+
+    .dt-allergens .pf-allergen-pill {
+        min-width: 72px;
+        justify-content: center;
+    }
+
+    .dt-updated {
+        color: var(--color-text-light);
+        font-size: 12px;
+        white-space: nowrap;
+    }
+
+    .dt-category,
+    .dt-amount {
+        color: var(--color-text-light);
+        font-size: 12px;
+    }
+
+    .dt-amount {
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+    }
+
+    .desktop-table thead th.dt-amount {
+        text-align: right;
+    }
+
+    .dt-status {
+        white-space: nowrap;
+    }
+
+    .dt-actions {
+        width: 40px;
+        text-align: center;
+        position: relative;
+    }
+
+    .products-list .desktop-table th.dt-actions,
+    .products-list .desktop-table td.dt-actions {
+        width: 28px;
+        padding: 0;
+        border-bottom-color: transparent;
+    }
+
+    .dt-kebab {
+        opacity: 0;
+        transition: opacity 120ms;
+    }
+
+    .desktop-table tbody tr:hover .dt-kebab {
+        opacity: 1;
+    }
+
+    /* Sort triangles */
+    .sort-tri {
+        display: inline-block;
+        width: 0;
+        height: 0;
+        vertical-align: middle;
+        margin-left: 4px;
+        border-left: 4px solid transparent;
+        border-right: 4px solid transparent;
+        border-top: 5px solid currentColor;
+        opacity: 0.25;
+        transition: opacity 100ms;
+    }
+
+    .sortable-th { cursor: pointer; user-select: none; }
+    .sortable-th:hover .sort-tri { opacity: 0.5; }
+    .sortable-th.is-sorted { color: var(--color-accent); }
+    .sortable-th.is-sorted .sort-tri { opacity: 1; }
+    .sortable-th.is-sorted.sort-asc .sort-tri {
+        border-top: none;
+        border-bottom: 5px solid currentColor;
+    }
+
+    .tab-bar.is-searching .tab-bar-search {
+        max-width: 220px;
+    }
+
+    /* Desktop: QV as right panel — overlay stays clickable but invisible */
+    .qv-overlay { background: transparent; }
+    .qv-handle { display: none; }
+    .qv-panel {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: auto;
+        width: 420px;
+        border-radius: 0;
+        border-left: 1px solid var(--color-border-light);
+        box-shadow: -8px 0 24px rgba(0, 0, 0, 0.08);
+        height: 100vh;
+        height: 100svh;
+        transform: translateX(100%);
+    }
+    .qv-panel.is-open { transform: translateX(0); }
+    .qv-head {
+        padding: 20px 24px 16px;
+        position: sticky;
+        top: 0;
+        background: var(--color-background-light);
+        z-index: 1;
+    }
+    .qv-head h3 { font-size: 20px; }
+    .qv-body { padding: 20px; gap: 14px; }
+    .qv-hero { padding: 14px; }
+    .qv-hero-name { font-size: 15px; }
+    .qv-info-item { padding: 12px 14px; }
+    .qv-info-value { font-size: 14px; }
+    .qv-ingredient { padding: 10px 14px; }
+    .qv-actions { padding: 12px 24px; }
+    .qv-actions a,
+    .qv-actions button { font-size: 14px; }
+}
+
+/* Section headers */
+.section {
+    margin-top: var(--space-lg);
+    margin-bottom: var(--space-md);
+}
+
+.section-title {
+    font: 700 11px var(--font-ui);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--color-text-light);
+    margin-bottom: var(--space-sm);
+}
+
+/* Samenvatting card */
+.totals-card {
+    background: white;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 1px 3px rgba(58, 50, 38, 0.04);
+    overflow: hidden;
+}
+
+.totals-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 14px;
+    font: 400 14px var(--font-ui);
+    color: var(--color-text);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.totals-row:last-child {
+    border-bottom: none;
+}
+
+.totals-row.is-highlight {
+    background: var(--color-background-dark);
+    font-weight: 600;
+}
+
+/* Mobile: hide desktop table */
+@media (max-width: 767px) {
+    .desktop-table {
+        display: none;
+    }
+}

@@ -1,0 +1,52 @@
+{% extends "webshop/base.html" %}
+{% load i18n core_tags %}
+{% block title %}
+    {% translate "Pagina niet gevonden" %} - {{ tenant_name }}
+{% endblock %}
+{% block page_sidebar %}{% endblock %}
+{% block content %}
+    {% if winkel_rijen %}
+        {% include "webshop/_404_winkel.html" %}
+    {% else %}
+        <div class="error-page">
+            <div class="error-content">
+                <h1 class="error-title">{% translate "Oeps, deze pagina bestaat niet" %}</h1>
+                <p class="error-subtitle">{% translate "De pagina die je zoekt is verplaatst of bestaat niet meer." %}</p>
+                {% if products %}
+                    <div class="error-products">
+                        <h2 class="error-products-title">{% translate "Misschien vind je dit lekker?" %}</h2>
+                        <div class="error-products-grid">
+                            {% for product in products %}
+                                <a href="{% url 'shop-products' %}" class="home-prod-card">
+                                    {% if product.image %}
+                                        <img src="{{ product.image.url }}"
+                                             alt="{{ product.name }}"
+                                             class="home-prod-img"
+                                             loading="lazy"
+                                             width="400"
+                                             height="200">
+                                    {% else %}
+                                        <div class="home-prod-placeholder">
+                                            <span>{{ product.name }}</span>
+                                        </div>
+                                    {% endif %}
+                                    <div class="home-prod-body">
+                                        <h3 class="home-prod-name">{{ product.name }}</h3>
+                                    </div>
+                                    <div class="home-prod-buy">
+                                        <span class="home-prod-price">{{ product.retail_price|default:0|bedrag }}</span>
+                                        <span class="home-prod-per">{% translate "per stuk" context "prijs" %}</span>
+                                    </div>
+                                </a>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% endif %}
+                <div class="error-actions">
+                    <a href="{% url 'shop-products' %}" class="btn btn-primary">{% translate "Bekijk alle producten" %}</a>
+                    <a href="{% url 'shop-home' %}" class="btn btn-secondary">{% translate "Terug naar home" %}</a>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}

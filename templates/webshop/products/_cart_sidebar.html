@@ -1,0 +1,198 @@
+{% load i18n %}
+{% translate "Verwijderen" as t_verwijderen %}
+{% translate "Gratis, per mail" as t_gratis_mail %}
+{% translate "Gratis" context "prijs" as t_gratis %}
+{% blocktranslate asvar t_alleen_op with dagen="%(dagen)s" %}Alleen op {{ dagen }}{% endblocktranslate %}
+{% blocktranslate asvar t_tekst_toeslag with prijs="%(prijs)s" %}+{{ prijs }} per stuk{% endblocktranslate %}
+{% blocktranslate asvar t_per_stuk with prijs="%(prijs)s" %}{{ prijs }}/stuk{% endblocktranslate %}
+{% blocktranslate asvar t_nog_tot_gratis with bedrag="%(bedrag)s" %}Nog {{ bedrag }} tot gratis verzending{% endblocktranslate %}
+<aside class="page-sidebar cart-sidebar"
+       x-data="{ items: [], cartProducts: [], cartConflict: false, init() { this.loadCart(); var s = CartAvailability.getState(); this.cartProducts = s.cartProducts; this.cartConflict = s.cartConflict; }, itemConflicts(item) { var p = this.cartProducts.find(function(c){ return c.product_id === item.product_id; }); return !!(p && p.conflicts); }, conflictDays(item) { var p = this.cartProducts.find(function(c){ return c.product_id === item.product_id; }); return (p && p.conflicts && p.available_days && p.available_days.length) ? CartAvailability.formatDaysTaal(p.available_days) : ''; }, loadCart() { try { this.items = JSON.parse(localStorage.getItem('cart') || '[]'); } catch(e) { this.items = []; } }, saveCart() { localStorage.setItem('cart', JSON.stringify(this.items)); window.dispatchEvent(new CustomEvent('cart-updated')); }, updateQuantity(cartKey, delta) { const item = this.items.find(i => (i.cart_key || String(i.product_id)) === cartKey); if (!item) return; item.quantity = Math.max(0, item.quantity + delta); if (item.quantity <= 0) { this.items = this.items.filter(i => (i.cart_key || String(i.product_id)) !== cartKey); } this.saveCart(); }, removeItem(cartKey) { this.items = this.items.filter(i => (i.cart_key || String(i.product_id)) !== cartKey); this.saveCart(); }, get totalAmount() { return this.items.reduce((sum, item) => sum + ((parseFloat(item.price) || 0) + (parseFloat(item.options_total) || 0) + (parseFloat(item.custom_text_fee) || 0)) * item.quantity, 0); }, freeShippingThreshold: {{ free_shipping_threshold_js }}, allowsOnAccount: {{ allows_on_account|yesno:'true,false' }}, get freeShipping() { return this.freeShippingThreshold !== null && this.totalAmount >= this.freeShippingThreshold; }, formatPrice(amount) { return (window.WinkelBedrag && WinkelBedrag.vreemd(amount)) || new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' }).format(amount); }, lineTotal(item) { return ((parseFloat(item.price) || 0) + (parseFloat(item.options_total) || 0) + (parseFloat(item.custom_text_fee) || 0)) * item.quantity; }, get gevuld() { return this.items.length > 0 || !!(this.$store.gift && this.$store.gift.active) || !!(this.$store.promoLink && this.$store.promoLink.inCart); } }"
+       @cart-updated.window="loadCart()"
+       @cart-availability-updated.window="cartProducts = ($event.detail.cartProducts || []); cartConflict = !!$event.detail.cartConflict">
+    {# Buiten cart-sidebar-inner: ook zichtbaar als het laatste product eruit ging. #}
+    {% include "webshop/products/_mandje_gekort.html" with extra_class="mandje-gekort--zijbalk" %}
+    {# Winkelweergave rijen: het mandje staat er altijd, ook leeg (docs/features/winkelweergave.md). #}
+    <div class="cart-sidebar-inner"
+         {% if winkel.weergave != "rijen" %}x-show="gevuld" x-transition{% endif %}>
+        <div class="sidebar-card">
+            <div class="sidebar-header">
+                <p class="sidebar-title">{% translate "Je bestelling" %}</p>
+            </div>
+            <!-- Onmogelijke kar (#19): waarschuwing bovenaan, zelfde copy als de agenda-banner. -->
+            <div x-show="cartConflict"
+                 x-cloak
+                 role="alert"
+                 style="display:flex;
+                        gap:8px;
+                        align-items:flex-start;
+                        background:#f9d9d3;
+                        color:#a32b1c;
+                        border:1px solid #c0392b;
+                        border-radius:10px;
+                        padding:10px 12px;
+                        margin:12px 18px 0;
+                        font-size:13px;
+                        line-height:1.4">
+                <span aria-hidden="true" style="font-weight:800">!</span>
+                <span>{% translate "Deze producten kunnen niet op dezelfde dag worden afgehaald. Plaats ze als aparte bestellingen of haal een product weg." %}</span>
+            </div>
+            {% if winkel.weergave == "rijen" %}
+                <div class="sidebar-leeg" x-show="!gevuld">
+                    <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+                        <path d="M5 8h14l-1.2 11.1a1 1 0 0 1-1 .9H7.2a1 1 0 0 1-1-.9L5 8Z" fill="none" stroke="currentColor" stroke-width="1.5" />
+                        <path d="M9 8V6.5a3 3 0 0 1 6 0V8" fill="none" stroke="currentColor" stroke-width="1.5" />
+                    </svg>
+                    <p class="sidebar-leeg__titel">{% translate "Je mandje is nog leeg" %}</p>
+                    <p class="sidebar-leeg__tekst">
+                        {% translate "Kies iets uit de winkel. Je ziet je bestelling hier meteen verschijnen, samen met het totaal." %}
+                    </p>
+                </div>
+            {% endif %}
+            <div class="sidebar-items"
+                 {% if winkel.weergave == "rijen" %}x-show="gevuld"{% endif %}>
+                {% include "webshop/includes/_gift_cart_line.html" with item_class="sidebar-item" %}
+                {% include "webshop/includes/_promo_cart_line.html" with item_class="sidebar-item" %}
+                <template x-for="item in items" :key="item.cart_key || item.product_id">
+                    <div class="sidebar-item"
+                         :style="itemConflicts(item) ? 'background:rgba(193,57,43,0.05);border:1px solid #c0392b;border-radius:8px;margin:6px 0;padding:8px 10px' : ''">
+                        <div class="item-row-top">
+                            <template x-if="item.image">
+                                <img class="item-thumb mf-fade"
+                                     :src="item.image"
+                                     :alt="item.name"
+                                     width="32"
+                                     height="32"
+                                     loading="lazy"
+                                     decoding="async">
+                            </template>
+                            <template x-if="!item.image">
+                                <span class="item-thumb item-thumb-placeholder"
+                                      x-text="item.name.charAt(0)"></span>
+                            </template>
+                            <p class="item-name" x-text="item.name"></p>
+                            <button class="item-remove"
+                                    @click="removeItem(item.cart_key || String(item.product_id))"
+                                    title="{{ t_verwijderen }}">×</button>
+                        </div>
+                        <!-- 2B (#19): alleen een item dat echt botst krijgt dit regeltje. -->
+                        <p x-show="conflictDays(item)"
+                           x-cloak
+                           style="margin:2px 0 0;
+                                  font-size:12px;
+                                  color:#a32b1c;
+                                  font-weight:500"
+                           x-text="'{{ t_alleen_op|escapejs }}'.split('%(dagen)s').join(conflictDays(item))"></p>
+                        <template x-if="item.options_display && item.options_display.length > 0">
+                            <div class="item-options">
+                                <template x-for="opt in item.options_display" :key="opt.name">
+                                    <span class="item-opt" x-text="opt.name"></span>
+                                </template>
+                            </div>
+                        </template>
+                        <template x-if="item.custom_text">
+                            <div class="item-custom-text">
+                                <span class="item-custom-text-label">{% translate "Tekst:" %}</span>
+                                <span class="item-custom-text-value" x-text="item.custom_text"></span>
+                                <template x-if="parseFloat(item.custom_text_fee) > 0">
+                                    <span class="item-custom-text-fee"
+                                          x-text="'{{ t_tekst_toeslag|escapejs }}'.split('%(prijs)s').join(formatPrice(item.custom_text_fee))"></span>
+                                </template>
+                            </div>
+                        </template>
+                        <div class="item-row-bottom">
+                            <span class="item-unit-price"
+                                  x-text="item.is_digitaal ? '{{ t_gratis_mail|escapejs }}' : '{{ t_per_stuk|escapejs }}'.split('%(prijs)s').join(formatPrice((parseFloat(item.price) || 0) + (parseFloat(item.options_total) || 0) + (parseFloat(item.custom_text_fee) || 0)))"></span>
+                            <div class="item-qty">
+                                <button @click="updateQuantity(item.cart_key || String(item.product_id), -1)">−</button>
+                                <span class="item-qty-num" x-text="item.quantity"></span>
+                                <button :disabled="item.is_digitaal"
+                                        @click="updateQuantity(item.cart_key || String(item.product_id), 1)">+</button>
+                            </div>
+                            <span class="item-line-total"
+                                  x-text="item.is_digitaal ? '{{ t_gratis|escapejs }}' : formatPrice(lineTotal(item))"></span>
+                        </div>
+                    </div>
+                </template>
+            </div>
+            <div class="sidebar-totals"
+                 {% if winkel.weergave == "rijen" %}x-show="gevuld"{% endif %}>
+                {% if fulfilment_mode != "pickup_only" %}
+                    <template x-if="freeShippingThreshold !== null && !allowsOnAccount">
+                        <div class="shipping-progress"
+                             :class="{ 'achieved': freeShipping }"
+                             style="margin-bottom:12px">
+                            <div class="shipping-msg">
+                                <span x-show="freeShipping">✓ {% translate "Gratis verzending!" %}</span>
+                                <span x-show="!freeShipping"
+                                      x-text="'{{ t_nog_tot_gratis|escapejs }}'.split('%(bedrag)s').join(formatPrice(freeShippingThreshold - totalAmount))"></span>
+                            </div>
+                            <div class="shipping-bar">
+                                <div class="shipping-bar-fill"
+                                     :style="'width:' + Math.min(100, (totalAmount / freeShippingThreshold) * 100) + '%'">
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                {% endif %}
+                <div class="total-row grand">
+                    <span>{% translate "Totaal" %}</span>
+                    <span x-text="formatPrice(totalAmount)"></span>
+                </div>
+            </div>
+            <p style="font-size:12px;
+                      color:var(--color-text-light);
+                      text-align:center;
+                      margin:0 0 10px;
+                      font-family:var(--font-ui)">
+                {% if post_zonder_dag %}
+                    {# Uit POST /api/verzendquote/ via $store.verzending (mand-verzending.js). #}
+                    <span aria-live="polite">
+                        {% if post_vanaf_display %}
+                            <span x-show="items.length === 0">
+                                {% if fulfilment_mode == "pickup_and_delivery" %}
+                                    {% blocktranslate trimmed with bedrag=post_vanaf_display %}
+                                        Gratis afhalen · per post vanaf {{ bedrag }}
+                                    {% endblocktranslate %}
+                                {% else %}
+                                    {% blocktranslate trimmed with bedrag=post_vanaf_display %}
+                                        Per post vanaf {{ bedrag }}
+                                    {% endblocktranslate %}
+                                {% endif %}
+                            </span>
+                        {% endif %}
+                        <span x-text="$store.verzending.zin"></span>
+                        <span x-show="$store.verzending.reden">· <span x-text="$store.verzending.reden"></span></span>
+                        <span x-show="$store.verzending.fout">{% translate "Verzendkosten worden bij het afrekenen berekend." %}</span>
+                    </span>
+                {% else %}
+                    {# Alleen recepten in het mandje: niets te verzenden of op te halen. #}
+                    <span x-show="items.length > 0 && items.every(i => i.is_digitaal)">{% translate "Gratis download, per mail" %}</span>
+                    <span x-show="!(items.length > 0 && items.every(i => i.is_digitaal))">
+                        {% if fulfilment_mode == "pickup_and_delivery" and shipping_fee_display %}
+                            {% blocktranslate trimmed with bedrag=shipping_fee_display %}
+                                Gratis afhalen · bezorging vanaf {{ bedrag }}
+                            {% endblocktranslate %}
+                        {% elif fulfilment_mode == "delivery_only" and shipping_fee_display %}
+                            {% blocktranslate trimmed with bedrag=shipping_fee_display %}
+                                Bezorging vanaf {{ bedrag }}
+                            {% endblocktranslate %}
+                        {% else %}
+                            {% translate "Gratis afhalen" %}
+                        {% endif %}
+                    </span>
+                {% endif %}
+            </p>
+            <div class="sidebar-pay"
+                 {% if winkel.weergave == "rijen" %}x-show="gevuld"{% endif %}>
+                <a href="{% url 'shop-checkout' %}"
+                   class="btn-pay"
+                   style="text-decoration:none;
+                          display:flex;
+                          align-items:center;
+                          justify-content:center"
+                   {% if dag_vooraf %}@click.prevent="window.dispatchEvent(new CustomEvent('checkout-requested'))"{% endif %}>{% translate "Afrekenen" %}</a>
+            </div>
+        </div>
+    </div>
+</aside>

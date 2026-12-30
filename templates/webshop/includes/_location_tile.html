@@ -1,0 +1,66 @@
+{% load i18n %}
+{# Location tile — shared partial for landing page and datebar dropdown. #}
+{# Used inside: x-for="loc in locations" :key="loc.id" #}
+{# Required Alpine scope: selectedLocation, locCollapsed, selectLocation(), resetLocation() #}
+{# Soort locatie in de paginataal (49T050), zelfde msgids als de homepage. #}
+{% translate "Winkel" context "locatietype" as t_winkel %}{% translate "Markt" context "locatietype" as t_markt %}{% translate "Afhaalpunt" context "locatietype" as t_afhaalpunt %}{% translate "Locatie" context "locatietype" as t_locatie %}
+<div class="location-tile"
+     :class="{ 'selected': selectedLocation == loc.id }"
+     @click="!locCollapsed && selectLocation(loc.id)">
+    <div class="loc-collapsed-info">
+        <span class="loc-collapsed-check">
+            <svg viewBox="0 0 24 24">
+                <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+        </span>
+        <span class="loc-collapsed-name" x-text="loc.name"></span>
+        <button type="button"
+                class="loc-collapsed-edit"
+                @click.stop="resetLocation()">{% translate "Wijzig" %}</button>
+    </div>
+    <div class="loc-details">
+        <!-- Location photo / fallback icon -->
+        <div class="loc-tile-icon">
+            <template x-if="loc.image_url">
+                <img :src="loc.image_url" :alt="loc.name">
+            </template>
+            <template x-if="!loc.image_url">
+                <svg viewBox="0 0 24 24">
+                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9z" />
+                    <polyline points="9 22 9 12 15 12 15 22" />
+                </svg>
+            </template>
+        </div>
+        <!-- Content -->
+        <div class="loc-tile-content">
+            <div class="loc-tile-name-row">
+                <template x-if="loc.type && loc.type !== 'pickup'">
+                    <span class="location-type-badge"
+                          x-text="{ shop: '{{ t_winkel|escapejs }}', market: '{{ t_markt|escapejs }}', reseller: '{{ t_afhaalpunt|escapejs }}', other: '{{ t_locatie|escapejs }}' }[loc.type] || loc.type"></span>
+                </template>
+                <p class="location-name" x-text="loc.name"></p>
+            </div>
+            <div class="location-meta">
+                <template x-if="loc.address">
+                    <p class="location-address" x-text="loc.address"></p>
+                </template>
+                <template x-if="loc.opening_hours">
+                    <p class="location-hours" x-text="loc.opening_hours"></p>
+                </template>
+            </div>
+            <template x-if="loc.open_days && loc.open_days.length > 0 && loc.open_days.length < 7">
+                <div class="location-days">
+                    <template x-for="label in loc.open_day_labels" :key="label">
+                        <span class="location-day" x-text="label"></span>
+                    </template>
+                </div>
+            </template>
+        </div>
+        <!-- Radio check -->
+        <div class="loc-tile-check">
+            <svg viewBox="0 0 24 24">
+                <polyline points="20 6 9 17 4 12" />
+            </svg>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,112 @@
+{% load i18n %}
+{% translate "Koppeling verlopen - verbind opnieuw." as t_verlopen %}
+{% translate "Verbinding succesvol!" as t_succes %}
+{% translate "Verbinding mislukt" as t_mislukt %}
+{% translate "Test mislukt" as t_test_mislukt %}
+{% translate "Weet je zeker dat je de Mollie-koppeling wilt ontkoppelen?" as t_vraag %}
+{% translate "Ontkoppelen mislukt" as t_ontkoppelen_mislukt %}
+{# Mollie Connect (OAuth) koppel-card op de Betaling-tab. Hergebruikt 1-op-1 de #}
+{# vorm van de boekhoud-koppel-card (_tab_boekhouding.html). Alleen ge-include #}
+{# als show_mollie_card (eigen Mollie-betaal-key, besluit 1a). #}
+<div class="card mollie-card"
+     x-data="mollieCard"
+     data-test-url="{% url 'payments:mollie_test' %}"
+     data-disconnect-url="{% url 'payments:mollie_disconnect' %}">
+    <div class="card-header">
+        <h2 class="card-title">{% translate "Mollie-uitbetalingen" %}</h2>
+        {% if mollie_oauth_status == "connected" %}
+            <span class="badge--success">{% translate "Gekoppeld" %}</span>
+        {% elif mollie_oauth_status == "error" %}
+            <span class="badge--danger">{% translate "Fout" %}</span>
+        {% elif mollie_has_plak_token %}
+            <span class="badge--neutral">{% translate "Handmatig gekoppeld" %}</span>
+        {% else %}
+            <span class="badge--neutral">{% translate "Niet gekoppeld" %}</span>
+        {% endif %}
+    </div>
+    <div class="card-body">
+        {% if mollie_oauth_status == "connected" %}
+            <p class="mollie-card__text">
+                {% translate "Je Mollie is gekoppeld via inloggen." %}
+                {% if mollie_last_sync_at %}
+                    {% blocktranslate trimmed with datum=mollie_last_sync_at|date:"j M Y H:i" %}
+                        Laatste ophaal: {{ datum }}
+                    {% endblocktranslate %}
+                {% endif %}
+            </p>
+            <div class="mollie-card__actions">
+                <button type="button"
+                        class="bo-btn bo-btn-secondary bo-btn-sm"
+                        @click="testConnection()"
+                        :disabled="testing">
+                    <span x-show="!testing">{% translate "Test verbinding" %}</span>
+                    <span x-show="testing">{% translate "Testen..." %}</span>
+                </button>
+                <button type="button"
+                        class="bo-btn bo-btn-danger bo-btn-sm"
+                        @click="disconnect()">{% translate "Ontkoppelen" %}</button>
+            </div>
+        {% elif mollie_oauth_status == "error" %}
+            <p class="form-error mollie-card__text">{{ mollie_last_error|default:t_verlopen }}</p>
+            <div class="mollie-card__actions">
+                <a href="{% url 'payments:mollie_oauth_start' %}"
+                   class="bo-btn bo-btn-primary bo-btn-sm">{% translate "Verbind opnieuw" %}</a>
+                <button type="button"
+                        class="bo-btn bo-btn-danger bo-btn-sm"
+                        @click="disconnect()">{% translate "Ontkoppelen" %}</button>
+            </div>
+        {% elif mollie_has_plak_token %}
+            <p class="mollie-card__text">
+                {% translate "Je uitbetalingen lopen via een handmatig token." %}
+                <span class="form-hint">{% translate "Verbinden via inloggen is de nettere route en ververst zichzelf." %}</span>
+            </p>
+            <a href="{% url 'payments:mollie_oauth_start' %}"
+               class="bo-btn bo-btn-primary bo-btn-sm">{% translate "Verbind met Mollie" %}</a>
+        {% else %}
+            <p class="mollie-card__text">{% translate "Koppel je Mollie om je uitbetalingen automatisch op te halen." %}</p>
+            <a href="{% url 'payments:mollie_oauth_start' %}"
+               class="bo-btn bo-btn-primary bo-btn-sm">{% translate "Verbind met Mollie" %}</a>
+        {% endif %}
+    </div>
+</div>
+<script>
+document.addEventListener('alpine:init', function () {
+    Alpine.data('mollieCard', function () {
+        return {
+            testing: false,
+            testConnection: function () {
+                var self = this;
+                self.testing = true;
+                fetch(self.$root.dataset.testUrl, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    credentials: 'same-origin'
+                })
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    if (data.success) showToast('success', '{{ t_succes|escapejs }}');
+                    else showToast('error', data.error || '{{ t_mislukt|escapejs }}');
+                })
+                .catch(function () { showToast('error', '{{ t_test_mislukt|escapejs }}'); })
+                .finally(function () { self.testing = false; });
+            },
+            disconnect: function () {
+                if (!confirm('{{ t_vraag|escapejs }}')) return;
+                fetch(this.$root.dataset.disconnectUrl, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    credentials: 'same-origin'
+                })
+                .then(function () { window.location.reload(); })
+                .catch(function () { showToast('error', '{{ t_ontkoppelen_mislukt|escapejs }}'); });
+            }
+        };
+    });
+});
+</script>

@@ -1,0 +1,14 @@
+{% comment %}
+Links naar de artikelen van de bakker over dit onderwerp (docs/features/winkelpaginas.md,
+"Artikelen"). Leeg zonder gepubliceerde artikelen.
+{% endcomment %}
+{% if artikelen %}
+    <h2>Verder lezen</h2>
+    <ul class="recepten">
+        {% for artikel in artikelen %}
+            <li>
+                <a href="{% url 'shop-winkel-kennis-artikel' artikel.slug %}">{{ artikel.titel }}</a>
+            </li>
+        {% endfor %}
+    </ul>
+{% endif %}

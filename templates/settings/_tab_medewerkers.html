@@ -1,0 +1,188 @@
+{% load core_tags i18n %}
+<div class="locations-header">
+    <h2 class="card-title">{% translate "Medewerkers" %}</h2>
+    <button type="button"
+            class="bo-btn bo-btn-primary bo-btn-sm"
+            onclick="document.getElementById('new-staff-form').classList.toggle('hidden')">
+        {% translate "+ Medewerker uitnodigen" %}
+    </button>
+</div>
+<form method="post" id="new-staff-form" class="card hidden">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="invite">
+    <div class="card-header">
+        <h3 class="card-title">{% translate "Medewerker uitnodigen" %}</h3>
+    </div>
+    <div class="card-body">
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label" for="staff_name">{% translate "Naam" %}</label>
+                <input type="text"
+                       id="staff_name"
+                       name="name"
+                       class="form-input"
+                       placeholder="Jan Bakker"
+                       required>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="staff_email">{% translate "E-mailadres" %}</label>
+                <input type="email"
+                       id="staff_email"
+                       name="email"
+                       class="form-input"
+                       placeholder="jan@voorbeeld.nl"
+                       required>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label" for="staff_role">{% translate "Rol" %}</label>
+                <select id="staff_role" name="role" class="form-input" required>
+                    {% for value, label in role_choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="form-group">&nbsp;</div>
+        </div>
+    </div>
+    <div class="card-footer">
+        <button type="submit" class="bo-btn bo-btn-primary">{% translate "Uitnodigen" %}</button>
+        <button type="button"
+                class="bo-btn bo-btn-secondary"
+                onclick="document.getElementById('new-staff-form').classList.add('hidden')">
+            {% translate "Annuleren" %}
+        </button>
+    </div>
+</form>
+<div class="locations-grid">
+    {% for member in staff_members %}
+        <div class="location-card" id="staff-{{ member.id }}">
+            <div class="location-view">
+                <div class="location-header">
+                    <h3 class="location-name">{{ member.user.get_full_name|default:member.user.email|default:member.user.username }}</h3>
+                    <span class="badge badge-muted">{{ member.role|rol_label }}</span>
+                    {% if member.is_active %}
+                        <span class="badge badge-shop">{% translate "Actief" %}</span>
+                    {% else %}
+                        <span class="badge badge-muted">{% translate "Inactief" %}</span>
+                    {% endif %}
+                </div>
+                <p>{{ member.user.email }}</p>
+                <p>
+                    {% if member.user.last_login %}
+                        {% blocktranslate trimmed with tijd=member.user.last_login|timesince moment=member.user.last_login %}
+                            Laatst ingelogd: <time title="{{ moment }}">{{ tijd }} geleden</time>
+                        {% endblocktranslate %}
+                    {% else %}
+                        {% translate "Nog niet ingelogd" %}
+                    {% endif %}
+                </p>
+                {% if member.is_active %}
+                    <div class="location-actions">
+                        <button type="button"
+                                class="bo-btn bo-btn-secondary bo-btn-sm location-edit-btn">
+                            {% translate "Rol wijzigen" %}
+                        </button>
+                        <details class="st-meer">
+                            <summary class="kebab-btn" aria-label="{% translate "Meer acties" %}">⋯</summary>
+                            <div class="st-meer-paneel">
+                                <form method="post">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="resend">
+                                    <input type="hidden" name="staff_id" value="{{ member.id }}">
+                                    <button type="submit" class="bo-btn bo-btn-secondary bo-btn-sm">
+                                        {% if member.accepted_at %}
+                                            {% translate "Nieuwe wachtwoord-link sturen" %}
+                                        {% else %}
+                                            {% translate "Uitnodiging opnieuw sturen" %}
+                                        {% endif %}
+                                    </button>
+                                </form>
+                                {% if member.login_type == 'pin' %}
+                                    <form method="post">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="reset_pin">
+                                        <input type="hidden" name="staff_id" value="{{ member.id }}">
+                                        <button type="submit" class="bo-btn bo-btn-secondary bo-btn-sm">{% translate "Pincode resetten" %}</button>
+                                    </form>
+                                {% else %}
+                                    <form method="post">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="reset_2fa">
+                                        <input type="hidden" name="staff_id" value="{{ member.id }}">
+                                        <button type="button"
+                                                class="bo-btn bo-btn-secondary bo-btn-sm staff-totp-reset-btn"
+                                                data-name="{{ member.user.get_full_name|default:member.user.email|default:member.user.username }}">
+                                            {% translate "2FA resetten" %}
+                                        </button>
+                                    </form>
+                                {% endif %}
+                                <form method="post">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="deactivate">
+                                    <input type="hidden" name="staff_id" value="{{ member.id }}">
+                                    <button type="button"
+                                            class="bo-btn bo-btn-danger bo-btn-sm staff-deactivate-btn"
+                                            data-name="{{ member.user.get_full_name|default:member.user.email|default:member.user.username }}">
+                                        {% translate "Deactiveren" %}
+                                    </button>
+                                </form>
+                            </div>
+                        </details>
+                    </div>
+                {% endif %}
+            </div>
+            <form method="post" class="location-edit-form">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="change_role">
+                <input type="hidden" name="staff_id" value="{{ member.id }}">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">{% translate "Rol" %}</label>
+                        <select name="role" class="form-input">
+                            {% for value, label in role_choices %}
+                                <option value="{{ value }}" {% if member.role == value %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">&nbsp;</div>
+                </div>
+                {# Kassarechten (PLAN_KASSA_RECHTEN_EN_DAGRAPPORT): alleen voor de rol kassamedewerker. #}
+                <div class="form-group">
+                    <span class="form-label">{% translate "In de kassa mag deze medewerker ook" %}</span>
+                    <label class="form-hint">
+                        <input type="checkbox"
+                               name="mag_derving"
+                               {% if member.mag_derving %}checked{% endif %}>
+                        {% translate "Derving invoeren (dagafsluiten)" %}
+                    </label>
+                    <label class="form-hint">
+                        <input type="checkbox"
+                               name="mag_kastelling"
+                               {% if member.mag_kastelling %}checked{% endif %}>
+                        {% translate "De kassalade tellen (kassatelling)" %}
+                    </label>
+                    <label class="form-hint">
+                        <input type="checkbox"
+                               name="mag_dagrapport"
+                               {% if member.mag_dagrapport %}checked{% endif %}>
+                        {% translate "Dagrapport bekijken (Orders › Dagrapport)" %}
+                    </label>
+                    <p class="form-hint">
+                        {% translate "Geldt voor een kassamedewerker. Een medewerker, bakker of eigenaar mag dit altijd." %}
+                    </p>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="bo-btn bo-btn-primary bo-btn-sm">{% translate "Opslaan" %}</button>
+                    <button type="button"
+                            class="bo-btn bo-btn-secondary bo-btn-sm location-edit-btn">
+                        {% translate "Annuleren" %}
+                    </button>
+                </div>
+            </form>
+        </div>
+    {% empty %}
+        <div class="empty-state">
+            <p>{% translate "Nog geen medewerkers toegevoegd" %}</p>
+        </div>
+    {% endfor %}
+</div>

@@ -1,0 +1,42 @@
+{% comment %}
+Bevestig-modal vóór het opslaan van een regel-wijziging (aantal/prijs). Tot nu
+toe stuurde een geslaagde save automatisch en stilzwijgend een "bestelling
+gewijzigd"-mail naar de klant; deze modal zet daar een keuze voor. De balie
+kiest: opslaan + klant mailen, opslaan zonder mail, of annuleren. saveLines()
+opent deze modal; confirmSaveLines(notify) doet de daadwerkelijke save en mailt
+alleen bij notify=true (zie static/js/order-detail.js). Spiegelt het patroon van
+_modal_pickup_mail.html.
+{% endcomment %}
+{% load i18n %}
+<div class="order-detail-modal-overlay"
+     x-show="saveMailModal"
+     x-cloak
+     @click.self="saveMailModal = false"
+     @keydown.escape.window="if (saveMailModal) saveMailModal = false">
+    <div class="order-detail-modal" @click.stop>
+        <button type="button"
+                class="order-detail-modal-close"
+                @click="saveMailModal = false"
+                aria-label="{% translate "Sluiten" %}">&times;</button>
+        <h2 class="order-detail-modal-title">{% translate "Wijziging opslaan" %}</h2>
+        <div class="order-detail-modal-text">
+            <p>{% translate "Wil je de klant per e-mail informeren over deze wijziging?" %}</p>
+        </div>
+        <p class="order-detail-modal-hint">
+            {% blocktranslate trimmed %}
+                Kies "Opslaan zonder mail" als de klant al telefonisch of persoonlijk op de hoogte is. De wijziging wordt in beide gevallen opgeslagen.
+            {% endblocktranslate %}
+        </p>
+        <div class="order-detail-modal-actions order-detail-modal-actions--with-border">
+            <button type="button"
+                    class="bo-btn bo-btn-secondary"
+                    @click="saveMailModal = false">{% translate "Annuleren" %}</button>
+            <button type="button"
+                    class="bo-btn bo-btn-secondary"
+                    @click="confirmSaveLines(false)">{% translate "Opslaan zonder mail" %}</button>
+            <button type="button"
+                    class="bo-btn bo-btn-primary"
+                    @click="confirmSaveLines(true)">{% translate "Opslaan + klant mailen" %}</button>
+        </div>
+    </div>
+</div>

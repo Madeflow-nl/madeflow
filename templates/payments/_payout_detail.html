@@ -1,0 +1,111 @@
+{% load i18n support_tags %}
+<div class="po-detail-inner">
+    {% if row.days %}
+        <div class="po-section">{% translate "Dagen in deze uitbetaling" %}</div>
+        {% for d in row.days %}
+            <div class="po-line{% if d.afwijkend %} is-afwijkend{% endif %}">
+                <span class="po-line-label">{{ d.date|date:"D j F" }}
+                    {% if d.afwijkend %}
+                        <span class="po-line-sub">
+                            {% blocktranslate trimmed with bedrag=d.local %}
+                                MadeFlow telt &euro;&nbsp;{{ bedrag }}
+                            {% endblocktranslate %}
+                        </span>
+                    {% endif %}
+                </span>
+                <span class="po-line-val">&euro;&nbsp;{{ d.local }}</span>
+                <span class="po-line-val">&euro;&nbsp;{{ d.settlement }}</span>
+                <span class="po-line-mark"
+                      aria-label="{% if d.afwijkend %}{% translate "wijkt af" %}{% else %}{% translate "klopt" %}{% endif %}">
+                    {% if d.afwijkend %}
+                        &#33;
+                    {% else %}
+                        &#10003;
+                    {% endif %}
+                </span>
+            </div>
+        {% endfor %}
+        <div class="po-line"
+             style="border-top:1px solid var(--color-border-light);
+                    font-weight:600">
+            <span class="po-line-label">{% translate "Samen" %} <span class="po-line-sub">{% translate "links: MadeFlow, rechts: in de uitbetaling" %}</span></span>
+            <span class="po-line-val">&euro;&nbsp;{{ row.days_total_local }}</span>
+            <span class="po-line-val">&euro;&nbsp;{{ row.days_total_settlement }}</span>
+            <span class="po-line-mark"></span>
+        </div>
+    {% endif %}
+    {% if row.facturen %}
+        <div class="po-section">{% translate "Facturen in deze uitbetaling" %}</div>
+        {% for f in row.facturen %}
+            <div class="po-line">
+                <span class="po-line-label">{{ f.label }}</span>
+                <span class="po-line-val">&euro;&nbsp;{{ f.bedrag }}</span>
+                <span class="po-line-mark"></span>
+            </div>
+        {% endfor %}
+    {% endif %}
+    {% if row.deductions %}
+        <div class="po-section">{% translate "Ingehouden door Mollie" %}</div>
+        {% for ded in row.deductions %}
+            <div class="po-line">
+                <span class="po-line-label">{{ ded.label }}</span>
+                <span class="po-line-val">-&nbsp;&euro;&nbsp;{{ ded.amount }}</span>
+                <span class="po-line-mark"></span>
+            </div>
+        {% endfor %}
+    {% endif %}
+    <div class="po-line" style="font-weight:600">
+        <span class="po-line-label">{% translate "Op de bank" %}</span>
+        <span class="po-line-val">
+            {% if row.is_onderweg %}
+                -
+            {% else %}
+                &euro;&nbsp;{{ row.net }}
+            {% endif %}
+        </span>
+        <span class="po-line-mark"></span>
+    </div>
+    {% if row.is_onverklaard %}
+        {% if row.verschil_dag %}
+            <div class="po-conclusie">
+                <strong>
+                    {% blocktranslate trimmed with datum=row.verschil_dag.date|date:"j F" %}
+                        Het verschil zit op {{ datum }}.
+                    {% endblocktranslate %}
+                </strong>
+                {% blocktranslate trimmed with lokaal=row.verschil_dag.local uitbetaling=row.verschil_dag.settlement verschil=row.unexplained %}
+                    MadeFlow telt voor die dag &euro;&nbsp;{{ lokaal }}, in de uitbetaling zit &euro;&nbsp;{{ uitbetaling }}. Verschil: &euro;&nbsp;{{ verschil }}.
+                {% endblocktranslate %}
+            </div>
+        {% else %}
+            {% comment %}Vangnet: een onverklaard verschil dat niet aan een losse dag hangt
+            (bv. een payout met alleen facturen) mag nooit onzichtbaar blijven.{% endcomment %}
+            <div class="po-conclusie">
+                <strong>
+                    {% blocktranslate trimmed with verschil=row.unexplained %}
+                        Onverklaard verschil: &euro;&nbsp;{{ verschil }}.
+                    {% endblocktranslate %}
+                </strong>
+                {% translate "Dit verschil hangt niet aan een losse dag in deze uitbetaling." %}
+            </div>
+        {% endif %}
+        <div class="po-support">
+            {% translate "MadeFlow ziet dit verschil ook en het staat in de controle van het platform." %}
+            <br>
+            {% whatsapp_support %}
+            <form method="post"
+                  data-ack-form
+                  action="{% url 'orders:payout_uitbetalingen' %}">
+                {% csrf_token %}
+                <input type="hidden" name="settlement_id" value="{{ row.settlement_id }}">
+                <button type="submit"
+                        class="bo-btn bo-btn-secondary bo-btn-sm po-ack-btn"
+                        aria-label="{% blocktranslate trimmed with verschil=row.unexplained %}Dit klopt voor deze uitbetaling, verschil {{ verschil }} euro - niet meer melden{% endblocktranslate %}">
+                    {% translate "Dit klopt – niet meer melden" %}
+                </button>
+            </form>
+        </div>
+    {% elif row.is_verklaard %}
+        <div class="po-support">&#10003; {% translate "Dit verschil is als verklaard weggezet en meldt niet meer." %}</div>
+    {% endif %}
+</div>

@@ -1,0 +1,13 @@
+{# Gemengde bestelling met recepten (digitale producten): die komen in aparte mails. #}
+{% load i18n mail_taal %}
+{% if heeft_recepten %}
+    <p style="margin: 16px 0 0 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">
+        {% mailtaal %}
+            {% translate "Je recepten komen in aparte mails, elk met de pdf erbij." %}
+        {% endmailtaal %}
+    </p>
+{% endif %}

@@ -1,0 +1,439 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block title_prefix %}
+    {% translate "Recepten" %} -
+{% endblock %}
+{% block content %}
+    {% translate "Aangepast" context "laatst gewijzigd" as t_aangepast %}
+    {% translate "Categorie" as t_categorie %}
+    {% translate "Product" as t_product %}
+    {% translate "Bewerken" as t_bewerken %}
+    {% translate "Dupliceren" as t_dupliceren %}
+    {% translate "Archiveren" as t_archiveren %}
+    {% translate "Terug" as t_terug %}
+    {% translate "Sluiten" as t_sluiten %}
+    {% translate "Geen categorie" as t_geen_categorie %}
+    {% translate "Acties" as t_acties %}
+    {% blocktranslate asvar t_totaal with aantal="%(aantal)s" %}{{ aantal }} totaal{% endblocktranslate %}
+    {% blocktranslate asvar t_recept_een with aantal="%(aantal)s" %}{{ aantal }} recept{% endblocktranslate %}
+    {% blocktranslate asvar t_recepten_meer with aantal="%(aantal)s" %}{{ aantal }} recepten{% endblocktranslate %}
+    {% blocktranslate asvar t_nog_controleren with aantal="%(aantal)s" %}{{ aantal }} ingrediënten nog te controleren - klik om op te lossen{% endblocktranslate %}
+    <link rel="stylesheet" href="{% static 'css/backoffice/orders-list.css' %}">
+    <div class="bo-list-page"
+         x-data="recipeList()"
+         x-cloak
+         data-default-production-loss="{{ default_production_loss }}"
+         data-default-bake-loss="{{ default_bake_loss }}">
+        {% csrf_token %}
+        {{ recipes_data|json_script:"recipes-data" }}
+        {{ categories_data|json_script:"categories-data" }}
+        <!-- Header -->
+        <div class="page-header">
+            <h1 class="page-title">{% translate "Recepten" %}</h1>
+            <div class="header-right">
+                <span class="header-count"
+                      x-text="'{{ t_totaal|escapejs }}'.split('%(aantal)s').join(filteredRecipes.length)"></span>
+                <a href="{% url 'recipes:recipe_detail_new' %}"
+                   class="bo-btn bo-btn-primary">{% translate "+ Nieuw recept" %}</a>
+            </div>
+        </div>
+        <!-- Table card -->
+        <div class="table-card">
+            <!-- Tab bar -->
+            <div class="tab-bar" :class="{ 'is-searching': isSearching }">
+                <div class="tab-bar-tabs">
+                    {% if not show_archived %}
+                        <button class="tab"
+                                :class="{ 'is-active': activeTab === 'all' }"
+                                @click="setTab('all')">
+                            {% translate "Alles" %} <span class="tab-count" :class="{ 'is-active-count': activeTab === 'all' }">{{ tab_counts.all }}</span>
+                        </button>
+                        <button class="tab"
+                                :class="{ 'is-active': activeTab === 'linked' }"
+                                @click="setTab('linked')">
+                            {% translate "Gekoppeld" context "recept gekoppeld aan een product" %} <span class="tab-count"
+       :class="{ 'is-active-count': activeTab === 'linked' }">{{ tab_counts.linked }}</span>
+                        </button>
+                        <a href="{% url 'recipes:recipe_list' %}?archived=1" class="tab">
+                            {% translate "Archief" %}
+                            {% if tab_counts.archived %}<span class="tab-count">{{ tab_counts.archived }}</span>{% endif %}
+                        </a>
+                    {% else %}
+                        <a href="{% url 'recipes:recipe_list' %}" class="tab">
+                            {% translate "Alles" %} <span class="tab-count">{{ tab_counts.all }}</span>
+                        </a>
+                        <a href="{% url 'recipes:recipe_list' %}" class="tab">
+                            {% translate "Gekoppeld" context "recept gekoppeld aan een product" %} <span class="tab-count">{{ tab_counts.linked }}</span>
+                        </a>
+                        <button class="tab is-active">
+                            {% translate "Archief" %} <span class="tab-count is-active-count">{{ tab_counts.archived }}</span>
+                        </button>
+                    {% endif %}
+                </div>
+                <div class="tab-bar-actions">
+                    <div class="tab-bar-search">
+                        <input type="text"
+                               class="search-input"
+                               x-model.debounce.200ms="searchQuery"
+                               placeholder="{% translate "Zoeken..." %}"
+                               x-ref="searchInput"
+                               @blur="if (!searchQuery) isSearching = false">
+                    </div>
+                    <button class="tab-icon-btn"
+                            @click="toggleSearch()"
+                            title="{% translate "Zoeken" %}">
+                        <svg viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="2"
+                             stroke-linecap="round">
+                            <circle cx="11" cy="11" r="7" />
+                            <line x1="16.5" y1="16.5" x2="21" y2="21" />
+                        </svg>
+                    </button>
+                    <div class="sort-wrapper" @click.outside="showSortPopover = false">
+                        <button class="tab-icon-btn"
+                                @click="showSortPopover = !showSortPopover; isSearching = false"
+                                title="{% translate "Sorteren" %}">
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="2"
+                                 stroke-linecap="round">
+                                <path d="M3 6h18M6 12h12M9 18h6" />
+                            </svg>
+                        </button>
+                        <div class="sort-popover" :class="{ 'is-open': showSortPopover }">
+                            <button class="sort-option"
+                                    :class="{ 'is-active': sortField === 'name' && sortDir === 'asc' }"
+                                    @click="sort('name','asc')">
+                                {% translate "Naam" %} <span class="sort-dir">A&#x2011;Z</span>
+                            </button>
+                            <button class="sort-option"
+                                    :class="{ 'is-active': sortField === 'name' && sortDir === 'desc' }"
+                                    @click="sort('name','desc')">
+                                {% translate "Naam" %} <span class="sort-dir">Z&#x2011;A</span>
+                            </button>
+                            <button class="sort-option"
+                                    :class="{ 'is-active': sortField === 'category' }"
+                                    @click="sort('category','asc')">{{ t_categorie }}</button>
+                            <button class="sort-option"
+                                    :class="{ 'is-active': sortField === 'product' && sortDir === 'desc' }"
+                                    @click="sort('product','desc')">
+                                {{ t_product }} <span class="sort-dir">{% translate "met" context "sorteren op product" %}</span>
+                            </button>
+                            <button class="sort-option"
+                                    :class="{ 'is-active': sortField === 'product' && sortDir === 'asc' }"
+                                    @click="sort('product','asc')">
+                                {{ t_product }} <span class="sort-dir">{% translate "zonder" context "sorteren op product" %}</span>
+                            </button>
+                            <button class="sort-option"
+                                    :class="{ 'is-active': sortField === 'updated_at' && sortDir === 'desc' }"
+                                    @click="sort('updated_at','desc')">
+                                {{ t_aangepast }} <span class="sort-dir">{% translate "nieuw‑oud" context "sorteervolgorde" %}</span>
+                            </button>
+                            <button class="sort-option"
+                                    :class="{ 'is-active': sortField === 'ingredient_count' && sortDir === 'desc' }"
+                                    @click="sort('ingredient_count','desc')">
+                                {% translate "Ingrediënten" %} <span class="sort-dir">{% translate "veel‑weinig" context "sorteervolgorde" %}</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div>
+                {% if not show_archived %}
+                    <!-- Mobile rows -->
+                    <div class="mobile-rows">
+                        <template x-for="recipe in filteredRecipes" :key="recipe.id">
+                            <div class="row" @click="openQuickView(recipe.id)">
+                                <span class="r-body">
+                                    <span class="r-name" x-text="recipe.name"></span>
+                                    <template x-if="recipe.category_name">
+                                        <span class="badge"
+                                              :style="'background:' + (recipe.category_color || 'var(--color-neutral)') + ';color:#fff'"
+                                              x-text="recipe.category_name"></span>
+                                    </template>
+                                </span>
+                                <span class="r-kebab" @click.stop>
+                                    <button class="kebab-btn"
+                                            @click="openActionSheet(recipe)"
+                                            title="{{ t_acties }}">
+                                        <svg viewBox="0 0 16 16" width="16" height="16">
+                                            <circle cx="8" cy="3" r="1.5" fill="currentColor" />
+                                            <circle cx="8" cy="8" r="1.5" fill="currentColor" />
+                                            <circle cx="8" cy="13" r="1.5" fill="currentColor" />
+                                        </svg>
+                                    </button>
+                                </span>
+                            </div>
+                        </template>
+                    </div>
+                    <!-- Desktop table -->
+                    <table class="desktop-table" x-show="filteredRecipes.length > 0">
+                        <thead>
+                            <tr>
+                                <th class="sortable-th"
+                                    :class="{ 'is-sorted': sortField === 'name', 'sort-asc': sortField === 'name' && sortDir === 'asc' }"
+                                    @click="sortColumn('name')">
+                                    {% translate "Recept" %} <span class="sort-tri"></span>
+                                </th>
+                                <th>{% translate "Allerg." context "kolomkop, afkorting van Allergenen" %}</th>
+                                <th class="sortable-th"
+                                    :class="{ 'is-sorted': sortField === 'category', 'sort-asc': sortField === 'category' && sortDir === 'asc' }"
+                                    @click="sortColumn('category')">
+                                    {{ t_categorie }} <span class="sort-tri"></span>
+                                </th>
+                                <th class="sortable-th"
+                                    :class="{ 'is-sorted': sortField === 'product', 'sort-asc': sortField === 'product' && sortDir === 'asc' }"
+                                    @click="sortColumn('product')">
+                                    {{ t_product }} <span class="sort-tri"></span>
+                                </th>
+                                <th class="sortable-th"
+                                    :class="{ 'is-sorted': sortField === 'yield_qty', 'sort-asc': sortField === 'yield_qty' && sortDir === 'asc' }"
+                                    @click="sortColumn('yield_qty')">
+                                    {% translate "Opbrengst" %} <span class="sort-tri"></span>
+                                </th>
+                                <th>{% translate "Ing." context "kolomkop, afkorting van Ingrediënten" %}</th>
+                                <th class="sortable-th"
+                                    :class="{ 'is-sorted': sortField === 'updated_at', 'sort-asc': sortField === 'updated_at' && sortDir === 'asc' }"
+                                    @click="sortColumn('updated_at')">
+                                    {{ t_aangepast }} <span class="sort-tri"></span>
+                                </th>
+                                <th class="dt-actions"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <template x-for="recipe in filteredRecipes" :key="recipe.id">
+                                <tr @click="openQuickView(recipe.id)">
+                                    <td class="dt-name">
+                                        <span x-text="recipe.name"></span>
+                                    </td>
+                                    <td class="dt-allergens">
+                                        <template x-if="recipe.allergen_total > 0 && recipe.allergen_complete === recipe.allergen_total">
+                                            <span class="badge-check badge-check--success">&#x2713;</span>
+                                        </template>
+                                        <template x-if="recipe.allergen_total > 0 && recipe.allergen_complete < recipe.allergen_total">
+                                            <span class="badge-check badge-check--warning"
+                                                  role="button"
+                                                  tabindex="0"
+                                                  @click.stop="openAllergenPanel(recipe)"
+                                                  @keydown.enter.stop="openAllergenPanel(recipe)"
+                                                  :title="'{{ t_nog_controleren|escapejs }}'.split('%(aantal)s').join(recipe.allergen_total - recipe.allergen_complete)">&#x2717;</span>
+                                        </template>
+                                        <template x-if="recipe.allergen_total === 0">
+                                            <span style="color: var(--color-text-light); font-size: 12px;">&mdash;</span>
+                                        </template>
+                                    </td>
+                                    <td class="dt-category">
+                                        <template x-if="recipe.category_name">
+                                            <span class="badge"
+                                                  :style="'background:' + (recipe.category_color || 'var(--color-neutral)') + ';color:#fff'"
+                                                  x-text="recipe.category_name"></span>
+                                        </template>
+                                    </td>
+                                    <td class="dt-product" x-text="recipe.product_name || '\u2014'"></td>
+                                    <td class="dt-yield" x-text="recipe.yield_tekst || '\u2014'"></td>
+                                    <td class="dt-ingredients" x-text="recipe.ingredient_count"></td>
+                                    <td class="dt-updated" x-text="recipe.updated_at"></td>
+                                    <td class="dt-actions" @click.stop>
+                                        <button class="kebab-btn dt-kebab"
+                                                @click="openMenu(recipe.id)"
+                                                title="{{ t_acties }}">
+                                            <svg viewBox="0 0 16 16" width="16" height="16">
+                                                <circle cx="8" cy="3" r="1.5" fill="currentColor" />
+                                                <circle cx="8" cy="8" r="1.5" fill="currentColor" />
+                                                <circle cx="8" cy="13" r="1.5" fill="currentColor" />
+                                            </svg>
+                                        </button>
+                                        <div class="action-menu"
+                                             :class="{ 'is-open': openMenuId === recipe.id && !categoryMenuId }"
+                                             @click.outside="closeMenu()">
+                                            <a :href="'/recipes/' + recipe.id + '/'"
+                                               class="action-menu-item action-menu-item--primary"
+                                               @click.stop>{{ t_bewerken }}</a>
+                                            <button class="action-menu-item" @click.stop="categoryMenuId = recipe.id">{{ t_categorie }}</button>
+                                            <button class="action-menu-item" @click.stop="duplicateRecipe(recipe.id)">{{ t_dupliceren }}</button>
+                                            <button class="action-menu-item action-menu-item--danger"
+                                                    @click.stop="confirmArchive(recipe)">{{ t_archiveren }}</button>
+                                        </div>
+                                        <div class="action-menu category-submenu"
+                                             :class="{ 'is-open': categoryMenuId === recipe.id }"
+                                             @click.outside="categoryMenuId = null">
+                                            <button class="action-menu-item category-submenu-back"
+                                                    @click.stop="categoryMenuId = null">
+                                                <svg viewBox="0 0 16 16"
+                                                     width="12"
+                                                     height="12"
+                                                     fill="none"
+                                                     stroke="currentColor"
+                                                     stroke-width="2"
+                                                     stroke-linecap="round">
+                                                    <polyline points="10,3 5,8 10,13" />
+                                                </svg>
+                                                {{ t_terug }}
+                                            </button>
+                                            <template x-for="cat in categories" :key="cat.id">
+                                                <button class="action-menu-item category-option"
+                                                        :class="{ 'is-active': recipe.category_name === cat.name }"
+                                                        @click="changeCategory(recipe.id, cat.id)">
+                                                    <span class="cat-dot" :style="'background:' + cat.color"></span>
+                                                    <span x-text="cat.name"></span>
+                                                </button>
+                                            </template>
+                                            <button class="action-menu-item category-option"
+                                                    :class="{ 'is-active': !recipe.category_name }"
+                                                    @click="changeCategory(recipe.id, null)">
+                                                <span class="cat-dot" style="background:var(--color-neutral)"></span>
+                                                <span>{{ t_geen_categorie }}</span>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                    <!-- Empty state -->
+                    <div x-show="filteredRecipes.length === 0" class="empty-state">
+                        {% translate "Geen recepten gevonden" as t_leeg_titel %}
+                        {% blocktranslate asvar t_leeg_zoek with zoekterm="%(zoekterm)s" %}Geen recepten gevonden voor ‘{{ zoekterm }}’{% endblocktranslate %}
+                        {% translate "Voeg je eerste recept toe om te beginnen." as t_leeg_fallback %}
+                        {% include "backoffice/_components/_empty_state_weetje.html" with search_var="searchQuery" leeg_titel=t_leeg_titel leeg_zoek=t_leeg_zoek fallback_text=t_leeg_fallback %}
+                    </div>
+                    <!-- Table footer -->
+                    <div class="table-footer" x-show="filteredRecipes.length > 0">
+                        <span x-text="(filteredRecipes.length === 1 ? '{{ t_recept_een|escapejs }}' : '{{ t_recepten_meer|escapejs }}').split('%(aantal)s').join(filteredRecipes.length)"></span>
+                    </div>
+                {% else %}
+                    <!-- Archived: server-side rendered -->
+                    {% if recipes %}
+                        {% for recipe in recipes %}
+                            <div class="row row--archived">
+                                <span class="r-body">
+                                    <span class="r-name">{{ recipe.name }}</span>
+                                    <span class="badge rl-badge-gearchiveerd">{% translate "Gearchiveerd" %}</span>
+                                </span>
+                                <span class="r-kebab">
+                                    <form method="post"
+                                          action="{% url 'recipes:recipe_restore' recipe.pk %}"
+                                          style="display:inline">
+                                        {% csrf_token %}
+                                        <button type="submit" class="restore-btn">{% translate "Terugzetten" context "product uit het archief" %}</button>
+                                    </form>
+                                </span>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="empty-state">
+                            {% translate "Geen recepten gevonden" as t_leeg_titel %}
+                            {% blocktranslate asvar t_leeg_zoek with zoekterm="%(zoekterm)s" %}Geen recepten gevonden voor ‘{{ zoekterm }}’{% endblocktranslate %}
+                            {% translate "Gearchiveerde recepten verschijnen hier." as t_leeg_fallback %}
+                            {% include "backoffice/_components/_empty_state_weetje.html" with search_var="searchQuery" leeg_titel=t_leeg_titel leeg_zoek=t_leeg_zoek fallback_text=t_leeg_fallback show_search="false" %}
+                        </div>
+                    {% endif %}
+                    <div class="table-footer">
+                        <span>
+                            {% if recipes|length == 1 %}
+                                {% blocktranslate with aantal=recipes|length %}{{ aantal }} recept{% endblocktranslate %}
+                            {% else %}
+                                {% blocktranslate with aantal=recipes|length %}{{ aantal }} recepten{% endblocktranslate %}
+                            {% endif %}
+                        </span>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        <!-- Mobile action sheet -->
+        <div class="as-overlay"
+             :class="{ 'is-open': asOpen }"
+             @click="closeActionSheet()"></div>
+        <div class="as-panel" :class="{ 'is-open': asOpen }">
+            <template x-if="asRecipe && !asCategoryOpen">
+                <div class="as-content">
+                    <div class="as-title" x-text="asRecipe.name"></div>
+                    <a :href="'/recipes/' + asRecipe.id + '/'"
+                       class="as-action as-action--primary">{{ t_bewerken }}</a>
+                    <button class="as-action" @click="asCategoryOpen = true">{{ t_categorie }}</button>
+                    <button class="as-action" @click="duplicateRecipe(asRecipe.id)">{{ t_dupliceren }}</button>
+                    <button class="as-action as-action--danger" @click="confirmArchive(asRecipe)">{{ t_archiveren }}</button>
+                    <button class="as-action as-action--cancel" @click="closeActionSheet()">{{ t_sluiten }}</button>
+                </div>
+            </template>
+            <template x-if="asRecipe && asCategoryOpen">
+                <div class="as-content">
+                    <div class="as-title">{% translate "Categorie kiezen" %}</div>
+                    <button class="as-action" @click="asCategoryOpen = false">
+                        <svg viewBox="0 0 16 16"
+                             width="12"
+                             height="12"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="2"
+                             stroke-linecap="round"
+                             style="vertical-align:middle;
+                                    margin-right:4px">
+                            <polyline points="10,3 5,8 10,13" />
+                        </svg>
+                        {{ t_terug }}
+                    </button>
+                    <template x-for="cat in categories" :key="cat.id">
+                        <button class="as-action"
+                                :class="{ 'as-action--active': asRecipe.category_name === cat.name }"
+                                @click="changeCategory(asRecipe.id, cat.id)">
+                            <span class="cat-dot" :style="'background:' + cat.color"></span>
+                            <span x-text="cat.name"></span>
+                        </button>
+                    </template>
+                    <button class="as-action"
+                            :class="{ 'as-action--active': !asRecipe.category_name }"
+                            @click="changeCategory(asRecipe.id, null)">
+                        <span class="cat-dot" style="background:var(--color-neutral)"></span>
+                        <span>{{ t_geen_categorie }}</span>
+                    </button>
+                    <button class="as-action as-action--cancel" @click="closeActionSheet()">{{ t_sluiten }}</button>
+                </div>
+            </template>
+        </div>
+        {% include "recipes/_qv_recipe.html" %}
+        {# Allergeen-controle-paneel: ongecontroleerde ingredienten oplossen vanaf het kruisje #}
+        <div class="alg-overlay"
+             :class="{ 'is-open': allergenOpen }"
+             @click.self="closeAllergenPanel()">
+            <template x-if="allergenRecipe">
+                <div class="alg-card">
+                    <div class="alg-title">{% translate "Allergenen controleren" %}</div>
+                    <p class="text-muted" x-show="allergenList.length">
+                        {% translate "Deze ingredienten zijn nog niet allergeen-gecontroleerd. Vul de allergenen in, of markeer ze als bewust allergeen-vrij." %}
+                    </p>
+                    <p class="text-muted" x-show="!allergenList.length">{% translate "Alles gecontroleerd." %}</p>
+                    <template x-for="ing in allergenList" :key="ing.id">
+                        <div class="alg-row">
+                            <span x-text="ing.name"></span>
+                            <button type="button"
+                                    class="bo-btn"
+                                    :disabled="allergenBusy"
+                                    @click="markOneAllergenFree(ing)">
+                                {% translate "Geen allergeen (gecontroleerd)" %}
+                            </button>
+                        </div>
+                    </template>
+                    <div class="alg-actions">
+                        <button type="button"
+                                class="bo-btn bo-btn-primary"
+                                x-show="allergenList.length > 1"
+                                :disabled="allergenBusy"
+                                @click="markAllRemainingAllergenFree()">
+                            {% translate "Alle resterende als gecontroleerd-vrij" %}
+                        </button>
+                        <a class="bo-btn" href="{% url 'recipes:ingredient_list' %}">{% translate "Allergenen invullen in Ingredienten-beheer" %}</a>
+                        <button type="button" class="bo-btn" @click="closeAllergenPanel()">{{ t_sluiten }}</button>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </div>
+{% endblock %}
+{% block extra_js %}
+    <script src="{% static 'js/empty-state.js' %}"></script>
+    <script src="{% static 'js/recipe-list.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,145 @@
+{% load i18n %}
+{# Keuzeblad (PLAN_KEUZELIJSTEN COMMIT_27, ADR-0025) in de vorm van de Ventoso-demo       #}
+{# (PLAN_KASSA_ZOALS_DE_DEMO COMMIT_11-13). Gedrag in static/js/kassa/keuzeblad.js.        #}
+{# Stap 1: "voor hoeveel personen?" als er een lijst met getallen is. Stap 2: de keuzes,   #}
+{# met de bonregel bovenin, tabs, bolvakjes en tegels met kleurstip.                      #}
+{% blocktranslate asvar t_bol with n="%(n)s" %}bol {{ n }}{% endblocktranslate %}
+{# Open/dicht via een klasse, niet x-show (C10c): x-show toont pas in een setTimeout, op de L2s een #}
+{# taak en een frame later.                                                                       #}
+<div x-data="kassaKeuzebladScherm({ balie: {{ kassa_is_balie|yesno:'true,false' }} })"
+     :class="{ 'is-dicht': !open }"
+     x-cloak
+     class="k-blad-scrim is-dicht"
+     @keydown.escape.window="open && bewaarEnSluit()"
+     @click.self="bewaarEnSluit()">
+    <div class="k-blad"
+         :class="{ 'is-personen': stap === 'personen' }"
+         role="dialog"
+         aria-modal="true"
+         :aria-label="product ? product.name : ''">
+        <div class="k-blad-kop">
+            <strong class="k-blad-titel" x-text="product ? product.name : ''"></strong>
+            <span class="k-blad-vraag" x-show="stap === 'personen'">{% translate "voor hoeveel personen?" %}</span>
+            <button type="button"
+                    class="k-blad-sluit"
+                    @click="bewaarEnSluit()"
+                    aria-label="{% translate "Sluiten" %}">&times;</button>
+        </div>
+        <template x-if="stap === 'personen' && personenLijst()">
+            <div class="k-blad-personen">
+                <template x-for="k in personenLijst().keuzes" :key="k.id">
+                    <button type="button" class="k-blad-pers" @click="kiesPersonen(k)">
+                        <b x-text="k.getal"></b>
+                        <span x-text="k.naam.replace(/^\d+\s*/, '')"></span>
+                    </button>
+                </template>
+            </div>
+        </template>
+        <template x-if="stap === 'keuzes'">
+            <div class="k-blad-body">
+                {# De bonregel zoals hij op de bon komt, live. #}
+                <div class="k-blad-bonregel">
+                    <b x-text="product ? product.name : ''"></b>
+                    <span class="k-blad-bonregel-sub">
+                        <template x-for="(s, j) in kassaBonSubregels({ keuzelijsten: lijsten, keuzes: resultaat().keuzes })"
+                                  :key="j">
+                            <span :class="'is-' + s.soort">
+                                <i class="k-blad-stip"
+                                   x-show="s.kleur"
+                                   x-effect="$el.style.background = s.kleur || ''"></i>
+                                <span x-text="s.tekst"></span>
+                            </span>
+                        </template>
+                    </span>
+                </div>
+                <div class="k-blad-tabs"
+                     x-show="lijsten.filter(l => isTab(l)).length > 1"
+                     role="tablist">
+                    <template x-for="(l, i) in lijsten" :key="l.lijst_id">
+                        <button type="button"
+                                class="k-blad-tab"
+                                role="tab"
+                                x-show="isTab(l)"
+                                :aria-selected="actief === i"
+                                @click="actief = i; melding = ''">
+                            <span x-text="l.naam"></span>
+                            <span class="k-blad-teller"
+                                  x-show="totaal(l)"
+                                  x-text="'(' + totaal(l) + ')'"></span>
+                        </button>
+                    </template>
+                </div>
+                {# Alleen de open lijst staat in de DOM (C10c): alle lijsten verborgen bouwen kostte op de #}
+                {# L2s bij een groot product (IJsportie) ~500 ms vóór het blad zichtbaar werd.            #}
+                <template x-for="l in actieveLijst()" :key="'p' + l.lijst_id">
+                    <div class="k-blad-lijst">
+                        <template x-if="l.min === l.max && l.max > 1 && l.herhaling">
+                            <div>
+                                <div class="k-blad-slots">
+                                    <template x-for="k in l.keuzes" :key="'s' + k.id">
+                                        <template x-for="n in aantal(l, k)" :key="k.id + '-' + n">
+                                            <button type="button"
+                                                    class="k-blad-slot is-vol"
+                                                    @click="min1(l, k)"
+                                                    :aria-label="k.naam">
+                                                <i class="k-blad-stip"
+                                                   x-show="k.kleur"
+                                                   x-effect="$el.style.background = k.kleur || ''"></i>
+                                                <span x-text="k.naam"></span>
+                                                <span aria-hidden="true">&times;</span>
+                                            </button>
+                                        </template>
+                                    </template>
+                                    <template x-for="n in Math.max(0, l.max - totaal(l))" :key="'leeg' + n">
+                                        <span class="k-blad-slot"
+                                              aria-hidden="true"
+                                              x-text="'{{ t_bol|escapejs }}'.split('%(n)s').join(totaal(l) + n)"></span>
+                                    </template>
+                                </div>
+                                <p class="k-blad-hint" x-show="totaal(l) > 0">{% translate "Tik een bol bovenaan om te wisselen." %}</p>
+                            </div>
+                        </template>
+                        <p class="k-blad-melding"
+                           role="status"
+                           x-show="melding"
+                           x-text="melding"></p>
+                        <div class="k-blad-chips">
+                            <template x-for="k in l.keuzes" :key="k.id">
+                                <button type="button"
+                                        class="k-blad-chip"
+                                        :class="{ 'is-aan': aantal(l, k) > 0, 'is-op': vol(l) && !aantal(l, k) }"
+                                        :aria-pressed="aantal(l, k) > 0"
+                                        @click="tik(l, k)">
+                                    <i class="k-blad-stip"
+                                       x-show="k.kleur"
+                                       x-effect="$el.style.background = k.kleur || ''"></i>
+                                    <span x-text="k.naam"></span>
+                                    <span class="k-blad-prijs"
+                                          x-show="parseFloat(k.meerprijs_incl) > 0"
+                                          x-text="'+' + String(k.meerprijs_incl).replace('.', ',')"></span>
+                                    <span class="k-blad-cnt" x-show="aantal(l, k) > 0" x-text="aantal(l, k)"></span>
+                                </button>
+                            </template>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </template>
+        <div class="k-blad-voet" x-show="stap === 'keuzes'">
+            <span class="k-blad-voettekst">
+                <button type="button"
+                        class="k-blad-perslink"
+                        x-show="personenTekst()"
+                        @click="stap = 'personen'"
+                        x-text="personenTekst()"></button>
+                <span x-show="personenTekst() && nogVoet()">·</span>
+                <span x-text="nogVoet()"></span>
+            </span>
+            <button type="button" class="k-blad-knop is-zacht" @click="sluiten()">{% translate "Annuleer" %}</button>
+            <button type="button"
+                    class="k-blad-knop"
+                    :disabled="!compleet()"
+                    @click="bewaarEnSluit()">{% translate "Opslaan" %}</button>
+        </div>
+    </div>
+</div>

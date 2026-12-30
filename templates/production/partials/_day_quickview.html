@@ -1,0 +1,259 @@
+{# Dag-quickview: gedeelde inhoud van het desktop-paneel en de mobiele drawer in matrix_v2.html. #}
+{% load i18n %}
+{% translate "Geen limiet" as t_geen_limiet %}
+{% translate "1 bestelling" as t_een_bestelling %}
+{% blocktranslate asvar t_bestellingen with aantal="%(aantal)s" %}{{ aantal }} bestellingen samen{% endblocktranslate %}
+{% comment %} Eigen verkooppunten: één punt = kolom met zijn naam, meer = "Punten", geen = geen kolom. {% endcomment %}
+<div class="pm-quickview__header">
+    <div>
+        <div class="pm-qv-dagnav">
+            <button type="button"
+                    class="pm-qv-dagpijl"
+                    aria-label="{% translate "Vorige dag" %}"
+                    @click="shiftSelectedDay(-1)">&#8249;</button>
+            <div class="pm-quickview__title" x-text="selectedDayTitle"></div>
+            <button type="button"
+                    class="pm-qv-dagpijl"
+                    aria-label="{% translate "Volgende dag" %}"
+                    @click="shiftSelectedDay(1)">&#8250;</button>
+        </div>
+        <div class="pm-quickview__subtitle">
+            {% if eigen_punten|length == 1 %}
+                {% blocktranslate with punt=eigen_punten.0 %}Besteld + winkel + {{ punt }} = totaal{% endblocktranslate %}
+            {% elif eigen_punten %}
+                {% translate "Besteld + winkel + punten = totaal" %}
+            {% else %}
+                {% translate "Besteld + winkel = totaal" %}
+            {% endif %}
+        </div>
+    </div>
+    <button type="button" class="pm-quickview__close" @click="closeQuickView()">{% translate "Sluiten" %} &#10005;</button>
+</div>
+<div class="pm-qv-actions no-print">
+    <a class="bo-btn bo-btn-ghost bo-btn-sm"
+       :href="'{% url 'production:productielijst_pdf' %}?period=custom&start_date=' + selectedDay + '&end_date=' + selectedDay"
+       target="_blank">{% translate "Productielijst" %}</a>
+    <a class="bo-btn bo-btn-ghost bo-btn-sm"
+       :href="'{% url 'production:bereidingsoverzicht_pdf' %}?period=custom&start_date=' + selectedDay + '&end_date=' + selectedDay"
+       target="_blank">{% translate "Bereidingsoverzicht" %}</a>
+</div>
+{% comment %} Laadlijst en "over" filteren op de afhaaldag; het paneel staat op de productiedag. {% endcomment %}
+{% for punt in eigen_punten %}
+    <div class="pm-qv-punt no-print"
+         x-show="heeftPuntOpDag('{{ punt|escapejs }}')">
+        <span class="pm-qv-punt__naam">{{ punt }}</span>
+        <a class="bo-btn bo-btn-ghost bo-btn-sm"
+           :href="'{% url 'orders:laadlijst_dag' %}?datum=' + $store.limitsModal.addDays(selectedDay, {{ request.tenant.production_lead_days }}) + '&punt={{ punt|urlencode }}'"
+           target="_blank">{% translate "Laadlijst" %}</a>
+        <a class="bo-btn bo-btn-ghost bo-btn-sm"
+           :href="'{% url 'orders:interne_over_dag' %}?datum=' + $store.limitsModal.addDays(selectedDay, {{ request.tenant.production_lead_days }}) + '&punt={{ punt|urlencode }}'">{% translate "Wat was er over?" %}</a>
+    </div>
+{% endfor %}
+<div class="pm-btn-group pm-qv-toggle no-print">
+    <button type="button"
+            class="pm-btn-group__btn"
+            :class="{ 'is-active': qvShowActive }"
+            @click="qvShowActive = true">{% translate "Actief" context "productie" %}</button>
+    <button type="button"
+            class="pm-btn-group__btn"
+            :class="{ 'is-active': !qvShowActive }"
+            @click="qvShowActive = false">{% translate "Alles" %}</button>
+</div>
+<div class="pm-qv-copy no-print">
+    <button type="button"
+            class="pm-qv-copy-btn"
+            @click="$store.kopieerModal.show(selectedDay)">&#8635; {% translate "Kopieer extra's van..." %}</button>
+</div>
+<table class="pm-qv-table{% if eigen_punten %} pm-qv-table--punten{% endif %}">
+    <thead>
+        <tr>
+            <th>{% translate "Product" %}</th>
+            <th>{% translate "Besteld" context "productie" %}</th>
+            <th>{% translate "Winkel" %}</th>
+            {% if eigen_punten|length == 1 %}
+                <th>{{ eigen_punten.0 }}</th>
+            {% elif eigen_punten %}
+                <th>{% translate "Punten" %}</th>
+            {% endif %}
+            <th>{% translate "Totaal" %}</th>
+            <th>{% translate "Webshop nog" context "productie" %}</th>
+            <th>
+                <span class="sr-only">{% translate "Limieten" %}</span>
+            </th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr class="pm-qv-totaal">
+            <td>{% translate "Alle producten" %}</td>
+            <td>
+                <span class="badge badge--totaal"
+                      x-text="getAllOrderQtyForDay() || '-'"
+                      :class="{ 'badge--empty': !getAllOrderQtyForDay() }"></span>
+            </td>
+            <td>
+                <span class="badge badge--totaal"
+                      x-text="getAllStockQtyForDay() || '-'"
+                      :class="{ 'badge--empty': !getAllStockQtyForDay() }"></span>
+            </td>
+            {% if eigen_punten %}
+                <td>
+                    <span class="badge badge--totaal"
+                          x-text="getAllInternForDay() || '-'"
+                          :class="{ 'badge--empty': !getAllInternForDay() }"></span>
+                </td>
+            {% endif %}
+            <td>
+                <span class="badge badge--totaal"
+                      x-text="getAllDayTotalForDay() || '-'"
+                      :class="{ 'badge--empty': !getAllDayTotalForDay() }"></span>
+            </td>
+            <td></td>
+            <td></td>
+        </tr>
+        {% for cat in production_ctx.categories %}
+            <tr class="pm-qv-cat"
+                x-show="isCategoryVisibleInQv('{{ cat.name|escapejs }}')"
+                x-cloak>
+                <td colspan="{% if eigen_punten %}7{% else %}6{% endif %}">{{ cat.name }}</td>
+            </tr>
+            {% for product in cat.products %}
+                <tr x-show="!isCatCollapsed('{{ cat.name|escapejs }}') && isProductVisibleInQv({{ product.product_id }})"
+                    x-cloak>
+                    <td>
+                        <button type="button"
+                                class="pm-qv-product"
+                                :aria-expanded="String(isBestellersOpen({{ product.product_id }}))"
+                                @click="toggleBestellers({{ product.product_id }})">
+                            <span class="pm-qv-product__pijl" aria-hidden="true">&#9662;</span>
+                            <span class="pm-qv-product__naam{% if product.is_variant %} pm-variant-name{% endif %}">{{ product.product_name }}</span>
+                        </button>
+                    </td>
+                    <td>
+                        <span class="badge"
+                              x-text="getOrderQtyForDay({{ product.product_id }}) || '-'"
+                              :class="{ 'badge--empty': !getOrderQtyForDay({{ product.product_id }}) }"></span>
+                    </td>
+                    <td>
+                        <input type="number"
+                               min="0"
+                               step="1"
+                               class="pm-qv-input"
+                               :value="getStockQtyForDay({{ product.product_id }})"
+                               @input="debounceSaveForDay({{ product.product_id }}, $event.target.value)"
+                               aria-label="{% translate "Winkel: extra voor de winkel" %}">
+                    </td>
+                    {% if eigen_punten|length == 1 %}
+                        <td>
+                            <span class="badge"
+                                  x-text="getInternForDay({{ product.product_id }}) || '-'"
+                                  :class="getInternForDay({{ product.product_id }}) ? 'pm-qv-punt' : 'badge--empty'"></span>
+                        </td>
+                    {% elif eigen_punten %}
+                        <td>
+                            <button type="button"
+                                    class="badge pm-qv-punt-knop"
+                                    :class="getInternForDay({{ product.product_id }}) ? 'pm-qv-punt' : 'badge--empty'"
+                                    :disabled="!getInternForDay({{ product.product_id }})"
+                                    :aria-expanded="String(isPuntenOpen({{ product.product_id }}))"
+                                    aria-label="{% blocktranslate with product=product.product_name %}Per verkooppunt: {{ product }}{% endblocktranslate %}"
+                                    @click="togglePunten({{ product.product_id }})"
+                                    x-text="getInternForDay({{ product.product_id }}) || '-'"></button>
+                        </td>
+                    {% endif %}
+                    <td>
+                        {% comment %} Oranje rand: het deeg ligt vast en er is meer besteld dan
+                        het deeg geeft; de zin staat in het ballonnetje. {% endcomment %}
+                        <span class="badge badge--totaal"
+                              x-text="getDayTotalForDay({{ product.product_id }}) || '-'"
+                              :tabindex="getBuitenDeegForDay({{ product.product_id }}) ? 0 : null"
+                              :data-tooltip="buitenDeegUitleg({{ product.product_id }}, '{{ product.product_name|escapejs }}')"
+                              :aria-label="buitenDeegUitleg({{ product.product_id }}, '{{ product.product_name|escapejs }}')"
+                              :class="{ 'badge--empty': !getDayTotalForDay({{ product.product_id }}), 'pm-qv-buiten': getBuitenDeegForDay({{ product.product_id }}) }"></span>
+                    </td>
+                    <td>
+                        {% comment %} Ruimte = wat de webshop nog kan (alleen-lezen). Boven de
+                    limiet: dikke rode rand, uitleg in het witte ballonnetje; tabindex
+                        zodat een tik op de iPad het ballonnetje ook toont. {% endcomment %}
+                        <span class="badge pm-qv-ruimte"
+                              tabindex="0"
+                              x-text="getRuimteForDay({{ product.product_id }}) ?? '-'"
+                              :class="ruimteClass({{ product.product_id }})"
+                              :data-tooltip="getRuimteUitleg({{ product.product_id }})"
+                              :aria-label="getRuimteUitleg({{ product.product_id }}) || '{{ t_geen_limiet|escapejs }}'"></span>
+                    </td>
+                    <td>
+                        <button type="button"
+                                class="pm-qv-limieten"
+                                aria-label="{% translate "Limieten" %}"
+                                @click="$store.limitsModal.show({{ product.product_id }}, '{{ product.product_name|escapejs }}', $store.limitsModal.addDays(selectedDay, {{ request.tenant.production_lead_days }}))">
+                            {% comment %} Altijd het limieten-icoon uit de productlijst: zo past de
+                            kolom van de eigen verkooppunten erbij en blijven productnamen heel. {% endcomment %}
+                            <span class="pm-qv-limieten__icoon" aria-hidden="true">&#8862;</span>
+                        </button>
+                    </td>
+                </tr>
+                {% if eigen_punten|length > 1 %}
+                    <tr class="expandable-detail no-print"
+                        x-show="!isCatCollapsed('{{ cat.name|escapejs }}') && isProductVisibleInQv({{ product.product_id }}) && isPuntenOpen({{ product.product_id }})"
+                        x-cloak>
+                        <td colspan="7">
+                            <div class="expandable-detail-content">
+                                <div>
+                                    <template x-for="punt in getPuntenForDay({{ product.product_id }})"
+                                              :key="punt.naam">
+                                        <div class="pm-qv-besteller pm-qv-besteller--punt">
+                                            <span class="pm-qv-besteller__wie" x-text="punt.naam"></span>
+                                            <span class="pm-qv-besteller__aantal" x-text="punt.aantal"></span>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                {% endif %}
+                {% comment %} Wie heeft besteld: zelfde scope als de matrix (klanten en eigen
+            verkooppunten), dus de som is besteld + punten. Tik op een naam opent het
+                bestaande orderpaneel. {% endcomment %}
+                <tr class="expandable-detail no-print"
+                    x-show="!isCatCollapsed('{{ cat.name|escapejs }}') && isProductVisibleInQv({{ product.product_id }}) && isBestellersOpen({{ product.product_id }})"
+                    x-cloak>
+                    <td colspan="{% if eigen_punten %}7{% else %}6{% endif %}">
+                        <div class="expandable-detail-content"
+                             x-data="{ pid: {{ product.product_id }} }">
+                            <template x-if="bestellersVoor(pid).status === 'laden'">
+                                <p class="pm-empty__desc">{% translate "Bestellers laden..." %}</p>
+                            </template>
+                            <template x-if="bestellersVoor(pid).status === 'fout'">
+                                <p class="pm-empty__desc" x-text="bestellersVoor(pid).fout"></p>
+                            </template>
+                            <template x-if="bestellersVoor(pid).status === 'ok' && !bestellersVoor(pid).lijst.length">
+                                <p class="pm-empty__desc">{% translate "Nog niets besteld." %}</p>
+                            </template>
+                            <template x-if="bestellersVoor(pid).status === 'ok' && bestellersVoor(pid).lijst.length">
+                                <div>
+                                    <template x-for="b in bestellersVoor(pid).lijst" :key="b.order_id">
+                                        <button type="button"
+                                                class="pm-qv-besteller"
+                                                @click="openBesteller(pid, b.order_id)">
+                                            <span class="pm-qv-besteller__wie">
+                                                <span class="pm-qv-besteller__naam" x-text="b.klant"></span>
+                                                <span class="pm-qv-besteller__nr"
+                                                      x-text="'#' + b.order_number + ' \u00b7 ' + b.status_label"></span>
+                                            </span>
+                                            <span class="pm-qv-besteller__aantal" x-text="b.aantal"></span>
+                                        </button>
+                                    </template>
+                                    <div class="pm-qv-besteller pm-qv-besteller--som">
+                                        <span class="pm-qv-besteller__wie"
+                                              x-text="bestellersVoor(pid).lijst.length === 1 ? '{{ t_een_bestelling|escapejs }}' : '{{ t_bestellingen|escapejs }}'.split('%(aantal)s').join(bestellersVoor(pid).lijst.length)"></span>
+                                        <span class="pm-qv-besteller__aantal" x-text="bestellersVoor(pid).totaal"></span>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </td>
+                </tr>
+            {% endfor %}
+        {% endfor %}
+    </tbody>
+</table>

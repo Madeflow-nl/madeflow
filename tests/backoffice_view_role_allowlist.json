@@ -1,0 +1,13 @@
+{
+  "_doel": "Backoffice-FBV's met login_required zonder role_required/superuser-decorator, elk met reden. Bewaakt door tests/test_backoffice_view_roles.py. Nieuwe regel alleen met reden; liever een rolcheck toevoegen.",
+  "views": [
+    {"urlconf": "bakery_backoffice.urls", "path": "/account/2fa/instellen/", "reason": "2FA van de ingelogde gebruiker zelf; geen tenantdata."},
+    {"urlconf": "bakery_backoffice.urls", "path": "/account/2fa/verifieren/", "reason": "2FA van de ingelogde gebruiker zelf; geen tenantdata."},
+    {"urlconf": "bakery_backoffice.urls", "path": "/account/2fa/herstelcode/", "reason": "2FA-herstel van de ingelogde gebruiker zelf; ratelimit erop."},
+    {"urlconf": "bakery_backoffice.urls", "path": "/admin/maintenance/", "reason": "Inline is_superuser-check met PermissionDenied (core/admin.py)."},
+    {"urlconf": "bakery_backoffice.urls", "path": "/diagnostics/", "reason": "Inline is_superuser-check, anders 404 (core/views.py)."},
+    {"urlconf": "kassa.urls", "path": "/account/2fa/verifieren/", "reason": "2FA van de ingelogde gebruiker zelf na een wachtwoordlogin op de kassa-host (ISO-2); geen tenantdata."},
+    {"urlconf": "kassa.urls", "path": "/account/2fa/herstelcode/", "reason": "2FA-herstel van de ingelogde gebruiker zelf op de kassa-host (ISO-2); ratelimit erop."},
+    {"urlconf": "kassa.urls", "path": "/apparaat/vertrouwen/", "reason": "Rondt 'onthoud mij' af na de tweede factor (ISO-2): doet alleen iets met de sessievlag van de eigen wachtwoordlogin en may_enroll weigert wie geen medewerker van de bakkerij is."}
+  ]
+}

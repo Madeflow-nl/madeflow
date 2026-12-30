@@ -1,0 +1,152 @@
+/* Handheld zoals de Ventoso-demo (PLAN_KASSA_ZOALS_DE_DEMO COMMIT_20; bouwplaat 9).
+ * Smal scherm: kop op één regel (logo, Kassa/Orders/Zaal, medewerker), geen kop "Assortiment",
+ * categorieën over de volle breedte. Tegels blijven 3 kolommen van minimaal 62 px (zoals nu).
+ * Wint van de telefoonregels in _shell_styles.html door body.kassa ervoor.
+ */
+
+/* Terug naar Kassa (op elk scherm): het verkooppaneel blijft opgebouwd als je naar Orders gaat.
+ * Met display:none bouwde Chrome bij terugkomen alle stijl en layout opnieuw op (L2s: ~160 ms
+ * van een taak van ~220 ms, 300 ms na loslaten). content-visibility:hidden slaat het paneel
+ * over maar bewaart zijn opbouw; hoogte 0 houdt het buiten beeld en zonder ruimte. L2s: ~140 ms.
+ * De productowner 12 dec ("knop kassa en order"). */
+body.kassa .k-panel[data-panel="verkoop"]:not(.is-active) {
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 0;
+    height: 0;
+    overflow: hidden;
+    content-visibility: hidden;
+    pointer-events: none;
+}
+
+/* Mandje open en dicht zonder schuif (de overgang van 180 ms uit _shell_styles valt weg).
+ * L2s na loslaten: dicht ~300 -> ~105 ms, open ~330 -> ~110 ms. De productowner 12 dec ("1a" twee keer). */
+body.kassa .k-verkoop .pos-summary {
+    transition: none;
+}
+
+/* Mandje als blad (telefoon, zelfde grens als _shell_styles): het staat altijd getekend klaar op zijn
+ * plek, onzichtbaar en niet aan te raken; openen is alleen zichtbaar maken. Uitschuiven vroeg op de
+ * L2s ~130 ms tekenwerk van de grafische chip per keer, nu ~20. De grote vage schaduw (~60 ms
+ * daarvan) wordt een lijn. De productowner 12 dec: "mandje net niet snappy". */
+@media (max-width: 768px) {
+    body.kassa .k-verkoop .pos-summary {
+        transform: none;
+        opacity: 0;
+        pointer-events: none;
+        will-change: opacity;
+        box-shadow: none;
+        border-top: 1px solid var(--k-line);
+    }
+
+    body.kassa .k-verkoop .pos-summary.is-open {
+        opacity: 1;
+        pointer-events: auto;
+    }
+}
+
+@media (max-width: 640px) {
+    body.kassa .k-topbar {
+        flex-wrap: nowrap;
+        gap: 8px;
+        min-height: 56px;
+        padding: 8px 10px;
+    }
+
+    body.kassa .k-brand { order: 1; flex: none; }
+    body.kassa .k-modeseg { order: 2; flex: 1; width: auto; min-width: 0; }
+    body.kassa .k-modetab { flex: 1; padding: 0 6px; font-size: 14px; }
+    body.kassa .k-cashier { order: 4; margin-left: 0; padding: 4px; }
+    body.kassa .k-cashier-name { display: none; }
+    body.kassa .k-topbar > .language-selector { display: none; }
+
+    /* Orders alleen op een handheld waar de eigenaar het aanzette (Instellingen > Bonprinters,
+     * per toestel; PLAN_KASSA_HANDHELD C11, de productowner 10 dec "2b"). Tablet en balie: altijd. */
+    body.kassa:not([data-orders-tonen="1"]) .k-modetab[data-toptab="orders"] { display: none; }
+}
+
+/* iPad staand (769-1024 px): het assortiment breder, het mandje smaller (productowner 29 nov, 2a). */
+@media (min-width: 769px) and (max-width: 1024px) {
+    body.kassa .k-verkoop--drie.pos-layout {
+        grid-template-columns: minmax(0, 1fr) 290px;
+        gap: 12px;
+    }
+
+    body.kassa .k-verkoop .k-cart-acties .pos-btn {
+        font-size: 14px;
+    }
+}
+
+/* Handheld: geen strook "Geen open tafels" als er niets open staat; de Zaal-tab toont het aantal
+   al (productowner 29 nov, 3a). Staan er wel tafels open, dan blijft de strook. */
+@media (max-width: 768px) {
+    body.kassa .k-opentafels--paneel.is-leeg {
+        display: none;
+    }
+}
+
+/* De kop van het assortiment (productowner 30 nov): geen titel "Assortiment" (die heb je nooit nodig),
+   drie categorieën, "Meer" voor het overzicht van alle categorieën (ook "Alles") en een zoekveld
+   dat altijd open staat en de rest van de regel vult. */
+body.kassa .pos-picker-heading,
+body.kassa .pos-quick-cats .pos-quick-alles,
+body.kassa .pos-search-toggle {
+    display: none;
+}
+
+/* Past het zoekveld niet meer naast de categorieën (iPad staand, handheld), dan krijgt het een
+   eigen regel eronder; "Meer" valt nooit weg. */
+body.kassa .pos-tabbar-row {
+    flex-wrap: wrap;
+    gap: 10px;
+    height: auto;
+    min-height: 56px;
+    padding-bottom: 10px;
+}
+
+body.kassa .pos-quick-cats {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+}
+
+body.kassa .pos-quick-cats .pos-quick-more {
+    position: sticky;
+    right: 0;
+    /* Zelfde trog als de andere knoppen (niet wit: dat is de gekozen categorie). */
+    background: linear-gradient(rgba(60, 45, 20, 0.06), rgba(60, 45, 20, 0.06)), var(--k-card);
+    box-shadow: -10px 0 12px -6px rgba(0, 0, 0, 0.12);
+}
+
+body.kassa .pos-tabbar-row .pos-search-bar {
+    flex: 1 1 120px;
+    max-width: 190px;
+    min-width: 110px;
+    margin-left: auto;
+}
+
+body.kassa .pos-quick-cats .pos-category-tab,
+body.kassa .pos-quick-cats .pos-quick-more {
+    padding: 0 13px;
+}
+
+/* Staand en handheld: het zoekveld op een eigen regel over de hele breedte. */
+@media (max-width: 1024px) {
+    body.kassa .pos-tabbar-row .pos-search-bar {
+        flex: 1 1 100%;
+        max-width: none;
+    }
+}
+
+body.kassa .pos-search-collapse {
+    max-width: none;
+    opacity: 1;
+}
+
+body.kassa .pos-search-collapse .pos-search {
+    min-height: 50px;
+    padding-left: 40px;
+    border: 1px solid var(--k-line);
+    border-radius: var(--radius-lg, 12px);
+    background: var(--k-card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cline x1='16.5' y1='16.5' x2='21' y2='21'/%3E%3C/svg%3E") no-repeat 13px 50% / 18px;
+}

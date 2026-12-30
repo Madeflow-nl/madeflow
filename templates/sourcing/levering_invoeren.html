@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block content %}
+    {% blocktranslate asvar t_vandaag with datum="%(datum)s" %}Vandaag, {{ datum }}{% endblocktranslate %}
+    {% blocktranslate asvar t_overnemen_een with datum="%(datum)s" aantal="%(aantal)s" %}{{ datum }}, {{ aantal }} regel overnemen{% endblocktranslate %}
+    {% translate "Opgeslagen" as t_opgeslagen %}
+    {% blocktranslate asvar t_opgeslagen_door with leverancier="%(leverancier)s" %}{{ leverancier }} opgeslagen{% endblocktranslate %}
+    {% blocktranslate asvar t_regels_een with aantal="%(aantal)s" %}{{ aantal }} regel. Staat meteen in de massabalans en in het spoor terug.{% endblocktranslate %}
+    {% blocktranslate asvar t_regels_meer with aantal="%(aantal)s" %}{{ aantal }} regels. Staat meteen in de massabalans en in het spoor terug.{% endblocktranslate %}
+    {% blocktranslate asvar t_overnemen_meer with datum="%(datum)s" aantal="%(aantal)s" %}{{ datum }}, {{ aantal }} regels overnemen{% endblocktranslate %}
+    <link rel="stylesheet"
+          href="{% static 'css/sourcing/levering_invoeren.css' %}">
+    <div class="bo-list-page lv-page"
+         x-data="leveringInvoeren('{% url 'sourcing:levering_handmatig_opties' %}', '{% url 'sourcing:levering_handmatig_aanmaken' %}', '{% url 'recipes:api_ingredient_autocomplete' %}', '{% url 'sourcing:pakbon_leveringen_page' %}')"
+         x-init="init()">
+        <div class="page-header">
+            <h1>{% translate "Levering invoeren" %}</h1>
+            <a href="{% url 'sourcing:pakbon_leveringen_page' %}"
+               class="bo-btn bo-btn-secondary">{% translate "Alle leveringen" %}</a>
+        </div>
+        <p class="lv-fout" x-show="fout" x-cloak x-text="fout"></p>
+        {# Stap 1: wie levert er, en wanneer kwam het binnen #}
+        <div class="lv-stap" x-show="stap === 'wie'" x-cloak>
+            <div class="lv-blok">
+                <span class="lv-label">{% translate "Leverancier" %}</span>
+                <div class="lv-chips">
+                    <template x-for="lev in leveranciers" :key="lev.id">
+                        <button type="button"
+                                class="lv-chip"
+                                :class="{ 'is-aan': supplier && supplier.id === lev.id }"
+                                @click="kiesLeverancier(lev)"
+                                x-text="lev.naam"></button>
+                    </template>
+                    <button type="button"
+                            class="lv-chip lv-chip-anders"
+                            :class="{ 'is-aan': nieuweNaamOpen }"
+                            @click="kiesNieuw()">{% translate "+ Andere" %}</button>
+                </div>
+                <input class="lv-naam-input"
+                       type="text"
+                       maxlength="200"
+                       placeholder="{% translate "Naam van de leverancier" %}"
+                       x-show="nieuweNaamOpen"
+                       x-cloak
+                       x-model="nieuweNaam">
+            </div>
+            <div class="lv-blok">
+                <span class="lv-label">{% translate "Wanneer geleverd" %}</span>
+                <div class="lv-chips">
+                    <button type="button"
+                            class="lv-chip"
+                            :class="{ 'is-aan': datum === vandaag }"
+                            @click="datum = vandaag; datumOpen = false">
+                        <span x-text="'{{ t_vandaag|escapejs }}'.split('%(datum)s').join(datumLabel(vandaag))"></span>
+                    </button>
+                    <button type="button"
+                            class="lv-chip"
+                            :class="{ 'is-aan': datum === gisteren() }"
+                            @click="datum = gisteren(); datumOpen = false">{% translate "Gisteren" %}</button>
+                    <button type="button"
+                            class="lv-chip lv-chip-anders"
+                            :class="{ 'is-aan': datumOpen }"
+                            @click="datumOpen = true">{% translate "Andere dag" %}</button>
+                </div>
+                <input class="lv-datum-input"
+                       type="date"
+                       :max="vandaag"
+                       x-show="datumOpen"
+                       x-cloak
+                       x-model="datum">
+            </div>
+            <p class="lv-noot">
+                {% blocktranslate trimmed %}
+                    De dag hoeft niet exact te kloppen voor de massabalans, zolang hij maar in de juiste periode valt.
+                {% endblocktranslate %}
+            </p>
+            <div class="lv-voet">
+                <button type="button"
+                        class="bo-btn bo-btn-primary"
+                        :disabled="!kanVerder()"
+                        @click="verder()">{% translate "Verder" %}</button>
+            </div>
+        </div>
+        {# Stap 2: wat kwam er binnen #}
+        <div class="lv-stap" x-show="stap === 'wat'" x-cloak>
+            <button type="button"
+                    class="lv-herhaal"
+                    x-show="vorige"
+                    @click="herhaalVorige()">
+                <span aria-hidden="true">&#8635;</span>
+                <span>
+                    <strong>{% translate "Zelfde als vorige keer" %}</strong>
+                    <span x-text="(vorige && vorige.regels.length === 1 ? '{{ t_overnemen_een|escapejs }}' : '{{ t_overnemen_meer|escapejs }}').split('%(datum)s').join(datumLabel(vorige && vorige.leveringsdatum)).split('%(aantal)s').join(vorige ? vorige.regels.length : 0)"></span>
+                </span>
+            </button>
+            <div class="lv-regels" x-show="regels.length">
+                <template x-for="(regel, index) in regels" :key="index">
+                    <div class="lv-regel">
+                        <span class="lv-naam" x-text="regel.naam"></span>
+                        <span class="lv-velden">
+                            <input class="lv-getal"
+                                   type="number"
+                                   min="0"
+                                   step="0.001"
+                                   inputmode="decimal"
+                                   x-model="regel.hoeveelheid">
+                            <select class="lv-eenheid" x-model="regel.eenheid">
+                                <option value="zak">{% translate "zak" context "eenheid" %}</option>
+                                <option value="stuks">{% translate "stuks" context "eenheid" %}</option>
+                                <option value="doos">{% translate "doos" context "eenheid" %}</option>
+                                <option value="krat">{% translate "krat" context "eenheid" %}</option>
+                                <option value="kg">kg</option>
+                                <option value="g">g</option>
+                                <option value="l">l</option>
+                            </select>
+                            <input class="lv-getal"
+                                   type="number"
+                                   min="0"
+                                   step="0.001"
+                                   inputmode="decimal"
+                                   x-show="vraagtInhoud(regel)"
+                                   placeholder="{% translate "per stuk" %}"
+                                   x-model="regel.inhoud_per_stuk">
+                            <select class="lv-eenheid"
+                                    x-show="vraagtInhoud(regel)"
+                                    x-model="regel.inhoud_eenheid">
+                                <option value="kg">kg</option>
+                                <option value="g">g</option>
+                                <option value="l">l</option>
+                                <option value="ml">ml</option>
+                            </select>
+                        </span>
+                        <button type="button"
+                                class="lv-weg"
+                                aria-label="{% translate "Regel weghalen" %}"
+                                @click="verwijder(index)">&times;</button>
+                    </div>
+                </template>
+            </div>
+            <button type="button"
+                    class="lv-toevoeg"
+                    x-show="!pickerOpen"
+                    @click="pickerOpen = true">{% translate "+ Regel toevoegen" %}</button>
+            <div class="lv-picker" x-show="pickerOpen" x-cloak>
+                <input class="lv-naam-input"
+                       type="search"
+                       placeholder="{% translate "Zoek een ingredient" %}"
+                       x-model="pickerQuery"
+                       @input.debounce.300ms="zoek()">
+                <ul class="lv-picker-results" x-show="pickerResults.length">
+                    <template x-for="res in pickerResults" :key="res.id">
+                        <li>
+                            <button type="button" @click="voegToe(res)" x-text="res.name"></button>
+                        </li>
+                    </template>
+                </ul>
+                <p class="lv-noot"
+                   x-show="pickerQuery.length >= 2 && !pickerResults.length">
+                    {% translate "Geen ingredient gevonden. Maak het eerst aan bij Ingredienten." %}
+                </p>
+                <button type="button"
+                        class="bo-btn bo-btn-secondary"
+                        @click="pickerOpen = false">{% translate "Sluiten" %}</button>
+            </div>
+            <div class="lv-voet">
+                <button type="button"
+                        class="bo-btn bo-btn-primary"
+                        :disabled="bezig || !regels.length"
+                        @click="opslaan()">
+                    <span x-show="!bezig">{% translate "Levering opslaan" %}</span>
+                    <span x-show="bezig" x-cloak>{% translate "Opslaan..." %}</span>
+                </button>
+                <button type="button" class="bo-btn bo-btn-secondary" @click="stap = 'wie'">{% translate "Terug" %}</button>
+                <p class="lv-noot">{% translate "Prijs hoeft nu niet. Die vult zich later bij als je de factuur aanhangt." %}</p>
+            </div>
+        </div>
+        {# Stap 3: klaar #}
+        <div class="lv-stap" x-show="stap === 'klaar'" x-cloak>
+            <div class="lv-klaar">
+                <strong x-text="resultaat ? '{{ t_opgeslagen_door|escapejs }}'.split('%(leverancier)s').join(resultaat.leverancier) : '{{ t_opgeslagen|escapejs }}'"></strong>
+                <p class="lv-noot"
+                   x-text="resultaat ? (resultaat.regels === 1 ? '{{ t_regels_een|escapejs }}' : '{{ t_regels_meer|escapejs }}').split('%(aantal)s').join(resultaat.regels) : ''">
+                </p>
+            </div>
+            <div class="lv-voet">
+                <button type="button" class="bo-btn bo-btn-primary" @click="opnieuw()">
+                    {% translate "Nog een levering invoeren" %}
+                </button>
+                <button type="button"
+                        class="bo-btn bo-btn-secondary"
+                        @click="naarOverzicht()">{% translate "Naar het overzicht" %}</button>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+{% block extra_js %}
+    <script src="{% static 'js/sourcing/levering_invoeren.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,157 @@
+{% comment %} Gedeelde klantgegevens-veldenset (2-koloms): links bedrijf + contact,
+   rechts factuur- en afleveradres. Gebruikt door zowel de inline-edit-card op het
+   klantprofiel (_klantgegevens.html) als de nieuwe-klant-pagina (customer_create.html),
+   zodat aanmaken en bewerken dezelfde velden tonen vanuit één bron.
+
+   Verwacht in context:
+   - customer: model-instance (edit), dict (create-repop bij fout) of None (create GET).
+     Velden worden gelezen als customer.<attr>; ontbrekende waarden vallen leeg.
+   - addresses: dict {billing, shipping} met .company/.address_1/.postcode/.city,
+     leeg ({}) bij een verse create.
+   - price_categories: actieve PriceCategory-queryset voor de klantgroep-select.
+   - sameAsBilling: Alpine-variabele, gedeclareerd op de omhullende <form> (x-data).
+   - name_label (optioneel via include `with`): label voor het naam-veld. Default "Naam".
+{% endcomment %}
+{% load i18n %}
+{% translate "Naam" as t_naam %}
+<div class="kg-2col">
+    <div class="kg-col">
+        <h4 class="kg-col-title">{% translate "Bedrijf & contact" %}</h4>
+        <div class="kg-form-stack">
+            <div class="kg-form-row">
+                <label class="kg-form-lbl" for="edit-name">{{ name_label|default:t_naam }}</label>
+                <input id="edit-name"
+                       type="text"
+                       name="name"
+                       class="form-input"
+                       value="{{ customer.name|default:'' }}"
+                       required>
+            </div>
+            <div class="kg-form-row">
+                <label class="kg-form-lbl" for="edit-email">{% translate "Email" %}</label>
+                <input id="edit-email"
+                       type="email"
+                       name="email"
+                       class="form-input"
+                       value="{{ customer.email|default:'' }}">
+            </div>
+            <div class="kg-form-row">
+                <label class="kg-form-lbl" for="edit-phone">{% translate "Telefoon" %}</label>
+                <input id="edit-phone"
+                       type="text"
+                       name="phone"
+                       class="form-input"
+                       value="{{ customer.phone|default:'' }}">
+            </div>
+            <div class="kg-form-row">
+                <label class="kg-form-lbl" for="edit-price-category">{% translate "Klantgroep" %}</label>
+                <select id="edit-price-category" name="price_category" class="form-input">
+                    {% for cat in price_categories %}
+                        <option value="{{ cat.id }}"
+                                {% if customer.price_category_id == cat.id %}selected{% endif %}>
+                            {{ cat.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="kg-form-row">
+                <label class="kg-form-lbl" for="edit-company-name">{% translate "Bedrijfsnaam" %}</label>
+                <input id="edit-company-name"
+                       type="text"
+                       name="company_name"
+                       class="form-input"
+                       value="{{ customer.company_name|default:'' }}">
+            </div>
+            <div class="kg-form-row">
+                <label class="kg-form-lbl" for="edit-vat-id">{% translate "BTW-nummer" %}</label>
+                <input id="edit-vat-id"
+                       type="text"
+                       name="vat_id"
+                       class="form-input"
+                       value="{{ customer.vat_id|default:'' }}">
+            </div>
+            <div class="kg-form-row">
+                <label class="kg-form-lbl" for="edit-kvk-number">{% translate "KvK-nummer" %}</label>
+                <input id="edit-kvk-number"
+                       type="text"
+                       name="kvk_number"
+                       class="form-input"
+                       value="{{ customer.kvk_number|default:'' }}">
+            </div>
+        </div>
+    </div>
+    <div class="kg-col">
+        <h4 class="kg-col-title">{% translate "Adressen" %}</h4>
+        <div class="kg-address-stack">
+            <div class="kg-a-block">
+                <div class="kg-a-title">
+                    <svg class="kg-ico" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                        <circle cx="12" cy="10" r="3" />
+                    </svg>
+                    {% translate "Factuuradres" %}
+                </div>
+                <div class="kg-form-stack">
+                    <input type="text"
+                           name="billing_company"
+                           class="form-input"
+                           placeholder="{% translate "Bedrijf (optioneel)" %}"
+                           value="{{ addresses.billing.company|default:'' }}">
+                    <input type="text"
+                           name="billing_address_1"
+                           class="form-input"
+                           placeholder="{% translate "Adres" %}"
+                           value="{{ addresses.billing.address_1|default:'' }}">
+                    <div class="kg-form-row-split">
+                        <input type="text"
+                               name="billing_postcode"
+                               class="form-input"
+                               placeholder="{% translate "Postcode" %}"
+                               value="{{ addresses.billing.postcode|default:'' }}">
+                        <input type="text"
+                               name="billing_city"
+                               class="form-input"
+                               placeholder="{% translate "Plaats" %}"
+                               value="{{ addresses.billing.city|default:'' }}">
+                    </div>
+                </div>
+            </div>
+            <div class="kg-a-block">
+                <div class="kg-a-title">
+                    <svg class="kg-ico" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 17h14M5 17a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v9" />
+                        <circle cx="7" cy="19" r="2" />
+                        <circle cx="17" cy="19" r="2" />
+                    </svg>
+                    {% translate "Afleveradres" %}
+                </div>
+                <label class="kg-checkbox-label">
+                    <input type="checkbox"
+                           name="same_as_billing"
+                           value="1"
+                           x-model="sameAsBilling">
+                    <span>{% translate "Zelfde als factuuradres" %}</span>
+                </label>
+                <div class="kg-form-stack" x-show="!sameAsBilling" x-cloak>
+                    <input type="text"
+                           name="shipping_address_1"
+                           class="form-input"
+                           placeholder="{% translate "Adres" %}"
+                           value="{{ addresses.shipping.address_1|default:'' }}">
+                    <div class="kg-form-row-split">
+                        <input type="text"
+                               name="shipping_postcode"
+                               class="form-input"
+                               placeholder="{% translate "Postcode" %}"
+                               value="{{ addresses.shipping.postcode|default:'' }}">
+                        <input type="text"
+                               name="shipping_city"
+                               class="form-input"
+                               placeholder="{% translate "Plaats" %}"
+                               value="{{ addresses.shipping.city|default:'' }}">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,26 @@
+Facturatie-samenvatting {{ date }}
+
+Beste {{ tenant_name }},
+{% if auto_send and stats_sent %}
+Er zijn {{ stats_sent }} facturen verstuurd:
+{% elif not auto_send and stats_created %}
+Er zijn {{ stats_created }} conceptfacturen aangemaakt:
+{% endif %}
+{% for inv in invoices %}
+- {{ inv.customer_name }}: {{ inv.invoice_number }} — EUR {{ inv.total_incl_vat }} ({{ inv.order_count }} bestelling{{ inv.order_count|pluralize:"en" }})
+{% endfor %}
+{% if stats_errors > 0 %}
+Let op: {{ stats_errors }} facturen konden niet worden aangemaakt. Controleer de logs.
+{% endif %}
+{% if credit_refund_failures %}
+Terugstorting mislukt: Mollie kon deze bedragen niet terugstorten. Probeer opnieuw of maak het zelf over (Facturen, groep "Terug te betalen aan klant"):
+{% for row in credit_refund_failures %}- {{ row.invoice_number }} {{ row.customer_name }}: € {{ row.amount }}{% if row.reason %} ({{ row.reason }}){% endif %}
+{% endfor %}{% endif %}
+{% if stats_skipped > 0 %}
+{{ stats_skipped }} klant{{ stats_skipped|pluralize:"en" }} overgeslagen (geen orders in de periode).
+{% endif %}
+
+Bekijk alle facturen: {{ invoice_list_url }}
+
+Met vriendelijke groet,
+MadeFlow

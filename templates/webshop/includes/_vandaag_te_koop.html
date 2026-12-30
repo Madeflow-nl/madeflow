@@ -1,0 +1,31 @@
+{% load i18n static %}
+{# Venster en zwevende knop "Vandaag nog te koop in de bakkerij" (winkelpot). #}
+{# Alleen het montagepunt en de teksten; vandaag-te-koop.js bouwt de rest uit de openbare stand. #}
+{% if tenant.vandaag_te_koop_publiek %}
+    <link rel="stylesheet"
+          href="{% static 'webshop/css/components/_vandaag-te-koop.css' %}?v={{ static_version }}">
+    <div id="vandaag-te-koop"
+         class="vtk"
+         hidden
+         data-url="{% url 'api:vandaag-te-koop' %}"
+         data-knop="{% translate "Vandaag nog te koop" %}"
+         data-titel="{% translate "Vandaag nog te koop in de bakkerij" %}"
+         data-uitleg="{% translate "Zonder bestellen, gewoon langskomen" %}"
+         data-open-tot="{% translate "open tot" %}"
+         data-bijgewerkt="{% translate "bijgewerkt" %}"
+         data-nog="{% translate "nog" %}"
+         data-whatsapp="{% translate "WhatsApp ons" %}"
+         data-bel="{% translate "Bel de bakkerij" %}"
+         data-bestel="{% translate "Liever zeker zijn? Bestel voor" %}"
+         data-bestel-vooruit="{% translate "Liever zeker zijn? Bestel vooruit" %}"
+         data-sluiten="{% translate "Sluiten" %}"
+         data-kies="{% translate "+ Kies" %}"
+         data-minder="{% translate "Minder" %}"
+         data-meer="{% translate "Meer" %}"
+         data-reserveer="{% translate "Vandaag ophalen" %}"
+         data-andere-dag="{% translate "Ik wil voor een andere dag bestellen" %}"
+         data-brood="{% translate "brood" %}"
+         data-broden="{% translate "broden" %}"></div>
+    <script src="{% static 'js/webshop/vandaag-te-koop.js' %}?v={{ static_version }}"
+            defer></script>
+{% endif %}

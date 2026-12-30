@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Order-detail cohesie — VOOR / NA</title>
+<style>
+/* ====================================================================
+   Representatieve default-brandkit tokens (accent #c9a961).
+   Afgeleid uit branding/models/brandkit.py + bestaande CSS-bronnen.
+   Alleen mockup; raakt de echte app niet.
+   ==================================================================== */
+:root{
+  --color-accent:#c9a961;
+  --color-accent-light:#f5f0e5;
+  --color-background:#faf8f4;
+  --color-background-light:#fdfcfb;
+  --color-background-dark:#f3f1ed;
+  --color-text-accent:#6f5a2e;
+  --color-text:#3a3226;
+  --color-text-light:#8a8175;
+  --color-border:#d8d2c8;
+  --color-border-light:#e8e5df;
+  --color-success:#6b8e5a;
+  --color-warning:#d4a574;
+  --color-error:#c17a6b;
+  --color-button:#c9a961;
+  --color-button-hover:#b8965a;
+  --color-text-button:#fff;
+  --color-hover-tint:rgba(201,169,97,0.08);
+  --color-shadow:rgba(58,50,38,0.06);
+  --green-dark:#4a6e3f;
+  --green-light-bg:rgba(107,142,90,0.30);
+  --radius-xs:4px;--radius-sm:6px;--radius-md:8px;--radius-xl:12px;
+  --font-ui:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --font-heading:Georgia,"Times New Roman",serif;
+}
+*{box-sizing:border-box}
+body{margin:0;padding:32px 24px 90px;background:var(--color-background);color:var(--color-text);font-family:var(--font-ui);line-height:1.5;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1280px;margin:0 auto}
+.doc-h1{font-family:var(--font-heading);font-size:28px;margin:0 0 4px;color:var(--color-text-accent)}
+.doc-sub{color:var(--color-text-light);font-size:14px;margin:0 0 30px;max-width:760px}
+.section-h{font-family:var(--font-heading);font-size:20px;color:var(--color-text-accent);margin:46px 0 6px;padding-top:20px;border-top:2px solid var(--color-border-light)}
+.section-sub{color:var(--color-text-light);font-size:13px;margin:0 0 20px;max-width:820px}
+
+/* before/after fragment-frames */
+.ba{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:26px}
+@media(max-width:880px){.ba{grid-template-columns:1fr}}
+.frame{border:1px solid var(--color-border-light);border-radius:12px;overflow:hidden;background:var(--color-background-light)}
+.frame-h{display:flex;align-items:center;gap:8px;padding:9px 14px;font:700 11px var(--font-ui);letter-spacing:.5px;text-transform:uppercase}
+.frame--voor .frame-h{background:rgba(193,122,107,.10);color:#9c5a4a;border-bottom:1px solid rgba(193,122,107,.25)}
+.frame--na .frame-h{background:rgba(107,142,90,.12);color:var(--green-dark);border-bottom:1px solid rgba(107,142,90,.30)}
+.frame-tag{font-size:9px;padding:2px 7px;border-radius:4px;color:#fff}
+.frame--voor .frame-tag{background:var(--color-error)}
+.frame--na .frame-tag{background:var(--color-success)}
+.frame-body{padding:18px}
+.note{font-size:12px;color:var(--color-text-light);margin:0 0 14px;line-height:1.55}
+.note b{color:var(--color-text)}
+
+/* page frame (full mock) */
+.page{background:var(--color-background);border:1px solid var(--color-border-light);border-radius:14px;padding:26px 26px 0;position:relative;overflow:hidden}
+
+/* ====================================================================
+   APP-CSS (bron, ongewijzigd waar mogelijk)
+   ==================================================================== */
+.page-title{font-family:var(--font-heading);font-size:24px;font-weight:700;color:var(--color-text-accent);margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.page-subtitle{font-size:18px;color:var(--color-text-light);font-weight:400;margin:2px 0 0}
+
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--color-border-light);margin:18px 0}
+.tab{background:none;border:none;padding:10px 14px;font:500 15px var(--font-ui);color:var(--color-text-light);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab.active{color:var(--color-text-accent);border-bottom-color:var(--color-accent);font-weight:600}
+
+/* top-banner */
+.tb{display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:10px;font-size:13px;border:1px solid var(--color-warning);background:rgba(212,165,116,.10)}
+.tb__label{color:var(--color-text-light);font-size:12px}
+.tb__value{font-weight:700;color:var(--color-text)}
+.tb__action{margin-left:auto}
+.tb__button{background:var(--color-accent);border:1px solid var(--color-accent);color:#3a3226;font:700 13px var(--font-ui);cursor:pointer;padding:8px 14px;border-radius:8px}
+
+/* grid */
+.grid2{display:grid;grid-template-columns:2fr 1fr;gap:14px}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}}
+
+/* card */
+.card{background:var(--color-background-light);border:1px solid var(--color-border-light);box-shadow:0 1px 3px var(--color-shadow)}
+.card + .card{margin-top:14px}
+
+/* info grid */
+.info-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 18px}
+.sec-h{grid-column:1/-1;font:600 10px var(--font-ui);color:var(--color-text-light);text-transform:uppercase;letter-spacing:.5px;margin-top:6px;padding-top:6px;border-top:1px dashed var(--color-border-light)}
+.sec-h:first-child{margin-top:0;padding-top:0;border-top:none}
+.row{display:flex;flex-direction:column;gap:1px;padding:2px 0}
+.row__l{font:500 9px var(--font-ui);color:var(--color-text-light);text-transform:uppercase;letter-spacing:.4px}
+.row__v{font:500 13px var(--font-ui);color:var(--color-text)}
+.link{color:var(--color-accent);text-decoration:none;font:600 13px var(--font-ui)}
+
+/* status track */
+.track{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;--dot:18px;--pad:8px;--lw:2px}
+.step{position:relative;margin:0;padding:8px 0;display:grid;grid-template-columns:18px 1fr auto;gap:10px;align-items:center}
+.step:not(:last-child)::after{content:'';position:absolute;left:calc((var(--dot) - var(--lw))/2);top:calc(var(--pad) + var(--dot));bottom:0;width:var(--lw);background:var(--color-border-light)}
+.step:not(:first-child)::before{content:'';position:absolute;left:calc((var(--dot) - var(--lw))/2);top:0;bottom:calc(100% - var(--pad) - var(--dot)/2);width:var(--lw);background:var(--color-border-light)}
+.step--done:not(:last-child)::after,.step--done + .step::before{background:var(--color-success)}
+.dot{width:18px;height:18px;border-radius:50%;background:var(--color-background-dark);border:2px solid var(--color-border);z-index:1}
+.step--done .dot{background:var(--color-success);border-color:var(--color-success)}
+.step--current .dot{background:var(--color-accent);border-color:var(--color-accent);box-shadow:0 0 0 4px rgba(201,169,97,.18)}
+.step--upcoming .dot{background:#fff;border-color:var(--color-accent)}
+.lbl{font:600 13px var(--font-ui);color:var(--color-text)}
+.step--done .lbl{color:var(--color-text-light);font-weight:500}
+.step--current .lbl{color:var(--color-text-accent)}
+.time{font:400 11px var(--font-ui);color:var(--color-text-light);white-space:nowrap}
+
+/* textarea */
+.ta{width:100%;border:1px solid var(--color-border-light);border-radius:8px;padding:10px 12px;font:400 13px var(--font-ui);resize:vertical;background:#fff;color:var(--color-text)}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:8px 16px;border:1px solid transparent;border-radius:8px;font:600 13px var(--font-ui);cursor:pointer;white-space:nowrap;text-decoration:none}
+.btn-sm{min-height:32px;padding:6px 12px;font-size:12px}
+.btn-primary{background:var(--color-button);color:#fff;border-color:var(--color-button)}
+.btn-secondary{background:var(--color-background-light);color:var(--color-text);border-color:var(--color-border)}
+.btn-ghost{background:none;border:none;color:var(--color-accent);font-weight:600}
+.btn-danger{background:var(--color-background-light);color:var(--color-error);border-color:var(--color-border-light)}
+.btn-block{width:100%}
+
+/* ====================================================================
+   VOOR-specifieke (buggy) stijlen — reproduceren wat in de screenshot fout is
+   ==================================================================== */
+.voor .card{border-radius:var(--radius-xl)}            /* 12px */
+.voor .status-card{border-radius:14px}                 /* nog weer anders */
+.voor .ch{display:flex;justify-content:space-between;align-items:center;padding:12px 14px 0;font:700 11px var(--font-ui);text-transform:uppercase;letter-spacing:.6px;color:var(--color-text-light)}
+.voor .cb{padding:12px 14px}
+/* opmerkingen-header valt terug op default .card-header → groot, vet, niet-uppercase, border, andere padding */
+.voor .ch--remarks{padding:16px 20px;font:700 16px var(--font-ui);text-transform:none;letter-spacing:0;color:var(--color-text);border-bottom:1px solid var(--color-border)}
+.voor .cb--remarks{padding:18px 20px}
+/* status upcoming = grote volle goudbalk (zoals screenshot) */
+.voor .chip-bad{display:block;width:100%;background:var(--color-accent);color:#3a3226;font:600 14px var(--font-ui);padding:10px 14px;border:none;border-radius:8px;text-align:left;cursor:pointer}
+.voor .status-actions{display:flex;flex-direction:column;gap:8px;margin-top:8px;padding:12px 14px;border-top:1px solid var(--color-border-light)}
+.voor .sticky{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--color-background-light);border:1px solid var(--color-border-light);border-radius:12px;box-shadow:0 -6px 12px var(--color-shadow);padding:12px 16px;margin:16px -2px 26px}
+
+/* ====================================================================
+   NA — gedeelde cohesie-stijlen (de fixes)
+   ==================================================================== */
+/* één header-stijl voor ALLE kaarten */
+.na .ch{display:flex;justify-content:space-between;align-items:center;padding:11px 16px;font:700 11px var(--font-ui);text-transform:uppercase;letter-spacing:.7px;color:var(--color-text-light);border-bottom:1px solid var(--color-border-light)}
+.na .cb{padding:14px 16px}
+.na .card{border-radius:10px}            /* één straal, conform 4/6/8/10-ladder */
+/* subtiele, uitgelijnde upcoming-chip */
+.na .chip{display:inline-flex;align-items:center;gap:6px;background:rgba(201,169,97,.14);color:var(--color-text-accent);font:600 13px var(--font-ui);padding:4px 10px;border:1px dashed var(--color-accent);border-radius:6px;cursor:pointer;justify-self:start}
+.na .chip::before{content:"+";font-weight:700;font-size:13px;line-height:1}
+.na .step--upcoming .time{color:var(--color-accent);font-weight:500}
+/* één actie-thuis: onderbalk met groepen */
+.na .actionbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--color-background-light);border:1px solid var(--color-border-light);border-radius:10px;box-shadow:0 -4px 10px var(--color-shadow);padding:12px 16px;margin:16px -2px 26px}
+.na .actionbar .spacer{flex:1}
+.na .actionbar .group{display:flex;gap:8px;align-items:center}
+.na .actionbar .divider{width:1px;align-self:stretch;background:var(--color-border-light);margin:2px 4px}
+/* titel-pill: subtiele outline-chip in statuskleur-familie */
+.na .pill{display:inline-flex;align-items:center;gap:6px;font:700 11px var(--font-ui);padding:3px 10px;border-radius:6px;background:rgba(212,165,116,.12);border:1px solid var(--color-warning);color:var(--color-text-accent)}
+.na .pill::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--color-accent)}
+/* Opmerkingen = belangrijk: accent-border + getinte kop, springt eruit maar blijft in het systeem */
+.na .card--remarks{border:1.5px solid var(--color-accent);box-shadow:0 2px 8px rgba(201,169,97,.16)}
+.na .card--remarks .ch{background:rgba(201,169,97,.12);color:var(--color-text-accent);border-bottom:1px solid rgba(201,169,97,.30);justify-content:flex-start;gap:8px}
+.na .card--remarks .ch::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--color-accent);flex:0 0 auto}
+
+/* kop-toolbar (acties bovenaan, naast de titel) */
+.page-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:2px}
+.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.toolbar .divider{width:1px;align-self:stretch;background:var(--color-border-light);margin:3px 2px}
+
+/* bestelregels */
+.lines-h{display:flex;justify-content:space-between;align-items:center}
+.lines-total{font:700 12px var(--font-ui);color:var(--color-text-accent);letter-spacing:0;text-transform:none}
+.line{display:grid;grid-template-columns:34px 1fr auto auto;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--color-border-light)}
+.line:last-of-type{border-bottom:none}
+.line__thumb{width:34px;height:34px;border-radius:6px;background:var(--color-background-dark);display:flex;align-items:center;justify-content:center;font:700 13px var(--font-ui);color:var(--color-text-light)}
+.line__name{font:600 13px var(--font-ui);color:var(--color-text)}
+.line__sku{font:400 10px var(--font-ui);color:var(--color-text-light)}
+.line__qty{font:600 12px var(--font-ui);color:var(--color-text-light)}
+.line__total{font:700 13px var(--font-ui);color:var(--color-text)}
+/* "+ toevoegen"-knop onder de items */
+.add-line{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:12px;padding:10px;border:1.5px dashed var(--color-accent);border-radius:8px;background:rgba(201,169,97,.06);color:var(--color-text-accent);font:600 13px var(--font-ui);cursor:pointer}
+.add-line:hover{background:rgba(201,169,97,.12)}
+
+.legend{background:var(--color-background-light);border:1px solid var(--color-border-light);border-radius:10px;padding:16px 18px;margin-bottom:8px}
+.legend ul{margin:8px 0 0;padding-left:18px;font-size:13px;color:var(--color-text)}
+.legend li{margin:5px 0}
+.legend code{background:var(--color-background-dark);padding:1px 5px;border-radius:4px;font-size:11.5px}
+
+.choice{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:880px){.choice{grid-template-columns:1fr}}
+.choice .frame-h{background:var(--color-background-dark);color:var(--color-text-accent);border-bottom:1px solid var(--color-border-light)}
+.mini-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px;background:var(--color-background-light);border:1px solid var(--color-border-light);border-radius:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 class="doc-h1">Order-detail — cohesie aanpakken</h1>
+  <p class="doc-sub">De pagina mist samenhang: de Opmerkingen-kop heeft een andere lettergrootte, de status-chip is een losse goudbalk, en de acties (Opslaan / Splitsen / Annuleren / Andere status) staan verdeeld over twee plekken. Hieronder eerst drie focus-fixes (VOOR↔NA), dan de volledige pagina, dan de enige echte keuze.</p>
+
+  <div class="legend">
+    <strong>Wat er nu misgaat — met root-cause</strong>
+    <ul>
+      <li><b>Opmerkingen-kop wijkt af.</b> Info- en status-card krijgen in <code>_order_detail_layout.css</code> een compacte 11px-uppercase header-override; de opmerkingen-card kreeg die nooit en valt terug op de default <code>.card-header</code> (16px, vet, niet-uppercase, andere padding). Vandaar groter + "zwevend".</li>
+      <li><b>Status-chip los.</b> De upcoming-stap toont als grote volle goudbalk die de hele kolom vult, niet uitgelijnd met de labels erboven.</li>
+      <li><b>Acties verdeeld.</b> Opslaan/+Product/Splitsen zitten in de sticky onderbalk; "Andere status…" en "Order annuleren" zitten apart in de status-card-footer.</li>
+      <li><b>Wisselende straal.</b> Kaarten gebruiken verschillende border-radius (12px / 14px) buiten de 4/6/8/10-ladder van DESIGN_SYSTEM.</li>
+    </ul>
+  </div>
+
+  <!-- ============================ DEEL 1 ============================ -->
+  <h2 class="section-h">1. Drie focus-fixes</h2>
+  <p class="section-sub">Per probleem het fragment links zoals het nu is, rechts hoe het wordt. Alleen styling — geen tekst, velden of logica veranderd.</p>
+
+  <!-- fix 1: card headers -->
+  <h3 style="font-size:14px;color:var(--color-text-accent);margin:0 0 8px">a. Kaart-koppen gelijktrekken (Opmerkingen)</h3>
+  <div class="ba">
+    <div class="frame frame--voor">
+      <div class="frame-h"><span class="frame-tag">Voor</span> Opmerkingen-kop = default card-header</div>
+      <div class="frame-body voor">
+        <div class="card" style="border-radius:12px">
+          <div class="ch">Bestelling</div><div class="cb"><span class="row__v">…compacte 11px caps-kop…</span></div>
+        </div>
+        <div class="card" style="border-radius:12px;margin-top:14px">
+          <div class="ch--remarks">Opmerkingen</div>
+          <div class="cb--remarks"><textarea class="ta" rows="3">Besteld via telefoon</textarea></div>
+        </div>
+      </div>
+    </div>
+    <div class="frame frame--na">
+      <div class="frame-h"><span class="frame-tag">Na</span> consistente kop + Opmerkingen krijgt nadruk</div>
+      <div class="frame-body na">
+        <div class="card">
+          <div class="ch">Bestelling</div><div class="cb"><span class="row__v">…compacte 11px caps-kop…</span></div>
+        </div>
+        <div class="card card--remarks" style="margin-top:14px">
+          <div class="ch">Opmerkingen</div>
+          <div class="cb"><textarea class="ta" rows="3">Besteld via telefoon</textarea></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- fix 2: chip -->
+  <h3 style="font-size:14px;color:var(--color-text-accent);margin:18px 0 8px">b. Status-chip uitlijnen</h3>
+  <div class="ba">
+    <div class="frame frame--voor">
+      <div class="frame-h"><span class="frame-tag">Voor</span> volle goudbalk, los van de tijdlijn</div>
+      <div class="frame-body voor">
+        <ol class="track">
+          <li class="step step--done"><span class="dot"></span><span class="lbl">Wacht op betaling</span><span class="time">23 mei 12:23</span></li>
+          <li class="step step--current"><span class="dot"></span><span class="lbl">In behandeling</span><span class="time">23 mei 12:23</span></li>
+          <li class="step step--upcoming"><span class="dot"></span><button class="chip-bad">Klaar voor afhaal</button><span class="time">tik om door te zetten</span></li>
+          <li class="step step--upcoming" style="opacity:.55"><span class="dot"></span><span class="lbl">Afgerond</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="frame frame--na">
+      <div class="frame-h"><span class="frame-tag">Na</span> subtiele chip op de label-as</div>
+      <div class="frame-body na">
+        <ol class="track">
+          <li class="step step--done"><span class="dot"></span><span class="lbl">Wacht op betaling</span><span class="time">23 mei 12:23</span></li>
+          <li class="step step--current"><span class="dot"></span><span class="lbl">In behandeling</span><span class="time">23 mei 12:23</span></li>
+          <li class="step step--upcoming"><span class="dot"></span><button class="chip">Klaar voor afhaal</button><span class="time">tik om door te zetten</span></li>
+          <li class="step step--upcoming" style="opacity:.55"><span class="dot"></span><span class="lbl">Afgerond</span></li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <!-- fix 3: actions -->
+  <h3 style="font-size:14px;color:var(--color-text-accent);margin:18px 0 8px">c. Acties op één plek</h3>
+  <div class="ba">
+    <div class="frame frame--voor">
+      <div class="frame-h"><span class="frame-tag">Voor</span> status-acties los + onderbalk apart</div>
+      <div class="frame-body voor">
+        <div class="status-actions" style="border-top:none;padding:0 0 14px">
+          <button class="btn btn-secondary btn-block">Andere status…</button>
+          <button class="btn btn-danger btn-block">Order annuleren</button>
+        </div>
+        <div class="note" style="margin:0 0 6px">…elders, onderaan de pagina:</div>
+        <div class="sticky">
+          <button class="btn btn-primary btn-sm">Opslaan</button>
+          <button class="btn btn-secondary btn-sm">+ Product</button>
+          <button class="btn btn-secondary btn-sm">Splitsen</button>
+          <button class="btn btn-ghost btn-sm">Meer ▾</button>
+        </div>
+      </div>
+    </div>
+    <div class="frame frame--na">
+      <div class="frame-h"><span class="frame-tag">Na</span> kop-toolbar + toevoegen bij de items</div>
+      <div class="frame-body na">
+        <div class="page-head" style="margin-bottom:14px">
+          <div><div style="font-family:var(--font-heading);font-size:16px;color:var(--color-text-accent)">Bestelling #…0309</div></div>
+          <div class="toolbar">
+            <button class="btn btn-primary btn-sm">Opslaan</button>
+            <button class="btn btn-secondary btn-sm">Splitsen</button>
+            <span class="divider"></span>
+            <button class="btn btn-secondary btn-sm">Andere status…</button>
+            <button class="btn btn-danger btn-sm">Annuleren</button>
+            <button class="btn btn-ghost btn-sm">Meer ▾</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="ch lines-h">Bestelregels <span class="lines-total">€ 24,50</span></div>
+          <div class="cb">
+            <div class="line"><span class="line__thumb">V</span><span><span class="line__name">Volkoren desem</span><br><span class="line__sku">VOL-800</span></span><span class="line__qty">2×</span><span class="line__total">€ 11,00</span></div>
+            <button class="add-line">+ Product toevoegen</button>
+          </div>
+        </div>
+        <p class="note" style="margin:8px 2px 0">Toevoegen staat nu direct onder de regels. Order-acties (Opslaan, Splitsen, status) zitten in de toolbar bovenaan; de status-card wordt puur informatief.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================ DEEL 2 ============================ -->
+  <h2 class="section-h">2. De volledige pagina — VOOR / NA</h2>
+  <p class="section-sub">Alle fixes samen, in context. Let op de gelijke koppen, de Opmerkingen-kaart met nadruk, één kaartstraal, de rustige tijdlijn, de acties in de kop-toolbar en de "+ Product toevoegen"-knop onder de bestelregels.</p>
+
+  <div class="ba" style="grid-template-columns:1fr 1fr">
+
+    <!-- VOOR full page -->
+    <div class="frame frame--voor">
+      <div class="frame-h"><span class="frame-tag">Voor</span> huidige pagina</div>
+      <div class="frame-body voor" style="padding:0">
+        <div class="page" style="border:none;border-radius:0;padding:20px 20px 0">
+          <h1 class="page-title">Bestelling #KRS-2026-0309</h1>
+          <p class="page-subtitle">Sofie Dijkgraaf</p>
+          <div class="tb" style="margin-top:14px">
+            <span class="tb__label">Status:</span><strong class="tb__value">In behandeling</strong>
+            <span class="tb__action"><button class="tb__button">→ Klaar voor afhaal</button></span>
+          </div>
+          <div class="tabs"><button class="tab active">Overzicht</button><button class="tab">Communicatie</button><button class="tab">Logs</button></div>
+          <div class="grid2">
+            <div class="card" style="border-radius:12px">
+              <div class="ch">Bestelling</div>
+              <div class="cb">
+                <div class="info-grid">
+                  <div class="sec-h">Klant</div>
+                  <div class="row"><span class="row__l">Naam</span><span class="row__v"><strong>Sofie Dijkgraaf</strong></span></div>
+                  <div class="row"><span class="row__l">Telefoon</span><span class="row__v">0612345678</span></div>
+                  <div class="sec-h">Afhaal</div>
+                  <div class="row"><span class="row__l">Afhaaldatum</span><span class="row__v"><strong>24 mei 2026</strong></span></div>
+                  <div class="row"><span class="row__l">Locatie</span><span class="row__v">Korenschoof</span></div>
+                </div>
+                <div style="margin-top:10px"><a class="link">Bekijk klant →</a></div>
+              </div>
+            </div>
+            <div class="card status-card" style="border-radius:14px">
+              <div class="ch">Status</div>
+              <div class="cb">
+                <ol class="track">
+                  <li class="step step--done"><span class="dot"></span><span class="lbl">Wacht op betaling</span><span class="time">23 mei 12:23</span></li>
+                  <li class="step step--current"><span class="dot"></span><span class="lbl">In behandeling</span><span class="time">23 mei 12:23</span></li>
+                  <li class="step step--upcoming"><span class="dot"></span><button class="chip-bad">Klaar voor afhaal</button><span class="time">tik om door</span></li>
+                  <li class="step step--upcoming" style="opacity:.55"><span class="dot"></span><span class="lbl">Afgerond</span></li>
+                </ol>
+              </div>
+              <div class="status-actions">
+                <button class="btn btn-secondary btn-block btn-sm">Andere status…</button>
+                <button class="btn btn-danger btn-block btn-sm">Order annuleren</button>
+              </div>
+            </div>
+          </div>
+          <div class="card" style="border-radius:12px;margin-top:14px">
+            <div class="ch--remarks">Opmerkingen</div>
+            <div class="cb--remarks"><textarea class="ta" rows="2">Besteld via telefoon</textarea></div>
+          </div>
+          <div class="card" style="border-radius:12px;margin-top:14px">
+            <div class="ch lines-h">Bestelregels <span class="lines-total">€ 24,50</span></div>
+            <div class="cb">
+              <div class="line"><span class="line__thumb">V</span><span><span class="line__name">Volkoren desem</span><br><span class="line__sku">VOL-800</span></span><span class="line__qty">2×</span><span class="line__total">€ 11,00</span></div>
+              <div class="line"><span class="line__thumb">C</span><span><span class="line__name">Croissant roomboter</span><br><span class="line__sku">CR-RB</span></span><span class="line__qty">9×</span><span class="line__total">€ 13,50</span></div>
+            </div>
+          </div>
+          <p class="note" style="margin:10px 2px 0;color:var(--color-error)">Toevoegen kan alleen via "+ Product" in de losse onderbalk — niet bij de items zelf.</p>
+          <div class="sticky">
+            <button class="btn btn-primary btn-sm">Opslaan</button>
+            <button class="btn btn-secondary btn-sm">+ Product</button>
+            <button class="btn btn-secondary btn-sm">Splitsen</button>
+            <button class="btn btn-ghost btn-sm">Meer ▾</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- NA full page -->
+    <div class="frame frame--na">
+      <div class="frame-h"><span class="frame-tag">Na</span> knoppen bovenaan + toevoegen bij de items</div>
+      <div class="frame-body na" style="padding:0">
+        <div class="page" style="border:none;border-radius:0;padding:20px 20px 0">
+          <div class="page-head">
+            <div>
+              <h1 class="page-title">Bestelling #KRS-2026-0309 <span class="pill">In behandeling</span></h1>
+              <p class="page-subtitle">Sofie Dijkgraaf</p>
+            </div>
+            <div class="toolbar">
+              <button class="btn btn-primary btn-sm">Opslaan</button>
+              <button class="btn btn-secondary btn-sm">Splitsen</button>
+              <span class="divider"></span>
+              <button class="btn btn-secondary btn-sm">Andere status…</button>
+              <button class="btn btn-danger btn-sm">Annuleren</button>
+              <button class="btn btn-ghost btn-sm">Meer ▾</button>
+            </div>
+          </div>
+          <div class="tb" style="margin-top:14px">
+            <span class="tb__label">Status:</span><strong class="tb__value">In behandeling</strong>
+            <span class="tb__action"><button class="tb__button">→ Klaar voor afhaal</button></span>
+          </div>
+          <div class="tabs"><button class="tab active">Overzicht</button><button class="tab">Communicatie</button><button class="tab">Logs</button></div>
+          <div class="grid2">
+            <div class="card">
+              <div class="ch">Bestelling</div>
+              <div class="cb">
+                <div class="info-grid">
+                  <div class="sec-h">Klant</div>
+                  <div class="row"><span class="row__l">Naam</span><span class="row__v"><strong>Sofie Dijkgraaf</strong></span></div>
+                  <div class="row"><span class="row__l">Telefoon</span><span class="row__v">0612345678</span></div>
+                  <div class="sec-h">Afhaal</div>
+                  <div class="row"><span class="row__l">Afhaaldatum</span><span class="row__v"><strong>24 mei 2026</strong></span></div>
+                  <div class="row"><span class="row__l">Locatie</span><span class="row__v">Korenschoof</span></div>
+                </div>
+                <div style="margin-top:10px"><a class="link">Bekijk klant →</a></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="ch">Status</div>
+              <div class="cb">
+                <ol class="track">
+                  <li class="step step--done"><span class="dot"></span><span class="lbl">Wacht op betaling</span><span class="time">23 mei 12:23</span></li>
+                  <li class="step step--current"><span class="dot"></span><span class="lbl">In behandeling</span><span class="time">23 mei 12:23</span></li>
+                  <li class="step step--upcoming"><span class="dot"></span><button class="chip">Klaar voor afhaal</button><span class="time">tik om door</span></li>
+                  <li class="step step--upcoming" style="opacity:.55"><span class="dot"></span><span class="lbl">Afgerond</span></li>
+                </ol>
+              </div>
+            </div>
+          </div>
+          <div class="card card--remarks" style="margin-top:14px">
+            <div class="ch">Opmerkingen</div>
+            <div class="cb"><textarea class="ta" rows="2">Besteld via telefoon</textarea></div>
+          </div>
+          <div class="card" style="margin-top:14px">
+            <div class="ch lines-h">Bestelregels <span class="lines-total">€ 24,50</span></div>
+            <div class="cb">
+              <div class="line"><span class="line__thumb">V</span><span><span class="line__name">Volkoren desem</span><br><span class="line__sku">VOL-800</span></span><span class="line__qty">2×</span><span class="line__total">€ 11,00</span></div>
+              <div class="line"><span class="line__thumb">C</span><span><span class="line__name">Croissant roomboter</span><br><span class="line__sku">CR-RB</span></span><span class="line__qty">9×</span><span class="line__total">€ 13,50</span></div>
+              <button class="add-line">+ Product toevoegen</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ============================ DEEL 3 ============================ -->
+  <h2 class="section-h">3. Gekozen: knoppen bovenaan</h2>
+  <p class="section-sub">De acties wonen in een kop-toolbar rechtsboven (altijd zichtbaar, geen scroll). "+ Product" verhuist naar een eigen knop onder de bestelregels. De onderbalk en de losse status-footer vervallen.</p>
+
+  <div class="choice na">
+    <div class="frame" style="opacity:.6">
+      <div class="frame-h">Niet gekozen · Onderbalk (sticky)</div>
+      <div class="frame-body">
+        <p class="note">Eén balk onderaan, vastgeplakt tijdens scroll. Vertrouwd, maar dekt op mobiel content af en houdt de acties onderin het blikveld.</p>
+        <div style="height:48px;background:var(--color-background-dark);border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--color-text-light);font-size:12px;margin-bottom:10px">… pagina-inhoud …</div>
+        <div class="actionbar" style="margin:0">
+          <div class="group"><button class="btn btn-primary btn-sm">Opslaan</button><button class="btn btn-secondary btn-sm">Splitsen</button></div>
+          <span class="spacer"></span>
+          <div class="group"><button class="btn btn-secondary btn-sm">Andere status…</button><button class="btn btn-ghost btn-sm">Meer ▾</button></div>
+        </div>
+      </div>
+    </div>
+    <div class="frame frame--na">
+      <div class="frame-h"><span class="frame-tag">Gekozen</span> Kop-toolbar + toevoegen bij items</div>
+      <div class="frame-body">
+        <div class="page-head" style="margin-bottom:12px">
+          <div>
+            <div style="font-family:var(--font-heading);font-size:18px;color:var(--color-text-accent)">Bestelling #…0309</div>
+            <div style="font-size:13px;color:var(--color-text-light)">Sofie Dijkgraaf</div>
+          </div>
+          <div class="toolbar">
+            <button class="btn btn-primary btn-sm">Opslaan</button>
+            <button class="btn btn-secondary btn-sm">Splitsen</button>
+            <span class="divider"></span>
+            <button class="btn btn-secondary btn-sm">Andere status…</button>
+            <button class="btn btn-danger btn-sm">Annuleren</button>
+            <button class="btn btn-ghost btn-sm">Meer ▾</button>
+          </div>
+        </div>
+        <div style="height:30px;background:var(--color-background-dark);border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--color-text-light);font-size:11px;margin-bottom:10px">… bestelregels …</div>
+        <button class="add-line" style="margin-top:0">+ Product toevoegen</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<title>ADR-overzicht — MadeFlow</title>
+<style>
+  :root {
+    --bg: #f5f4ef;
+    --card: #ffffff;
+    --text: #1c1c1c;
+    --text-muted: #6b6b6b;
+    --border: #e5e3dc;
+    --accent: #c9a961;
+    --status-accepted: #2f855a;
+    --status-accepted-bg: rgba(47, 133, 90, 0.10);
+    --status-proposed: #d97706;
+    --status-proposed-bg: rgba(217, 119, 6, 0.10);
+    --status-superseded: #6b6b6b;
+    --status-superseded-bg: rgba(107, 107, 107, 0.10);
+    --status-rejected: #c0392b;
+    --status-rejected-bg: rgba(192, 57, 43, 0.08);
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.55 "Inter", system-ui, -apple-system, sans-serif;
+    padding: 32px 24px 80px;
+  }
+  .wrap { max-width: 1280px; margin: 0 auto; }
+  h1 {
+    font: 700 28px/1.2 Georgia, serif;
+    margin: 0 0 4px;
+  }
+  .lead {
+    color: var(--text-muted);
+    max-width: 800px;
+    margin: 0 0 32px;
+  }
+
+  /* Top legend: wat is een ADR + statussen */
+  .legend {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  @media (max-width: 900px) { .legend { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+  }
+  .panel h2 {
+    font: 600 14px/1.3 "Inter", system-ui, sans-serif;
+    margin: 0 0 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+  }
+  .panel p { margin: 0 0 8px; }
+  .panel ul { margin: 0; padding-left: 18px; }
+  .panel li { margin-bottom: 4px; }
+
+  /* Status-flow diagram */
+  .flow {
+    display: flex; align-items: center; gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+  .flow-node {
+    padding: 4px 10px;
+    border-radius: 999px;
+    font: 600 11px "Inter", sans-serif;
+    text-transform: uppercase; letter-spacing: 0.05em;
+  }
+  .flow-node--proposed { background: var(--status-proposed-bg); color: var(--status-proposed); }
+  .flow-node--accepted { background: var(--status-accepted-bg); color: var(--status-accepted); }
+  .flow-node--superseded { background: var(--status-superseded-bg); color: var(--status-superseded); }
+  .flow-node--rejected { background: var(--status-rejected-bg); color: var(--status-rejected); }
+  .flow-arrow { color: var(--text-muted); font-weight: 700; }
+
+  /* Wel/niet een ADR */
+  .when {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  @media (max-width: 720px) { .when { grid-template-columns: 1fr; } }
+  .when .panel { padding-top: 18px; }
+  .when h2 { color: var(--text); display: flex; align-items: center; gap: 6px; }
+  .when-icon { font-size: 18px; }
+
+  /* ADR-cards grid */
+  .adr-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+    gap: 16px;
+  }
+  .adr-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    display: flex; flex-direction: column;
+    transition: box-shadow .15s, border-color .15s;
+  }
+  .adr-card:hover {
+    box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+  }
+  .adr-card--accepted { border-left-color: var(--status-accepted); }
+  .adr-card--proposed { border-left-color: var(--status-proposed); }
+  .adr-card--superseded { border-left-color: var(--status-superseded); opacity: 0.85; }
+  .adr-card--rejected { border-left-color: var(--status-rejected); opacity: 0.85; }
+
+  .adr-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .adr-num {
+    font: 600 11px "Inter", sans-serif;
+    color: var(--text-muted);
+    letter-spacing: 0.06em;
+  }
+  .adr-status {
+    padding: 2px 9px;
+    border-radius: 999px;
+    font: 700 10px "Inter", sans-serif;
+    text-transform: uppercase; letter-spacing: 0.05em;
+    white-space: nowrap;
+  }
+  .adr-status--accepted { background: var(--status-accepted-bg); color: var(--status-accepted); }
+  .adr-status--proposed { background: var(--status-proposed-bg); color: var(--status-proposed); }
+  .adr-status--superseded { background: var(--status-superseded-bg); color: var(--status-superseded); }
+  .adr-status--rejected { background: var(--status-rejected-bg); color: var(--status-rejected); }
+
+  .adr-title {
+    font: 600 16px/1.35 "Inter", system-ui, sans-serif;
+    margin: 8px 0 6px;
+    color: var(--text);
+  }
+  .adr-date {
+    font: 500 11px "Inter", sans-serif;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+  }
+  .adr-summary {
+    font-size: 13px;
+    color: var(--text);
+    margin: 0 0 10px;
+  }
+  .adr-rules {
+    background: rgba(201, 169, 97, 0.06);
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 12px;
+    color: var(--text);
+    margin: 4px 0 10px;
+  }
+  .adr-rules strong { color: var(--accent); font-weight: 700; }
+
+  .adr-meta {
+    margin-top: auto;
+    font-size: 11px;
+    color: var(--text-muted);
+    display: flex; justify-content: space-between;
+    gap: 8px; padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+  .adr-meta a {
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .adr-meta a:hover { text-decoration: underline; }
+
+  .section-title {
+    font: 700 12px "Inter", sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    margin: 32px 0 12px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>ADR-overzicht</h1>
+  <p class="lead">
+    Architecture Decision Records leggen vast <strong>welke architecturale keuzes we hebben gemaakt</strong> en <strong>waarom we andere opties hebben afgewezen</strong>. Eenmaal geschreven blijft de tekst staan; alleen de status verandert. Git blame vertelt wie iets schreef, ADR vertelt waarom.
+  </p>
+
+  <!-- Wat is een ADR + status-flow -->
+  <div class="legend">
+    <div class="panel">
+      <h2>Wat staat erin</h2>
+      <ul>
+        <li><strong>Context</strong> — wat speelde er, wat triggerde de keuze.</li>
+        <li><strong>Beslissing</strong> — wat is besloten, expliciet en ondubbelzinnig.</li>
+        <li><strong>Alternatieven</strong> — wat is overwogen en waarom afgewezen.</li>
+        <li><strong>Gevolgen</strong> — positief en negatief, wat verandert er.</li>
+        <li><strong>Werkwijze-impact</strong> — welke docs / hooks worden aangepast.</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h2>Statussen en flow</h2>
+      <p style="margin-bottom: 6px;">
+        Een ADR start als <em>Voorgesteld</em>, gaat naar <em>Geaccepteerd</em> bij akkoord. Bij latere herziening: oude ADR wordt <em>Vervangen</em>, niet aangepast.
+      </p>
+      <div class="flow">
+        <span class="flow-node flow-node--proposed">Voorgesteld</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-node flow-node--accepted">Geaccepteerd</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-node flow-node--superseded">Vervangen</span>
+      </div>
+      <div class="flow">
+        <span class="flow-node flow-node--proposed">Voorgesteld</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-node flow-node--rejected">Afgewezen</span>
+        <span style="font-size: 11px; color: var(--text-muted); margin-left: 8px;">(zeldzaam, bewaard voor discussie-context)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Wel / niet een ADR -->
+  <div class="when">
+    <div class="panel">
+      <h2><span class="when-icon">✓</span> Wel een ADR</h2>
+      <ul>
+        <li>Keuze tussen twee of meer plausibele aanpakken.</li>
+        <li>Regel of conventie die het hele team bindt.</li>
+        <li>Werkwijze-aanpassing die een bestaande regel bijstelt.</li>
+        <li>Beslissing die over een jaar niet meer uit de code af te leiden is.</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h2><span class="when-icon">✗</span> Geen ADR</h2>
+      <ul>
+        <li>Implementatie-detail dat direct uit de code volgt.</li>
+        <li>Eenvoudige refactor zonder trade-off.</li>
+        <li>Bugfix of correctie.</li>
+        <li>Naamgeving van helper-functies of file-paden.</li>
+      </ul>
+    </div>
+  </div>
+
+  <p class="section-title">Vastgelegde beslissingen (27)</p>
+
+  <div class="adr-grid">
+
+    <!-- ADR-0001 -->
+    <div class="adr-card adr-card--superseded">
+      <div class="adr-head">
+        <span class="adr-num">ADR-0001</span>
+        <span class="adr-status adr-status--superseded">Vervangen door ADR-0007</span>
+      </div>
+      <div class="adr-title">Werkwijze eerste bijstelling — 400-regel DoD-regel</div>
+      <div class="adr-date">2026-04-08</div>
+      <p class="adr-summary">
+        Nieuwe bestanden boven 400 regels mogen niet, bestaande god-files mogen netto niet groeien. Baseline van bestaande overschrijdingen vastgelegd in <code>tests/architecture_baseline.json</code> met automatische pre-commit-handhaving.
+      </p>
+      <div class="adr-rules">
+        <strong>Vervangen door ADR-0007:</strong> de baseline-bump is afgeschaft; per-extensie backstop (py 1000 / css 1200 / html 800 / js 800) plus een bevroren, alleen-krimpende worklist.
+      </div>
+      <div class="adr-meta">
+        <span>Werkwijze + architecture-budget</span>
+        <a href="0001-werkwijze-eerste-bijstelling.md">lees ADR →</a>
+      </div>
+    </div>
+
+    <!-- ADR-0002 -->
+    <div class="adr-card adr-card--accepted">
+      <div class="adr-head">
+        <span class="adr-num">ADR-0002</span>
+        <span class="adr-status adr-status--accepted">Geaccepteerd</span>
+      </div>
+      <div class="adr-title">DRF Serializer als Form-equivalent, business rules in twee lagen</div>
+      <div class="adr-date">2026-04-09</div>
+      <p class="adr-summary">
+        Voor DRF-endpoints tellen Serializers als de Form-laag (gelijke principes als Django Forms). Cross-field business rules worden altijd in twee lagen gecheckt: bij de deur (Form/Serializer) en als fail-closed vangnet in de Service.
+      </p>
+      <div class="adr-rules">
+        <strong>Regel 1:</strong> Serializer = Form voor DRF. <strong>Regel 2:</strong> business rules in Form/Serializer EN Service.
+      </div>
+      <div class="adr-meta">
+        <span>Security + architectuur</span>
+        <a href="0002-drf-serializer-als-form-equivalent.md">lees ADR →</a>
+      </div>
+    </div>
+
+    <!-- ADR-0003 -->
+    <div class="adr-card adr-card--accepted">
+      <div class="adr-head">
+        <span class="adr-num">ADR-0003</span>
+        <span class="adr-status adr-status--accepted">Geaccepteerd</span>
+      </div>
+      <div class="adr-title">Forward-merge strategie voor feature branch</div>
+      <div class="adr-date">2026-04-09</div>
+      <p class="adr-summary">
+        Tijdens een lange feature-rebuild blijft main hotfixes en kleine features ontvangen. Wekelijkse forward-merge van main → feature voorkomt onbeperkte divergentie en merge-conflict-hel later.
+      </p>
+      <div class="adr-rules">
+        <strong>Kernregel:</strong> elke maandag main → feature mergen, ook als feature niets gewijzigd heeft. Geen rebase (verlies van merge-historie).
+      </div>
+      <div class="adr-meta">
+        <span>Branch-strategie</span>
+        <a href="0003-forward-merge-strategie.md">lees ADR →</a>
+      </div>
+    </div>
+
+    <!-- ADR-0004 -->
+    <div class="adr-card adr-card--accepted">
+      <div class="adr-head">
+        <span class="adr-num">ADR-0004</span>
+        <span class="adr-status adr-status--accepted">Geaccepteerd</span>
+      </div>
+      <div class="adr-title">Trivial-bypass voor kleine fixes, met expliciete melding</div>
+      <div class="adr-date">2026-05-15</div>
+      <p class="adr-summary">
+        Wijzigingen onder 10 regels in 1 bestand zonder security/UI/migratie-impact mogen Resume-gate, Trace en Plan-akkoord overslaan. Voorwaarde: een expliciete <code>trivial-bypass: &lt;reden&gt;</code> footer in de commit-message. Plan-update-commits batchen ipv per stap.
+      </p>
+      <div class="adr-rules">
+        <strong>Plafond:</strong> ≤10 regels, ≤1 bestand, geen security/UI/migratie. <strong>Verplicht:</strong> footer met reden.
+      </div>
+      <div class="adr-meta">
+        <span>Werkwijze + KOMPAS</span>
+        <a href="0004-trivial-bypass-voor-kleine-fixes.md">lees ADR →</a>
+      </div>
+    </div>
+
+    <!-- ADR-0005 -->
+    <div class="adr-card adr-card--accepted">
+      <div class="adr-head">
+        <span class="adr-num">ADR-0005</span>
+        <span class="adr-status adr-status--accepted">Geaccepteerd</span>
+      </div>
+      <div class="adr-title">Feature-server-E2E in DoD voor mail- en side-effect-features</div>
+      <div class="adr-date">2026-05-15</div>
+      <p class="adr-summary">
+        Features die mail-content, side-effects met variabele timing, async/scheduled flows, of meer dan 3 productie-files in één commit raken, zijn pas "klaar" na een feature-server-E2E met bewaard artifact (log-plak of feature-doc-sectie). Unit-tests groen volstaat niet voor deze categorieën.
+      </p>
+      <div class="adr-rules">
+        <strong>Triggers:</strong> mail-content, cross-service-timing, webhooks, multi-laag-features. <strong>Bewijs:</strong> artifact in commit-thread.
+      </div>
+      <div class="adr-meta">
+        <span>Definition of Done</span>
+        <a href="0005-feature-server-e2e-in-dod-voor-mail-en-side-effects.md">lees ADR →</a>
+      </div>
+    </div>
+
+    <!-- ADR-0006 -->
+    <div class="adr-card adr-card--accepted">
+      <div class="adr-head">
+        <span class="adr-num">ADR-0006</span>
+        <span class="adr-status adr-status--accepted">Geaccepteerd</span>
+      </div>
+      <div class="adr-title">Prijs-storage 6-decimal excl, drie incl-snapshots op OrderLine</div>
+      <div class="adr-date">2026-05-16</div>
+      <p class="adr-summary">
+        Een product van €2,00 verscheen als €1,99 doordat 2-decimal storage van het excl-bedrag de round-trip incl-excl-incl niet exact maakt. Excl-bedragen worden voortaan in 6 decimalen opgeslagen, met drie incl-snapshots op OrderLine voor exacte weergave.
+      </p>
+      <div class="adr-rules">
+        <strong>Kernregel:</strong> excl-storage 6 decimalen, incl-snapshots op OrderLine; geen lossy round-trip.
+      </div>
+      <div class="adr-meta">
+        <span>Prijs + BTW</span>
+        <a href="0006-prijs-storage-6-decimal-excl.md">lees ADR →</a>
+      </div>
+    </div>
+
+    <!-- ADR-0007 -->
+    <div class="adr-card adr-card--accepted">
+      <div class="adr-head">
+        <span class="adr-num">ADR-0007</span>
+        <span class="adr-status adr-status--accepted">Geaccepteerd</span>
+      </div>
+      <div class="adr-title">Size-budget via backstop en krimpende worklist</div>
+      <div class="adr-date">2026-05-23</div>
+      <p class="adr-summary">
+        Het per-file baseline-ledger lekte structureel omhoog (bumpen is goedkoper dan splitsen). Vervangen door een per-extensie hard plafond plus een bevroren, alleen-krimpende worklist van bestaande overschrijdingen. Supersedet het mechanisme van ADR-0001.
+      </p>
+      <div class="adr-rules">
+        <strong>Backstop:</strong> py 1000 / css 1200 / html 800 / js 800. <strong>Escape:</strong> erover = splitsen, geen bump, geen worklist-groei.
+      </div>
+      <div class="adr-meta">
+        <span>Werkwijze + architecture-budget</span>
+        <a href="0007-size-budget-backstop-en-krimpende-worklist.md">lees ADR →</a>
+      </div>
+    </div>
+
+    <!-- ADR-0008 -->
+    <div class="adr-card adr-card--accepted">
+      <div class="adr-head">
+        <span class="adr-num">ADR-0008</span>
+        <span class="adr-status adr-status--accepted">Geaccepteerd</span>
+      </div>
+      <div class="adr-title">Statische tenant-scoping check in plaats van een runtime-manager</div>
+      <div class="adr-date">2026-06-07</div>
+      <p class="adr-summary">
+        Tenant-scoping afgedwongen met een statische test-tijd check i.p.v. de kapotte runtime SafeTenantManager; guardrails-check rapporteert nu de echte violations
+      </p>
+      <div class="adr-rules">
+        <strong>Regel 1:</strong> Een statische test-tijd check is de bron van waarheid. <strong>Regel 2:</strong> Markeer-conventie voor legitieme ongescoopte queries. <strong>Regel 3:</strong> Alleen klant-gerichte code wordt bewaakt. <strong>Regel 4:</strong> Harde gate met bewuste escape. <strong>Regel 5:</strong> guardrails.py rapporteert dezelfde violations. <strong>Regel 6:</strong> SafeTenantManager blijft staan maar is niet de bron van waarheid.
+      </div>
+      <div class="adr-meta">
+        <span></span>
+        <a href="0008-statische-tenant-scoping-check-ipv-runtime-manager.md">lees ADR →</a>
+      </div>
+    </div>
+
+    <!-- ADR-0009 -->
+    <div class="adr-card adr-card--accepted">
+      <div class="adr-head">
+        <span class="adr-num">ADR-0009</span>
+        <span class="adr-status adr-status--accepted">Geaccepteerd</span>
+      </div>
+      <div class="adr-title">Determinisme in tests via FrozenTimeMixin, geen freezegun</div>
+      <div class="adr-date">2026-06-10</div>
+      <p class="adr-summary">
+        Tijd-afhankelijke tests deterministisch via <code>FrozenTimeMixin</code> (Django-bronniveau, geen freezegun) + weekdag-afleiding-guardrail
+      </p>
+      <div class="adr-rules">
+        <strong>Regel 1:</strong> tijd bevriezen via <code>FrozenTimeMixin</code> op Django-bronniveau, geen freezegun. <strong>Regel 2:</strong> determinisme-guardrail tegen weekdag-afleiding van de live klok.
+      </div>
+      <div class="adr-meta">
+        <span></span>
+        <a href="0009-determinisme-frozen-time-mixin.md">lees ADR →</a>
+      </div>
+    </div>
+
+    <!-- ADR-0010 -->
+    <div class="adr-card adr-card--superseded">
+      <div class="adr-head">
+        <span class="adr-num">ADR-0010</span>
+        <span class="adr-status adr-status--superseded">Vervangen door ADR-0016</span>
+      </div>
+      <div class="adr-title">MadeFlow is NL-only, i18n bewust uitgesteld</div>
+      <div class="adr-date">2026-06-16</div>
+      <p class="adr-summary">
+        MadeFlow blijft NL-only, geen i18n-laag nu; toekomstige route = gerichte AI-veeg + content-vertaalveld; schrijfnorm "hele zin met placeholder" als zachte conventie
+      </p>
+      <div class="adr-rules">
+        <strong>Regel 1:</strong> MadeFlow is NL-only, er komt nu geen i18n-laag. <strong>Regel 2:</strong> de toekomstige route bij een niet-NL klant is een gerichte AI-veeg, geen boy-scout meepakken. <strong>Regel 3:</strong> schrijfnorm voor nieuwe user-facing teksten (hele zin met placeholder).
+      </div>
+      <div class="adr-meta">
+        <span></span>
+        <a href="0010-nl-only-i18n-uitgesteld.md">lees ADR →</a>
+      </div>
+    </div>
+
+    <!-- ADR-0011 -->
+    <div class="adr-card adr-card--accepted">
+      <div class="adr-head">
+        <span class="adr-num">ADR-0011</span>
+        <span class="adr-status adr-status--accepted">Geaccepteerd</span>
+      </div>
+      <div class="adr-title">Secret-management met SOPS + age</div>
+      <div class="adr-date">2026-06-20</div>
+      <p class="adr-summary">
+        Platform-secrets versleuteld in git met SOPS+age (host-decrypt bij deploy, age-key per omgeving, 3 recipients, make-target-interface); Vault/Doppler en webscherm afgewezen
+      </p>
+      <div class="adr-rules">
+        <strong>Regel 1:</strong> Host-decrypt bij deploy, niet in de container. <strong>Regel 2:</strong> age-key op de server, gescheiden per omgeving. <strong>Regel 3:</strong> Drie soorten recipients, backup offline. <strong>Regel 4:</strong> Interface = make-targets, geen webscherm. <strong>Regel 5:</strong> Fail-closed bij deploy.
+      </div>
+      <div class="adr-meta">
+        <span></span>
+        <a href="0011-secret-management-sops-age.md">lees ADR →</a>
+      </div>
+    </div>
+
+    <!-- ADR-0012 -->
+    <div class="adr-card adr-card--accepted">
+      <div class="adr-head">
+        <span class="adr-num">ADR-0012</span>
+        <span class="adr-status adr-status--accepted">Geaccepteerd</span>
+      </div>
+      <div class="adr-title">Provider-agnostische mail-laag (Mailgun → Postmark)</div>
+      <div class="adr-date">2026-06-25</div>
+      <p class="adr-summary">
+        Transactionele mail van Mailgun naar Postmark + provider-agnostische ontvangkant via Anymail's tracking-signaal; globale EMAIL_PROVIDER-default + per-tenant override (canary), additieve velden, fail-closed webhook, structured-first bounce-classificatie; dedicated IP en eigen JSON/HMAC-parsing afgewezen
+      </p>
+      <div class="adr-rules">
+        <strong>Regel 1:</strong> Postmark als transactionele provider, Mailgun blijft tijdens de cutover. <strong>Regel 2:</strong> Provider-agnostische ontvangkant via Anymail's tracking-signaal. <strong>Regel 3:</strong> Globale <code>EMAIL_PROVIDER</code>-default + per-tenant override. <strong>Regel 4:</strong> Additieve velden, geen rename. <strong>Regel 5:</strong> Fail-closed webhook in een eigen subclass. <strong>Regel 6:</strong> Transactional stream + structured-first bounce-classificatie.
+      </div>
+      <div class="adr-meta">
+        <span></span>
+        <a href="0012-mail-provider-agnostisch.md">lees ADR →</a>
+      </div>
+    </div>
+
+    <!-- ADR-0013 -->
+    <div class="adr-card adr-card--accepted">
+      <div class="adr-head">
+        <span class="adr-num">ADR-0013</span>
+        <span class="adr-status adr-status--accepted">Geaccepteerd</span>
+      </div>
+      <div class="adr-title">Dedicated OvenScreen-device-auth voor een GET-only productieroute</div>
+      <div class="adr-date">2026-09-02</div>
+      <p class="adr-summary">
+        Dedicated <code>OvenScreen</code>-credential voor precies één GET-route; eigen principal, tenantgescope hashlookup, generieke 401, revocation en read-only requestpad zonder de globale session-only DRF-default te verbreden
+      </p>
+      <div class="adr-rules">
+        <strong>Regel 1:</strong> één eigen authenticatieschema op één GET-route. <strong>Regel 2:</strong> een dedicated device en principal. <strong>Regel 3:</strong> secret wordt eenmalig uitgegeven en alleen gehasht opgeslagen. <strong>Regel 4:</strong> hosttenant en devicetenant moeten exact overeenkomen. <strong>Regel 5:</strong> alle credentialfouten geven dezelfde 401. <strong>Regel 6:</strong> authenticator en GET-view schrijven niets. <strong>Regel 7:</strong> logging stopt vóór de credential. <strong>Regel 8:</strong> rotatie gebruikt een opvolgend credentialrecord. <strong>Regel 9:</strong> rollback sluit de uitzondering.
+      </div>
+      <div class="adr-meta">
+        <span></span>
+        <a href="0013-oven-screen-device-auth.md">lees ADR →</a>
+      </div>
+    </div>
+
+    <!-- ADR-0014 -->
+    <div class="adr-card adr-card--proposed">
+      <div class="adr-head">
+        <span class="adr-num">ADR-0014</span>
+        <span class="adr-status adr-status--proposed">Voorgesteld</span>
+      </div>
+      <div class="adr-title">Dagomzet als externe verkoopfactuur in Moneybird</div>
+      <div class="adr-date">2026-09-27</div>
+      <p class="adr-summary">
+        Dagomzet vanaf 1 okt 2026 als Moneybird-externe verkoopfactuur met btw-code en grootboek per regel, betaling per methode (Mollie op tussenrekening-grootboek), documenttype per record, Moneybird-afronding leidend, eindtoets btw-rapport == MadeFlow-verwachting; memoriaal met btw-codes, sales_invoice en herboeken afgewezen
+      </p>
+      <div class="adr-rules">
+        <strong>Regel 1:</strong> dagomzet vanaf 1 oktober 2026 als externe verkoopfactuur. <strong>Regel 2:</strong> Moneybird-afronding is leidend voor de dagomzet. <strong>Regel 3:</strong> documenttype en boekdatum per record. <strong>Regel 4:</strong> factuurregels krijgen hun grootboek. <strong>Regel 5:</strong> de eindtoets is de definitie van klaar.
+      </div>
+      <div class="adr-meta">
+        <span></span>
+        <a href="0014-dagomzet-externe-verkoopfactuur.md">lees ADR →</a>
+      </div>
+    </div>
+
+    <!-- ADR-0015 -->
+    <div class="adr-card adr-card--accepted">
+      <div class="adr-head">
+        <span class="adr-num">ADR-0015</span>
+        <span class="adr-status adr-status--accepted">Deels vervangen door ADR-0016</span>
+      </div>
+      <div class="adr-title">Winkelpagina's op het hoofddomein via een reverse proxy</div>
+      <div class="adr-date">2026-11-02</div>
+      <p class="adr-summary">
+        Winkelpagina's van een bestelmodule-winkel op het hoofddomein via reverse proxy met geheime header; 301 en canonical uit de tenant; deels vervangen door ADR-0016
+      </p>
+      <div class="adr-meta">
+        <span></span>
+        <a href="0015-winkelpaginas-op-het-hoofddomein-via-proxy.md">lees ADR →</a>
+      </div>
+    </div>
+
+    <!-- ADR-0016 -->
+    <div class="adr-card adr-card--accepted">
+      <div class="adr-head">
+        <span class="adr-num">ADR-0016</span>
+        <span class="adr-status adr-status--accepted">Geaccepteerd</span>
+      </div>
+      <div class="adr-title">MadeFlow bruikbaar in Nederlands, Engels, Duits en Frans</div>
+      <div class="adr-date">2026-11-05</div>
+      <p class="adr-summary">
+        Klanten en medewerkers moeten de bestaande webshop, backoffice, kassa en bijbehorende communicatie zelfstandig in EN/DE/FR kunnen gebruiken. Alleen knoppen vertalen is onvoldoende: ook uitleg, fouten, eigen productinhoud, mails en documenten bepalen of een taak lukt. Nederlands blijft beschikbaar en blijft de brontaal. Dit besluit is geen claim dat de ondersteuning al gebouwd, taalkundig beoordeeld of publiek …
+      </p>
+      <div class="adr-meta">
+        <span></span>
+        <a href="0016-meertaligheid.md">lees ADR →</a>
+      </div>
+    </div>
+
+    <!-- ADR-0016 -->
+    <div class="adr-card adr-card--accepted">
+      <div class="adr-head">
+        <span class="adr-num">ADR-0016</span>
+        <span class="adr-status adr-status--accepted">Geaccepteerd</span>
+      </div>
+      <div class="adr-title">Winkelpagina's in de webshop</div>
+      <div class="adr-date">2026-11-07</div>
+      <p class="adr-summary">
+        Winkelpagina's op het bestel-domein in het webshopjasje met één mandje; tenantschakelaar <code>winkel_op_hoofddomein</code> via <code>publiek_domein()</code>; 301 vanaf de website; terugweg = schakelaar aan
+      </p>
+      <div class="adr-meta">
+        <span></span>
+        <a href="0016-winkelpaginas-in-de-webshop.md">lees ADR →</a>
+      </div>
+    </div>
+
+    <!-- ADR-0017 -->
+    <div class="adr-card adr-card--accepted">
+      <div class="adr-head">
+        <span class="adr-num">ADR-0017</span>
+        <span class="adr-status adr-status--accepted">Geaccepteerd</span>
+      </div>
+      <div class="adr-title">De ovenwekker meldt een afgeronde bak op precies één schrijfroute</div>
+      <div class="adr-date">2026-11-14</div>
+      <p class="adr-summary">
+        De ovencredential mag naast de weekroute precies één schrijfroute gebruiken om een afgeronde bak te melden: vier velden, idempotent op bak-id, eigen rem, manifest versie 2 met product-id; vult ADR-0013 aan
+      </p>
+      <div class="adr-rules">
+        <strong>Regel 1:</strong> precies één schrijfroute naast de weekroute. <strong>Regel 2:</strong> alleen een afgeronde bak, en niets anders. <strong>Regel 3:</strong> een bak telt één keer. <strong>Regel 4:</strong> de rem telt elke poging, ook de mislukte. <strong>Regel 5:</strong> manifest versie 2 draagt het product-id. <strong>Regel 6:</strong> de melding is een aanvulling, nooit een voorwaarde. <strong>Regel 7:</strong> rollback sluit alleen de schrijfroute.
+      </div>
+      <div class="adr-meta">
+        <span></span>
+        <a href="0017-ovenwekker-meldt-afgeronde-bak.md">lees ADR →</a>
+      </div>
+    </div>
+
+    <!-- ADR-0018 -->
+    <div class="adr-card adr-card--accepted">
+      <div class="adr-head">
+        <span class="adr-num">ADR-0018</span>
+        <span class="adr-status adr-status--accepted">Geaccepteerd</span>
+      </div>
+      <div class="adr-title">Agent-ingang met een eigen auth-schema op een vaste set agent-routes</div>
+      <div class="adr-date">2026-11-19</div>
+      <p class="adr-summary">
+        Tweede eigen auth-schema <code>Agent</code> voor AI-assistenten, alleen op routes onder <code>/api/v1/agent/</code>, elk geregistreerd; principal is de sleutel (scopes, verloop max 90 dagen, hash-only, maker moet owner blijven); schrijven alleen in twee stappen zonder mail, geld of status; oproeplog als bewuste afwijking van ADR-0013 Regel 6; noodschakelaar in twee lagen
+      </p>
+      <div class="adr-rules">
+        <strong>Regel 1:</strong> één eigen schema, exact <code>Agent</code>. <strong>Regel 2:</strong> de principal is de sleutel, niet de maker. <strong>Regel 3:</strong> alleen op routes onder <code>/api/v1/agent/</code>, elk apart geregistreerd. <strong>Regel 4:</strong> scopes, verloop, hash-only, intrekbaar. <strong>Regel 5:</strong> schrijven alleen in twee stappen, nooit mail, geld of status. <strong>Regel 6:</strong> afwijking van ADR-0013 Regel 6 (geen writes op lezen). <strong>Regel 7:</strong> noodschakelaar in twee lagen.
+      </div>
+      <div class="adr-meta">
+        <span></span>
+        <a href="0018-agent-ingang-eigen-auth-schema.md">lees ADR →</a>
+      </div>
+    </div>
+
+    <!-- ADR-0019 -->
+    <div class="adr-card adr-card--accepted">
+      <div class="adr-head">
+        <span class="adr-num">ADR-0019</span>
+        <span class="adr-status adr-status--accepted">Geaccepteerd</span>
+      </div>
+      <div class="adr-title">Brede agent-sleutel met dagelijkse ontgrendeling en beveiligd logboek</div>
+      <div class="adr-date">2026-11-22</div>
+      <p class="adr-summary">
+        Scope <code>beheer</code> (alles behalve de rode lijst), alleen na dagelijkse TOTP-ontgrendeling met het device van de maker; direct schrijven met terugzetten als uitzondering op ADR-0018 Regel 5, twee stappen blijven voor mail, prijs, status, annuleren en publiceren; klanttekst-rem; logboek alleen-toevoegen met hashketen, nachtelijk anker en controle; app op een databaserol zonder superuser; Regel 8: aparte inkoopsleutel …
+      </p>
+      <div class="adr-rules">
+        <strong>Regel 1:</strong> scope <code>beheer</code>, alles behalve de rode lijst. <strong>Regel 2:</strong> de rode lijst komt in geen enkele sleutel. <strong>Regel 3:</strong> <code>beheer</code> werkt alleen na een dagelijkse TOTP-ontgrendeling. <strong>Regel 4:</strong> uitzondering op ADR-0018 Regel 5, direct schrijven met terugzetten. <strong>Regel 5:</strong> klanttekst-rem. <strong>Regel 6:</strong> beveiligd logboek. <strong>Regel 7:</strong> aparte databaserol voor de app. <strong>Regel 8:</strong> inkoopsleutel, smal en zonder TOTP.
+      </div>
+      <div class="adr-meta">
+        <span></span>
+        <a href="0019-agent-brede-sleutel-ontgrendeling-logboek.md">lees ADR →</a>
+      </div>
+    </div>
+
+    <!-- ADR-0020 -->
+    <div class="adr-card adr-card--accepted">
+      <div class="adr-head">
+        <span class="adr-num">ADR-0020</span>
+        <span class="adr-status adr-status--accepted">Geaccepteerd</span>
+      </div>
+      <div class="adr-title">Een pinpoging is aanbieder-neutraal; een aanbieder is alleen een stekker</div>
+      <div class="adr-date">2026-11-21</div>
+      <p class="adr-summary">
+        Een pinpoging is aanbieder-neutraal: één levensloop, zeven uitspraken, zeven regels over het geld, logboek met één deur voor overgangen; een aanbieder is alleen een stekker (Mollie eerst, CCV volgt); bouwt voort op ADR-0012
+      </p>
+      <div class="adr-rules">
+        <strong>Regel 1:</strong> één model van de pinpoging. <strong>Regel 2:</strong> een aanbieder doet één van zeven uitspraken. <strong>Regel 3:</strong> zeven regels over het geld, voor elke aanbieder. <strong>Regel 4:</strong> de naad ligt onder de beslissingen. <strong>Regel 5:</strong> logboek en één deur voor overgangen. <strong>Regel 6:</strong> namen en kenmerken. <strong>Regel 7:</strong> wat per aanbieder blijft.
+      </div>
+      <div class="adr-meta">
+        <span></span>
+        <a href="0020-pinterminal-aanbieder-neutraal.md">lees ADR →</a>
+      </div>
+    </div>
+
+    <!-- ADR-0021 -->
+    <div class="adr-card adr-card--accepted">
+      <div class="adr-head">
+        <span class="adr-num">ADR-0021</span>
+        <span class="adr-status adr-status--accepted">Geaccepteerd</span>
+      </div>
+      <div class="adr-title">De dagomzet staat eerst als regel in MadeFlow; versturen is een losse stap</div>
+      <div class="adr-date">2026-11-22</div>
+      <p class="adr-summary">
+        De dagomzet en de dagomzet-correctie staan eerst als onveranderlijke regel in MadeFlow en versturen is een losse stap: gewijzigde inhoud is een nieuwe regel tot de eerste verzendpoging, daarna ligt de bron vast en is elke wijziging een correctie; eerst meeschrijven voor elke bakkerij met een koppeling, dan verstuurt Exact vanaf de lijst; facturen, teruglezen en Moneybird later; bouwt voort op ADR-0014 en ADR-0020
+      </p>
+      <div class="adr-rules">
+        <strong>Regel 1:</strong> de boekingsregel. <strong>Regel 2:</strong> sleutel, vervangen, intrekken, vastliggen. <strong>Regel 3:</strong> wie de regel schrijft. <strong>Regel 4:</strong> versturen vanaf de lijst. <strong>Regel 5:</strong> btw. <strong>Regel 6:</strong> de nachtketen, de natelling en de melding. <strong>Regel 7:</strong> in gebruik nemen, en wat bewijs is.
+      </div>
+      <div class="adr-meta">
+        <span></span>
+        <a href="0021-boekingenlijst.md">lees ADR →</a>
+      </div>
+    </div>
+
+    <!-- ADR-0022 -->
+    <div class="adr-card adr-card--accepted">
+      <div class="adr-head">
+        <span class="adr-num">ADR-0022</span>
+        <span class="adr-status adr-status--accepted">Geaccepteerd</span>
+      </div>
+      <div class="adr-title">Eén afspraak per boekhoudpakket</div>
+      <div class="adr-date">2026-11-21</div>
+      <p class="adr-summary">
+        De gedeelde boekhoudlaag praat met één afspraak per pakket (<code>AccountingProvider</code> met <code>Capabilities</code>) in plaats van met takken per pakket; Exact Online is het eerste pakket op de afspraak, Moneybird en SnelStart verhuizen later; het aantal <code>provider ==</code>-takken is bevroren in een test
+      </p>
+      <div class="adr-rules">
+        <strong>Regel 1:</strong> de gedeelde laag praat met één afspraak. <strong>Regel 2:</strong> wat een pakket niet kan staat in <code>Capabilities</code>. <strong>Regel 3:</strong> Exact eerst, de rest verhuist later. <strong>Regel 4:</strong> het protocol beschrijft vorm, geen gedeelde logica.
+      </div>
+      <div class="adr-meta">
+        <span></span>
+        <a href="0022-een-afspraak-per-boekhoudpakket.md">lees ADR →</a>
+      </div>
+    </div>
+
+    <!-- ADR-0023 -->
+    <div class="adr-card adr-card--accepted">
+      <div class="adr-head">
+        <span class="adr-num">ADR-0023</span>
+        <span class="adr-status adr-status--accepted">Geaccepteerd</span>
+      </div>
+      <div class="adr-title">Receptversies: de live tabellen zijn de versie in gebruik, een proef is een snapshot</div>
+      <div class="adr-date">2026-11-25</div>
+      <p class="adr-summary">
+        Receptversies: de live recepttabellen zijn altijd de versie in gebruik (geen lezer verandert), een proef is een snapshot in <code>RecipeVersion</code>; in gebruik nemen schrijft via de bestaande services, met ingangsdatum; elk recept eigen versies; herleidbaarheid via de geldigheid per versie en de bakdatum; schakelaar per bakkerij
+      </p>
+      <div class="adr-meta">
+        <span></span>
+        <a href="0023-receptversies-live-is-in-gebruik.md">lees ADR →</a>
+      </div>
+    </div>
+
+    <!-- ADR-0024 -->
+    <div class="adr-card adr-card--accepted">
+      <div class="adr-head">
+        <span class="adr-num">ADR-0024</span>
+        <span class="adr-status adr-status--accepted">Geaccepteerd</span>
+      </div>
+      <div class="adr-title">Kassa-apparatuur is een stekker; de server beslist, een printbrug voert uit</div>
+      <div class="adr-date">2026-11-27</div>
+      <p class="adr-summary">
+        Kassa-apparatuur is een stekker: de kassa vraagt een handeling (print bon voor soort X, open la), de server kiest de printers en maakt ESC/POS per printerprofiel, een dunne printbrug (eerst in de Android-kassa-app, één per zaak, lease voor reserve) stuurt de bytes over netwerk, USB, Bluetooth of serieel; scherm vervangbaar, geen merkbinding; pinnen blijft ADR-0020; alleen bouwen wat een klant gebruikt
+      </p>
+      <div class="adr-rules">
+        <strong>Regel 1:</strong> de kassa vraagt een handeling, nooit een apparaat. <strong>Regel 2:</strong> de server maakt de bytes, per printerprofiel. <strong>Regel 3:</strong> de printbrug is dun en dom. <strong>Regel 4:</strong> het scherm is vervangbaar. <strong>Regel 5:</strong> wat al een stekkerdoos heeft, blijft daar. <strong>Regel 6:</strong> niets gaat stil verloren. <strong>Regel 7:</strong> alleen bouwen wat een klant gebruikt.
+      </div>
+      <div class="adr-meta">
+        <span></span>
+        <a href="0024-kassa-apparatuur-is-een-stekker.md">lees ADR →</a>
+      </div>
+    </div>
+
+    <!-- ADR-0025 -->
+    <div class="adr-card adr-card--accepted">
+      <div class="adr-head">
+        <span class="adr-num">ADR-0025</span>
+        <span class="adr-status adr-status--accepted">Geaccepteerd</span>
+      </div>
+      <div class="adr-title">Elke vraag bij een product is een keuzelijst</div>
+      <div class="adr-date">2026-11-28</div>
+      <p class="adr-summary">
+        Elke vraag bij een product is een keuzelijst: één bouwsteen (keuzes met optionele meerprijs en getal), de koppeling met het product bepaalt minimum, maximum en herhaling, geen vaste betekenissen in de code en één generiek rapport, antwoorden met de naam van toen, geen voorwaarden of lijsten in lijsten, de bestaande productopties gaan erin op
+      </p>
+      <div class="adr-rules">
+        <strong>Regel 1:</strong> één bouwsteen, de keuzelijst. <strong>Regel 2:</strong> de koppeling bepaalt hoeveel. <strong>Regel 3:</strong> de lijst is het label, het rapport is generiek. <strong>Regel 4:</strong> antwoorden zijn regels met de naam van toen. <strong>Regel 5:</strong> geen voorwaarden, geen lijsten in lijsten. <strong>Regel 6:</strong> één systeem. <strong>Regel 7:</strong> sjablonen.
+      </div>
+      <div class="adr-meta">
+        <span></span>
+        <a href="0025-elke-vraag-bij-een-product-is-een-keuzelijst.md">lees ADR →</a>
+      </div>
+    </div>
+
+    <!-- ADR-0026 -->
+    <div class="adr-card adr-card--accepted">
+      <div class="adr-head">
+        <span class="adr-num">ADR-0026</span>
+        <span class="adr-status adr-status--accepted">Geaccepteerd</span>
+      </div>
+      <div class="adr-title">Een website leest alleen de stekkerdoos; een ontwerp is een map</div>
+      <div class="adr-date">2026-11-29</div>
+      <p class="adr-summary">
+        Een website leest alleen de stekkerdoos: <code>site_gegevens</code> is één request-vrije, platte bron met contract v1 dat alleen groeit; een ontwerp of maatwerk is een map zonder Python die alleen <code>site</code> leest; maatwerk uit de privé-repo; alleen wat al publiek is (consumentenprijs, geen feedbacktekst); zie ook <code>docs/reference/STEKKERDOZEN.md</code>
+      </p>
+      <div class="adr-rules">
+        <strong>Regel 1:</strong> één bron, request-vrij en plat. <strong>Regel 2:</strong> het contract groeit alleen. <strong>Regel 3:</strong> een ontwerp is een map en leest alleen <code>site</code>. <strong>Regel 4:</strong> maatwerk staat nooit in deze code. <strong>Regel 5:</strong> alleen wat al publiek is.
+      </div>
+      <div class="adr-meta">
+        <span></span>
+        <a href="0026-website-leest-alleen-de-stekkerdoos.md">lees ADR →</a>
+      </div>
+    </div>
+
+  </div>
+
+  <p class="section-title">Werkwijze-architectuur in één blik</p>
+
+  <div class="panel" style="margin-top: 0;">
+    <p style="margin-bottom: 12px;"><strong>Drie lagen, elk met eigen doel:</strong></p>
+    <ol style="margin: 0; padding-left: 18px;">
+      <li style="margin-bottom: 8px;"><strong>Procesritueel</strong> (<code>KOMPAS.md</code>, <code>WERKWIJZE.md</code>) — hoe een sessie en commit verloopt. Resume-gate, Trace, Plan, akkoord, implementatie, tests, commit, plan-update.</li>
+      <li style="margin-bottom: 8px;"><strong>Normen</strong> (<code>CLAUDE.md</code> security/quality conventies, deze <strong>ADRs</strong>) — wat de regels zijn voor code en architectuur. Geen ceremoniality, harde grenzen.</li>
+      <li><strong>Enforcement</strong> (<code>pre-commit hooks</code>, <code>architecture_baseline.json</code>, <code>mypy</code>, <code>ruff</code>) — automatische handhaving. Mens vergeet, hook niet.</li>
+    </ol>
+    <p style="margin-top: 12px; font-size: 13px; color: var(--text-muted);">
+      ADRs zijn de brug tussen procesritueel en enforcement: ze leggen vast waarom een hook bestaat of waarom een fase in het ritueel verplicht is. Zonder ADR is een regel hearsay, met ADR is hij audit-trail.
+    </p>
+  </div>
+
+</div>
+</body>
+</html>

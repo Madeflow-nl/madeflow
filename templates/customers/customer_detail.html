@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block title_prefix %}{{ customer.name }} -{% endblock %}
+{% block content %}
+    <link rel="stylesheet"
+          href="{% static 'css/backoffice/customer-detail.css' %}">
+    <link rel="stylesheet" href="{% static 'css/backoffice/bo-modal.css' %}">
+    <link rel="stylesheet"
+          href="{% static 'css/backoffice/customer-tijdlijn.css' %}">
+    <div class="customer-detail-root"
+         x-data="customerDetailTabs('{{ selected_tab }}')"
+         x-init="init()">
+        {% include "customers/_partials/_hero.html" %}
+        {% include "customers/_partials/_tab_bar.html" %}
+        {% comment %} Tab-panel 1: Overzicht (default). Server-rendered-all-tabs +
+           Alpine x-show: alle 5 panels zitten in DOM, Alpine toggle't visibility.
+        {% endcomment %}
+        <div class="tab-panel"
+             data-tab="overzicht"
+             x-show="activeTab === 'overzicht'"
+             x-cloak>{% include "customers/_partials/_tab_overzicht.html" %}</div>
+        {% comment %} Tab-panel 2: Instellingen (vol-formaat klantgroep + overrides +
+           facturatie + account-acties + override-edit-modal via _tab_instellingen.html).
+        {% endcomment %}
+        <div class="tab-panel"
+             data-tab="instellingen"
+             x-show="activeTab === 'instellingen'"
+             x-cloak>{% include "customers/_partials/_tab_instellingen.html" %}</div>
+        {% comment %} Tab-panel 3: Bestellingen (recurring + chip-filter +
+           orders-tabel + paginatie via _tab_bestellingen.html). Querystring-
+           propagation in _orders_tabel.html behoudt ?tab=bestellingen op
+           chip-filter / paginatie / locatie-filter / custom-range form.
+        {% endcomment %}
+        <div class="tab-panel"
+             data-tab="bestellingen"
+             x-show="activeTab === 'bestellingen'"
+             x-cloak>{% include "customers/_partials/_tab_bestellingen.html" %}</div>
+        {% comment %} Tab-panel 4: Facturen (top-10 invoices via _tab_facturen.html). {% endcomment %}
+        <div class="tab-panel"
+             data-tab="facturen"
+             x-show="activeTab === 'facturen'"
+             x-cloak>{% include "customers/_partials/_tab_facturen.html" %}</div>
+        {% comment %} Tab-panel 5: Mail (Mailgun delivery-events via _tab_mail.html, met
+           tab-propagation in filter-form + paginatie + Toon-alle-link).
+        {% endcomment %}
+        <div class="tab-panel"
+             data-tab="mail"
+             x-show="activeTab === 'mail'"
+             x-cloak>{% include "customers/_partials/_tab_mail.html" %}</div>
+        {% comment %} Tab-panel 6: Tijdlijn. Laadt als los verzoek bij de eerste klik
+           (customers:timeline), zodat het query-budget van de pagina niet stijgt.
+        {% endcomment %}
+        <div class="tab-panel"
+             data-tab="tijdlijn"
+             x-show="activeTab === 'tijdlijn'"
+             x-cloak>{% include "customers/_partials/_tab_tijdlijn.html" %}</div>
+        <div class="customer-detail-footer">
+            <a href="{% url 'customers:list' %}" class="bo-btn bo-btn-secondary">{% translate "Terug naar klantoverzicht" %}</a>
+            <button type="button"
+                    class="bo-btn {% if customer.is_archived %}bo-btn-secondary{% else %}bo-btn-danger{% endif %}"
+                    id="customer-archive-btn">
+                {% if customer.is_archived %}
+                    {% translate "Dearchiveren" %}
+                {% else %}
+                    {% translate "Archiveren" %}
+                {% endif %}
+            </button>
+            {% if total_orders == 0 %}
+                <button type="button" class="bo-btn bo-btn-danger" id="customer-delete-btn">
+                    {% translate "Klant verwijderen" %}
+                </button>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}
+{% block extra_js %}
+    {% translate "Klant dearchiveren?" as t_dearchiveren_titel %}
+    {% translate "Klant archiveren?" as t_archiveren_titel %}
+    {% blocktranslate asvar t_dearchiveren_tekst with naam="%(naam)s" %}"{{ naam }}" wordt weer zichtbaar in de klantenlijst.{% endblocktranslate %}
+    {% blocktranslate asvar t_archiveren_tekst with naam="%(naam)s" %}"{{ naam }}" wordt verborgen uit de klantenlijst.{% endblocktranslate %}
+    {% translate "Dearchiveren" as t_dearchiveren %}
+    {% translate "Archiveren" as t_archiveren %}
+    {% translate "Actie mislukt." as t_actie_mislukt %}
+    {% translate "Klant verwijderen" as t_verwijderen_titel %}
+    {% blocktranslate asvar t_verwijderen_tekst with naam="%(naam)s" %}Weet je zeker dat je "{{ naam }}" wilt verwijderen?{% endblocktranslate %}
+    {% translate "Verwijderen" context "klant verwijderen" as t_verwijderen %}
+    {% translate "Verwijderen mislukt." as t_verwijderen_mislukt %}
+    <script src="{% static 'js/mail-actions.js' %}"></script>
+    <script src="{% static 'js/customer-tijdlijn.js' %}"></script>
+    <script>
+    document.addEventListener('alpine:init', () => {
+        // Hash -> tab mapping voor backwards-compat met oude bookmarks zonder
+        // ?tab=-querystring (#account / #instellingen -> instellingen-tab,
+        // #notities -> overzicht-tab). COMMIT_5: server-side redirects krijgen
+        // wel ?tab=, maar bestaande bookmarks van vorige cycle eindigen vaak
+        // op alleen een #-hash.
+        const HASH_TAB_MAP = {
+            'account': 'instellingen',
+            'instellingen': 'instellingen',
+            'notities': 'overzicht',
+            'klantgegevens': 'overzicht',
+        };
+
+        // Edit-mode-store: per card-id een boolean. Cards lezen $store.editModes.X
+        // om te wisselen tussen view en form. Standaard alles dicht; klantmenu
+        // "Gegevens bewerken" zet ?edit=klantgegevens-querystring zodat de
+        // klantgegevens-card direct opent in edit-mode (COMMIT_5c).
+        Alpine.store('editModes', {
+            klantgegevens: false,
+            notities: false,
+        });
+
+        Alpine.data('customerDetailTabs', (initialTab) => ({
+            activeTab: initialTab || 'overzicht',
+            switchTab(tab) {
+                // Sluit override-edit-modal als die open staat zodat hij niet
+                // over een andere tab heen blijft hangen. Defensief: store kan
+                // ongeinitialiseerd zijn (bv. klant zonder webshop-account).
+                if (Alpine.store('overrideModal')) {
+                    Alpine.store('overrideModal').close?.();
+                }
+                this.activeTab = tab;
+                const url = new URL(window.location);
+                url.searchParams.set('tab', tab);
+                history.pushState({}, '', url);
+            },
+            init() {
+                window.addEventListener('popstate', () => {
+                    const params = new URLSearchParams(window.location.search);
+                    this.activeTab = params.get('tab') || 'overzicht';
+                });
+                // Bookmark-compat: bij page-load zonder ?tab= maar wel #hash,
+                // switch naar de tab waar het anchor leeft. Idempotent (alleen
+                // op page-load, niet bij interne tab-switches). $nextTick zodat
+                // we niet vechten met browser-native hash-jump.
+                this.$nextTick(() => {
+                    const params = new URLSearchParams(window.location.search);
+                    if (!params.has('tab')) {
+                        const hash = window.location.hash.slice(1);
+                        if (hash && HASH_TAB_MAP[hash] && document.getElementById(hash)) {
+                            this.activeTab = HASH_TAB_MAP[hash];
+                        }
+                    }
+                    // Edit-mode-querystring (?edit=klantgegevens) opent de card
+                    // direct in edit-mode. Whitelist via Alpine.store('editModes').
+                    const editParam = params.get('edit');
+                    if (editParam && editParam in Alpine.store('editModes')) {
+                        Alpine.store('editModes')[editParam] = true;
+                    }
+                    // Scroll-herstel na een PRG-redirect (bv. een korting-toggle die
+                    // direct opslaat): zet de pagina terug op de bewaarde positie
+                    // PAS NADAT de juiste tab gerenderd is, anders klopt de hoogte
+                    // niet. Bewaren gebeurt in de submit-listener hieronder. Patroon
+                    // gelijk aan templates/settings/_tab_tijdsblokken.html.
+                    const savedScroll = sessionStorage.getItem('customer_detail_scroll');
+                    if (savedScroll !== null) {
+                        window.scrollTo({ top: parseInt(savedScroll, 10), left: 0, behavior: 'instant' });
+                        sessionStorage.removeItem('customer_detail_scroll');
+                    }
+                });
+            },
+        }));
+    });
+    </script>
+    <script>
+    (function() {
+        var csrf = document.querySelector('[name=csrfmiddlewaretoken]');
+        if (!csrf) csrf = document.cookie.match(/csrftoken=([^;]+)/);
+        var token = csrf ? (csrf.value || csrf[1]) : '';
+        var name = '{{ customer.name|escapejs }}';
+        var isArchived = {{ customer.is_archived|yesno:"true,false" }};
+
+        // Archive button
+        var archiveBtn = document.getElementById('customer-archive-btn');
+        if (archiveBtn) {
+            archiveBtn.addEventListener('click', function() {
+                var title = isArchived ? '{{ t_dearchiveren_titel|escapejs }}' : '{{ t_archiveren_titel|escapejs }}';
+                var desc = (isArchived ? '{{ t_dearchiveren_tekst|escapejs }}' : '{{ t_archiveren_tekst|escapejs }}').split('%(naam)s').join(name);
+                var confirmText = isArchived ? '{{ t_dearchiveren|escapejs }}' : '{{ t_archiveren|escapejs }}';
+                function doArchive() {
+                    fetch('{% url "customers:customer_archive_api" customer.pk %}', {
+                        method: 'POST',
+                        headers: {'X-CSRFToken': token},
+                        credentials: 'same-origin'
+                    }).then(function(resp) {
+                        if (resp.ok) { window.location.reload(); }
+                        else { alert('{{ t_actie_mislukt|escapejs }}'); }
+                    }).catch(function() { alert('{{ t_actie_mislukt|escapejs }}'); });
+                }
+                if (typeof showConfirm === 'function') {
+                    showConfirm({ title: title, desc: desc, confirmText: confirmText, danger: !isArchived, onConfirm: doArchive });
+                } else if (confirm(desc)) {
+                    doArchive();
+                }
+            });
+        }
+
+        // Delete button
+        var btn = document.getElementById('customer-delete-btn');
+        if (!btn) return;
+        btn.addEventListener('click', function() {
+            function doDelete() {
+                fetch('{% url "customers:customer_delete_api" customer.pk %}', {
+                    method: 'POST',
+                    headers: {'X-CSRFToken': token},
+                    credentials: 'same-origin'
+                }).then(function(resp) {
+                    return resp.json().then(function(data) { return {ok: resp.ok, data: data}; });
+                }).then(function(r) {
+                    if (r.ok) {
+                        window.location.href = '{% url "customers:list" %}';
+                    } else {
+                        alert(r.data.message || '{{ t_verwijderen_mislukt|escapejs }}');
+                    }
+                }).catch(function() {
+                    alert('{{ t_verwijderen_mislukt|escapejs }}');
+                });
+            }
+            if (typeof showConfirm === 'function') {
+                showConfirm({
+                    title: '{{ t_verwijderen_titel|escapejs }}',
+                    desc: '{{ t_verwijderen_tekst|escapejs }}'.split('%(naam)s').join(name),
+                    confirmText: '{{ t_verwijderen|escapejs }}',
+                    danger: true,
+                    onConfirm: doDelete
+                });
+            } else if (confirm('{{ t_verwijderen_tekst|escapejs }}'.split('%(naam)s').join(name))) {
+                doDelete();
+            }
+        });
+    })();
+    </script>
+    <script>
+    // PRG scroll-behoud + autosave-toggles. Bij een opslaan-redirect (o.a. de
+    // korting-schakelaars in de facturatie-tabel) bewaren we scrollY zodat de
+    // pagina niet naar boven 'schiet'. Het terugzetten gebeurt in de Alpine-init
+    // hierboven (na tab-render). Canoniek patroon: settings/_tab_tijdsblokken.html.
+    (function () {
+        if ('scrollRestoration' in history) {
+            history.scrollRestoration = 'manual';
+        }
+        document.querySelectorAll('form').forEach(function (form) {
+            form.addEventListener('submit', function () {
+                sessionStorage.setItem('customer_detail_scroll', String(window.scrollY));
+            });
+        });
+        // Autosave-toggle: omklappen verstuurt direct zijn eigen mini-form.
+        // requestSubmit() (niet form.submit()) zodat het submit-event vuurt en de
+        // scrollY-listener hierboven draait.
+        document.querySelectorAll('.js-autosave-toggle').forEach(function (toggle) {
+            toggle.addEventListener('change', function () {
+                if (toggle.form) {
+                    toggle.form.requestSubmit();
+                }
+            });
+        });
+    })();
+    </script>
+{% endblock %}

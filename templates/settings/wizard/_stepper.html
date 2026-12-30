@@ -1,0 +1,31 @@
+{% load i18n %}
+<nav class="sw-stepper"
+     aria-label="{% translate 'Stappen' %}"
+     x-data="{ open: false }">
+    <p class="sw-stepper-kicker">{% translate "Boekhouding inrichten" %}</p>
+    <button type="button"
+            class="sw-stepper-toggle"
+            aria-controls="sw-steps"
+            :aria-expanded="open.toString()"
+            @click="open = !open">{% blocktranslate %}Stap {{ number }} van {{ total }}{% endblocktranslate %}</button>
+    <ol class="sw-steps" id="sw-steps" :class="open && 'is-open'">
+        {% for item in stepper %}
+            <li class="sw-step{% if item.current %} is-current{% elif item.done %} is-done{% endif %}">
+                {% if item.url and not item.current %}
+                    <a href="{{ item.url }}">
+                        <span class="sw-step-num" aria-hidden="true">{{ item.number }}</span>
+                        {{ item.label }}
+                        {% if item.done %}
+                            <span class="sr-only">{% translate "(klaar)" %}</span>
+                        {% endif %}
+                    </a>
+                {% else %}
+                    <span {% if item.current %}aria-current="step"{% endif %}>
+                        <span class="sw-step-num" aria-hidden="true">{{ item.number }}</span>
+                        {{ item.label }}
+                    </span>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ol>
+</nav>

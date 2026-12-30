@@ -1,0 +1,21 @@
+{# Eén filmstap in het hulppaneel (includes/_hulp_scherm.html). Tekst komt uit film.json (Nederlands). #}
+<button type="button"
+        class="hulp-stap"
+        data-hulp-stap="{{ s.id }}"
+        data-start="{{ s.start|stringformat:"s" }}"
+        data-url="{{ s.url }}"
+        data-hoofdstuk="{{ s.hoofdstuk }}">
+    <span class="hulp-stap__beeld">
+        {% if s.beeld %}<img src="{{ s.beeld }}" alt="" loading="lazy">{% endif %}
+        <span class="hulp-stap__speel" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+            </svg>
+        </span>
+    </span>
+    <span class="hulp-stap__tekst">
+        <b>{{ s.kop }}</b>
+        <small>{{ s.zin }}</small>
+        <span class="hulp-stap__tijd" data-tijd="{{ s.start|stringformat:"s" }}">{{ s.hoofdstuk }}</span>
+    </span>
+</button>

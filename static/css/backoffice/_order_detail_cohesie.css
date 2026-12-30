@@ -1,0 +1,401 @@
+/* Order-detail cohesie + veld-verrijking.
+ *
+ * Nieuwe module (PLAN_ORDER_DETAIL_COHESIE). Alle nieuwe styling voor de
+ * order-detailpagina landt HIER, niet in `_order_detail_layout.css` (dat
+ * staat op zijn architecture-baseline van 898 regels en mag netto niet
+ * groeien, ADR-0001). Geladen NA `_order_detail_layout.css` in base.html,
+ * zodat overrides via source-order winnen zonder specificity-hacks.
+ *
+ * Visueel anker: docs/reference/preview/order-detail-volledig-na.html
+ */
+
+/* ── COMMIT_1: titel-status-pill harmoniseren ──────────────────────────
+ * Grootte/vorm/spacing hier; de kleur per status blijft van de badge--*-
+ * class (orders-list.css). `.page-title` ervoor verhoogt specificity zodat
+ * dit de 9px-tabelbadge overstemt zonder de kleur te raken. */
+.page-title .order-detail-status-pill {
+  font: 700 11px var(--font-ui);
+  padding: 3px 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  vertical-align: middle;
+  margin-left: 10px;
+}
+/* Status-pill als getinte chip met border in de statuskleur. De badge--*
+ * regels staan in orders-list.css, dat op de detailpagina NIET geladen wordt
+ * (alleen op de lijst); daarom hier expliciet, afgeleid van de statuskleur.
+ * Geldt voor mobiel en desktop. */
+.order-detail-status-pill.badge--accent {
+  background: color-mix(in srgb, var(--color-accent) 14%, #fff);
+  border-color: color-mix(in srgb, var(--color-accent) 55%, #fff);
+  color: var(--color-text-accent);
+}
+.order-detail-status-pill.badge--warning {
+  background: color-mix(in srgb, var(--color-warning) 14%, #fff);
+  border-color: color-mix(in srgb, var(--color-warning) 55%, #fff);
+  color: color-mix(in srgb, var(--color-warning) 80%, #000);
+}
+.order-detail-status-pill.badge--success,
+.order-detail-status-pill.badge--success-light {
+  background: var(--green-light-bg);
+  border-color: color-mix(in srgb, var(--color-success) 55%, #fff);
+  color: var(--green-dark);
+}
+.order-detail-status-pill.badge--danger {
+  background: color-mix(in srgb, var(--color-error) 12%, #fff);
+  border-color: color-mix(in srgb, var(--color-error) 50%, #fff);
+  color: color-mix(in srgb, var(--color-error) 80%, #000);
+}
+.order-detail-status-pill.badge--neutral {
+  background: var(--color-background-dark);
+  border-color: var(--color-border);
+  color: var(--color-text-light);
+}
+/* Bestelnummer breekt nooit op de interne koppeltekens (#BLU-2026-0004
+ * blijft een geheel; de titel breekt hooguit netjes na "Bestelling"). */
+.page-title__num {
+  white-space: nowrap;
+}
+
+/* ── Mobiel: header + tabbar opgeruimd (<= 768px) ──────────────────────
+ * 1. De toolbar-divider heeft alleen zin op één rij; op mobiel wrapt de
+ *    toolbar, dus de verticale divider zou als los streepje achterblijven.
+ * 2. De status-pill (inline in de titel op desktop) zakt op mobiel naar een
+ *    eigen regel onder de titel, zodat hij niet los naast een afgebroken
+ *    nummer-fragment hangt. */
+@media (max-width: 768px) {
+  .order-detail-tabbar .order-detail-toolbar__divider {
+    display: none;
+  }
+  /* Compactere titel zodat "Bestelling #<nummer>" op één regel past (id-scope
+   * overstemt de globale .page-title 1.5rem uit main.css). */
+  #order-detail-root .page-title {
+    font-size: 20px;
+  }
+  #order-detail-root .page-title__label {
+    display: block;
+  }
+  #order-detail-root .page-title .order-detail-status-pill {
+    margin-left: 0;
+    margin-top: 6px;
+  }
+}
+
+/* ── COMMIT_1: Opmerkingen-kaart krijgt nadruk ─────────────────────────
+ * Accent-border + getinte kop + stip, zodat de belangrijke opmerkingen
+ * eruit springen. De kop krijgt dezelfde compacte 11px-uppercase stijl als
+ * de info/payment-koppen (hier herhaald omdat de remarks-card niet in de
+ * gedeelde regel van het layout-bestand zit). */
+.order-detail-remarks-card {
+  border: 1.5px solid var(--color-accent);
+  box-shadow: 0 2px 8px rgba(201, 169, 97, 0.16);
+}
+.order-detail-remarks-card .card-header {
+  padding: 8px 14px;
+  font: 700 11px var(--font-ui);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--color-text-accent);
+  background: rgba(201, 169, 97, 0.12);
+  border-bottom: 1px solid rgba(201, 169, 97, 0.30);
+  justify-content: flex-start;
+  gap: 8px;
+}
+.order-detail-remarks-card .card-header::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  flex: 0 0 auto;
+}
+.order-detail-remarks-card .card-body {
+  padding: 10px 14px;
+}
+
+/* ── COMMIT_1: kaart-straal in de 4/6/8/10-ladder ──────────────────────
+ * Status-track-card stond op 12px (buiten de ladder); gelijk aan de andere
+ * kaarten (10px via --radius-xl). */
+.status-track-card {
+  border-radius: 10px;
+}
+
+/* ── Doorzet-knop als volle balk (op de actieve stap) ──────────────────
+ * De doorzet-stap wordt een volle-breedte balk met de dot links erin, op
+ * dezelfde tijdlijn-as als de andere dots. De balk strekt 8px verder naar
+ * links (negatieve marge + linker-padding) zodat de dot ruimte naast zich
+ * heeft maar op de as blijft. Opake achtergrond verbergt de connector-lijn
+ * binnen de balk; de lijn verbindt alleen met de boven-/onderrand. */
+.status-track__step--bar {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  padding: 0;
+}
+/* Geen connector-lijn BINNEN de balk; de lijn van de vorige stap loopt
+   netjes onder het vorige bolletje door tot de bovenrand van de balk. */
+.status-track__step--bar::before,
+.status-track__step--bar::after {
+  display: none;
+}
+/* Scoped onder --bar zodat dit de globale button[type="submit"]-regel
+   (_buttons.css, goud) overstemt: 0,2,0 > 0,1,1. */
+.status-track__step--bar .status-track__chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: calc(100% + 8px);
+  margin-left: -8px;
+  padding: 7px 12px 7px 7px;
+  background: var(--color-background-light);
+  color: var(--color-text-accent);
+  border: 1px solid var(--color-accent);
+  border-radius: 8px;
+  font-weight: 400;
+  text-align: left;
+}
+.status-track__step--bar .status-track__chip:hover:not(:disabled) {
+  background: var(--color-accent-light);
+}
+.status-track__step--bar .status-track__chip .status-track__dot {
+  flex: 0 0 auto;
+}
+.status-track__chip-label {
+  font: 600 13px var(--font-ui);
+  color: var(--color-text-accent);
+}
+.status-track__chip-hint {
+  align-self: center;
+  padding-left: 12px;
+  font: 400 11px var(--font-ui);
+  color: var(--color-accent);
+  white-space: nowrap;
+}
+
+/* ── COMMIT_2: kop-toolbar (acties rechtsboven naast de titel) ──────────
+ * Staat als 2e child in `.page-header` (die al flex space-between is), dus
+ * rechts uitgelijnd. Knoppen gebruiken bo-btn-sm; de Meer-dropdown hergebruikt
+ * `.order-detail-dropdown*` uit _order_detail_layout.css. Op smal scherm wrapt
+ * de toolbar onder de titel (volle breedte). */
+.order-detail-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.order-detail-toolbar__divider {
+  width: 1px;
+  align-self: stretch;
+  min-height: 22px;
+  background: var(--color-border-light);
+  margin: 0 2px;
+}
+
+/* De toolbar staat op de tabs-rij (in het verlengde van de tabs), niet naast
+ * de titel. Tabs links, acties rechts, met de tab-onderlijn als gedeelde
+ * basislijn (border verhuist van .tabs naar deze wrapper). */
+.order-detail-tabbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--color-border);
+  margin-bottom: var(--space-xl, 2rem);
+}
+.order-detail-tabbar .tabs {
+  border-bottom: none;
+  margin-bottom: 0;
+}
+.order-detail-tabbar .order-detail-toolbar {
+  padding-bottom: 6px;
+}
+
+@media (max-width: 768px) {
+  .order-detail-tabbar {
+    align-items: stretch;
+  }
+  /* Streep direct onder de tabs (volle breedte), nu de toolbar op mobiel naar
+   * een eigen rij eronder wrapt. Staat ná de desktop `border-bottom: none`, dus
+   * wint op gelijke specificity via source-order. */
+  .order-detail-tabbar .tabs {
+    border-bottom: 1px solid var(--color-border);
+    width: 100%;
+  }
+  .order-detail-tabbar .order-detail-toolbar {
+    width: 100%;
+    padding-bottom: 8px;
+  }
+}
+
+/* ── COMMIT_3: "+ Product toevoegen" onder de bestelregels ──────────────
+ * Contextuele toevoeg-knop direct onder de regel-lijst (hangt aan dezelfde
+ * openProductModal() als de oude toolbar-knop). Dashed accent-stijl gelijk
+ * aan de status-chip-familie. */
+.add-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: 12px;
+  padding: 10px;
+  border: 1.5px dashed var(--color-accent);
+  border-radius: 8px;
+  background: rgba(201, 169, 97, 0.06);
+  color: var(--color-text-accent);
+  font: 600 13px var(--font-ui);
+  cursor: pointer;
+}
+.add-line:hover {
+  background: rgba(201, 169, 97, 0.12);
+}
+
+/* ── COMMIT_4: bestelregel-detail (opties + persoonlijke tekst) ─────────
+ * Chips onder naam/sku per regel. Opt-chip neutraal, text-chip in de
+ * accent-familie zodat een persoonlijke tekst opvalt. */
+.line__extra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 4px;
+}
+.opt-chip {
+  font: 600 10px var(--font-ui);
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--color-background-dark);
+  color: var(--color-text-light);
+}
+.text-chip {
+  font: 600 10px var(--font-ui);
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: rgba(201, 169, 97, 0.16);
+  color: var(--color-text-accent);
+  border: 1px solid var(--color-accent);
+}
+.text-chip__label {
+  opacity: 0.75;
+}
+
+/* ── COMMIT_5: info-kaart "Ja"-indicator (bv. factuur gewenst) ──────────── */
+.tag-yes {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: 600 11px var(--font-ui);
+  color: var(--green-dark);
+}
+.tag-yes::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-success);
+}
+/* Amber indicator voor "actie nodig" (bv. factuur nog niet aangemaakt/verstuurd) */
+.tag-todo {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: 600 11px var(--font-ui);
+  color: var(--color-warning);
+}
+.tag-todo::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-warning);
+}
+
+/* ── COMMIT_6: betaal-uitsplitsing (betaald + nog bij te betalen) ──────── */
+.pay-row--paid {
+  margin-top: 6px;
+}
+.pay-row--due {
+  color: var(--color-error);
+  font-weight: 700;
+}
+.pay-row--due .pay-row__label {
+  color: var(--color-error);
+}
+
+/* ── COMMIT_7: annulering/refund-notitie onder de banner ──────────────── */
+.order-detail-cancel-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  background: rgba(193, 122, 107, 0.07);
+  border: 1px solid rgba(193, 122, 107, 0.30);
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  font: 400 13px var(--font-ui);
+}
+.order-detail-cancel-note__title {
+  font-weight: 700;
+  color: var(--color-error);
+}
+.order-detail-cancel-note__reason {
+  color: var(--color-text);
+}
+.order-detail-cancel-note__refund {
+  color: var(--color-text-light);
+  font-size: 12px;
+}
+
+/* ── COMMIT_8: statushistorie in de Logs-tab ──────────────────────────── */
+.order-detail-statuslog-card .card-header {
+  padding: 8px 14px;
+  font: 700 11px var(--font-ui);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--color-text-light);
+}
+.order-detail-statuslog-card .card-body {
+  padding: 10px 14px;
+}
+.order-detail-statuslog {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+.order-detail-statuslog__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--color-border-light);
+  font: 400 12px var(--font-ui);
+}
+.order-detail-statuslog__row:last-child {
+  border-bottom: none;
+}
+.order-detail-statuslog__time {
+  color: var(--color-text-light);
+  font-size: 11px;
+  min-width: 96px;
+}
+.order-detail-statuslog__change {
+  color: var(--color-text);
+}
+.order-detail-statuslog__by {
+  color: var(--color-text-light);
+  font-size: 11px;
+}
+.order-detail-statuslog__reason {
+  color: var(--color-text-light);
+  font-style: italic;
+  width: 100%;
+}
+.order-detail-statuslog__empty {
+  color: var(--color-text-light);
+  font-style: italic;
+  font-size: 12px;
+  padding: 4px 0;
+}

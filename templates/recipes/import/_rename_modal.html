@@ -1,0 +1,47 @@
+{% comment %}Hernoem-modal (COMMIT_3b): het nieuwe-naam-veld opent hier bij klik op 'hernoemen'.
+Gedeeld door hoofdrecept + component + los sub-recept (renameModal.kind). Losse partial om de
+controle-template onder de size-backstop te houden (ADR-0007); draait in dezelfde Alpine-scope
+als recipe_import_review.html (Django-include = inline, deelt x-data).{% endcomment %}
+<div class="ri-modal-overlay"
+     x-show="renameModal.open"
+     x-cloak
+     @keydown.escape.window="closeRename()"
+     @click.self="closeRename()">
+    <div class="ri-modal"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="ri-rename-title">
+        <h2 class="ri-modal-title"
+            id="ri-rename-title"
+            x-text="renameModal.conflict ? 'Apart houden - hernoemen' : 'Naam aanpassen'"></h2>
+        <p class="ri-modal-body" x-show="renameModal.conflict" x-cloak>
+            Dezelfde naam kan niet (die bestaat al). Geef 'm een andere naam, dan houd je
+            zowel het bestaande als deze import.
+        </p>
+        <p class="ri-modal-body" x-show="!renameModal.conflict" x-cloak>
+            Geef dit recept een andere naam voor je het importeert. Een naam die al bestaat
+            kan niet - kies dan een variant.
+        </p>
+        <input type="text"
+               class="ri-rename-input"
+               x-model="renameModal.value"
+               @keydown.enter="confirmRename()"
+               x-ref="renameInput"
+               x-effect="renameModal.open && $nextTick(() => $refs.renameInput.focus())"
+               aria-label="Nieuwe naam">
+        <p class="ri-msg-error"
+           x-show="renameModal.error"
+           x-cloak
+           x-text="renameModal.error"></p>
+        <div class="ri-modal-actions">
+            <button type="button"
+                    class="ri-btn"
+                    :disabled="renameModal.busy"
+                    @click="closeRename()">Annuleren</button>
+            <button type="button"
+                    class="ri-btn ri-btn-primary"
+                    :disabled="renameModal.busy || !renameModal.value.trim()"
+                    @click="confirmRename()">Hernoemen</button>
+        </div>
+    </div>
+</div>

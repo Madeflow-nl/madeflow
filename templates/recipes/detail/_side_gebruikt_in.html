@@ -1,0 +1,38 @@
+{# Zijpaneel-kaart 4: Gebruikt in (klikbare regels, read-only). #}
+{% load i18n %}
+{# Eén of meer (klikproef 9 dec: "1 producten"), zoals _qv_ingredient.html. #}
+{% translate "1 product" as t_product_een %}
+{% blocktranslate asvar t_producten with aantal="%(aantal)s" %}{{ aantal }} producten{% endblocktranslate %}
+{% blocktranslate asvar t_recept_een with aantal="%(aantal)s" %}{{ aantal }} recept{% endblocktranslate %}
+{% blocktranslate asvar t_recepten with aantal="%(aantal)s" %}{{ aantal }} recepten{% endblocktranslate %}
+<div class="card">
+    <div class="card-header">
+        <span>{% translate "Gebruikt in" %}</span>
+    </div>
+    <div class="card-body">
+        <p class="rd-use-group"
+           x-text="sideUsedIn().products.length === 1 ? '{{ t_product_een|escapejs }}' : '{{ t_producten|escapejs }}'.split('%(aantal)s').join(sideUsedIn().products.length)">
+        </p>
+        <template x-for="product in sideUsedIn().products" :key="'p' + product.id">
+            <a class="rd-use-link" :href="'/products/' + product.id + '/bewerken/'">
+                <span x-text="product.name"></span>
+                <span class="rd-use-link__arrow">&rsaquo;</span>
+            </a>
+        </template>
+        <template x-if="!sideUsedIn().products.length">
+            <p class="rd-use-empty">{% translate "geen product gekoppeld aan dit recept" %}</p>
+        </template>
+        <p class="rd-use-group"
+           x-text="(sideUsedIn().recipes.length === 1 ? '{{ t_recept_een|escapejs }}' : '{{ t_recepten|escapejs }}').split('%(aantal)s').join(sideUsedIn().recipes.length)">
+        </p>
+        <template x-for="parent in sideUsedIn().recipes" :key="'r' + parent.id">
+            <a class="rd-use-link" :href="'/recipes/' + parent.id + '/'">
+                <span x-text="parent.name"></span>
+                <span class="rd-use-link__arrow">&rsaquo;</span>
+            </a>
+        </template>
+        <template x-if="!sideUsedIn().recipes.length">
+            <p class="rd-use-empty">{% translate "geen ander recept gebruikt dit recept" %}</p>
+        </template>
+    </div>
+</div>

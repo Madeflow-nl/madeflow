@@ -1,0 +1,86 @@
+{% extends "emails/base_email.html" %}
+{% load i18n mail_taal %}
+{# Inloglink-mail: bevat een directe login-link, dus geen e-mailvoorkeuren-/afmeld-knop (footer-matrix). #}
+{% block email_footer_actions %}{% endblock %}
+{% block preheader %}
+    {{ preheader|default:"Welkom terug! Klik om in te loggen, de link is 15 minuten geldig." }}
+{% endblock %}
+{% block content %}
+    <table role="presentation"
+           cellpadding="0"
+           cellspacing="0"
+           border="0"
+           align="center"
+           style="margin: 0 auto 6px">
+        <tr>
+            {% if welcome_image_url %}
+                <td valign="middle" style="padding-right: 14px">
+                    <img src="{{ welcome_image_url }}"
+                         alt="{{ bakkerij_naam }}"
+                         width="68"
+                         height="68"
+                         style="width: 68px;
+                                height: 68px;
+                                border-radius: 6px;
+                                object-fit: cover;
+                                display: block;
+                                border: 3px solid {{ bg_light }}">
+                </td>
+            {% endif %}
+            <td valign="middle" style="text-align: left">
+                <h2 style="margin: 0 0 6px 0;
+                           font-family: {{ font_heading }};
+                           font-style: {{ font_heading_style }};
+                           font-size: 26px;
+                           line-height: 1.05;
+                           color: {{ text_accent }}">{{ aanhef }}</h2>
+                <p style="margin: 0;
+                          font-family: {{ font_body }};
+                          font-size: 14px;
+                          line-height: 1.6;
+                          color: {{ text_light }}">
+                    {% mailtaal %}
+                        {% translate "Wat fijn dat je er weer bent!" %}
+                    {% endmailtaal %}
+                </p>
+            </td>
+        </tr>
+    </table>
+    <p style="margin: 18px 0 0 0;
+              font-family: {{ font_body }};
+              font-size: 15px;
+              line-height: 1.6;
+              text-align: center;
+              color: {{ text }}">
+        {% mailtaal %}
+            {% translate "Log direct in via de knop hieronder." %}
+            <br>
+            {% translate "Je hebt geen wachtwoord nodig." %}
+        {% endmailtaal %}
+    </p>
+{% endblock %}
+{% block cta %}
+    {% mailtaal %}
+        {% translate "Inloggen en bestellen" as t_inloggen %}
+    {% endmailtaal %}
+    {% include "emails/components/_cta_button.html" with cta_url=magic_url cta_text=t_inloggen %}
+{% endblock %}
+{% block extra_content %}
+    <p style="margin: 8px 0 0 0;
+              font-family: {{ font_body }};
+              font-size: 13px;
+              line-height: 1.6;
+              text-align: center;
+              color: {{ text_light }}">
+        {% mailtaal %}
+            {% translate "De link is 15 minuten geldig. Niet aangevraagd? Negeer deze mail." %}
+        {% endmailtaal %}
+    </p>
+{% endblock %}
+{% block email_footer_reason %}
+    {% mailtaal %}
+        {% blocktranslate trimmed with bakkerij=bakkerij_naam %}
+            Je ontvangt deze e-mail omdat er een inloglink is aangevraagd voor je account bij {{ bakkerij }}.
+        {% endblocktranslate %}
+    {% endmailtaal %}
+{% endblock %}

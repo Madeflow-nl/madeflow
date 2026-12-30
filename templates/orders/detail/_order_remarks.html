@@ -1,0 +1,49 @@
+{% comment %}
+Opmerkingen-card (geextraheerd uit _order_info_card.html in COMMIT_R1).
+Wordt nu apart in main-col gerendered onder de bestelregels.
+Alpine-bindings (remarks, remarksSyncError, savingRemarks, saveRemarks)
+blijven werken via de bestaande orderDetail x-data op order-detail-root.
+
+Lezers (staff_level < 20) zien de fallback bo-remark-card in _order_info_card.html.
+{% endcomment %}
+{% load i18n %}
+{% translate "Opslaan" as t_opslaan %}
+{% translate "Opslaan..." as t_opslaan_bezig %}
+{% if staff_level >= 20 %}
+    <div class="card order-detail-remarks-card">
+        <div class="card-header">{% translate "Opmerkingen" %}</div>
+        <div class="card-body">
+            <div id="remarks-error-banner"
+                 class="order-detail-remarks-error"
+                 x-show="remarksSyncError"
+                 x-cloak>
+                <div class="order-detail-remarks-error-inner">
+                    <span class="order-detail-remarks-error-text">
+                        {% translate "WooCommerce sync mislukt." %} <span id="remarks-sync-error-message" x-text="remarksSyncError"></span>
+                    </span>
+                    <button type="button"
+                            class="bo-btn bo-btn-secondary bo-btn-sm"
+                            @click="retryRemarksSync()">{% translate "Opnieuw proberen" %}</button>
+                </div>
+            </div>
+            <textarea id="remarks-textarea"
+                      class="form-input order-detail-remarks-textarea"
+                      rows="4"
+                      maxlength="5000"
+                      x-model="remarks">{{ order.notes|default:"" }}</textarea>
+            <div class="order-detail-remarks-footer">
+                <small class="order-detail-remarks-count"
+                       :class="{ 'order-detail-remarks-count--warning': remarksNearLimit }">
+                    <span id="remarks-char-count" x-text="remarksCharCount">0</span> {% translate "/ 5000 tekens" %}
+                </small>
+                <button type="button"
+                        class="bo-btn bo-btn-primary bo-btn-sm"
+                        @click="saveRemarks()"
+                        :disabled="savingRemarks"
+                        x-text="savingRemarks ? '{{ t_opslaan_bezig|escapejs }}' : '{{ t_opslaan|escapejs }}'">
+                    {{ t_opslaan }}
+                </button>
+            </div>
+        </div>
+    </div>
+{% endif %}

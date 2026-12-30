@@ -1,0 +1,134 @@
+/* ========================================
+   Demo Modal
+   ======================================== */
+
+.demo-modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 1200;
+  align-items: center;
+  justify-content: center;
+  animation: demo-modal-fade-in 150ms ease-out;
+}
+
+.demo-modal-overlay.demo-modal-visible {
+  display: flex;
+}
+
+@keyframes demo-modal-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.demo-modal {
+  background: var(--color-background-light);
+  border-radius: 10px;
+  max-width: 700px;
+  width: calc(100% - 32px);
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
+  animation: demo-modal-slide-in 150ms ease-out;
+}
+
+@keyframes demo-modal-slide-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.demo-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px 0;
+}
+
+.demo-modal-title {
+  font-family: var(--font-heading);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--color-text-accent);
+  margin: 0;
+}
+
+.demo-modal-close {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--color-text-light);
+  padding: 4px;
+  border-radius: 6px;
+  line-height: 1;
+  font-size: 22px;
+}
+
+.demo-modal-close:hover {
+  color: var(--color-text);
+  background: var(--color-border-light);
+}
+
+.demo-modal-content {
+  padding: 16px 24px 24px;
+}
+
+.demo-modal-body {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--color-text);
+}
+
+.demo-modal-body p {
+  margin: 0 0 8px;
+}
+
+/* PDF mode */
+.demo-modal-pdf-wrap {
+  margin-bottom: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--color-background);
+}
+
+.demo-modal-pdf-iframe {
+  display: block;
+  width: 100%;
+  height: 500px;
+  border: none;
+}
+
+.demo-modal-pdf-fallback {
+  padding: 24px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--color-text-light);
+}
+
+.demo-modal-pdf-fallback a {
+  color: var(--color-accent);
+  font-weight: 500;
+}
+
+/* Actions */
+.demo-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 0 24px 20px;
+}
+
+/* Responsive: mobile full-width */
+@media (max-width: 600px) {
+  .demo-modal {
+    max-width: 100%;
+    width: 100%;
+    margin: 16px;
+    border-radius: 10px;
+  }
+
+  .demo-modal-pdf-iframe {
+    height: 60vh;
+  }
+}

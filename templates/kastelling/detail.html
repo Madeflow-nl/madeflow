@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% load static %}
+{% block title_prefix %}
+    {% translate "Telling" %} -
+{% endblock %}
+{% block content %}
+    <link rel="stylesheet" href="{% static 'css/backoffice/kastelling.css' %}">
+    <div class="page-header">
+        <h1 class="page-title">
+            {% blocktranslate with start=telling.periode_start|date:"j F" eind=telling.periode_eind|date:"j F Y" %}Telling {{ start }} t/m {{ eind }}{% endblocktranslate %}
+        </h1>
+        <div>
+            <a href="{% url 'kastelling:pdf' telling.pk %}"
+               class="btn btn-secondary">PDF</a>
+            <a href="{% url 'kastelling:lijst' %}" class="btn btn-secondary">{% translate "Terug naar de lijst" %}</a>
+        </div>
+    </div>
+    <p class="form-hint">
+        {% if telling.aangemaakt_door %}
+            {% blocktranslate trimmed with datum=telling.geteld_op|date:"j F Y, H:i" naam=telling.aangemaakt_door.username %}
+                Vastgelegd op {{ datum }} door {{ naam }}. Deze cijfers staan vast en worden nooit opnieuw berekend.
+            {% endblocktranslate %}
+        {% else %}
+            {% blocktranslate trimmed with datum=telling.geteld_op|date:"j F Y, H:i" %}
+                Vastgelegd op {{ datum }}. Deze cijfers staan vast en worden nooit opnieuw berekend.
+            {% endblocktranslate %}
+        {% endif %}
+    </p>
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Wat er in de kassalade lag" %}</h2>
+        </div>
+        <div class="card-body">
+            {% for regel in regels %}
+                <div class="kt-rij">
+                    <span>{{ regel.label }}</span>
+                    <span class="kt-bedrag">{{ regel.aantal }} x &nbsp; &euro; {{ regel.bedrag }}</span>
+                </div>
+            {% endfor %}
+            <div class="kt-rij kt-rij--totaal">
+                <span>{% translate "Totaal geteld" %}</span>
+                <span class="kt-bedrag kt-bedrag--groot">&euro; {{ telling.totaal_geteld }}</span>
+            </div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Klopte het met de kassa?" %}</h2>
+        </div>
+        <div class="card-body">
+            <div class="kt-rij">
+                <span>{% translate "Startbedrag" %}</span><span class="kt-bedrag">&euro; {{ telling.startbedrag }}</span>
+            </div>
+            <div class="kt-rij">
+                <span>{% translate "Contant binnengekomen volgens MadeFlow" %}</span>
+                <span class="kt-bedrag">+ &euro; {{ telling.systeem_kasgeld }}</span>
+            </div>
+            <div class="kt-rij kt-rij--totaal">
+                <span>{% translate "Verwacht in de kassalade" %}</span><span class="kt-bedrag">&euro; {{ telling.verwacht_in_la }}</span>
+            </div>
+            <div class="kt-rij">
+                <span>{% translate "Werkelijk geteld" %}</span><span class="kt-bedrag">&euro; {{ telling.totaal_geteld }}</span>
+            </div>
+            <div class="kt-verschil{% if boven_grens %} is-boven-grens{% endif %}">
+                <span class="kt-verschil-label">{% translate "Verschil" %}</span>
+                <span class="kt-verschil-bedrag">&euro; {{ telling.verschil }}</span>
+                {% if not boven_grens %}
+                    <p class="form-hint">{% translate "Klopte met de kassa." %}</p>
+                {% endif %}
+                {% if telling.reden %}<p class="form-hint">{{ telling.reden }}</p>{% endif %}
+            </div>
+            <div class="kt-rij">
+                <span>{% translate "Naar de bank gebracht" %}</span>
+                <span class="kt-bedrag">&euro; {{ telling.bankafdracht }}</span>
+            </div>
+            <div class="kt-rij kt-rij--totaal">
+                <span>{% translate "Restbedrag (startbedrag van de volgende telling)" %}</span>
+                <span class="kt-bedrag">&euro; {{ telling.restbedrag }}</span>
+            </div>
+        </div>
+    </div>
+{% endblock %}

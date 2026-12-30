@@ -1,0 +1,131 @@
+{# Kaart "Mails bij verzenden" (docs/features/verzendkoppeling.md); binnen het bestelproces-formulier. #}
+{# Context: vm_form, vm_instelling, vm_standaard, vm_invulvelden, vm_voorbeeld, vm_voorbeeld_order. Anker: docs/mockups/verzendflow_een_scherm/instellingen.html #}
+{% load i18n %}
+{% translate "Foto in de ingepakt-mail" as t_vm_foto %}
+{% translate "Liggend werkt het best, bijvoorbeeld jullie inpaktafel of een doos met lint. JPG of PNG." as t_vm_foto_hint %}
+<div class="card"
+     x-data="{ voegIn(ref, naam) { const el = this.$refs[ref]; const s = el.selectionStart ?? el.value.length; const e = el.selectionEnd ?? s; el.value = el.value.slice(0, s) + naam + el.value.slice(e); el.focus(); el.selectionStart = el.selectionEnd = s + naam.length; } }">
+    <div class="card-header">
+        <h2 class="card-title">{% translate "Mails bij verzenden" %}</h2>
+    </div>
+    <div class="card-body">
+        <input type="hidden" name="vm-kaart" value="1">
+        <p class="form-hint">
+            {% blocktranslate trimmed %}
+                Deze mails gaan van jullie naar de klant bij een bestelling per post. PostNL mailt de klant zelf niet. Laat je een tekst leeg, dan gebruiken we onze tekst uit het voorbeeld.
+            {% endblocktranslate %}
+        </p>
+        {% include "components/_image_upload_field.html" with field_name="vm-foto" label=t_vm_foto current_image=vm_instelling.foto clear_name="vm-foto_weg" hint=t_vm_foto_hint %}
+        <div class="form-group">
+            <label class="form-label" for="vm-ondertekening">{% translate "Ondertekening" %}</label>
+            <input type="text"
+                   id="vm-ondertekening"
+                   name="vm-ondertekening"
+                   class="form-input"
+                   maxlength="60"
+                   placeholder="Marit en het team"
+                   value="{{ vm_form.ondertekening.value|default_if_none:'' }}">
+            <span class="form-hint">{% translate "Staat onder beide mails." %}</span>
+        </div>
+        {% for mail in vm_mails %}
+            <div class="vm-mail">
+                <div class="vm-mail-kop">
+                    <div>
+                        <h3 class="vm-mail-titel">{{ mail.titel }}</h3>
+                        <span class="form-hint">{{ mail.uitleg }}</span>
+                    </div>
+                    {% if mail.soort == "ingepakt" %}
+                        <label class="toggle {% if vm_form.ingepakt_aan.value %}on{% endif %}">
+                            <input type="checkbox"
+                                   name="vm-ingepakt_aan"
+                                   {% if vm_form.ingepakt_aan.value %}checked{% endif %}>
+                            <span class="toggle-knob"></span>
+                            <span class="toggle-label">{% translate "Aan" %}</span>
+                        </label>
+                    {% else %}
+                        <span class="form-hint">{% translate "Altijd aan" %}</span>
+                    {% endif %}
+                </div>
+                <div class="vm-mail-grid">
+                    <div>
+                        <div class="form-group">
+                            <label class="form-label" for="vm-{{ mail.onderwerp_veld }}">{% translate "Onderwerp" %}</label>
+                            <input type="text"
+                                   id="vm-{{ mail.onderwerp_veld }}"
+                                   name="vm-{{ mail.onderwerp_veld }}"
+                                   class="form-input"
+                                   maxlength="150"
+                                   x-ref="{{ mail.onderwerp_veld }}"
+                                   placeholder="{{ mail.standaard.onderwerp }}"
+                                   value="{{ mail.onderwerp }}"
+                                   {% if mail.fout_onderwerp %}aria-invalid="true" aria-describedby="vm-{{ mail.onderwerp_veld }}-fout"{% endif %}>
+                            {% if mail.fout_onderwerp %}
+                                <span class="form-error"
+                                      id="vm-{{ mail.onderwerp_veld }}-fout"
+                                      role="alert">{{ mail.fout_onderwerp }}</span>
+                            {% endif %}
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="vm-{{ mail.tekst_veld }}">{% translate "Tekst" %}</label>
+                            <textarea id="vm-{{ mail.tekst_veld }}"
+                                      name="vm-{{ mail.tekst_veld }}"
+                                      class="form-textarea"
+                                      rows="7"
+                                      maxlength="2000"
+                                      x-ref="{{ mail.tekst_veld }}"
+                                      placeholder="{{ mail.standaard.tekst }}"
+                                      {% if mail.fout_tekst %}aria-invalid="true" aria-describedby="vm-{{ mail.tekst_veld }}-fout"{% endif %}>{{ mail.tekst }}</textarea>
+                            {% if mail.fout_tekst %}
+                                <span class="form-error" id="vm-{{ mail.tekst_veld }}-fout" role="alert">{{ mail.fout_tekst }}</span>
+                            {% endif %}
+                            <div class="vm-chips"
+                                 aria-label="{% translate "Invulvelden, klik om in te voegen" %}">
+                                {% for veld in mail.invulvelden %}
+                                    <button type="button"
+                                            class="vm-chip"
+                                            data-veld="{{ veld }}"
+                                            @click="voegIn('{{ mail.tekst_veld }}', $el.dataset.veld)">
+                                        {{ veld }}
+                                    </button>
+                                {% endfor %}
+                            </div>
+                            <span class="form-hint">
+                                {% if mail.soort == "ingepakt" %}
+                                    {% translate "Groet en ondertekening zetten we er zelf onder. Bij een brievenbuspakje zetten we erbij dat de klant niet thuis hoeft te zijn." %}
+                                {% else %}
+                                    {% translate 'De knop "Volg je pakje" en de track en trace zetten we er altijd onder.' %}
+                                {% endif %}
+                            </span>
+                            <button type="button"
+                                    class="bo-btn bo-btn-secondary bo-btn-sm"
+                                    @click="$refs['{{ mail.onderwerp_veld }}'].value = ''; $refs['{{ mail.tekst_veld }}'].value = ''">
+                                {% translate "Terug naar onze standaardtekst" %}
+                            </button>
+                        </div>
+                    </div>
+                    <div class="vm-voorbeeld">
+                        <div class="vm-voorbeeld-label">
+                            {% if vm_voorbeeld_order %}
+                                {% blocktranslate trimmed with nummer=vm_voorbeeld_order %}
+                                    Voorbeeld met bestelling {{ nummer }}
+                                {% endblocktranslate %}
+                            {% else %}
+                                {% translate "Voorbeeld" %}
+                            {% endif %}
+                        </div>
+                        <div class="vm-voorbeeld-mail">
+                            <div class="vm-voorbeeld-onderwerp">{{ mail.voorbeeld.onderwerp }}</div>
+                            {{ mail.voorbeeld.tekst }}
+                            <p>
+                                Liefs uit de bakkerij,
+                                <br>
+                                <strong>{{ vm_instelling.ondertekening|default:request.tenant.name }}</strong>
+                            </p>
+                        </div>
+                        <span class="form-hint">{% translate "Het voorbeeld ververst na opslaan." %}</span>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</div>

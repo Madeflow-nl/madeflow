@@ -1,0 +1,17 @@
+{% load static i18n %}
+{% comment %}
+"Iets aanpassen in je bestelling" na terugkomst uit Mollie (open-order-pagina.js, docs/features/checkout-post.md punt 5).
+Verborgen tot het script ziet dat deze browser het mandje van deze order nog heeft:
+via een herinneringsmail op een ander apparaat zou vervallen het mandje niet terugzetten.
+{% endcomment %}
+<button type="button"
+        hidden
+        class="btn btn-secondary"
+        data-open-order-aanpassen
+        data-token="{{ tracking_token }}"
+        data-checkout-url="{% url 'shop-checkout' %}">{% translate "Iets aanpassen in je bestelling" %}</button>
+<p class="status-subtitle"
+   data-open-order-fout
+   aria-live="polite"
+   hidden></p>
+<script src="{% static 'js/webshop/open-order-pagina.js' %}?v={{ static_version }}"></script>

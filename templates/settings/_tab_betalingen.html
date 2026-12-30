@@ -1,0 +1,135 @@
+{% load i18n %}
+<form method="post" class="settings-form">
+    {% csrf_token %}
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Betalingen" %}</h2>
+        </div>
+        <div class="card-body">
+            <div class="form-group">
+                <label class="form-label" for="min_online_payment_amount">{% translate "Minimum bedrag voor online betalen" %}</label>
+                <input id="min_online_payment_amount"
+                       name="min_online_payment_amount"
+                       type="text"
+                       class="form-input st-max-width-200px"
+                       value="{{ payment_settings.min_online_payment_amount|stringformat:'s' }}">
+                <span class="form-hint">
+                    {% translate "Onder dit bedrag betaalt klant bij ophalen. Voorkomt Mollie-transactiekosten op kleine wijzigingen." %}
+                </span>
+            </div>
+            <button type="submit" class="bo-btn bo-btn-primary">{% translate "Opslaan" %}</button>
+        </div>
+    </div>
+</form>
+{% include "settings/_card_mollie_sleutel.html" %}
+{% include "settings/_card_betaalwijzes.html" %}
+{% if show_mollie_card %}
+    {% include "settings/_card_mollie_connect.html" %}
+{% endif %}
+{% include "settings/_card_direct_debit.html" %}
+{% if show_btcpay_card %}
+    {% include "settings/_card_btcpay.html" %}
+{% endif %}
+{# Eén kaart, per aanbieder een blok (ADR-0020). Het Mollie-blok alleen met een eigen #}
+{# Mollie-sleutel (fail-closed gate); het CCV-blok altijd, want daar begint de koppeling. #}
+{{ pinterminal_locations|json_script:"pinterminal-locations" }}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">{% translate "Pinterminal" %}</h2>
+    </div>
+    <div class="card-body">
+        {% if show_pinterminal %}
+            {{ pinterminal_coupled_ids|json_script:"pinterminal-coupled-ids" }}
+            <div x-data="pinterminalCard"
+                 data-discover-url="{% url 'core:pinterminal_discover' %}"
+                 data-koppel-url="{% url 'core:pinterminal_koppel' %}">
+                <div class="location-header">
+                    <h3 class="location-name">Mollie</h3>
+                </div>
+                <p class="form-hint mb-md">
+                    {% translate 'Koppel je Mollie-pinterminal aan een ophaallocatie. Aan de kassa kies je dan "Pin" en de terminal doet de rest.' %}
+                </p>
+                {% if pinterminal_terminals %}
+                    <div class="locations-grid">
+                        {% for t in pinterminal_terminals %}
+                            <div class="location-card">
+                                <div class="location-view">
+                                    <div class="location-header">
+                                        <h3 class="location-name">{{ t.label|default:t.mollie_terminal_id }}</h3>
+                                        {% if t.last_status == "active" %}
+                                            <span class="badge--success">{% translate "Actief" %}</span>
+                                        {% else %}
+                                            <span class="badge--neutral">{% translate "Offline" %}</span>
+                                        {% endif %}
+                                    </div>
+                                    <p class="form-hint">
+                                        {% blocktranslate trimmed with brand=t.brand model=t.model_naam locatie=t.location.name %}
+                                            {{ brand }} {{ model }} · Locatie: {{ locatie }}
+                                        {% endblocktranslate %}
+                                    </p>
+                                    <div class="location-actions">
+                                        <button type="button"
+                                                class="bo-btn bo-btn-danger bo-btn-sm"
+                                                data-url="{% url 'core:pinterminal_ontkoppel' pk=t.pk %}"
+                                                @click="ontkoppel($event)">{% translate "Ontkoppelen" %}</button>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="form-hint">{% translate "Nog geen terminal gekoppeld. Zoek je terminals hieronder." %}</p>
+                {% endif %}
+                <div class="mt-lg">
+                    <button type="button"
+                            class="bo-btn bo-btn-primary"
+                            @click="zoek()"
+                            :disabled="loading">
+                        <span x-show="!loading">{% translate "Zoek mijn terminals" %}</span>
+                        <span x-show="loading" x-cloak>{% translate "Zoeken…" %}</span>
+                    </button>
+                </div>
+                <div class="locations-grid mt-lg" x-show="found.length" x-cloak>
+                    <template x-for="t in found" :key="t.terminal_id">
+                        <div class="location-card">
+                            <div class="location-view">
+                                <div class="location-header">
+                                    <h3 class="location-name" x-text="t.label || t.terminal_id"></h3>
+                                    <span class="badge--success" x-show="t.status === 'active'">{% translate "Actief" %}</span>
+                                    <span class="badge--neutral" x-show="t.status !== 'active'">{% translate "Offline" %}</span>
+                                </div>
+                                <p class="form-hint" x-text="(t.brand + ' ' + t.model).trim()"></p>
+                                <div class="location-actions">
+                                    <template x-if="t.gekoppeld">
+                                        <span class="badge--success">{% translate "✓ Gekoppeld" %}</span>
+                                    </template>
+                                    <template x-if="!t.gekoppeld && coupledIds.includes(t.terminal_id)">
+                                        <span class="badge--neutral">{% translate "Al gekoppeld" %}</span>
+                                    </template>
+                                    <template x-if="!t.gekoppeld && !coupledIds.includes(t.terminal_id)">
+                                        <span class="location-actions">
+                                            <select class="form-input" x-model="t.locationId">
+                                                <template x-for="loc in locations" :key="loc.id">
+                                                    <option :value="loc.id" x-text="loc.name"></option>
+                                                </template>
+                                            </select>
+                                            <button type="button"
+                                                    class="bo-btn bo-btn-primary bo-btn-sm"
+                                                    :disabled="t.busy || !locations.length"
+                                                    @click="koppel(t)">{% translate "Koppel" %}</button>
+                                        </span>
+                                    </template>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+                <p class="form-hint" x-show="found.length && !locations.length" x-cloak>
+                    {% translate "Maak eerst een ophaallocatie aan om een terminal te kunnen koppelen." %}
+                </p>
+            </div>
+        {% endif %}
+        {% include "settings/_ccv_blok.html" %}
+        {% include "settings/_pinvandaag_blok.html" %}
+    </div>
+</div>

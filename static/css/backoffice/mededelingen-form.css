@@ -1,0 +1,98 @@
+/* Mededeling-formulier: foto-upload en afhaallocatie-keuze. */
+
+.mededeling-field {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.mededeling-card {
+    margin-top: 14px;
+}
+
+.mededeling-card__body {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.mededeling-foto-preview {
+    max-width: 240px;
+    border-radius: 6px;
+    margin-bottom: 4px;
+}
+
+.mededeling-check {
+    font-size: 13px;
+}
+
+.mededeling-input {
+    font-size: 14px;
+}
+
+.mededeling-hint {
+    font-size: 11px;
+    margin-top: 0;
+}
+
+.mededeling-error {
+    color: var(--color-error);
+    font-size: 11px;
+}
+
+.mededeling-subtitle {
+    font-size: 14px;
+}
+
+.mededeling-alert {
+    margin-bottom: 14px;
+}
+
+.mededeling-alert__regel {
+    margin: 0;
+}
+
+.mededeling-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.mededeling-body--smal {
+    gap: 7px;
+}
+
+.mededeling-raster {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 18px;
+}
+
+.mededeling-toggle {
+    align-items: flex-start;
+}
+
+.mededeling-toggle__titel {
+    display: block;
+    font-weight: 600;
+}
+
+.mededeling-kanaaltekst {
+    margin: 0 0 3px 0;
+    font-size: 11px;
+}
+
+.mededeling-kanaal {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    font-size: 13px;
+}
+
+.mededeling-acties {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 16px;
+}

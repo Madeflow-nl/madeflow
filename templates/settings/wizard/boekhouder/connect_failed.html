@@ -1,0 +1,14 @@
+{% extends "settings/wizard/boekhouder/_base.html" %}
+{% load i18n %}
+{% block page_title %}
+    {% translate "Koppelen lukte niet" %}
+{% endblock %}
+{% block page_body %}
+    <p class="sw-error" role="alert">{{ reason }}</p>
+    {% if token %}
+        <p>
+            <a class="bo-btn bo-btn-secondary"
+               href="{% url 'orders:setup_wizard_accountant' token=token %}">{% translate "Terug naar de pagina" %}</a>
+        </p>
+    {% endif %}
+{% endblock %}

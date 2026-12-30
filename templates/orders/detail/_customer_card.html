@@ -1,0 +1,87 @@
+<!-- Klantgegevens -->
+<div class="card">
+    <div class="card-header">Klantgegevens</div>
+    <div class="card-body">
+        <div class="order-detail-info-grid">
+            <div>
+                <label class="form-label">Naam</label>
+                <div class="order-detail-customer-name">{{ order.billing_name|default:order.customer.name }}</div>
+            </div>
+            <div>
+                <label class="form-label">E-mail</label>
+                <div>{{ order.customer.email|default:"—" }}</div>
+            </div>
+            <div>
+                <label class="form-label">Telefoon</label>
+                <div>{{ order.customer.phone|default:"—" }}</div>
+            </div>
+        </div>
+        <div class="order-detail-section-divider">
+            <div class="order-detail-info-grid">
+                {% with addr=order.get_effective_billing_address %}
+                    <div>
+                        <label class="form-label">Factuuradres</label>
+                        {% if addr.address_1 or addr.postcode or addr.city %}
+                            <div>
+                                {% if addr.company %}<div class="order-detail-address-company">{{ addr.company }}</div>{% endif %}
+                                {% if addr.address_1 %}<div>{{ addr.address_1 }}</div>{% endif %}
+                                {% if addr.address_2 %}<div>{{ addr.address_2 }}</div>{% endif %}
+                                {% if addr.postcode or addr.city %}<div>{{ addr.postcode }} {{ addr.city }}</div>{% endif %}
+                                {% if addr.country %}<div>{{ addr.country }}</div>{% endif %}
+                            </div>
+                        {% else %}
+                            <div class="order-detail-no-address">Geen adres bekend</div>
+                        {% endif %}
+                    </div>
+                {% endwith %}
+                {% with addr=order.get_effective_shipping_address %}
+                    <div>
+                        <label class="form-label">Afleveradres</label>
+                        {% if addr.address_1 or addr.postcode or addr.city %}
+                            <div>
+                                {% if addr.company %}<div class="order-detail-address-company">{{ addr.company }}</div>{% endif %}
+                                {% if addr.address_1 %}<div>{{ addr.address_1 }}</div>{% endif %}
+                                {% if addr.address_2 %}<div>{{ addr.address_2 }}</div>{% endif %}
+                                {% if addr.postcode or addr.city %}<div>{{ addr.postcode }} {{ addr.city }}</div>{% endif %}
+                                {% if addr.country %}<div>{{ addr.country }}</div>{% endif %}
+                            </div>
+                        {% else %}
+                            <div class="order-detail-no-address">Geen adres bekend</div>
+                        {% endif %}
+                    </div>
+                {% endwith %}
+            </div>
+        </div>
+        <div class="order-detail-customer-link">
+            <a href="{% url 'customers:detail' order.customer.id %}"
+               class="btn-text">Bekijk klant →</a>
+        </div>
+    </div>
+</div>
+{% if email_delivery_logs %}
+    <div class="card">
+        <div class="card-header">Email status</div>
+        <div class="card-body" style="padding:12px 20px">
+            {% for log in email_delivery_logs %}
+                <div style="display:flex;
+                            align-items:center;
+                            gap:8px;
+                            padding:4px 0;
+                            font-size:13px{% if not forloop.last %};
+                            border-bottom:1px solid var(--color-border-light, #f0f0f0){% endif %}">
+                    {% if log.is_delivered %}
+                        <span style="color:var(--color-success)">&#10003;</span>
+                        <span>{{ log.email_type }} afgeleverd</span>
+                        <span style="color:var(--color-text-light);margin-left:auto">{{ log.timestamp|date:"D j M H:i" }}</span>
+                    {% elif log.is_failure %}
+                        <span style="color:var(--color-error)">&#9888;</span>
+                        <span style="color:var(--color-error)">{{ log.email_type }} niet bezorgd
+                            {% if log.error %}— {{ log.error }}{% endif %}
+                        </span>
+                        <span style="color:var(--color-text-light);margin-left:auto">{{ log.timestamp|date:"D j M H:i" }}</span>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+{% endif %}

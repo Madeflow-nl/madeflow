@@ -1,0 +1,61 @@
+{% comment %} Webshop-account-acties: status-rij (dot + label + meta) + 3 acties
+   (password-reset, welkomstmail, deactiveren) bij actief account; CTA bij
+   geen account. Danger-actie (deactiveren) staat rechts ipv tussen reguliere
+   acties zodat het visueel onderscheiden wordt.
+{% endcomment %}
+{# Context-keys: customer, customer_account. #}
+{% load i18n %}
+<div class="card" id="account">
+    <div class="card-header">{% translate "Webshop-account" %}</div>
+    <div class="card-body">
+        {% if customer_account %}
+            <div class="ac-status-row">
+                <span class="ac-status-dot {% if not customer_account.is_active %}is-inactive{% endif %}"></span>
+                <span class="ac-status-label">
+                    {% if customer_account.is_active %}
+                        {% blocktranslate %}Webshop-login <strong>actief</strong>{% endblocktranslate %}
+                    {% else %}
+                        {% blocktranslate %}Webshop-login <strong>gedeactiveerd</strong>{% endblocktranslate %}
+                    {% endif %}
+                </span>
+                <span class="ac-status-meta">&middot; {% blocktranslate with datum=customer_account.created_at|date:"d-m-Y" %}sinds {{ datum }}{% endblocktranslate %}</span>
+            </div>
+            <div class="ac-action-row">
+                <form method="post"
+                      action="{% url 'customers:customer_account_password_reset' customer.id %}"
+                      style="display: inline">
+                    {% csrf_token %}
+                    <button type="submit" class="bo-btn bo-btn-secondary bo-btn-sm">{% translate "Wachtwoord-reset versturen" %}</button>
+                </form>
+                <form method="post"
+                      action="{% url 'customers:customer_account_send_welcome' customer.id %}"
+                      style="display: inline">
+                    {% csrf_token %}
+                    <button type="submit" class="bo-btn bo-btn-secondary bo-btn-sm">
+                        {% translate "Welkomstmail opnieuw versturen" %}
+                    </button>
+                </form>
+                <form method="post"
+                      action="{% url 'customers:customer_account_toggle' customer.id %}"
+                      style="display: inline"
+                      class="ac-danger-action">
+                    {% csrf_token %}
+                    <button type="submit" class="bo-btn bo-btn-secondary bo-btn-sm">
+                        {% if customer_account.is_active %}
+                            {% translate "Account deactiveren" %}
+                        {% else %}
+                            {% translate "Account heractiveren" %}
+                        {% endif %}
+                    </button>
+                </form>
+            </div>
+        {% else %}
+            <p class="cd-tekst-licht">{% translate "Deze klant heeft nog geen webshop-login." %}</p>
+            <form method="post"
+                  action="{% url 'customers:customer_account_create' customer.id %}">
+                {% csrf_token %}
+                <button type="submit" class="bo-btn bo-btn-primary">{% translate "Webshop-account aanmaken" %}</button>
+            </form>
+        {% endif %}
+    </div>
+</div>

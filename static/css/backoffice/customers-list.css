@@ -1,0 +1,140 @@
+/* Customers list: override-vindbaarheid (#14).
+   Compacte icoon-kolommen (account / afwijking / aantal) + markering van
+   afwijkende rijen. Apart bestand i.p.v. orders-list.css om die gedeelde
+   god-file (1167/1200) niet te belasten; geladen vanuit customer_list.html
+   naast orders-list.css. */
+
+/* Afwijkende rij: linker-randmarkering (desktop tabel-cel + mobile rij). */
+.desktop-table tr.row-deviating td:first-child {
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+
+.mobile-rows .row.row-deviating {
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+
+/* Icoon-kolommen (Account / Afwijking): smalle, sorteerbare koppen met alleen
+   een icoon, cel-icoon gecentreerd. */
+.dt-flag {
+  width: 52px;
+  text-align: center;
+}
+
+/* Compacte vierkante vlag-icoontjes, zelfde maat als .badge--recurring (24x24).
+   Uitleg via het globale [data-tooltip] (components/tooltip.css), net als de
+   herhaal-/opmerking-icoontjes. */
+.c-flag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+/* Cel-icoontjes: semantische kleur per klant. */
+.c-flag--account-active {
+  background: var(--color-success);
+}
+
+.c-flag--account-inactive {
+  background: var(--color-text-light);
+}
+
+.c-flag--override {
+  background: var(--color-accent);
+}
+
+/* Kop-icoontjes: neutraal (ze zijn labels, geen klant-data). */
+.c-flag--head {
+  background: var(--color-neutral);
+}
+
+/* Context-balk bij een deep-link vanuit de klantgroep-kaart: toont op welke groep
+   + afwijking gefilterd is, met een kruisje om te wissen. */
+.list-context-bar {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-background-light);
+}
+
+.list-context-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px 4px 12px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.list-context-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--color-background-light);
+  color: var(--color-text);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.list-context-x:hover {
+  background: var(--color-border);
+}
+
+/* Klantenlijst: opmaak die eerst inline stond (badge "Email ongeldig" in de desktoptabel). */
+.badge--danger.cl-badge-email-ongeldig { margin-left: 6px }
+
+/* Laadregel (NL-11b): een gewone regel zolang de eerste gegevens onderweg zijn,
+   in plaats van een lege tabel. Geen aanwijshand en geen hover: er valt niets te openen. */
+.desktop-table tbody tr.cl-laadregel { cursor: default }
+.desktop-table tbody tr.cl-laadregel:hover { background: none }
+.desktop-table tbody tr.cl-laadregel td { color: var(--color-text-light) }
+
+.mobile-rows .cl-laadregel {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 13px;
+  color: var(--color-text-light);
+}
+
+/* Telefoonlijst: het label "Email ongeldig" is zo breed als zijn tekst (NL-19a). orders-list.css gaf
+   elk label in de rij een vaste breedte van 72 en daar past deze tekst niet in. Statuslabel volgens de
+   norm (22 hoog, hoek 4, 11 vet). In een rij met dit label staan de labels naast elkaar onder de naam,
+   zodat de rij niet hoger wordt dan een gewone rij; de naam en de bedrijfsnaam houden een eigen regel. */
+.mobile-rows .r-body .badge--danger {
+  width: auto;
+  flex-shrink: 0;
+  height: 22px;
+  min-height: 0;
+  padding: 0 8px;
+  border-radius: 4px;
+  line-height: 1;
+}
+
+.mobile-rows .c-info:has(> .badge--danger) {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 6px;
+}
+
+.mobile-rows .c-info:has(> .badge--danger) > .r-name,
+.mobile-rows .c-info:has(> .badge--danger) > .c-company {
+  flex: 0 0 100%;
+}

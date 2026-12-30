@@ -1,0 +1,131 @@
+{% extends "webshop/base.html" %}
+{% load static i18n %}
+{% comment %}
+Doorgeefpagina (docs/features/broodje-als-cadeautje.md). Telefoon eerst,
+webshopstijl, per stap precies één primaire knop:
+1. formulier  -> "Bekijk de cadeaumail" (preview, niets verstuurd)
+2. voorbeeld  -> "Verstuur naar {naam}" (de knop zelf is de expliciete keuze)
+3. verstuurd of al doorgegeven -> alleen een rustige link naar de webshop.
+{% endcomment %}
+{% block title %}
+    {% translate "Geef een broodje door" %}
+{% endblock %}
+{% block meta_tags %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet"
+          href="{% static 'webshop/css/pages/_gift-share.css' %}?v={{ static_version }}">
+{% endblock %}
+{% block content %}
+    <section class="gift-share" aria-labelledby="gift-share-title">
+        <img class="gift-share-photo"
+             src="{% static 'img/gifts/broodje-gouden-strik.webp' %}"
+             alt="{% translate "Een broodje met een gouden strik" %}"
+             width="536"
+             height="536">
+        <p class="gift-share-kicker">{% translate "Een klein gebaar kan verder rijzen" %}</p>
+        {% if used %}
+            <h1 id="gift-share-title" class="gift-share-title">
+                {% if message %}
+                    {% translate "Je cadeautje is onderweg" %}
+                {% else %}
+                    {% translate "Je hebt je cadeautje al doorgegeven" %}
+                {% endif %}
+            </h1>
+            <p class="gift-share-text">
+                {% if message %}
+                    {% blocktranslate with naam=form_data.first_name trimmed %}
+                        {{ naam }} krijgt zo een mail met een eigen cadeaucode.
+                    {% endblocktranslate %}
+                {% else %}
+                    {% translate "Je kunt één cadeaubroodje doorgeven, en dat heb je al gedaan." %}
+                {% endif %}
+            </p>
+            <a class="gift-share-quiet" href="{% url 'shop-order-landing' %}">{% translate "Naar de webshop" %}</a>
+        {% elif preview_mail %}
+            <h1 id="gift-share-title" class="gift-share-title">
+                {% blocktranslate with naam=form_data.first_name trimmed %}
+                    Zo krijgt {{ naam }} het
+                {% endblocktranslate %}
+            </h1>
+            <p class="gift-share-text">
+                {% blocktranslate with email=form_data.email naam=form_data.first_name trimmed %}
+                    We sturen deze mail naar {{ email }}. De code en links hieronder zijn een voorbeeld; {{ naam }} krijgt een eigen code.
+                {% endblocktranslate %}
+            </p>
+            <iframe class="gift-share-preview"
+                    title="{% translate "Voorbeeld van de cadeaumail" %}"
+                    sandbox
+                    srcdoc="{{ preview_mail.html|force_escape }}"></iframe>
+            <form method="post" action="{% url 'gift-share' token=token %}">
+                {% csrf_token %}
+                <input type="hidden" name="email" value="{{ form_data.email }}">
+                <input type="hidden" name="giver_name" value="{{ form_data.giver_name }}">
+                <input type="hidden" name="first_name" value="{{ form_data.first_name }}">
+                <button class="btn-pay gift-share-submit"
+                        type="submit"
+                        name="send_requested"
+                        value="true">
+                    {% blocktranslate with naam=form_data.first_name trimmed %}
+                        Verstuur naar {{ naam }}
+                    {% endblocktranslate %}
+                </button>
+            </form>
+            <a class="gift-share-quiet" href="{% url 'gift-share' token=token %}">{% translate "Iets aanpassen" %}</a>
+        {% else %}
+            <h1 id="gift-share-title" class="gift-share-title">{% translate "Wie maak jij blij met een broodje?" %}</h1>
+            <p class="gift-share-text">
+                {% translate "Je geeft één cadeaubroodje door. We mailen het rechtstreeks naar de ontvanger, die daarmee niet wordt aangemeld voor onze berichten." %}
+            </p>
+            <div id="gift-status" role="status" aria-live="polite" tabindex="-1">
+                {% if message %}<p class="gift-share-error">{{ message }}</p>{% endif %}
+                {% if errors %}
+                    <ul class="gift-share-error">
+                        {% for field, messages in errors.items %}
+                            {% for error in messages %}<li>{{ error }}</li>{% endfor %}
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </div>
+            <form class="gift-share-form"
+                  method="post"
+                  action="{% url 'gift-preview' token=token %}"
+                  aria-describedby="gift-status">
+                {% csrf_token %}
+                <div class="field">
+                    <label class="field-label" for="giver-name">{% translate "Jouw naam" %}</label>
+                    <input class="field-input"
+                           id="giver-name"
+                           name="giver_name"
+                           maxlength="80"
+                           required
+                           autocomplete="given-name"
+                           value="{{ form_data.giver_name }}">
+                </div>
+                <div class="field">
+                    <label class="field-label" for="friend-name">{% translate "Voornaam van de ontvanger" %}</label>
+                    <input class="field-input"
+                           id="friend-name"
+                           name="first_name"
+                           maxlength="80"
+                           required
+                           autocomplete="off"
+                           value="{{ form_data.first_name }}">
+                </div>
+                <div class="field">
+                    <label class="field-label" for="friend-email">{% translate "E-mailadres van de ontvanger" %}</label>
+                    <input class="field-input"
+                           id="friend-email"
+                           name="email"
+                           maxlength="254"
+                           type="email"
+                           required
+                           autocomplete="off"
+                           inputmode="email"
+                           value="{{ form_data.email }}">
+                </div>
+                <button class="btn-pay gift-share-submit" type="submit">{% translate "Bekijk de cadeaumail" %}</button>
+            </form>
+            <p class="gift-share-note">{% translate "Je ziet de mail eerst, pas daarna versturen we hem." %}</p>
+        {% endif %}
+    </section>
+{% endblock %}

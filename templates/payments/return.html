@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title_prefix %}Betaling -{% endblock %}
+{% block content %}
+    <div class="card"
+         style="max-width: 600px;
+                margin: 2rem auto;
+                text-align: center">
+        <h1>Bedankt voor je bestelling</h1>
+        <p style="font-size: 1.2rem; margin: 1.5rem 0;">
+            Order: <strong>{{ order_number }}</strong>
+        </p>
+        <p style="color: #666; margin-bottom: 2rem;">
+            Je betaling wordt verwerkt. Je ontvangt een bevestiging zodra de betaling is afgerond.
+        </p>
+        {% if user.is_staff %}
+            <p style="margin-top: 2rem;">
+                <a href="{% url 'admin:orders_order_change' order.pk %}" class="btn">Bekijk order in admin</a>
+            </p>
+        {% endif %}
+    </div>
+{% endblock %}

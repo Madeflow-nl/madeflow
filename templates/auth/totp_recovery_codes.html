@@ -1,0 +1,70 @@
+{% extends "auth/_auth_base.html" %}
+{% load i18n %}
+{% comment %}Herstelcodes éénmalig tonen na enrollment. Card + CSS uit _auth_base.html.{% endcomment %}
+{% block auth_title %}
+    {% blocktranslate with titel=brandkit_app_title %}Herstelcodes - {{ titel }}{% endblocktranslate %}
+{% endblock %}
+{% block auth_extra_css %}
+    <style>
+        .totp-heading {
+            font-family: var(--font-serif, var(--font-sans, system-ui, sans-serif));
+            font-size: 1.15rem;
+            font-weight: 600;
+            color: var(--color-text, #333);
+            text-align: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .totp-help {
+            font-size: 0.9rem;
+            color: var(--color-text-light, #666);
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .recovery-codes {
+            list-style: none;
+            margin: 0 0 1.5rem;
+            padding: 1rem 1.25rem;
+            border: 1px solid var(--color-border-light, #ddd);
+            border-radius: 6px;
+            background-color: var(--color-surface, #fff);
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.5rem 1.5rem;
+        }
+
+        .recovery-codes li {
+            font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+            font-size: 1rem;
+            letter-spacing: 0.05em;
+            color: var(--color-text, #333);
+            text-align: center;
+        }
+
+        .recovery-download {
+            display: block;
+            text-align: center;
+            font-size: 0.875rem;
+            margin-bottom: 1.5rem;
+            color: var(--color-accent, #007bff);
+        }
+    </style>
+{% endblock %}
+{% block auth_body %}
+    <p class="totp-heading">{% translate "Bewaar je herstelcodes" %}</p>
+    <p class="totp-help">
+        {% blocktranslate trimmed %}
+            Hiermee kom je binnen als je je telefoon kwijt bent. Elke code werkt één keer. Bewaar ze op een veilige plek, je ziet ze hierna niet meer.
+        {% endblocktranslate %}
+    </p>
+    <ol class="recovery-codes">
+        {% for code in codes %}<li>{{ code }}</li>{% endfor %}
+    </ol>
+    <a class="recovery-download"
+       href="{{ download_href }}"
+       download="herstelcodes.txt">{% translate "Download als bestand (.txt)" %}</a>
+    <form method="get" action="{% url 'orders:list' %}" class="login-form">
+        <button type="submit" class="login-button">{% translate "Ik heb ze bewaard, doorgaan" %}</button>
+    </form>
+{% endblock %}

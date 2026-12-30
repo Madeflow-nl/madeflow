@@ -1,0 +1,35 @@
+{# Zijpaneel-kaart 3: Allergenen (automatisch afgeleid, read-only). #}
+{% load i18n %}
+{% blocktranslate asvar t_uit with lijst="%(lijst)s" %}Uit: {{ lijst }}{% endblocktranslate %}
+{% blocktranslate asvar t_nog_niet with lijst="%(lijst)s" %}nog niet gecontroleerd: {{ lijst }}{% endblocktranslate %}
+{% blocktranslate asvar t_declaratie_mist with product="%(product)s" allergenen="%(allergenen)s" %}{{ product }}: de eigen ingrediëntentekst noemt mogelijk niet {{ allergenen }}. Pas de tekst aan op het product of synchroniseer.{% endblocktranslate %}
+<div class="card">
+    <div class="card-header">
+        <span>{% translate "Allergenen" %}</span>
+    </div>
+    <div class="card-body">
+        <template x-if="sideAllergens().length">
+            <span class="rd-chips">
+                <template x-for="allergen in sideAllergens()" :key="allergen.code">
+                    <span class="rd-chip"
+                          :title="'{{ t_uit|escapejs }}'.split('%(lijst)s').join(allergen.sources.join(', '))"
+                          x-text="allergen.label"></span>
+                </template>
+            </span>
+        </template>
+        <template x-if="!sideAllergens().length">
+            <p class="rd-side-note">{% translate "geen allergenen afgeleid uit de ingrediënten" %}</p>
+        </template>
+        <template x-if="sideAllergensMissing().length">
+            <p class="rd-side-note"
+               x-text="'{{ t_nog_niet|escapejs }}'.split('%(lijst)s').join(sideAllergensMissing().join(', '))"></p>
+        </template>
+        {# Eigen declaratietekst van een product die een nieuw allergeen mogelijk mist (productowner 10 dec, 1a). #}
+        <template x-for="p in sideDeclaratieMist()" :key="p.id">
+            <p class="rd-aanvullen"
+               x-text="'{{ t_declaratie_mist|escapejs }}'.split('%(product)s').join(p.naam).split('%(allergenen)s').join(p.allergenen.join(', '))">
+            </p>
+        </template>
+        <p class="rd-side-note">{% translate "automatisch afgeleid uit de ingrediënten" %}</p>
+    </div>
+</div>

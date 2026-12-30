@@ -1,0 +1,1157 @@
+/* Platform Admin - Recepten-import controlescherm (.ri-*).
+ * Eigen prefix, platform_admin-console-palet (zoals onboard.css): neutrale grijs +
+ * --pa-amber accent. Geen globale CSS overschrijven. */
+
+.ri-wrap {
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+.ri-title {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--pa-dark, #292524);
+    margin: 0;
+}
+
+.ri-sub {
+    font-size: 13px;
+    color: #78716c;
+    margin: 4px 0 0;
+}
+
+/* Center-states (parsing / error / leeg / klaar) */
+.ri-center {
+    text-align: center;
+    padding: 40px 16px;
+}
+
+.ri-msg {
+    font-size: 15px;
+    color: var(--pa-dark, #292524);
+    margin: 12px 0 0;
+}
+
+.ri-msg-error {
+    color: #b91c1c;
+    font-weight: 600;
+}
+
+.ri-msg-ok {
+    color: #15803d;
+    font-weight: 600;
+}
+
+.ri-hint {
+    font-size: 13px;
+    color: #78716c;
+    margin: 8px auto 0;
+    max-width: 420px;
+}
+
+.ri-spinner {
+    display: inline-block;
+    width: 28px;
+    height: 28px;
+    border: 3px solid #e7e5e4;
+    border-top-color: var(--pa-amber, #b45309);
+    border-radius: 50%;
+    animation: ri-spin 0.8s linear infinite;
+}
+
+@keyframes ri-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.ri-blocked {
+    text-align: left;
+    max-width: 460px;
+    margin: 16px auto 0;
+    background: #fef6e6;
+    border: 1px solid #f0d9a8;
+    border-radius: 8px;
+    padding: 12px 14px;
+}
+
+.ri-blocked-head {
+    font-size: 13px;
+    font-weight: 600;
+    color: #7a5a1a;
+    margin: 0 0 6px;
+}
+
+.ri-blocked ul {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 13px;
+    color: #5b4a2a;
+}
+
+/* Actiebalk */
+.ri-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid #e7e5e4;
+}
+
+.ri-count {
+    font-size: 14px;
+    color: #57534e;
+}
+
+.ri-btn {
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 9px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    min-height: 40px;
+}
+
+.ri-btn:focus-visible {
+    outline: 2px solid var(--pa-amber, #b45309);
+    outline-offset: 2px;
+}
+
+.ri-btn-primary {
+    background: var(--pa-amber, #b45309);
+    color: #fff;
+}
+
+.ri-btn-primary:disabled {
+    background: #d6d3d1;
+    cursor: not-allowed;
+}
+
+/* Recepten-lijst */
+.ri-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.ri-row {
+    border: 1px solid #e7e5e4;
+    border-radius: 8px;
+    padding: 12px 14px;
+    background: #fff;
+}
+
+.ri-row.is-flagged {
+    border-color: #f0d9a8;
+    background: #fefbf3;
+}
+
+.ri-row-main {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.ri-row-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--pa-dark, #292524);
+}
+
+/* Naambalk: de (klikbare) naam, daarachter direct een rustig potlood om de naam aan te passen, en
+   de status-tag rechts uitgelijnd. De naam-toggle krimpt naar zijn inhoud (potlood blijft tegen de
+   naam aan); de tag wordt met margin-left:auto naar de rechterrand geduwd. Geldt voor hoofdrecept
+   en component (beide dragen .ri-namebar-toggle). */
+.ri-namebar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* De naam-toggle: krimp naar de naam (geen full-width meer), met ellipsis als de naam te lang is. */
+.ri-namebar > .ri-namebar-toggle {
+    flex: 0 1 auto;
+    width: auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Status-tag rechts uitgelijnd, ongeacht de naamlengte. */
+.ri-namebar > .ri-tag {
+    flex: 0 0 auto;
+    margin-left: auto;
+}
+
+.ri-rename-btn {
+    flex: 0 0 auto;
+    background: none;
+    border: 0;
+    padding: 4px 7px;
+    font-size: 15px;
+    line-height: 1;
+    color: #a8a29e;
+    cursor: pointer;
+    border-radius: 6px;
+    min-height: 32px;
+}
+
+.ri-rename-btn:hover {
+    color: var(--pa-amber, #b45309);
+    background: #f5f5f4;
+}
+
+.ri-rename-btn:focus-visible {
+    outline: 2px solid var(--pa-amber, #b45309);
+    outline-offset: 1px;
+}
+
+.ri-rename-btn:disabled {
+    color: #d6d3d1;
+    cursor: not-allowed;
+}
+
+/* ===== Nesting-COMMIT_3: opbouw-boom met een groene MadeFlow file-tree-lijn (verticaal +
+   tee/elbow + bolletjes), geworteld bij het recept. ===== */
+/* Basis-wrapper rond de recept-inhoud (transparant). */
+.ri-pnode {
+    display: block;
+}
+
+/* Parent-blok: het recept als eigen omkaderd root-knoop zodra het is uitgeklapt met een boom. */
+.ri-pnode--tree {
+    position: relative;
+    border: 1.5px solid #86c79c;
+    border-radius: 9px;
+    padding: 13px 14px;
+}
+
+/* Verbindingsstuk: start EXACT op de onderrand van het parent-blok (top: 100%, geen overshoot
+   die de hoek kruist) en loopt omlaag tot het kanaal van het eerste kind. `left` rekent vanaf
+   de padding-box (binnen de 1.5px border), dus 8.5px lijnt het uit met de guide-verticaal op
+   10px in de tree (anders een dubbele lijn naast elkaar). */
+.ri-pnode--tree::after {
+    content: "";
+    position: absolute;
+    left: 8.5px;
+    top: 100%;
+    height: 46px;
+    border-left: 2px solid #86c79c;
+}
+
+.ri-tree-wrap {
+    margin-top: 2px;
+}
+
+.ri-tree-h {
+    margin: 12px 0 2px 24px;
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: #15803d;
+}
+
+.ri-tree {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.ri-tnode {
+    list-style: none;
+}
+
+.ri-trow {
+    display: flex;
+    align-items: stretch;
+}
+
+.ri-guides {
+    display: flex;
+    flex: 0 0 auto;
+}
+
+.ri-g {
+    position: relative;
+    width: 24px;
+    align-self: stretch;
+}
+
+/* Doorlopende verticaal (een ouder-kanaal dat onder deze knoop doorloopt) - schoon, zonder
+   bolletje erop. `top: -8px` overbrugt de 8px-tussenruimte tussen de knoop-kaarten zodat het
+   kanaal niet onderbroken raakt. */
+.ri-g.v::before,
+.ri-g.tee::before {
+    content: "";
+    position: absolute;
+    left: 10px;
+    top: -8px;
+    bottom: 0;
+    border-left: 2px solid #86c79c;
+}
+
+/* Tee: de verticaal loopt door (::before) + een AFGERONDE aftakking naar de knoop (::after). */
+.ri-g.tee::after {
+    content: "";
+    position: absolute;
+    left: 10px;
+    top: calc(50% - 8px);
+    width: 12px;
+    height: 8px;
+    border-left: 2px solid #86c79c;
+    border-bottom: 2px solid #86c79c;
+    border-bottom-left-radius: 7px;
+}
+
+/* Elbow (laatste kind): een AFGERONDE └ van 8px boven (aansluiting op de kaart erboven) tot de
+   connector-hoogte (50%, waar het bolletje zit), dan naar de knoop. */
+.ri-g.elbow::before {
+    content: "";
+    position: absolute;
+    left: 10px;
+    top: -8px;
+    width: 12px;
+    height: calc(50% + 8px);
+    border-left: 2px solid #86c79c;
+    border-bottom: 2px solid #86c79c;
+    border-bottom-left-radius: 7px;
+}
+
+/* Eerste kind: de verticaal overbrugt omhoog naar het verbindingsstuk van het parent-blok. */
+.ri-tree > .ri-tnode:first-child .ri-g:first-child::before {
+    top: -12px;
+}
+
+/* Groen bolletje op het aanhechtpunt (op de border), niet op de lijn. */
+.ri-dot {
+    position: absolute;
+    left: 18px;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    margin-top: -4px;
+    border-radius: 50%;
+    background: #15803d;
+    box-shadow: 0 0 0 2.5px #fff;
+    z-index: 1;
+}
+
+/* De knoop-kaart - groene border die op de stub aansluit. */
+.ri-body {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 4px 0;
+    padding: 9px 12px;
+    border: 1px solid #bcdcc7;
+    border-radius: 8px;
+    background: #fff;
+}
+
+.ri-body.is-open {
+    border-color: #86c79c;
+}
+
+.ri-body.is-flagged {
+    border-color: #f0d9a8;
+    background: #fefbf3;
+}
+
+.ri-blead {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.ri-bchev {
+    flex: 0 0 auto;
+    width: 11px;
+    font-size: 11px;
+    color: var(--pa-amber, #b45309);
+}
+
+.ri-bname {
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--pa-dark, #292524);
+}
+
+.ri-bsub {
+    margin: 3px 0 0;
+    font-size: 12.5px;
+    color: #78716c;
+}
+
+/* Verplaats-onder-control (nesting-COMMIT_5): hergebruikt de picker-stijl; een inline
+   foutmelding (bv. de cyclus-weigering) onder de knoop. */
+.ri-move-wrap {
+    margin-top: 6px;
+}
+
+.ri-move-error {
+    margin: 6px 0 0;
+    font-size: 12.5px;
+    color: var(--pa-danger, #b91c1c);
+}
+
+.ri-tag {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 3px 9px;
+    border-radius: 20px;
+}
+
+.ri-tag-ok {
+    background: #e8f6ee;
+    color: #15803d;
+}
+
+.ri-tag-warn {
+    background: #fef6e6;
+    color: #92600e;
+}
+
+.ri-flags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+}
+
+.ri-flag {
+    font-size: 12px;
+    background: #fff;
+    border: 1px solid #f0d9a8;
+    color: #7a5a1a;
+    border-radius: 6px;
+    padding: 3px 8px;
+}
+
+/* Per-recept detail (10b): bron naast geparst, bewerkbaar */
+.ri-row-toggle {
+    width: 100%;
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    text-align: left;
+    font: inherit;
+}
+
+.ri-row-toggle:focus-visible {
+    outline: 2px solid var(--pa-amber, #b45309);
+    outline-offset: 3px;
+    border-radius: 4px;
+}
+
+.ri-detail {
+    margin-top: 12px;
+    border-top: 1px solid #e7e5e4;
+    padding-top: 12px;
+}
+
+.ri-ing-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    table-layout: fixed;
+}
+
+.ri-ing-table th {
+    text-align: center;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #78716c;
+    padding: 4px 8px;
+    border-bottom: 1px solid #e7e5e4;
+}
+
+/* Kolom 1 = rij-selectie (smal, gecentreerd); tekstkolommen links; numeriek vast + rechts.
+   De selectie staat vooraan, dus de overige kolom-indexen zijn t.o.v. vroeger +1. */
+.ri-ing-table th:nth-child(1),
+.ri-ing-table td:nth-child(1) {
+    width: 40px;
+    text-align: center;
+}
+
+.ri-ing-table td:nth-child(2),
+.ri-ing-table td:nth-child(3) {
+    text-align: left;
+}
+
+.ri-ing-table th:nth-child(4),
+.ri-ing-table td:nth-child(4) {
+    width: 96px;
+}
+
+.ri-ing-table th:nth-child(5),
+.ri-ing-table td:nth-child(5) {
+    width: 104px;
+}
+
+.ri-ing-table th:nth-child(6),
+.ri-ing-table td:nth-child(6) {
+    width: 60px;
+    text-align: center;
+}
+
+.ri-ing-table td:nth-child(4),
+.ri-ing-table td:nth-child(5) {
+    text-align: right;
+    padding-right: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.ri-ing-table td {
+    padding: 6px 8px;
+    border-bottom: 1px solid #f0efed;
+    color: var(--pa-dark, #292524);
+}
+
+.ri-ing-table tr.is-uncertain {
+    background: #fefbf3;
+    box-shadow: inset 3px 0 0 #d9a441;
+}
+
+.ri-bron {
+    font-family: "SF Mono", ui-monospace, Menlo, monospace;
+    font-size: 12px;
+    color: #57534e;
+}
+
+.ri-pct-input {
+    width: 72px;
+    padding: 4px 6px;
+    border: 1px solid #d6d3d1;
+    border-radius: 6px;
+    font-size: 13px;
+    min-height: 32px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Read-only gewicht-kolom: getallen + 'g' netjes rechts onder elkaar */
+.ri-gram {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.ri-pct-input:focus-visible {
+    outline: 2px solid var(--pa-amber, #b45309);
+    outline-offset: 1px;
+}
+
+.ri-detail-comps {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+}
+
+.ri-detail-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #78716c;
+}
+
+/* COMMIT_3 (review-v2): de gewicht-kolom OOK bewerkbaar (gram-edit) naast het %.
+   Het invoerveld hergebruikt .ri-pct-input (iets smaller); een rustig grijs "g" erachter. */
+.ri-gram-edit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+}
+
+.ri-gram-input {
+    width: 60px;
+}
+
+/* Voordeeg-aandeel onder de tabel: hoeveel van de totale bloem in de voordegen zit
+   (calc.prefermented_pct). Amber-tekst (zelfde als .ri-tag-warn), sluit aan op de
+   voordeeg-tags. */
+.ri-detail-pct {
+    font-size: 12px;
+    font-weight: 600;
+    color: #92600e;
+}
+
+/* COMMIT_5 (review-v2): matchen tegen bestaande recepten - voorstel + koppel-picker.
+   Het voorstel-kaartje hergebruikt .ri-convention (amber kaart) + .ri-btn; hieronder de
+   eigen stukjes (hernoem-veld, gekoppeld-melding) en de NIEUWE picker-classes. Alleen
+   bestaand palet (amber #b45309, ok-groen #15803d, border #e7e5e4, hover #fefbf3, grijs). */
+.ri-match {
+    margin-top: 12px;
+}
+
+.ri-rename-input {
+    width: 100%;
+    max-width: 280px;
+    padding: 6px 8px;
+    border: 1px solid #d6d3d1;
+    border-radius: 6px;
+    font-size: 13px;
+    margin-top: 8px;
+}
+
+.ri-match-done {
+    font-size: 12px;
+    font-weight: 600;
+    color: #15803d;
+    margin: 8px 0 0;
+}
+
+/* "Waar lijkt dit op": de ingredienten van het bestaande recept, zodat de bakker op inhoud
+   kiest i.p.v. blind op de naam. Aangevinkte regels (groen) zitten ook in de import; de rest
+   (grijs) niet. Rustig kaartje binnen het amber match-blok. */
+.ri-match-preview {
+    margin: 8px 0;
+    padding: 8px 10px;
+    background: #fefbf3;
+    border: 1px solid #e7e5e4;
+    border-radius: 6px;
+}
+
+.ri-match-preview-h {
+    font-size: 12px;
+    font-weight: 600;
+    color: #57534e;
+    margin: 0 0 6px;
+}
+
+.ri-match-ings {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+}
+
+.ri-match-ing {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 13px;
+    color: #a8a29e;
+}
+
+.ri-match-ing.is-shared {
+    color: #15803d;
+    font-weight: 600;
+}
+
+.ri-match-ing-mark {
+    width: 12px;
+    text-align: center;
+}
+
+.ri-match-preview-foot {
+    font-size: 12px;
+    color: #78716c;
+    margin: 6px 0 0;
+}
+
+/* Klaar-overzicht: de allergenen-rij per aangemaakt recept (chips hergebruiken .ri-tag). */
+.ri-done-allergens {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 4px 0 8px;
+}
+
+.ri-done-label {
+    font-size: 12px;
+    color: #78716c;
+}
+
+/* Multi-select in de product-picker: aangevinkt = groen + vinkje. */
+.ri-picker-item.is-selected {
+    background: #f0fdf4;
+    color: #15803d;
+    font-weight: 600;
+}
+
+.ri-pick-mark {
+    display: inline-block;
+    width: 14px;
+    color: #15803d;
+}
+
+/* "Allergenen en ingredienten overnemen?"-keuze + de koppel-knop onder de lijst. */
+.ri-done-takeover {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: #44403c;
+    margin: 8px 0;
+}
+
+.ri-linked {
+    color: #15803d;
+    font-weight: 600;
+}
+
+/* Koppel-picker (NIEUW): de handmatige zoeklijst van bestaande recepten. */
+.ri-picker-wrap {
+    margin-top: 8px;
+}
+
+.ri-picker-toggle {
+    background: none;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    font-size: 13px;
+    color: #b45309;
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+.ri-picker {
+    margin-top: 8px;
+    border: 1px solid #e7e5e4;
+    border-radius: 8px;
+    padding: 8px;
+    background: #fff;
+}
+
+.ri-picker-input {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid #d6d3d1;
+    border-radius: 6px;
+    font-size: 13px;
+    box-sizing: border-box;
+}
+
+.ri-picker-list {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+    max-height: 180px;
+    overflow-y: auto;
+}
+
+.ri-picker-item {
+    padding: 6px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+}
+
+.ri-picker-item:hover {
+    background: #fefbf3;
+}
+
+.ri-picker-empty {
+    font-size: 12px;
+    color: #78716c;
+    margin: 8px 0 0;
+}
+
+/* COMMIT_6 (review-v2): transparantie-melding (AI-conversie, kosten, privacy, retentie).
+   Rustige, ALTIJD ZICHTBARE info-kaart (geen uitklap - transparantie hoort niet verstopt).
+   Bestaand palet (border #e7e5e4, lichte bg #fcfaf6, grijs #78716c). */
+.ri-notice {
+    border: 1px solid #e7e5e4;
+    border-radius: 8px;
+    padding: 10px 14px;
+    background: #fcfaf6;
+    margin-bottom: 16px;
+}
+
+.ri-notice-head {
+    font-size: 13px;
+    font-weight: 600;
+    color: #292524;
+    margin: 0;
+}
+
+.ri-notice-body {
+    font-size: 12px;
+    color: #78716c;
+    line-height: 1.55;
+    margin: 6px 0 0;
+}
+
+/* Recente imports op het upload-scherm (review-v2): een import terugvinden nadat je
+   weggeklikt bent. Hergebruikt .ri-list/.ri-row/.ri-tag; alleen de klikbare regel is nieuw. */
+.ri-recent {
+    margin-top: 24px;
+    border-top: 1px solid #e7e5e4;
+    padding-top: 16px;
+}
+
+.ri-recent-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    text-decoration: none;
+    color: inherit;
+}
+
+.ri-recent-link:hover .ri-row-name {
+    text-decoration: underline;
+}
+
+/* Sub-recepten-sectie (10b) */
+.ri-subs {
+    margin-top: 28px;
+    padding-top: 18px;
+    border-top: 2px solid #e7e5e4;
+}
+
+.ri-subs-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--pa-dark, #292524);
+    margin: 0 0 12px;
+}
+
+.ri-resolve {
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #57534e;
+}
+
+.ri-select {
+    padding: 6px 8px;
+    border: 1px solid #d6d3d1;
+    border-radius: 6px;
+    font-size: 13px;
+    min-height: 36px;
+    background: #fff;
+}
+
+.ri-select:focus-visible {
+    outline: 2px solid var(--pa-amber, #b45309);
+    outline-offset: 1px;
+}
+
+/* Upload-voordeur (start-pagina): bakker-keuze + bestand + knop */
+.ri-upload-form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    max-width: 520px;
+}
+
+.ri-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.ri-field-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--pa-dark, #292524);
+}
+
+.ri-field-hint {
+    font-size: 12px;
+    color: #78716c;
+}
+
+.ri-upload-form .ri-select {
+    min-height: 40px;
+    font-size: 14px;
+}
+
+.ri-file-input {
+    font-size: 13px;
+    color: #57534e;
+    padding: 8px 0;
+}
+
+.ri-file-input:focus-visible {
+    outline: 2px solid var(--pa-amber, #b45309);
+    outline-offset: 2px;
+}
+
+.ri-upload-form .ri-btn-primary {
+    align-self: flex-start;
+}
+
+/* Zekerheid-eerst-secties + per-recept-accept (kennisbank-8a) */
+.ri-section {
+    margin-top: 18px;
+}
+
+.ri-section + .ri-section {
+    margin-top: 28px;
+    padding-top: 18px;
+    border-top: 2px solid #e7e5e4;
+}
+
+.ri-section-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--pa-dark, #292524);
+    margin: 0 0 12px;
+}
+
+.ri-row-accept {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 10px;
+}
+
+/* Conventie-blok: het voorstel ter bevestiging (kennisbank-8b) */
+.ri-convention {
+    background: #fefbf3;
+    border: 1px solid #f0d9a8;
+    box-shadow: inset 3px 0 0 #d9a441;
+    border-radius: 8px;
+    padding: 16px 18px;
+    margin-bottom: 18px;
+}
+
+.ri-convention-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--pa-dark, #292524);
+    margin: 0 0 6px;
+}
+
+.ri-convention-body {
+    font-size: 14px;
+    color: #57534e;
+    line-height: 1.5;
+    margin: 0 0 12px;
+}
+
+.ri-convention-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.ri-convention-foot {
+    font-size: 12px;
+    color: #78716c;
+    margin: 10px 0 0;
+}
+
+/* Weekwater-kolom (7) + onzeker-hint + hydratatie-kaart (kennisbank-8c) */
+.ri-ing-table th:nth-child(7),
+.ri-ing-table td:nth-child(7) {
+    width: 86px;
+    text-align: center;
+}
+
+/* Naam-input: de ingredient-naam is bewerkbaar in de hoofdrecept-tabel */
+.ri-name-input {
+    width: 100%;
+    padding: 4px 6px;
+    border: 1px solid #d6d3d1;
+    border-radius: 6px;
+    font-size: 13px;
+    min-height: 32px;
+}
+
+.ri-name-input:focus-visible {
+    outline: 2px solid var(--pa-amber, #b45309);
+    outline-offset: 1px;
+}
+
+/* Bloem + Weekwater = toggles: de echte checkbox als schakelaar (aria/toetsenbord blijft). */
+.ri-toggle {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 34px;
+    height: 20px;
+    border-radius: 999px;
+    background: #d6d3d1;
+    position: relative;
+    cursor: pointer;
+    vertical-align: middle;
+    margin: 0;
+    transition: background 0.15s;
+}
+
+.ri-toggle::before {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    transition: left 0.15s;
+}
+
+.ri-toggle:checked {
+    background: var(--pa-amber, #b45309);
+}
+
+.ri-toggle:checked::before {
+    left: 16px;
+}
+
+.ri-toggle:focus-visible {
+    outline: 2px solid var(--pa-amber, #b45309);
+    outline-offset: 2px;
+}
+
+/* Rij-selectie = standaard checkbox (universeel patroon, eerste kolom) */
+.ri-select-box {
+    width: 17px;
+    height: 17px;
+    accent-color: var(--pa-amber, #b45309);
+    cursor: pointer;
+    vertical-align: middle;
+    margin: 0;
+}
+
+.ri-select-box:focus-visible {
+    outline: 2px solid var(--pa-amber, #b45309);
+    outline-offset: 1px;
+}
+
+.ri-ing-table tr.is-weekwater td {
+    background: #fcfaf6;
+    box-shadow: inset 2px 0 0 #ecd9ba;
+    color: #57534e;
+}
+
+.ri-conv-hint {
+    display: block;
+    font-size: 11px;
+    font-style: italic;
+    color: #78716c;
+    margin-top: 2px;
+}
+
+.ri-hydration {
+    background: #fefbf3;
+    border: 1px solid #f0d9a8;
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-top: 14px;
+}
+
+.ri-hydration-line {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--pa-dark, #292524);
+    margin: 0;
+}
+
+.ri-hydration-note {
+    font-size: 12px;
+    color: #78716c;
+    margin: 6px 0 0;
+}
+
+/* Batch-opbrengst (COMMIT_7): prefill uit de bron + bevestig-veld. Zelfde info-blok-familie
+   als ri-hydration (kleuren hergebruikt uit dit bestand, geen nieuw palet). */
+.ri-yield {
+    background: #fefbf3;
+    border: 1px solid #f0d9a8;
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-top: 14px;
+}
+
+.ri-yield-found {
+    font-size: 13px;
+    color: var(--pa-dark, #292524);
+    margin: 0 0 8px;
+}
+
+.ri-yield-found strong {
+    font-variant-numeric: tabular-nums;
+}
+
+.ri-yield-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.ri-yield-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--pa-dark, #292524);
+}
+
+.ri-yield-input {
+    width: 90px;
+}
+
+.ri-yield-hint {
+    font-size: 12px;
+    color: #78716c;
+    margin: 6px 0 0;
+}
+
+/* Hernoem-modal (conflict-grendel-COMMIT_3b): het nieuwe-naam-veld komt in een dialog die
+   opent bij klik op 'hernoemen' (i.p.v. inline). Gedeeld door hoofdrecept + component +
+   los sub-recept. Eigen palet (amber accent, grijs), geen globale CSS overschreven. */
+.ri-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(41, 37, 36, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 50;
+}
+
+.ri-modal {
+    background: #fff;
+    border-radius: 10px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+    width: 100%;
+    max-width: 420px;
+    padding: 20px;
+}
+
+.ri-modal-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--pa-dark, #292524);
+    margin: 0 0 4px;
+}
+
+.ri-modal-body {
+    font-size: 13px;
+    color: #57534e;
+    margin: 0 0 12px;
+}
+
+.ri-modal .ri-rename-input {
+    max-width: none;
+    margin-top: 0;
+}
+
+.ri-modal-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    margin-top: 16px;
+}

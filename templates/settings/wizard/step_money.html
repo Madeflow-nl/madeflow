@@ -1,0 +1,12 @@
+{% extends "settings/wizard/step_choices.html" %}
+{% load i18n %}
+{% block step_title %}
+    {% translate "Waar komt het geld binnen?" %}
+{% endblock %}
+{% block step_lead %}
+    {% for warning in shared_accounts %}<p class="sw-warn">{{ warning }}</p>{% endfor %}
+    {% include "settings/wizard/_money_switches.html" %}
+{% endblock %}
+{% block fields_title %}
+    {% translate "Rekeningen" %}
+{% endblock %}

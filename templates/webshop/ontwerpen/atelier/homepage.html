@@ -1,0 +1,236 @@
+{% extends "webshop/thema/base.html" %}
+{% comment %}
+Websiteontwerp Atelier (PLAN_DEMO_MAKERS stap 1, mockup docs/mockups/demo_makers/DEMO_BAKKERIJ.html).
+Kop en voet blijven die van het thema (inloggen, mandje, juridische links); daartussen vertelt
+de homepage de zaak als een verhaal: held, stelling, kaart, citaat, tijdlijn, bestellen.
+Inhoud alleen uit de stekkerdoos (`site`, shop/services/site.py); een blok zonder inhoud valt weg. Zonder JavaScript staat
+alles gewoon leesbaar onder elkaar; het script voegt alleen beweging toe.
+{% endcomment %}
+{% load i18n static core_tags site_tags %}
+{% block body_class %}thema-home atelier{% endblock %}
+{% block extra_head %}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500&family=JetBrains+Mono&display=swap"
+          rel="stylesheet">
+    <link rel="stylesheet"
+          href="{% static 'css/webshop/atelier.css' %}?v={{ static_version }}">
+{% endblock extra_head %}
+{% block content %}
+    {% with t=site.teksten %}
+        {% if site.maker.aankondiging %}<p class="melding">{{ site.maker.aankondiging }}</p>{% endif %}
+        <section class="at-held" data-at-held>
+            {% if site.maker.held_url %}
+                <div class="at-held__beeld" data-at-beeld>
+                    <img src="{{ site.maker.held_url }}" alt="" fetchpriority="high">
+                </div>
+            {% endif %}
+            <div class="at-held__waas"></div>
+            <h1 class="at-held__woord" data-at-woord>
+                <span class="sr-only">{{ site.maker.naam }}:</span>{{ t.woord|default:site.maker.naam|truncatechars:24 }}
+            </h1>
+            {% if site.hoeken %}
+                <p class="at-held__hoek at-held__hoek--lb at-mono">{{ site.hoeken.0 }}</p>
+                {% if site.hoeken.1 %}<p class="at-held__hoek at-held__hoek--rb at-mono">{{ site.hoeken.1 }}</p>{% endif %}
+            {% endif %}
+            {% if t.intro or site.maker.slogan %}
+                <p class="at-held__hoek at-held__hoek--lo">{{ t.intro|default:site.maker.slogan }}</p>
+            {% endif %}
+            <div class="at-held__hoek at-held__hoek--ro at-mono">
+                {% if t.lamp %}
+                    <p>
+                        <span class="at-lamp" aria-hidden="true"></span>{{ t.lamp }}
+                    </p>
+                {% endif %}
+                <a class="at-held__knop" href="{{ site.maker.bestel_url }}">{% translate "Naar het assortiment" %} →</a>
+            </div>
+        </section>
+        {% if t.stelling or site.maker.over_tekst %}
+            <section class="at-stelling">
+                <p class="at-mono at-kicker">{{ site.maker.over_kop|default:_("Over ons") }}</p>
+                <p class="at-stelling__tekst" data-at-stelling>
+                    {% for groep in t.stelling|default:site.maker.over_tekst|woordgroepen %}
+                        <span class="at-w">
+                            {% for d in groep %}
+                                {% if d.accent %}
+                                    <em>{{ d.tekst }}</em>
+                                {% else %}
+                                    {{ d.tekst }}
+                                {% endif %}
+                            {% endfor %}
+                        </span>
+                    {% endfor %}
+                </p>
+            </section>
+        {% endif %}
+        {% if site.aanbod %}
+            <section class="at-kaart" id="kaart" data-at-kaart>
+                <div class="at-kaart__kop">
+                    <h2>
+                        {% for d in t.kaart_titel|default:"De *kaart*"|accent %}
+                            {% if d.accent %}
+                                <em>{{ d.tekst }}</em>
+                            {% else %}
+                                {{ d.tekst }}
+                            {% endif %}
+                        {% endfor %}
+                    </h2>
+                    {% if site.categorieen|length > 1 %}
+                        <div class="at-tabs"
+                             role="group"
+                             aria-label="{% translate "Kies een categorie" %}">
+                            <button type="button" aria-pressed="true" data-at-tab="">{% translate "Alles" %}</button>
+                            {% for c in site.categorieen %}
+                                <button type="button" aria-pressed="false" data-at-tab="{{ c }}">{{ c }}</button>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+                <ol class="at-regels">
+                    {% for r in site.aanbod %}
+                        <li class="at-regel" data-at-cat="{{ r.categorie }}">
+                            <a href="{{ r.url }}">
+                                <span class="at-regel__nr at-mono">{{ forloop.counter|stringformat:"02d" }}</span>
+                                <span class="at-regel__foto">
+                                    <img src="{{ r.foto_url }}" alt="" loading="lazy">
+                                </span>
+                                <span class="at-regel__naam">{{ r.naam }}
+                                    {% if r.sub %}<small>{{ r.sub }}</small>{% endif %}
+                                </span>
+                                <span class="at-regel__noot"
+                                      {% if r.noot and r.noot_nl %}lang="nl"{% endif %}>{{ r.noot|default:r.categorie }}
+                                    {% if r.sterren %}
+                                        <span class="at-regel__sterren at-mono">
+                                            <span aria-hidden="true">★</span>
+                                            {% blocktranslate trimmed count aantal=r.sterren.aantal with gemiddelde=r.sterren.gemiddelde|floatformat:1 %}
+                                                {{ gemiddelde }} · {{ aantal }} beoordeling van een klant
+                                            {% plural %}
+                                                {{ gemiddelde }} · {{ aantal }} beoordelingen van klanten
+                                            {% endblocktranslate %}
+                                        </span>
+                                    {% endif %}
+                                </span>
+                                <span class="at-regel__prijs at-mono">{{ r.prijs|default:0|bedrag }}</span>
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ol>
+                <p class="at-kaart__meer">
+                    <a href="{{ site.maker.bestel_url }}">{% translate "Bekijk het hele assortiment" %} →</a>
+                </p>
+            </section>
+        {% endif %}
+        {% if site.recensies.items %}
+            <section class="at-recensies" id="recensies">
+                <div class="at-recensies__kop">
+                    <h2>{% translate "Wat klanten zeggen" %}</h2>
+                    {% if site.recensies.score %}
+                        <p class="at-mono">
+                            ★ {{ site.recensies.score|floatformat:1 }}
+                            {% blocktranslate trimmed count count=site.recensies.aantal %}
+                                op {{ count }} Google-recensie
+                            {% plural %}
+                                op {{ count }} Google-recensies
+                            {% endblocktranslate %}
+                        </p>
+                    {% endif %}
+                </div>
+                {# Drie tegelijk; met meer dan drie schuift het script ze rustig door (zonder script: allemaal). #}
+                <div class="at-recensies__rij" data-at-recensies>
+                    {% for review in site.recensies.items %}
+                        <blockquote class="at-recensie{% if not review.tekst %} at-recensie--sterren{% endif %}">
+                            <span class="at-recensie__sterren" aria-hidden="true">{{ review.sterren|sterren }}</span>
+                            {% if review.tekst %}<p>{{ review.tekst }}</p>{% endif %}
+                            <cite class="at-mono">{{ review.naam }}</cite>
+                        </blockquote>
+                    {% endfor %}
+                </div>
+            </section>
+        {% endif %}
+        {% if t.citaat %}
+            <blockquote class="at-citaat">
+                {{ t.citaat }}
+                {% if t.citaat_naam %}<small class="at-mono">{{ t.citaat_naam }}</small>{% endif %}
+            </blockquote>
+        {% endif %}
+        {% if site.tijdlijn %}
+            <section class="at-nacht" data-at-nacht>
+                <div class="at-nacht__plak">
+                    <div class="at-nacht__kop">
+                        <h2>
+                            {% for d in t.tijdlijn_titel|accent %}
+                                {% if d.accent %}
+                                    <em>{{ d.tekst }}</em>
+                                {% else %}
+                                    {{ d.tekst }}
+                                {% endif %}
+                            {% endfor %}
+                        </h2>
+                        {% if t.tijdlijn_noot %}<p class="at-mono">{{ t.tijdlijn_noot }}</p>{% endif %}
+                    </div>
+                    <ol class="at-tijdlijn" data-at-tijdlijn>
+                        {% for m in site.tijdlijn %}
+                            <li class="at-moment">
+                                <span class="at-moment__tijd">{{ m.tijd }}</span>
+                                <h3>{{ m.kop }}</h3>
+                                {% if m.tekst %}<p>{{ m.tekst }}</p>{% endif %}
+                                {% if m.data %}
+                                    <p class="at-moment__data at-mono">
+                                        {% for d in m.data %}<span>{{ d }}</span>{% endfor %}
+                                    </p>
+                                {% endif %}
+                                {% if m.foto_url %}<img src="{{ m.foto_url }}" alt="" loading="lazy">{% endif %}
+                            </li>
+                        {% endfor %}
+                    </ol>
+                </div>
+            </section>
+        {% endif %}
+        <section class="at-bestel" id="bestellen">
+            <div>
+                <h2>
+                    {% for d in t.bestel_titel|default:"Bestel *vooruit*"|accent %}
+                        {% if d.accent %}
+                            <em>{{ d.tekst }}</em>
+                        {% else %}
+                            {{ d.tekst }}
+                        {% endif %}
+                    {% endfor %}
+                </h2>
+                {% if site.volgend_moment %}
+                    <p class="at-aftel">
+                        <time class="at-aftel__klok"
+                              datetime="{{ site.volgend_moment.sluit_om|date:'c' }}"
+                              data-at-aftel="{{ site.volgend_moment.sluit_om|date:'U' }}">{{ site.volgend_moment.sluit_om|date:"l j F, H:i" }}</time>
+                        <span class="at-mono">
+                            {% blocktranslate trimmed with dag=site.volgend_moment.datum|date:"l j F" %}
+                                tot de bestelling voor {{ dag }} sluit
+                            {% endblocktranslate %}
+                        </span>
+                    </p>
+                {% endif %}
+            </div>
+            <div class="at-opties">
+                {% for punt in site.afhaalpunten %}
+                    <a class="at-optie" href="{{ site.maker.bestel_url }}">
+                        <b>{{ punt.naam }}</b>
+                        <small>{{ punt.openingstijden|default:punt.adres }}</small>
+                        <i aria-hidden="true">→</i>
+                    </a>
+                {% empty %}
+                    <a class="at-optie" href="{{ site.maker.bestel_url }}">
+                        <b>{% translate "Bestellen" %}</b>
+                        <small>{% translate "Naar het assortiment" %}</small>
+                        <i aria-hidden="true">→</i>
+                    </a>
+                {% endfor %}
+            </div>
+        </section>
+        <p class="at-reus" aria-hidden="true">
+            {{ site.maker.naam }}<em>.</em>
+        </p>
+    {% endwith %}
+{% endblock content %}
+{% block extra_scripts %}
+    <script src="{% static 'js/webshop/atelier.js' %}?v={{ static_version }}"
+            defer></script>
+{% endblock extra_scripts %}

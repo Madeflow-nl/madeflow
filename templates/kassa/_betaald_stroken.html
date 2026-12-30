@@ -1,0 +1,23 @@
+{# Wat al betaald is, per betaling een groene strook (splitsen.css). lijst = de betalingen; zaalBedrag maakt het bedrag. #}
+{% load i18n %}
+{% blocktranslate asvar t_betaald_online with methode="%(methode)s" %}Betaald, {{ methode }}{% endblocktranslate %}
+<template x-for="(deel, i) in ({{ lijst }} || [])" :key="i">
+    <div class="k-betaald">
+        <svg viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="3"
+             stroke-linecap="round"
+             stroke-linejoin="round"
+             aria-hidden="true">
+            <path d="M5 13l4 4L19 7" />
+        </svg>
+        <span x-show="deel.soort === 'contant'">{% translate "Betaald, contant" %}</span>
+        <span x-show="deel.soort === 'pin'">{% translate "Betaald, pin" %}</span>
+        <span x-show="deel.soort === 'qr'"
+              x-text="'{{ t_betaald_online|escapejs }}'.split('%(methode)s').join(deel.naam)"></span>
+        <span x-show="deel.soort === 'bitcoin'">{% translate "Betaald, bitcoin" %}</span>
+        <span x-show="deel.soort === 'cadeaubon'">{% translate "Betaald, cadeaubon" %}</span>
+        <b x-text="zaalBedrag(deel.bedrag)"></b>
+    </div>
+</template>

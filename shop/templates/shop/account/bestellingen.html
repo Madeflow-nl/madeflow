@@ -1,0 +1,341 @@
+{% extends "webshop/base.html" %}
+{% load static i18n %}
+{% block title %}
+    {% blocktranslate trimmed with bakkerij=tenant_name %}
+        Bestellingen - {{ bakkerij }}
+    {% endblocktranslate %}
+{% endblock %}
+{% block meta_tags %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block main_layout %}
+    <div class="orders-page"
+         x-data="bestellingen()"
+         @reorder-skipped.window="showToast($event.detail.tekst)">
+        <!-- Welkomst-modal -->
+        <div x-data="welcomeModal({{ weekdagen_json }})"
+             x-show="showModal"
+             x-cloak
+             class="wm-overlay"
+             @click.self="close()"
+             @keydown.escape.window="close()">
+            <div class="wm-card" @click.stop>
+                <button type="button"
+                        class="wm-close"
+                        @click="close()"
+                        aria-label="{% translate "Sluiten" %}">
+                    <svg width="20"
+                         height="20"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="2"
+                         stroke-linecap="round"
+                         stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                </button>
+                <div class="wm-body">
+                    <div class="wm-heading">{% translate "Welkom!" %} 🎉</div>
+                    <p class="wm-text">
+                        {% blocktranslate trimmed %}
+                            Fijn dat je een account hebt aangemaakt. Je bestelgeschiedenis vind je hier, en met een klik bestel je opnieuw.
+                        {% endblocktranslate %}
+                    </p>
+                    <hr class="wm-divider">
+                    <div class="wm-reminder">
+                        <label class="wm-toggle-row" @click.prevent="toggleReminder()">
+                            <span class="wm-toggle-track"
+                                  :class="{ 'wm-toggle-track--on': reminderEnabled }">
+                                <span class="wm-toggle-thumb"
+                                      :class="{ 'wm-toggle-thumb--on': reminderEnabled }"></span>
+                            </span>
+                            <span class="wm-toggle-label">
+                                {% blocktranslate trimmed %}
+                                    Herinner me elke <strong x-text="dayName"></strong> om te bestellen
+                                {% endblocktranslate %}
+                            </span>
+                        </label>
+                        <p class="wm-toggle-sub">
+                            {% blocktranslate trimmed %}
+                                Je vergeet nooit meer om op tijd te bestellen. Je kunt dit altijd uitzetten.
+                            {% endblocktranslate %}
+                        </p>
+                    </div>
+                    <button type="button" class="wm-cta" @click="close()">{% translate "Aan de slag" %}</button>
+                </div>
+            </div>
+        </div>
+        <div class="orders-container">
+            <div class="orders-header">
+                <h1 class="orders-title">{% translate "Mijn bestellingen" %}</h1>
+            </div>
+            <nav class="account-nav">
+                <a href="{% url 'shop-orders' %}"
+                   class="account-nav-link account-nav-link--active">{% translate "Bestellingen" %}</a>
+                <a href="{% url 'shop-profile' %}" class="account-nav-link">{% translate "Mijn gegevens" %}</a>
+                <a href="{% url 'shop-settings' %}" class="account-nav-link">{% translate "Instellingen" %}</a>
+            </nav>
+            {% if schedules %}
+                {% include "shop/account/_levering_lade.html" %}
+            {% endif %}
+            {% if upsell_products %}
+                <!-- Upsell -->
+                <div class="new-products-section">
+                    <h2 class="section-heading">{{ upsell_category_name }}</h2>
+                    <div class="new-products-grid">
+                        {% for product in upsell_products %}
+                            <div class="new-product-tile">
+                                {% if product.image %}
+                                    <img src="{{ product.image_small_url }}"
+                                         alt="{{ product.name }}"
+                                         class="new-product-img mf-fade"
+                                         width="360"
+                                         height="360"
+                                         loading="lazy"
+                                         decoding="async">
+                                {% endif %}
+                                <p class="new-product-name">{{ product.name }}</p>
+                                <p class="new-product-price">{{ product.klantprijs|floatformat:2 }}</p>
+                                <button type="button"
+                                        class="new-product-add"
+                                        @click="addNewProduct({{ product.id }}, '{{ product.name|escapejs }}', '{{ product.klantprijs|stringformat:".2f" }}', '{% if product.image %}{{ product.image_small_url }}{% endif %}')">
+                                    {% translate "In mandje" %}
+                                </button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+            {% if show_reminder_banner %}
+                <!-- Herinnerings-banner -->
+                <div class="reminder-banner"
+                     x-show="!bannerDismissed"
+                     x-transition
+                     x-cloak>
+                    <div class="reminder-banner-content">
+                        <p class="reminder-banner-text">
+                            {% blocktranslate trimmed with dag=reminder_day_name %}
+                                We zien dat je vaak op {{ dag }} bestelt. Wil je een wekelijkse herinnering?
+                            {% endblocktranslate %}
+                        </p>
+                        <div class="reminder-banner-actions">
+                            <button type="button"
+                                    class="reminder-btn reminder-btn-accept"
+                                    @click="acceptReminder({{ reminder_weekday }})">
+                                {% translate "Ja, graag" %}
+                            </button>
+                            <button type="button"
+                                    class="reminder-btn reminder-btn-dismiss"
+                                    @click="dismissReminder()">{% translate "Nee bedankt" %}</button>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+            {% if new_products %}
+                <!-- Nieuwe producten -->
+                <div class="new-products-section">
+                    <h2 class="section-heading">{% translate "Nieuwe producten" %}</h2>
+                    <div class="new-products-grid">
+                        {% for product in new_products %}
+                            <div class="new-product-tile">
+                                {% if product.image %}
+                                    <img src="{{ product.image_small_url }}"
+                                         alt="{{ product.name }}"
+                                         class="new-product-img mf-fade"
+                                         width="360"
+                                         height="360"
+                                         loading="lazy"
+                                         decoding="async">
+                                {% endif %}
+                                <p class="new-product-name">{{ product.name }}</p>
+                                <p class="new-product-price">{{ product.klantprijs|floatformat:2 }}</p>
+                                <button type="button"
+                                        class="new-product-add"
+                                        @click="addNewProduct({{ product.id }}, '{{ product.name|escapejs }}', '{{ product.klantprijs|stringformat:".2f" }}', '{% if product.image %}{{ product.image_small_url }}{% endif %}')">
+                                    {% translate "In mandje" %}
+                                </button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+            {% if has_orders or schedules %}
+                <!-- Komend: bestellingen en geplande leveringen op datum (de agenda) -->
+                <div class="group-head">
+                    <h2 class="group-title">{% translate "Komend" %}</h2>
+                    <span class="group-count">
+                        {% blocktranslate trimmed count aantal=komend|length %}
+                            {{ aantal }} levering
+                        {% plural %}
+                            {{ aantal }} leveringen
+                        {% endblocktranslate %}
+                    </span>
+                </div>
+                {% if komend %}
+                    <div class="account-orders-stack">
+                        {% for item in komend %}
+                            {% if item.card %}
+                                {% include "shop/account/_order_card.html" with data=item.card lade=item.lade lade_id=item.lade_id callout=item.callout %}
+                            {% else %}
+                                {% include "shop/account/_agenda_rij.html" %}
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                {% elif overview.past %}
+                    <div class="empty-active">
+                        <p>
+                            {% translate "Op dit moment heb je geen lopende bestelling." %}
+                            <br>
+                            {% translate "Hieronder vind je je eerdere bestellingen, of bestel iets nieuws." %}
+                        </p>
+                        <a href="{% url 'shop-products' %}" class="cta">{% translate "Naar de webshop" %}</a>
+                    </div>
+                {% endif %}
+                {% if schedules %}
+                    <!-- Je vaste bestelling: eigen Alpine-root om kaarten en modals -->
+                    <div class="vaste-bestelling"
+                         x-data="recurringList()"
+                         @rec-skip="openSkip($event.detail)"
+                         @rec-pause="openPause($event.detail)"
+                         @rec-resume="openResume($event.detail)"
+                         @rec-stop="openStop($event.detail)"
+                         @rec-intrekken="openStop($event.detail, true)">
+                        <div class="group-head" id="vaste-bestelling">
+                            <h2 class="group-title">{% translate "Je vaste bestelling" %}</h2>
+                        </div>
+                        <p class="vaste-bestelling-intro">
+                            {% blocktranslate trimmed %}
+                                Hier staan je vaste bestellingen. Je hoeft niets te doen: elke levering wordt vanzelf ingepland en je krijgt een mail zodra je bestelling klaarstaat.
+                            {% endblocktranslate %}
+                        </p>
+                        {% include "shop/account/_vaste_bestelling_lijst.html" %}
+                        {% include "shop/account/_vaste_bestelling_modals.html" %}
+                    </div>
+                {% endif %}
+                {% if overview.past %}
+                    <!-- Eerder -->
+                    <div class="group-head">
+                        <h2 class="group-title">{% translate "Eerder" %}</h2>
+                        <span class="group-count">
+                            {% blocktranslate trimmed with aantal=overview.past_total_count %}
+                                {{ aantal }} in totaal
+                            {% endblocktranslate %}
+                        </span>
+                    </div>
+                    <div class="account-orders-stack">
+                        {% for data in overview.past|slice:":5" %}
+                            {% include "shop/account/_order_card.html" %}
+                        {% endfor %}
+                    </div>
+                    {% if overview.past_total_count > overview.past_initial_limit %}
+                        <div x-data="{ showMore: false }">
+                            <div x-show="showMore" x-cloak>
+                                <div class="account-orders-stack">
+                                    {% for data in overview.past|slice:"5:" %}
+                                        {% include "shop/account/_order_card.html" %}
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            <div class="show-more" x-show="!showMore">
+                                <button type="button" @click="showMore = true">
+                                    {% blocktranslate trimmed count aantal=overview.past_total_count|add:"-5" %}
+                                        Meer tonen ({{ aantal }} oudere bestelling)
+                                    {% plural %}
+                                        Meer tonen ({{ aantal }} oudere bestellingen)
+                                    {% endblocktranslate %}
+                                </button>
+                            </div>
+                        </div>
+                    {% endif %}
+                {% endif %}
+                {% if has_active_reminder %}
+                    <!-- Herinnerings-toggle -->
+                    <div class="reminder-toggle-section"
+                         x-show="!reminderDisabled"
+                         x-transition>
+                        <p class="reminder-toggle-text">
+                            {% blocktranslate trimmed with dagen=active_reminder_day_name %}
+                                Je ontvangt elke {{ dagen }} een bestelherinnering.
+                            {% endblocktranslate %}
+                        </p>
+                        <button type="button"
+                                class="reminder-btn reminder-btn-dismiss"
+                                @click="disableReminder()">{% translate "Uitschrijven" %}</button>
+                    </div>
+                {% endif %}
+            {% else %}
+                <!-- Lege staat -->
+                <div class="orders-empty">
+                    <div class="orders-empty-icon">
+                        <svg width="48"
+                             height="48"
+                             viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="1.5"
+                             stroke-linecap="round"
+                             stroke-linejoin="round">
+                            <circle cx="9" cy="21" r="1"></circle>
+                            <circle cx="20" cy="21" r="1"></circle>
+                            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                        </svg>
+                    </div>
+                    <h2 class="orders-empty-title">{% translate "Nog geen bestellingen" %}</h2>
+                    <p class="orders-empty-text">
+                        {% blocktranslate trimmed %}
+                            Je hebt nog geen bestellingen geplaatst. Bekijk ons assortiment en plaats je eerste bestelling!
+                        {% endblocktranslate %}
+                    </p>
+                    <a href="{% url 'shop-products' %}" class="orders-empty-cta">{% translate "Bekijk assortiment" %}</a>
+                    {% if fun_fact %}
+                        <div class="fun-fact-card">
+                            <span class="fun-fact-emoji">{{ fun_fact.emoji }}</span>
+                            <p class="fun-fact-text">{{ fun_fact.text }}</p>
+                            <a href="{{ fun_fact.source_url }}"
+                               target="_blank"
+                               rel="noopener"
+                               class="fun-fact-source">{{ fun_fact.source_label }}</a>
+                        </div>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+        <!-- Toast -->
+        {# Melding na een formulier (zoals "Mail opnieuw" bij een recept) via dezelfde toast. #}
+        {% for message in messages %}
+            <span hidden
+                  data-melding="{{ message }}"
+                  x-init="$nextTick(() => showToast($el.dataset.melding))"></span>
+        {% endfor %}
+        <div class="orders-toast"
+             role="status"
+             aria-live="polite"
+             x-show="toastMsg"
+             x-transition
+             x-cloak
+             x-text="toastMsg"></div>
+    </div>
+    {% if schedules %}
+        {# Zelfde volgorde als de oude pagina: recurring_confirm.js overschrijft de mixin. #}
+        <script src="{% static 'js/webshop/calendar-utils.js' %}"></script>
+        <script src="{% static 'js/webshop/per_variant.js' %}"></script>
+        <script src="{% static 'js/webshop/_add_product_mixin.js' %}"></script>
+        <script src="{% static 'js/webshop/recurring_edit.js' %}"></script>
+        <script src="{% static 'js/webshop/recurring.js' %}"></script>
+        <script src="{% static 'js/webshop/recurring_confirm.js' %}"></script>
+        <script src="{% static 'js/webshop/recurring_extra.js' %}"></script>
+        <script src="{% static 'js/webshop/levering_lade.js' %}"></script>
+    {% endif %}
+{% endblock main_layout %}
+{% block page_sidebar %}{% endblock %}
+{% block sticky_bar %}{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'css/shop-order-card.css' %}">
+    <link rel="stylesheet" href="{% static 'css/shop-bestellingen.css' %}">
+    <link rel="stylesheet" href="{% static 'css/shop-vaste-bestelling.css' %}">
+    <link rel="stylesheet"
+          href="{% static 'webshop/css/pages/_checkout-recurring.css' %}">
+{% endblock %}
+{% block extra_head %}
+    <script src="{% static 'js/account-bestellingen.js' %}"></script>
+    <script src="{% static 'js/webshop/reorder.js' %}"></script>
+{% endblock %}

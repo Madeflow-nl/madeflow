@@ -1,0 +1,296 @@
+/* ========================================
+   Bestellingen-lijst: control-rij + zoeken-in-kolomheader + scroll-vangnet
+
+   Apart van orders-list.css gehouden omdat dat bestand op de 1200-regel
+   backstop zit (ADR-0007) en deze orders-specifieke styling die enkel op
+   templates/orders/order_list.html gebruikt wordt er anders overheen duwt.
+   Alleen order_list.html laadt dit bestand.
+   ======================================== */
+
+/* Horizontale scroll-vangnet: .table-card houdt overflow:visible (gedeeld;
+   dropdowns mogen uitsteken). Wordt de tabel breder dan de kaart (smalle
+   iPad-landscape, nowrap-knoppen), dan scrolt deze wrapper i.p.v. buiten
+   de kaart te spillen. */
+.orders-table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* --- Control-rij (select-all + bulk-acties, altijd in beeld op desktop) --- */
+/* cod-reminder-balk dezelfde 14px zij-inset zodat de "8"-pil met de rij-kaarten
+   + checkboxes uitlijnt (basis staat in pickup-reminder.css, hier orders-scoped).
+   padding-left 10 (i.p.v. 16) zodat de "8" exact boven de checkbox valt. */
+.orders-table-card .cod-reminder-bar { margin: 0 14px; padding-left: 10px }
+
+.orders-control-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  /* Zelfde 14px zij-inset als de rij-kaarten (.orders-row margin), zodat de
+     select-checkbox links en search/filter rechts exact boven de rij-checkbox
+     resp. de kebab vallen. */
+  margin: 8px 14px;
+  padding: 8px 14px;
+  /* afgesloten box (rand + ronde hoeken) i.p.v. open strip, zodat de zijkanten
+     netjes sluiten net als de kaarten + de cod-pil erboven. Bewust 2px zodat de
+     actie-balk duidelijk als kader oogt; 1px border-light valt weg tegen de
+     beige balk-achtergrond. */
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-background);
+}
+
+.orders-control-left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  min-width: 0;
+}
+
+/* Zoek + filter altijd helemaal rechts in de control-rij. */
+.orders-control-tools {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.orders-selectall {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--color-text-light);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* 40px-vakjeskolom zodat het select-vakje boven de rij-checkboxes valt. */
+.orders-selectall-box {
+  width: 40px;
+  display: inline-flex;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Zoekveld klapt uit bij zoeken (zelfde idee als de oude tab-bar). */
+.orders-search {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  max-width: 0;
+  opacity: 0;
+  transition: max-width 250ms ease, opacity 150ms ease;
+}
+.orders-control-bar.is-searching .orders-search {
+  max-width: 220px;
+  opacity: 1;
+}
+
+.orders-bulk-btns {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.bulk-btn {
+  background: var(--color-background-light);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  /* zelfde hoogte (30px) als de badges en de naam-/locatie-/datum-blokjes in de
+     rijen, zodat de hele control-rij consistent oogt */
+  height: 30px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  font: 600 12px var(--font-ui);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 120ms, border-color 120ms;
+}
+
+.bulk-btn:hover:not(:disabled) {
+  border-color: var(--color-accent);
+  background: var(--color-accent-light);
+}
+
+.bulk-btn--accent {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-text-button, #fff);
+}
+
+.bulk-btn--accent:hover:not(:disabled) {
+  background: var(--color-button-hover);
+  border-color: var(--color-button-hover);
+}
+
+.bulk-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* --- Mobiel (< 768px): selectie + bulk-acties zijn desktop-only; zoek + filter
+   blijven rechts in de control-rij zichtbaar (touch moet kunnen zoeken/filteren). --- */
+@media (max-width: 767px) {
+  .orders-control-left { display: none }
+}
+
+/* --- Desktop (>= 768px): losse zoekrij weg, zoeken in de kolomheader --- */
+@media (min-width: 768px) {
+  /* Kaart-rij-rebuild (COMMIT_2): de thead met de desktop-zoekbalk is weg, dus
+     de losse zoekbalk moet nu ook op desktop/iPad zichtbaar blijven (COMMIT_4
+     verhuist 'm naar de filter-knop). Andere lijsten houden hun eigen .tab-bar. */
+  .orders-table-card .tab-bar { display: flex }
+
+  .desktop-table thead th.dt-search-th {
+    cursor: default;
+    text-align: right;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+  .dt-search {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    vertical-align: middle;
+  }
+  .dt-search-input {
+    width: 150px;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-md);
+    padding: 6px 10px;
+    font: 400 12px var(--font-body);
+    color: var(--color-text);
+    background: var(--color-background-light);
+    text-transform: none;
+    letter-spacing: normal;
+    outline: none;
+  }
+  .dt-search-input:focus { border-color: var(--color-accent) }
+  .dt-search-input::placeholder { color: var(--color-border) }
+  .dt-search-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-text-light);
+    flex-shrink: 0;
+  }
+  .dt-search-icon svg { width: 16px; height: 16px }
+}
+
+/* Afrekenkeuze na 'Voltooien' (docs/features/afrekenkeuze-bij-afronden.md): de
+   bestellingen die eerst een keuze nodig hebben, direct boven de lijst. */
+/* Afrekenkeuze na "Voltooien" (productowner 20 dec 2026: uitlijning en uitstraling). Zelfde
+   inset en kader als de control-rij; regels in de maat van de rijen eronder (13px,
+   30px hoge velden en knoppen), kolommen vast zodat bedragen en keuzes onder elkaar
+   staan. */
+.settle-panel {
+  margin: 8px 14px;
+  padding: 10px 14px 4px;
+  border: 1px solid var(--color-warning);
+  border-radius: var(--radius-md);
+  background-color: var(--color-background-light);
+  font-size: 13px;
+}
+
+.settle-panel__intro {
+  margin: 0 0 6px;
+  font-weight: 700;
+}
+
+.settle-panel__row {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) 80px minmax(180px, 260px) auto auto;
+  grid-template-areas: "nummer naam totaal keuze knop open";
+  gap: var(--space-sm);
+  align-items: center;
+  padding: 6px 0;
+  border-top: 1px solid var(--color-border-light);
+}
+
+.settle-panel__nummer {
+  grid-area: nummer;
+  font-weight: 600;
+}
+
+.settle-panel__name {
+  grid-area: naam;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.settle-panel__total {
+  grid-area: totaal;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Keuze, Afronden en Ga naar bestelling in één stijl (productowner 21 dec 2026): even hoog,
+   zelfde rand en hoek, letter in de maat van de rijen. Afronden is de primaire
+   bulk-knop, Ga naar bestelling de gewone (omlijnde) bulk-knop. */
+.settle-panel .form-select {
+  grid-area: keuze;
+  height: 30px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+
+.settle-panel .bulk-btn {
+  justify-content: center;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.settle-panel__afronden {
+  grid-area: knop;
+}
+
+.settle-panel__open {
+  grid-area: open;
+}
+
+.settle-panel__link {
+  color: var(--color-text-accent);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.settle-panel__link:hover {
+  text-decoration: underline;
+}
+
+/* Telefoon: nummer, naam en bedrag op één regel, de keuze over de volle breedte,
+   daaronder de twee knoppen naast elkaar, elk de helft. */
+@media (max-width: 760px) {
+  .settle-panel__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 0;
+  }
+
+  .settle-panel__name {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  /* 16px op de telefoon: kleiner laat iOS inzoomen bij het openen van de keuze. */
+  .settle-panel .form-select {
+    flex: 1 1 100%;
+    height: 40px;
+    font-size: 16px;
+  }
+
+  .settle-panel .bulk-btn {
+    flex: 1 1 0;
+    height: 40px;
+    font-size: 14px;
+  }
+}

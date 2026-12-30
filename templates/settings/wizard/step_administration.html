@@ -1,0 +1,53 @@
+{% extends "settings/wizard/wizard.html" %}
+{% load i18n %}
+{% comment %}
+    De administratie is gekozen bij het koppelen; de controle weigert een andere. Hier alleen
+    bevestigen (keuze eigenaar 30 nov, 1a). Een andere kiezen gaat via de tab Boekhouding.
+{% endcomment %}
+{% block step_title %}
+    {% translate "In welke administratie boekt MadeFlow?" %}
+{% endblock %}
+{% block step_body %}
+    {% url 'core:settings_tab' tab='boekhouding' as tab_url %}
+    {% if step_form.complete %}
+        <p class="sw-lead">
+            {% translate "Je koos deze administratie bij het koppelen. Klopt hij niet? Kies een andere in Instellingen › Boekhouding." %}
+        </p>
+        <section class="card sw-panel" aria-labelledby="sw-admin-title">
+            <div class="card-header">
+                <h2 class="card-title" id="sw-admin-title">{% translate "Administratie" %}</h2>
+            </div>
+            <div class="card-body">
+                {% for row in step_form.rows %}
+                    {% if row.option %}
+                        <div class="form-group">
+                            <span class="form-label">{{ row.field.label }}</span>
+                            <span>{{ row.option.name|default:row.option.id }}</span>
+                        </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </section>
+        <form method="post"
+              action="{% url 'orders:setup_wizard' %}?step={{ number }}"
+              class="sw-form">
+            {% csrf_token %}
+            {% for row in step_form.rows %}
+                <input type="hidden"
+                       name="{{ row.field.html_name }}"
+                       value="{{ row.option.id }}">
+            {% endfor %}
+            <div class="sw-actions">
+                <a class="bo-btn bo-btn-ghost" href="{{ tab_url }}">{% translate "Naar Instellingen › Boekhouding" %}</a>
+                <button type="submit" class="bo-btn bo-btn-primary">{% translate "Klopt, verder" %}</button>
+            </div>
+        </form>
+    {% else %}
+        <p class="sw-lead sw-warn">
+            {% translate "Er is nog geen administratie gekozen. Maak de koppeling af in Instellingen › Boekhouding." %}
+        </p>
+        <p>
+            <a href="{{ tab_url }}">{% translate "Naar Instellingen › Boekhouding" %}</a>
+        </p>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,60 @@
+{% load i18n %}
+{# Betaalwijzes per klantgroep: eigen formulier op de tab Betalingen (PLAN_BACKOFFICE_OPRUIMEN COMMIT_16b). #}
+{% if price_categories %}
+    <form method="post" class="settings-form" id="betaalwijzes-per-klantgroep">
+        {% csrf_token %}
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">{% translate "Betaalwijzes per klantgroep" %}</h2>
+            </div>
+            <div class="card-body">
+                {% for cat in price_categories %}
+                    <div class="form-group{% if not forloop.last %} st-klantgroep-rij{% endif %}">
+                        <label class="form-label">
+                            {{ cat.name }}
+                            {% if cat.is_default %}
+                                <span class="badge badge-muted">{% translate "Standaard" %}</span>
+                            {% endif %}
+                        </label>
+                        <div class="st-betaalopties">
+                            <label class="st-betaaloptie">
+                                <input type="checkbox"
+                                       name="payment_mollie_{{ cat.pk }}"
+                                       {% if "mollie" in cat.allowed_payment_methods %}checked{% endif %}>
+                                {% translate "Online betalen" %}
+                            </label>
+                            <label class="st-betaaloptie">
+                                <input type="checkbox"
+                                       name="payment_cod_{{ cat.pk }}"
+                                       {% if "cod" in cat.allowed_payment_methods %}checked{% endif %}>
+                                {% translate "Afrekenen bij afhalen" %}
+                            </label>
+                            {% if not cat.is_default %}
+                                <label class="st-betaaloptie">
+                                    <input type="checkbox"
+                                           name="payment_on_account_{{ cat.pk }}"
+                                           {% if "on_account" in cat.allowed_payment_methods %}checked{% endif %}>
+                                    {% translate "Op rekening" %}
+                                </label>
+                            {% endif %}
+                            {% if tenant.bitcoin_enabled %}
+                                {# Geen inline style (css-audit): de checkbox+tekst renderen ook #}
+                                {# zonder de legacy flex-styles van de rijen hierboven netjes inline. #}
+                                <label>
+                                    <input type="checkbox"
+                                           name="payment_bitcoin_{{ cat.pk }}"
+                                           {% if "bitcoin" in cat.allowed_payment_methods %}checked{% endif %}>
+                                    {% translate "Bitcoin" %}
+                                </label>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endfor %}
+                <button type="submit"
+                        name="betaalwijzes_form"
+                        value="1"
+                        class="bo-btn bo-btn-primary">{% translate "Opslaan" %}</button>
+            </div>
+        </div>
+    </form>
+{% endif %}

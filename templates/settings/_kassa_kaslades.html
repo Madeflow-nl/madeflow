@@ -1,0 +1,131 @@
+{% load i18n %}
+{% comment %}
+    PLAN_KASLADES (mockup docs/plans/PLAN_KASLADES_MOCKUP.html): lades met hun toestellen en
+    afhaallocaties. Met één la staat er één regel en de knop om een la toe te voegen.
+{% endcomment %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">{% translate "Kaslades" %}</h2>
+    </div>
+    <div class="card-body">
+        <p class="form-hint">
+            {% translate "Contant geld gaat in de kassalade van het toestel waarop is afgerekend. Bij afhalen gaat het in de kassalade van de locatie. Zonder keuze is dat de standaardkassalade. Elke kassalade tel je apart." %}
+        </p>
+        <div class="locations-grid">
+            {% for kaart in kaslade_kaarten %}
+                <div class="location-card">
+                    <div class="location-view">
+                        <div class="location-header">
+                            <h3 class="location-name">{{ kaart.la.naam }}</h3>
+                        </div>
+                        {% if kaart.la.standaard %}
+                            <p class="form-hint">{% translate "Standaardkassalade" %}</p>
+                        {% endif %}
+                        <p class="form-hint">
+                            {% translate "Toestellen" %}:
+                            {% if kaart.toestellen %}
+                                {{ kaart.toestellen|join:", " }}
+                            {% else %}
+                                {% translate "geen" %}
+                            {% endif %}
+                        </p>
+                        <p class="form-hint">
+                            {% translate "Contant bij afhalen" %}:
+                            {% if kaart.locaties %}
+                                {{ kaart.locaties|join:", " }}
+                            {% else %}
+                                {% translate "geen" %}
+                            {% endif %}
+                        </p>
+                        {% if kaart.laatste %}
+                            <p class="form-hint">
+                                {% blocktranslate trimmed with datum=kaart.laatste.geteld_op|date:"j M" verschil=kaart.laatste.verschil %}
+                                    Laatste telling {{ datum }}, verschil € {{ verschil }}
+                                {% endblocktranslate %}
+                            </p>
+                        {% endif %}
+                        {% if not kaart.la.standaard %}
+                            <div class="location-actions">
+                                <form method="post">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="kaslade_uit">
+                                    <input type="hidden" name="la_id" value="{{ kaart.la.pk }}">
+                                    <button type="submit" class="bo-btn bo-btn-danger bo-btn-sm">{% translate "Zet uit" %}</button>
+                                </form>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            {% empty %}
+                <div class="location-card">
+                    <div class="location-view">
+                        <div class="location-header">
+                            <h3 class="location-name">{% translate "Kassalade" %}</h3>
+                        </div>
+                        <p class="form-hint">{% translate "Alle kassatoestellen, contant bij afhalen op elke locatie" %}</p>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+        <form method="post" class="settings-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="kaslade_nieuw">
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" for="kaslade-naam">{% translate "Nieuwe kassalade" %}</label>
+                    <input class="form-input"
+                           id="kaslade-naam"
+                           name="naam"
+                           maxlength="60"
+                           placeholder="{% translate 'Bijvoorbeeld Marktkraam' %}">
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="bo-btn bo-btn-primary bo-btn-sm">{% translate "Kassalade toevoegen" %}</button>
+            </div>
+        </form>
+        {% if kaslade_keuzes %}
+            <form method="post" class="settings-form kaslades-koppel">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="kaslade_koppel">
+                <h3 class="location-name">{% translate "Welke kassalade hoort waarbij" %}</h3>
+                <div class="form-row">
+                    {% for toestel in kaslade_toestellen %}
+                        <div class="form-group">
+                            <label class="form-label" for="toestel-{{ toestel.pk }}">{{ toestel.label|default:_("Toestel") }}</label>
+                            <select class="form-select"
+                                    id="toestel-{{ toestel.pk }}"
+                                    name="toestel_{{ toestel.pk }}">
+                                <option value="">{% translate "Standaardkassalade" %}</option>
+                                {% for la in kaslade_keuzes %}
+                                    <option value="{{ la.pk }}"
+                                            {% if toestel.kaslade_id == la.pk %}selected{% endif %}>
+                                        {{ la.naam }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    {% endfor %}
+                    {% for locatie, gekozen in kaslade_locaties %}
+                        <div class="form-group">
+                            <label class="form-label" for="locatie-{{ locatie.pk }}">
+                                {% blocktranslate trimmed with naam=locatie.name %}
+                                    Afhalen: {{ naam }}
+                                {% endblocktranslate %}
+                            </label>
+                            <select class="form-select"
+                                    id="locatie-{{ locatie.pk }}"
+                                    name="locatie_{{ locatie.pk }}">
+                                <option value="">{% translate "Standaardkassalade" %}</option>
+                                {% for la in kaslade_keuzes %}
+                                    <option value="{{ la.pk }}" {% if gekozen == la.pk %}selected{% endif %}>{{ la.naam }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    {% endfor %}
+                </div>
+                <button type="submit" class="bo-btn bo-btn-primary">{% translate "Opslaan" %}</button>
+            </form>
+        {% endif %}
+    </div>
+</div>

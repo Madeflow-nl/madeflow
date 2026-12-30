@@ -1,0 +1,295 @@
+/* Modal "Nieuw ingrediënt" / "Aanvullen" (nieuw-ingredient-modal.js). Frame is bo-modal-overlay/-card;
+   hier alleen wat de modal erbij nodig heeft. Op een telefoon (tot 600px) volledig scherm.
+   Bouwstenen uit de stijlgids (/styleguide/backoffice, klikronde productowner 8 dec 2026: "check de stijlgids,
+   met name de radius"): keuzes zijn .pf-allergen-pill (hoek --radius-xs; soort en ja/nee in de
+   accentvariant .pf-day-pills), het prijsveld is .form-input, knoppen zijn gewone .bo-btn (in de tekst
+   .bo-btn-sm), de titel is .bo-modal-title. Hier alleen indeling en tussenruimte; geen eigen hoeken,
+   kleuren of knopmaten. Op smal scherm alles wat je aanraakt 44 en het veld letter 16. */
+
+.nim-kaart {
+  max-width: 560px;
+  max-height: min(92vh, 760px);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.nim-kopbalk {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px 12px;
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.nim-kopbalk .bo-modal-title {
+  margin: 0;
+}
+
+.nim-naam {
+  color: var(--color-text-accent);
+}
+
+.nim-sluit {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--color-text-light);
+  font: 600 20px/1 var(--font-ui);
+  cursor: pointer;
+}
+
+.nim-sluit:hover { background: var(--color-background-dark); }
+
+.nim-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.nim-voet {
+  margin: 0;
+  padding: 12px 20px 14px;
+  border-top: 1px solid var(--color-border-light);
+  flex-wrap: wrap;
+}
+
+.nim-sectie {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Invullabel boven de keuzes: 13 vet in tekstkleur; de notitie erachter is een gewone hint. */
+/* Zelfde maat als .form-label in de stijlgids; de notitie als hint. */
+.nim-kop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  font: 500 0.875rem var(--font-ui);
+  color: var(--color-text);
+}
+
+.nim-kop__note,
+.nim-kop__note--ok,
+.nim-kop__note--let-op {
+  font: 400 12px var(--font-ui);
+  color: var(--color-text-light);
+}
+
+.nim-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.nim-chip--extra {
+  border-style: dashed;
+}
+
+/* Gekozen allergeen: de vorm van de stijlgids-pill, maar met het leesbare waarschuwingspaar
+   (--color-warning-bg / --color-warning-text). De stijlgids-pill zelf zet donker-amber op effen
+   amber (#f59e0b) en haalt 4,5:1 niet; dat is apart gemeld (8 dec 2026). */
+.nim-kaart .pf-allergen-pills:not(.pf-day-pills) .pf-allergen-pill.is-selected {
+  background: var(--color-warning-bg);
+  border-color: var(--color-warning);
+  color: var(--color-warning-text);
+}
+
+.nim-uitleg {
+  margin: 0;
+  color: var(--color-text-light);
+  font: 400 13px var(--font-ui);
+}
+
+.nim-vraag {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  color: var(--color-text);
+  font: 600 13px var(--font-ui);
+}
+
+.nim-vraag .nim-chips {
+  margin-left: auto;
+}
+
+.nim-actie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.nim-cb {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  font: 600 13px var(--font-ui);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.nim-cb input {
+  width: 18px;
+  height: 18px;
+}
+
+.nim-ok {
+  color: var(--color-success);
+}
+
+.nim-keuzes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nim-keuze {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-background-light);
+  font: 400 14px var(--font-ui);
+  cursor: pointer;
+}
+/* Even hoog en even rond als .form-input. */
+
+.nim-keuze.is-aan {
+  border-color: var(--color-accent);
+  background: var(--color-accent-light);
+}
+
+.nim-prijs {
+  max-width: 200px;
+}
+
+.nim-zin {
+  margin: 0;
+  font: 400 15px var(--font-ui);
+  color: var(--color-text);
+}
+
+/* "Bedoel je een van deze?": tot drie bestaande ingrediënten, de eerste heeft de focus. */
+.nim-bedoel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nim-bedoel__keuze {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-background-light);
+  color: var(--color-text);
+  font: 600 14px var(--font-ui);
+  text-align: left;
+  cursor: pointer;
+}
+
+.nim-bedoel__keuze:hover,
+.nim-bedoel__keuze:focus-visible {
+  border-color: var(--color-button);
+  outline: none;
+  box-shadow: 0 0 0 2px var(--color-button);
+}
+
+.nim-hint {
+  margin: 0;
+  font: 400 13px var(--font-ui);
+  color: var(--color-text-light);
+}
+
+.nim-fout {
+  margin: 0;
+  font: 600 13px var(--font-ui);
+  color: var(--color-error);
+}
+
+.bo-btn.nim-let-op {
+  background: color-mix(in srgb, var(--color-warning) 14%, var(--color-background));
+  border-color: var(--color-warning);
+  color: var(--color-text);
+}
+
+@media (max-width: 600px) {
+  .nim-overlay {
+    padding: 0;
+  }
+
+  .nim-kaart {
+    max-width: none;
+    max-height: none;
+    height: 100%;
+    border-radius: 0;
+  }
+
+  .nim-voet {
+    flex-direction: column-reverse;
+  }
+
+  .nim-voet .bo-btn {
+    width: 100%;
+  }
+
+  /* Alles wat je aanraakt 44; velden letter 16 (anders zoomt iOS in). */
+  .nim-sluit,
+  .nim-chip.pf-allergen-pill,
+  .nim-cb,
+  .nim-keuze,
+  .nim-bedoel__keuze,
+  .nim-actie .bo-btn {
+    min-height: 44px;
+  }
+
+  .nim-sluit { width: 44px; height: 44px; }
+
+  .nim-chip.pf-allergen-pill {
+    justify-content: center;
+    padding: 0 14px;
+    font-size: 13px;
+  }
+
+  .nim-prijs {
+    font-size: 16px;
+  }
+}
+
+/* Ingrediëntenpagina: knop Aanvullen naast de naam en de melding bovenin het QuickView-paneel. */
+.nim-aanvullen {
+  margin-left: 8px;
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.nim-qv-melding {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin: 0 16px 8px;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--color-warning) 14%, var(--color-background));
+  border: 1px solid var(--color-warning);
+  font: 500 13px var(--font-ui);
+}

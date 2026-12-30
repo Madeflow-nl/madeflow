@@ -1,0 +1,149 @@
+{% load i18n %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">{% translate "Schermen" %}</h2>
+    </div>
+    <div class="card-body">
+        <p class="form-hint">
+            {% blocktranslate trimmed %}
+                Normaal volgen alle schermen de routes hierboven. Kies je bij een scherm een printer, dan gaat alles van dat scherm naar die printer.
+            {% endblocktranslate %}
+        </p>
+        {% for d in apparaten %}
+            <form method="post" class="form-row">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="scherm_printer">
+                <input type="hidden" name="apparaat_id" value="{{ d.pk }}">
+                <div class="form-group">
+                    <label class="form-label" for="scherm_{{ d.pk }}">{{ d.label|default:d.user.get_username }}</label>
+                    <select id="scherm_{{ d.pk }}" name="printer_id" class="form-select">
+                        <option value="">{% translate "Volgens de routes" %}</option>
+                        {% for p in printers %}
+                            <option value="{{ p.pk }}"
+                                    {% if d.alles_naar_printer_id == p.pk %}selected{% endif %}>
+                                {% blocktranslate trimmed with naam=p.naam %}
+                                    Alles naar {{ naam }}
+                                {% endblocktranslate %}
+                            </option>
+                        {% endfor %}
+                    </select>
+                    <label class="form-hint">
+                        <input type="checkbox" name="is_balie" {% if d.is_balie %}checked{% endif %}>
+                        {% translate "Balie: lijsten met 'niet vragen aan de balie' overslaan" %}
+                    </label>
+                    <label class="form-hint">
+                        <input type="checkbox"
+                               name="orders_tonen"
+                               {% if d.orders_tonen %}checked{% endif %}>
+                        {% translate "Orders op dit toestel (op een handheld standaard uit)" %}
+                    </label>
+                </div>
+                {# Categorieën vooraan op dit scherm (PLAN_KASSA_RECHTEN_EN_DAGRAPPORT): tik ze aan in #}
+                {# de volgorde die je wilt, hooguit vijf; niets gekozen = de vijf best verkochte.     #}
+                <div class="form-group toestel-cats"
+                     x-data="{ gekozen: '{{ d.snelle_categorieen|join:',' }}'.split(',').filter(Boolean), tik(s) { const i = this.gekozen.indexOf(s); if (i >= 0) { this.gekozen.splice(i, 1); } else if (this.gekozen.length < 5) { this.gekozen.push(s); } } }">
+                    <span class="form-label">{% translate "Categorieën vooraan" %}</span>
+                    <input type="hidden" name="snelle_categorieen" :value="gekozen.join(',')">
+                    <div class="toestel-cats__knoppen">
+                        {% for c in categorieen %}
+                            <button type="button"
+                                    class="bo-btn bo-btn-sm"
+                                    :class="gekozen.includes('{{ c.slug|escapejs }}') ? 'bo-btn-primary' : 'bo-btn-secondary'"
+                                    :aria-pressed="gekozen.includes('{{ c.slug|escapejs }}')"
+                                    @click="tik('{{ c.slug|escapejs }}')">
+                                <span x-show="gekozen.includes('{{ c.slug|escapejs }}')"
+                                      x-text="(gekozen.indexOf('{{ c.slug|escapejs }}') + 1) + ' ·'"></span>
+                                {{ c.name }}
+                            </button>
+                        {% endfor %}
+                    </div>
+                    <p class="form-hint" x-show="!gekozen.length">
+                        {% translate "Niets gekozen: de kassa zet de vijf best verkochte categorieën vooraan." %}
+                    </p>
+                    <p class="form-hint" x-show="gekozen.length" x-cloak>
+                        {% translate "Tik ze aan in de volgorde die je wilt, hooguit vijf. Nog eens tikken haalt er een weg." %}
+                    </p>
+                </div>
+                <div class="form-group">
+                    <button type="submit" class="bo-btn bo-btn-primary bo-btn-sm">{% translate "Opslaan" %}</button>
+                </div>
+            </form>
+        {% empty %}
+            <p class="form-hint">{% translate "Nog geen vertrouwde apparaten." %}</p>
+        {% endfor %}
+    </div>
+</div>
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">{% translate "Printbruggen" %}</h2>
+    </div>
+    <div class="card-body">
+        <p class="form-hint">
+            {% blocktranslate trimmed %}
+                Een printbrug is de MadeFlow-kassa-app op een Android-apparaat in de zaak. Hij haalt de bonnen op en stuurt ze naar de printers. Eén is genoeg; een tweede is reserve.
+            {% endblocktranslate %}
+        </p>
+        {% if nieuwe_brug %}
+            <div class="location-card" role="status">
+                <p>
+                    <strong>
+                        {% blocktranslate trimmed with naam=nieuwe_brug.naam %}
+                            Sleutel voor {{ naam }}
+                        {% endblocktranslate %}
+                    </strong>
+                </p>
+                <p>
+                    <code>{{ nieuwe_brug.sleutel }}</code>
+                </p>
+                <p class="form-hint">
+                    {% translate "Deze sleutel zie je maar één keer. Vul hem in de kassa-app in, samen met het adres van je kassa." %}
+                </p>
+            </div>
+        {% endif %}
+        {% for b in bruggen %}
+            <form method="post" class="form-row">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="brug_intrekken">
+                <input type="hidden" name="brug_id" value="{{ b.pk }}">
+                <p class="form-group">
+                    <strong>{{ b.naam }}</strong>
+                    -
+                    {% if b.laatst_gezien_at %}
+                        {% blocktranslate trimmed with datum=b.laatst_gezien_at|date:"j M Y, H:i" %}
+                            laatst gezien {{ datum }}
+                        {% endblocktranslate %}
+                    {% else %}
+                        {% translate "nog niet gezien" %}
+                    {% endif %}
+                    {% if b.app_versie %}
+                        {% blocktranslate trimmed with versie=b.app_versie %}
+                            (app {{ versie }})
+                        {% endblocktranslate %}
+                    {% endif %}
+                </p>
+                <div class="form-group">
+                    <button type="submit" class="bo-btn bo-btn-danger bo-btn-sm">{% translate "Intrekken" %}</button>
+                </div>
+            </form>
+        {% empty %}
+            <p class="form-hint">{% translate "Nog geen printbrug. Zonder printbrug wordt er niets geprint." %}</p>
+        {% endfor %}
+        <form method="post" class="form-row">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="brug_maken">
+            <div class="form-group">
+                <label class="form-label" for="nieuwe_brug">{% translate "Nieuwe printbrug" %}</label>
+                <input type="text"
+                       id="nieuwe_brug"
+                       name="naam"
+                       class="form-input"
+                       placeholder="{% translate 'Bijv. Balie-tablet' %}"
+                       maxlength="60"
+                       required>
+            </div>
+            <div class="form-group">
+                <button type="submit" class="bo-btn bo-btn-primary bo-btn-sm">{% translate "Sleutel maken" %}</button>
+            </div>
+        </form>
+    </div>
+</div>

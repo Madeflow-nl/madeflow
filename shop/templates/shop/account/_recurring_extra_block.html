@@ -1,0 +1,87 @@
+{% comment %}
+Eenmalige extra's op de kaart in Mijn herhalingen (PLAN_EENMALIG_IN_KLAARSTAANDE_BESTELLING).
+States uit shop/views/recurring_levering.py: A nog niets gemaakt, B klaar en te wijzigen,
+C klaar maar vast. Datums voluit met dag ("donderdag 01 oktober"), teksten en bedragen in de taal van de klant
+(61T016).
+{% endcomment %}
+{% load i18n core_tags %}
+<div aria-live="polite">
+    {% if schedule.kaart_state == "C" and not schedule.wacht_op_bevestiging %}
+        <div class="rec-extra-callout" role="status">
+            {% blocktranslate trimmed asvar ligt_vast with datum=schedule.volgende_datum|taaldatum:"l d F" %}
+                Je bestelling voor {{ datum }} ligt vast.
+            {% endblocktranslate %}
+            <strong>{{ ligt_vast }}</strong>
+            {% if schedule.wijzigen_tot %}
+                {% blocktranslate trimmed with moment=schedule.wijzigen_tot|taaldatum:"l d F, H:i" %}
+                    Wijzigen kon tot {{ moment }}.
+                {% endblocktranslate %}
+            {% endif %}
+            {% blocktranslate trimmed with datum=schedule.nieuwe_extra_datum|taaldatum:"l d F" %}
+                Wat je nu eenmalig toevoegt, komt in je bestelling van <strong>{{ datum }}</strong>.
+            {% endblocktranslate %}
+        </div>
+    {% endif %}
+    {% if schedule.extras_in_bestelling %}
+        <div class="rec-extra-block">
+            {% blocktranslate trimmed asvar titel_in with datum=schedule.extras_bestelling_datum|taaldatum:"l d F" %}
+                In je bestelling van {{ datum }} (eenmalig)
+            {% endblocktranslate %}
+            <p class="rec-extra-title">{{ titel_in }}</p>
+            {% for extra in schedule.extras_in_bestelling %}
+                <div class="rec-extra-row">
+                    <span class="rec-extra-qty">{{ extra.quantity }}&times;</span>
+                    <span class="rec-extra-name">{{ extra.product.name }}</span>
+                    <span class="rec-extra-price">
+                        {% if extra.regel_totaal is not None %}{{ extra.regel_totaal|bedrag }}{% endif %}
+                    </span>
+                    {% blocktranslate trimmed asvar haal_uit with product=extra.product.name datum=schedule.extras_bestelling_datum|taaldatum:"l d F" %}
+                        Haal {{ product }} uit je bestelling van {{ datum }}
+                    {% endblocktranslate %}
+                    <button type="button"
+                            class="rec-extra-remove"
+                            @click="removeExtra({{ extra.id }})"
+                            aria-label="{{ haal_uit }}">&times;</button>
+                </div>
+            {% endfor %}
+            <p class="rec-extra-total">
+                {% blocktranslate trimmed with datum=schedule.extras_bestelling_datum|taaldatum:"l d F"|capfirst totaal=schedule.levering_totaal|bedrag_heel eenmalig=schedule.extras_in_bestelling_totaal|bedrag_heel %}
+                    {{ datum }}: {{ totaal }}, waarvan {{ eenmalig }} eenmalig
+                {% endblocktranslate %}
+            </p>
+        </div>
+    {% endif %}
+    {% if schedule.open_extras %}
+        <div class="rec-extra-block">
+            {% blocktranslate trimmed asvar titel_extra with datum=schedule.gaat_mee_met|taaldatum:"l d F" %}
+                Extra voor {{ datum }} (eenmalig)
+            {% endblocktranslate %}
+            <p class="rec-extra-title">{{ titel_extra }}</p>
+            {% for extra in schedule.open_extras %}
+                <div class="rec-extra-row">
+                    <span class="rec-extra-qty">{{ extra.quantity }}&times;</span>
+                    <span class="rec-extra-name">{{ extra.product.name }}</span>
+                    <span class="rec-extra-price">
+                        {% if extra.regel_totaal is not None %}
+                            {{ extra.regel_totaal|bedrag }}
+                        {% else %}
+                            {% translate "Prijs op aanvraag" %}
+                        {% endif %}
+                    </span>
+                    {% blocktranslate trimmed asvar verwijder_uit with product=extra.product.name datum=schedule.gaat_mee_met|taaldatum:"l d F" %}
+                        Verwijder {{ product }} uit {{ datum }}
+                    {% endblocktranslate %}
+                    <button type="button"
+                            class="rec-extra-remove"
+                            @click="removeExtra({{ extra.id }})"
+                            aria-label="{{ verwijder_uit }}">&times;</button>
+                </div>
+            {% endfor %}
+            <p class="rec-extra-total">
+                {% blocktranslate trimmed with datum=schedule.gaat_mee_met|taaldatum:"l d F"|capfirst totaal=schedule.volgende_keer_totaal|bedrag_heel eenmalig=schedule.extra_totaal|bedrag_heel %}
+                    {{ datum }}: {{ totaal }}, waarvan {{ eenmalig }} eenmalig
+                {% endblocktranslate %}
+            </p>
+        </div>
+    {% endif %}
+</div>

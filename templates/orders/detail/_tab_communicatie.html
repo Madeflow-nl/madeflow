@@ -1,0 +1,102 @@
+{% load i18n %}
+{% comment %}
+R9: mail-correspondentie tab. Toont per ge-stuurde mail het type
+(bevestiging/klaar voor afhaal/etc.), bezorgstatus en eventuele
+fout-melding. Data komt uit notifications.webhook_service.
+get_delivery_status_for_order (al in context als email_delivery_logs).
+
+Lege-state: geen mails verstuurd (of webhook nog niet binnengekomen).
+{% endcomment %}
+<div class="order-detail-tab-body"
+     data-tab="communicatie"
+     x-show="activeTab === 'communicatie'"
+     x-cloak>
+    <div class="card order-detail-mail-card">
+        <div class="card-header order-detail-mail-card__h">
+            <span>{% translate "Mail-correspondentie" %}</span>
+            <span class="order-detail-mail-card__count">
+                {% blocktranslate trimmed count aantal=email_delivery_logs|length %}
+                    {{ aantal }} bericht
+                {% plural %}
+                    {{ aantal }} berichten
+                {% endblocktranslate %}
+            </span>
+        </div>
+        <div class="card-body order-detail-mail-card__body">
+            {% if dead_letter_emails or email_delivery_logs %}
+                <div class="order-detail-mail-list">
+                    {% comment %}
+                    Pre-send dead-letters (COMMIT_5a): mails die nooit uitgingen, dus
+                    geen bezorg-log. Bovenaan want het meest urgent; eigen status
+                    "Niet verzonden" + opnieuw-knop (re-enqueue, idempotency-safe).
+                    {% endcomment %}
+                    {% for f in dead_letter_emails %}
+                        <div class="order-detail-mail-row order-detail-mail-row--failed"
+                             data-dead-letter-id="{{ f.pk }}">
+                            <span class="order-detail-mail-row__icon">&#9888;</span>
+                            <div class="order-detail-mail-row__info">
+                                <span class="order-detail-mail-row__subject">{{ f.mail_type }}</span>
+                                <span class="order-detail-mail-row__recipient">{{ f.recipient }}</span>
+                                {% if f.failure_reason %}<span class="order-detail-mail-row__error">{{ f.failure_reason }}</span>{% endif %}
+                            </div>
+                            <span class="order-detail-mail-row__time">{{ f.created_at|date:"j M H:i" }}</span>
+                            <span class="order-detail-mail-row__status">{% translate "Niet verzonden" %}</span>
+                            <button type="button"
+                                    class="bo-btn bo-btn-secondary bo-btn-sm"
+                                    data-action="resend-dead-letter"
+                                    data-failed-id="{{ f.pk }}">{% translate "Opnieuw versturen" %}</button>
+                        </div>
+                    {% endfor %}
+                    {% for log in email_delivery_logs %}
+                        <div class="order-detail-mail-row order-detail-mail-row--{% if log.is_delivered %}delivered{% elif log.is_failure %}failed{% else %}pending{% endif %}">
+                            <span class="order-detail-mail-row__icon">
+                                {% if log.is_delivered %}
+                                    &#10003;
+                                {% elif log.is_failure %}
+                                    &#9888;
+                                {% else %}
+                                    &#8987;
+                                {% endif %}
+                            </span>
+                            <div class="order-detail-mail-row__info">
+                                <span class="order-detail-mail-row__subject">{{ log.email_type }}</span>
+                                <span class="order-detail-mail-row__recipient">{{ log.recipient }}</span>
+                                {% if log.error %}<span class="order-detail-mail-row__error">{{ log.error }}</span>{% endif %}
+                            </div>
+                            <span class="order-detail-mail-row__time">{{ log.timestamp|date:"j M H:i" }}</span>
+                            <span class="order-detail-mail-row__status">
+                                {% if log.is_delivered %}
+                                    {% translate "Bezorgd" context "mailstatus" %}
+                                {% elif log.is_failure %}
+                                    {% translate "Mislukt" %}
+                                {% else %}
+                                    {% translate "In behandeling" context "mailstatus" %}
+                                {% endif %}
+                            </span>
+                            {% if log.is_delivered or log.is_failure %}
+                                {% if log.resend_kind == "order" %}
+                                    <button type="button"
+                                            class="bo-btn bo-btn-secondary bo-btn-sm"
+                                            data-action="resend-mail"
+                                            data-order-id="{{ order.pk }}"
+                                            data-email-type="{{ log.email_type_key }}">
+                                        {% translate "Opnieuw versturen" %}
+                                    </button>
+                                {% elif log.resend_kind == "invoice" and staff_level >= 40 %}
+                                    <button type="button"
+                                            class="bo-btn bo-btn-secondary bo-btn-sm"
+                                            data-action="resend-invoice"
+                                            data-invoice-id="{{ log.invoice_id }}">
+                                        {% translate "Opnieuw versturen" %}
+                                    </button>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="order-detail-mail-empty">{% translate "Nog geen mailcorrespondentie voor deze bestelling." %}</div>
+            {% endif %}
+        </div>
+    </div>
+</div>

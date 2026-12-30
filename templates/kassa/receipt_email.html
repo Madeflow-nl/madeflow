@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="nl">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>{{ subject }}</title>
+    </head>
+    <body style="margin:0;
+                 padding:0;
+                 background:#f5f1eb;
+                 font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+                 color:#3d3526">
+        <table role="presentation"
+               width="100%"
+               cellpadding="0"
+               cellspacing="0"
+               style="background:#f5f1eb;
+                      padding:24px 0">
+            <tr>
+                <td align="center">
+                    <table role="presentation"
+                           width="440"
+                           cellpadding="0"
+                           cellspacing="0"
+                           style="width:440px;
+                                  max-width:92%;
+                                  background:#ffffff;
+                                  border:1px solid #e8ddd0;
+                                  border-radius:10px;
+                                  overflow:hidden">
+                        <tr>
+                            <td style="padding:20px 24px; border-bottom:1px solid #e8ddd0;">
+                                <div style="font-size:18px; font-weight:700; color:#a6893f;">{{ bakkerij_naam }}</div>
+                                <div style="font-size:13px; color:#7a6f5f; margin-top:2px;">
+                                    Bon
+                                    {% if order_number %}{{ order_number }}{% endif %}
+                                    {% if order_date %}&middot; {{ order_date|date:"j M Y H:i" }}{% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="padding:8px 24px 0 24px;">
+                                <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                                    {% for line in lines %}
+                                        <tr>
+                                            <td style="padding:8px 0;
+                                                       font-size:14px;
+                                                       color:#3d3526;
+                                                       border-bottom:1px solid #f1ece3">
+                                                <span style="color:#7a6f5f;">{{ line.quantity }}&times;</span> {{ line.name }}
+                                            </td>
+                                            <td align="right"
+                                                style="padding:8px 0;
+                                                       font-size:14px;
+                                                       color:#3d3526;
+                                                       border-bottom:1px solid #f1ece3;
+                                                       white-space:nowrap">&euro;&nbsp;{{ line.line_total }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </table>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="padding:12px 24px 4px 24px;">
+                                <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                                    {% if korting_label %}
+                                        <tr>
+                                            <td style="font-size:13px; color:#3f6b3a; padding:2px 0;">Waarvan {{ korting_label }}</td>
+                                            <td align="right" style="font-size:13px; color:#3f6b3a; padding:2px 0;">- &euro;&nbsp;{{ korting_bedrag }}</td>
+                                        </tr>
+                                    {% endif %}
+                                    <tr>
+                                        <td style="font-size:13px; color:#7a6f5f; padding:2px 0;">Subtotaal</td>
+                                        <td align="right" style="font-size:13px; color:#7a6f5f; padding:2px 0;">&euro;&nbsp;{{ subtotal_excl }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="font-size:13px; color:#7a6f5f; padding:2px 0;">Btw</td>
+                                        <td align="right" style="font-size:13px; color:#7a6f5f; padding:2px 0;">&euro;&nbsp;{{ vat }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="font-size:16px;
+                                                   font-weight:700;
+                                                   color:#3d3526;
+                                                   padding:8px 0 0 0;
+                                                   border-top:1px solid #e8ddd0">Totaal</td>
+                                        <td align="right"
+                                            style="font-size:16px;
+                                                   font-weight:700;
+                                                   color:#3d3526;
+                                                   padding:8px 0 0 0;
+                                                   border-top:1px solid #e8ddd0">&euro;&nbsp;{{ total_incl }}</td>
+                                    </tr>
+                                </table>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="padding:12px 24px 24px 24px;">
+                                <div style="background:rgba(107,142,90,.12);
+                                            color:#5a7a4a;
+                                            border-radius:8px;
+                                            padding:10px 14px;
+                                            font-size:14px;
+                                            font-weight:600;
+                                            text-align:center">Betaald &middot; {{ payment_label }}</div>
+                            </td>
+                        </tr>
+                    </table>
+                    {% for bon in cadeaubonnen %}
+                        <table role="presentation"
+                               width="100%"
+                               cellpadding="0"
+                               cellspacing="0"
+                               style="max-width:420px;
+                                      background:#ffffff;
+                                      border-radius:12px;
+                                      margin-top:16px">
+                            <tr>
+                                <td style="padding:20px 24px; text-align:center;">
+                                    <div style="font-size:13px; color:#9a8f7f;">Cadeaubon &euro; {{ bon.bedrag }}</div>
+                                    <div style="font-size:22px;
+                                                font-weight:700;
+                                                letter-spacing:1px;
+                                                font-family:Menlo,Consolas,monospace;
+                                                padding:6px 0">{{ bon.code }}</div>
+                                    <div style="font-size:13px; color:#9a8f7f;">
+                                        Laat deze code zien of noemen bij het afrekenen. In delen opmaken mag: de rest blijft op de bon staan.
+                                        {% if bon.geldig_tot %}Geldig tot en met {{ bon.geldig_tot|date:"j F Y" }}.{% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                        </table>
+                    {% endfor %}
+                    <div style="font-size:12px; color:#9a8f7f; margin-top:16px;">Bedankt voor je aankoop bij {{ bakkerij_naam }}.</div>
+                </td>
+            </tr>
+        </table>
+    </body>
+</html>

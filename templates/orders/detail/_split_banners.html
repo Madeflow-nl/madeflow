@@ -1,0 +1,69 @@
+{% load i18n %}
+<!-- Latest Failed/Warning Split Banner -->
+{% if latest_failed_log %}
+    {% if latest_failed_log.status == 'FAILED' %}
+        <div class="card order-detail-alert order-detail-alert--error">
+            <div class="card-header">{% translate "Laatste split operatie mislukt" %}</div>
+            <div class="card-body">
+                <div class="mb-sm">
+                    <strong>{% translate "Foutmelding:" %}</strong> {{ latest_failed_log.error_message|truncatewords:30 }}
+                </div>
+                <div class="mb-sm text-muted order-detail-alert-meta">
+                    {% blocktranslate trimmed with id=latest_failed_log.operation_id datum=latest_failed_log.created_at|date:"d/m/Y H:i" %}
+                        Operation ID: <code>{{ id }}</code> | {{ datum }}
+                    {% endblocktranslate %}
+                </div>
+                <a href="#split-logs-section"
+                   class="bo-btn bo-btn-secondary order-detail-alert-link">{% translate "Bekijk split log details" %}</a>
+            </div>
+        </div>
+    {% elif latest_failed_log.status == 'SUCCESS_WITH_WARNINGS' %}
+        <div class="card order-detail-alert order-detail-alert--warning">
+            <div class="card-header">{% translate "Laatste split voltooid met waarschuwingen" %}</div>
+            <div class="card-body">
+                <div class="mb-sm">
+                    <strong>{% translate "Waarschuwing:" %}</strong> {{ latest_failed_log.error_message|truncatewords:30 }}
+                </div>
+                <div class="mb-sm text-muted order-detail-alert-meta">
+                    {% blocktranslate trimmed with id=latest_failed_log.operation_id datum=latest_failed_log.created_at|date:"d/m/Y H:i" %}
+                        Operation ID: <code>{{ id }}</code> | {{ datum }}
+                    {% endblocktranslate %}
+                </div>
+                <a href="#split-logs-section"
+                   class="bo-btn bo-btn-secondary order-detail-alert-link">{% translate "Bekijk split log details" %}</a>
+            </div>
+        </div>
+    {% endif %}
+{% endif %}
+<!-- D1: parent-banner met GESPLITST-pill + klikbare deelorder-links (R8/COMMIT_8a) -->
+{% if order.is_split_parent and order.split_children.exists %}
+    <div class="card split-parent-banner">
+        <div class="card-header split-parent-banner__h">
+            <span class="split-parent-banner__title">
+                <span class="split-parent-pill">{% translate "GESPLITST" %}</span>
+                <span>
+                    {% blocktranslate trimmed count aantal=order.split_children.count %}
+                        Bestelling is gesplitst in {{ aantal }} deelorder
+                    {% plural %}
+                        Bestelling is gesplitst in {{ aantal }} deelorders
+                    {% endblocktranslate %}
+                </span>
+            </span>
+        </div>
+        <div class="card-body">
+            <p class="split-parent-banner__hint">
+                {% translate "De moeder-bestelling blijft staan voor administratie. Wijzig producten of status op de deelorders zelf." %}
+            </p>
+            <div class="split-parent-banner__children">
+                {% for child in order.split_children.all|dictsort:"id" %}
+                    <a href="{% url 'orders:detail' child.id %}"
+                       class="split-parent-banner__child">
+                        {% blocktranslate trimmed with nr=forloop.counter totaal=order.split_children.count nummer=child.order_number|default:child.id %}
+                            Deel {{ nr }}/{{ totaal }}: Order #{{ nummer }}
+                        {% endblocktranslate %}
+                    </a>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+{% endif %}

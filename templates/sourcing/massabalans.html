@@ -1,0 +1,318 @@
+{% extends "base.html" %}
+{% load i18n static navigatie_tags %}
+{% block content %}
+    <link rel="stylesheet" href="{% static 'css/sourcing/massabalans.css' %}">
+    <div class="bo-list-page mb-wrap"
+         x-data="massabalansScherm('{{ voorraad_url }}', '{{ start|date:'Y-m-d' }}', '{{ end|date:'Y-m-d' }}', '{{ archiveer_url }}')"
+         x-init="init()">
+        <div class="mb-header">
+            <h1 class="page-title">{% translate "Massabalans" %}</h1>
+            <p class="mb-subtitle">{% translate "Biologisch ingekocht vs. verbruikt - per ingredient over een periode." %}</p>
+            <p class="mb-meta">
+                {% translate "Basis voor je SKAL-administratie. Bewaar dit overzicht per periode samen met je inkoopfacturen." %}
+            </p>
+            <p class="mb-meta">
+                <a href="{% url 'sourcing:certificaten_page' %}">{% translate "Bio-certificaten van je leveranciers en je bakkerij" %}</a>
+            </p>
+        </div>
+        {% subnav "leveringen" %}
+        {# Periode-keuze (GET-form): preset of een eigen van/tot-bereik #}
+        <form method="get" class="mb-periode-bar">
+            <label for="mb-preset">{% translate "Periode" %}</label>
+            <select id="mb-preset" name="preset" onchange="this.form.submit()">
+                {% for waarde, naam in form.fields.preset.choices %}
+                    <option value="{{ waarde }}" {% if waarde == preset %}selected{% endif %}>{{ naam }}</option>
+                {% endfor %}
+            </select>
+            <span class="mb-periode-aangepast">
+                <label for="mb-van">{% translate "Eigen periode" %}</label>
+                <input type="date"
+                       id="mb-van"
+                       name="van"
+                       value="{% if preset == 'aangepast' %}{{ start|date:'Y-m-d' }}{% endif %}">
+                <label for="mb-tot">{% translate "t/m" %}</label>
+                <input type="date"
+                       id="mb-tot"
+                       name="tot"
+                       value="{% if preset == 'aangepast' %}{{ end|date:'Y-m-d' }}{% endif %}">
+                <button type="submit" class="bo-btn">{% translate "Toon" %}</button>
+            </span>
+            <div class="mb-export"
+                 x-data="{ exportOpen: false }"
+                 @click.outside="exportOpen = false">
+                <button type="button" class="mb-export-btn" @click="exportOpen = !exportOpen">
+                    {% translate "Exporteer (PDF / CSV)" %}
+                </button>
+                <div class="mb-export-menu" x-show="exportOpen" x-cloak>
+                    <a href="{% url 'sourcing:massabalans_export_pdf' %}?{{ export_qs }}"
+                       target="_blank"
+                       rel="noopener">{% translate "PDF-document" %}</a>
+                    <a href="{% url 'sourcing:massabalans_export_csv' %}?{{ export_qs }}">{% translate "CSV (Excel)" %}</a>
+                </div>
+            </div>
+            {% if form.errors %}
+                <p class="mb-periode-error">{% translate "Ongeldige periode - de huidige maand wordt getoond." %}</p>
+            {% endif %}
+        </form>
+        {# Samenvatting-tegels #}
+        <div class="mb-stats">
+            <div class="mb-stat mb-stat-groen">
+                <div class="mb-stat-label">{% translate "In orde" %}</div>
+                <div class="mb-stat-val">{{ stats.in_orde }}</div>
+                <div class="mb-stat-sub">{% translate "ingredienten binnen marge" %}</div>
+            </div>
+            <div class="mb-stat mb-stat-rood">
+                <div class="mb-stat-label">{% translate "Controleer" %}</div>
+                <div class="mb-stat-val">{{ stats.controleer }}</div>
+                <div class="mb-stat-sub">{% translate "meer bio dan ingekocht" %}</div>
+            </div>
+            <div class="mb-stat">
+                <div class="mb-stat-label">{% translate "Geteld deze periode" %}</div>
+                <div class="mb-stat-val">{{ stats.geteld }} / {{ stats.totaal }}</div>
+                <div class="mb-stat-sub">{% translate "ingredienten geteld" %}</div>
+            </div>
+            <div class="mb-stat mb-stat-periode">
+                <div class="mb-stat-label">{% translate "Periode" %}</div>
+                <div class="mb-stat-val">{{ periode_label }}</div>
+                <div class="mb-stat-sub">{{ periode_bereik }}</div>
+            </div>
+        </div>
+        {# Uitleg-banner #}
+        <div class="mb-uitleg">
+            <strong>{% translate "Hoe werkt dit?" %}</strong>
+            {% blocktranslate trimmed with marge=marge_pct %}
+                <strong>Verbruikt</strong> = recept x wat je bakte (inclusief kassa-verkopen).
+                <strong>Drift</strong> = verschil tussen verwacht en geteld (marge {{ marge }}%).
+                Drift de verkeerde kant op = rode vlag - dat wil je kunnen uitleggen.
+                SKAL wil geen perfecte nul; ze willen begrijpen waarom er een verschil is.
+            {% endblocktranslate %}
+        </div>
+        {# Legenda #}
+        <div class="mb-legenda">
+            <div class="mb-legenda-item">
+                <span class="mb-legenda-dot mb-dot-groen"></span> {% translate "Binnen marge (acceptabele drift)" %}
+            </div>
+            <div class="mb-legenda-item">
+                <span class="mb-legenda-dot mb-dot-oranje"></span> {% translate "Let op (drift groter dan marge, maar verklaarbaar)" %}
+            </div>
+            <div class="mb-legenda-item">
+                <span class="mb-legenda-dot mb-dot-rood"></span> {% translate "Controleer (meer verbruikt dan ingekocht)" %}
+            </div>
+        </div>
+        {# Telstaat: één fysieke teldatum, inline gewichten, één bulk-save #}
+        {% if regels %}
+            <div class="mb-telstaat">
+                <div class="mb-telstaat-head">
+                    <h2>{% translate "Voorraad tellen" %}</h2>
+                    <p>{% translate "Vul alleen de ingredienten in die je fysiek hebt geteld. Lege regels worden overgeslagen." %}</p>
+                </div>
+                <div class="mb-telstaat-grid">
+                    <div class="mb-telstaat-veld">
+                        <label for="mb-telstaat-datum">{% translate "Geteld op" %}</label>
+                        <input type="date"
+                               id="mb-telstaat-datum"
+                               x-model="teldatum"
+                               @input="datumGewijzigd()">
+                        <span>{% translate "Fysieke teldatum voor alle ingevulde regels." %}</span>
+                    </div>
+                    <div class="mb-telstaat-status">
+                        <strong x-text="draftCountLabel()"></strong>
+                        <span>{% translate "lokaal bewaard tot opslaan" %}</span>
+                        <p class="mb-telstaat-waarschuwing" x-show="periodeWaarschuwing" x-cloak>
+                            {% translate "Deze datum valt buiten de periode die je nu bekijkt. Klik nogmaals op opslaan als dit bewust is." %}
+                        </p>
+                        <p class="mb-modal-error" x-show="error" x-cloak x-text="error"></p>
+                    </div>
+                    <button type="button"
+                            class="bo-btn bo-btn-primary mb-telstaat-save"
+                            :disabled="busy"
+                            @click="bulkOpslaan()">
+                        <span x-show="!busy && !periodeWaarschuwing" x-text="saveLabel()"></span>
+                        <span x-show="!busy && periodeWaarschuwing" x-cloak>{% translate "Toch opslaan" %}</span>
+                        <span x-show="busy" x-cloak>{% translate "Bezig..." %}</span>
+                    </button>
+                </div>
+            </div>
+        {% endif %}
+        {# Hoofdtabel #}
+        <div class="mb-table-wrap">
+            <div class="mb-table-head">
+                <h2>{% translate "Ingredienten - massabalans" %}</h2>
+                <span class="mb-table-count">
+                    {% blocktranslate count aantal=stats.totaal %}{{ aantal }} ingredient{% plural %}{{ aantal }} ingredienten{% endblocktranslate %}
+                </span>
+            </div>
+            {% if regels %}
+                <table class="mb-table">
+                    <thead>
+                        <tr>
+                            <th>{% translate "Ingredient" %}</th>
+                            <th class="mb-right mb-mobile-hide">{% translate "Begin" context "massabalans beginvoorraad" %}</th>
+                            <th class="mb-right mb-mobile-hide">{% translate "Ingekocht (bio)" %}</th>
+                            <th class="mb-right mb-mobile-hide">{% translate "Verbruikt" %}</th>
+                            <th class="mb-right mb-mobile-hide">{% translate "Verwacht over" %}</th>
+                            <th class="mb-right">{% translate "Geteld" %}</th>
+                            <th class="mb-right mb-mobile-hide">{% translate "Drift" %}</th>
+                            <th class="mb-mobile-hide">{% translate "Status" %}</th>
+                            <th class="mb-right">{% translate "Telstaat" %}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in regels %}
+                            <tr {% if r.is_rode_vlag %}class="mb-rij-rood"{% endif %}>
+                                <td>
+                                    <span class="mb-naam">{{ r.naam }} <span class="mb-bio-tag">{% translate "bio" context "chip biologisch" %}</span></span>
+                                </td>
+                                <td class="mb-right mb-mobile-hide">
+                                    {% if r.begin %}
+                                        {{ r.begin }}
+                                        <span class="mb-cel-sub">{% blocktranslate with dag=r.begin_datum %}telling {{ dag }}{% endblocktranslate %}</span>
+                                    {% else %}
+                                        <span class="mb-leeg">{% translate "onbekend" %}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="mb-right mb-mobile-hide">{{ r.ingekocht }}</td>
+                                <td class="mb-right mb-mobile-hide">{{ r.verbruikt }}</td>
+                                <td class="mb-right mb-mobile-hide">
+                                    {% if r.verwacht %}
+                                        <span {% if r.is_rode_vlag %}class="mb-verwacht-rood"{% endif %}>{{ r.verwacht }}</span>
+                                    {% elif not r.meetbaar %}
+                                        <span class="mb-leeg">{% translate "niet meetbaar" %}</span>
+                                    {% else %}
+                                        <span class="mb-leeg">-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="mb-right mb-mobile-hide">
+                                    {% if r.geteld %}
+                                        {{ r.geteld }}
+                                    {% else %}
+                                        <span class="mb-leeg">{% translate "niet geteld" %}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="mb-right">
+                                    {% if r.drift %}
+                                        <span class="{{ r.drift_class }}">{{ r.drift }}</span>
+                                        {% if r.drift_sinds %}
+                                            <span class="mb-cel-sub">{% blocktranslate with dag=r.drift_sinds %}sinds telling {{ dag }}{% endblocktranslate %}</span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="mb-leeg">-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="mb-mobile-hide">
+                                    <span class="mb-badge-wrap" tabindex="0">
+                                        <span class="mb-badge {{ r.badge_class }}">{{ r.badge_label }}</span>
+                                        <span class="mb-badge-tip">{{ r.badge_tip }}</span>
+                                    </span>
+                                </td>
+                                <td class="mb-right">
+                                    <label class="mb-sr-only" for="mb-tel-{{ r.ingredient_id }}">
+                                        {% blocktranslate with naam=r.naam %}Geteld gewicht voor {{ naam }}{% endblocktranslate %}
+                                    </label>
+                                    <input type="text"
+                                           id="mb-tel-{{ r.ingredient_id }}"
+                                           class="mb-tel-input"
+                                           inputmode="decimal"
+                                           aria-label="{% blocktranslate with naam=r.naam %}Geteld gewicht voor {{ naam }}{% endblocktranslate %}"
+                                           :value="draftValue({{ r.ingredient_id }})"
+                                           @input="updateDraft({{ r.ingredient_id }}, $event.target.value)">
+                                    <span class="mb-unit">kg</span>
+                                    <span class="mb-draft-chip"
+                                          x-show="hasDraft({{ r.ingredient_id }})"
+                                          x-cloak>{% translate "draft" %}</span>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p class="mb-leeg mb-leeg-blok">{% translate "Nog geen biologische ingredienten of leveringen in deze periode." %}</p>
+            {% endif %}
+        </div>
+        {# Een receptversie die niet door te rekenen was (koude blik dff5e9997 L5): niet stil. #}
+        {% if versiefouten %}
+            <div class="mb-rode-kaart" role="status">
+                <div class="mb-rode-icoon">&#9888;</div>
+                <div>
+                    <strong>{% translate "Niet met de receptversie van die dag gerekend" %}</strong>
+                    <p>
+                        {% blocktranslate trimmed with versies=versiefouten|join:", " %}
+                            Deze versies waren niet door te rekenen: {{ versies }}. Op die dagen telt het huidige recept. Kijk de versie na voor je deze periode afsluit.
+                        {% endblocktranslate %}
+                    </p>
+                </div>
+            </div>
+        {% endif %}
+        {# Waarschuwingskaart per rode vlag #}
+        {% for r in rode_vlaggen %}
+            <div class="mb-rode-kaart">
+                <div class="mb-rode-icoon">&#9888;</div>
+                <div>
+                    <strong>{% blocktranslate with naam=r.naam %}{{ naam }}: controleer je inkoop of recept{% endblocktranslate %}</strong>
+                    <p>
+                        {% blocktranslate trimmed with naam=r.naam verbruikt=r.verbruikt ingekocht=r.ingekocht %}
+                            Volgens de berekening is er sinds de laatste telling meer biologisch {{ naam }} verwerkt
+                            ({{ verbruikt }}) dan er was (de telling plus {{ ingekocht }} ingekocht).
+                            Dat kan betekenen: een levering is niet geboekt, het recept klopt niet,
+                            of er zit een fout in de productieregistratie.
+                            SKAL kan dit zien als een probleem: je hebt meer biologisch verkocht dan je kon
+                            verantwoorden. <strong>Los dit op voor je deze periode afsluit.</strong>
+                        {% endblocktranslate %}
+                    </p>
+                </div>
+            </div>
+        {% endfor %}
+        {# Archief: bevroren momentopnames (SKAL-bewaarplicht), nieuw -> oud #}
+        <div class="mb-archief">
+            <div class="mb-archief-head">
+                <div>
+                    <h2>{% translate "Archief" %}</h2>
+                    <p>
+                        {% translate "Bevroren momentopnames voor je SKAL-administratie. Een archief verandert nooit meer mee, ook niet als je later orders aanpast." %}
+                    </p>
+                </div>
+                <div class="mb-archief-actie">
+                    <button type="button"
+                            class="bo-btn bo-btn-primary"
+                            :disabled="archiveerBusy"
+                            @click="archiveerNu()">
+                        <span x-show="!archiveerBusy">{% translate "Archiveer deze periode nu" %}</span>
+                        <span x-show="archiveerBusy" x-cloak>{% translate "Bezig..." %}</span>
+                    </button>
+                    <p class="mb-modal-error"
+                       x-show="archiveerError"
+                       x-cloak
+                       x-text="archiveerError"></p>
+                </div>
+            </div>
+            {% if archieven %}
+                <ul class="mb-archief-lijst">
+                    {% for a in archieven %}
+                        <li class="mb-archief-rij">
+                            <span class="mb-archief-periode">{{ a.periode_label }}</span>
+                            <span class="mb-archief-datum">{% blocktranslate with datum=a.gegenereerd_at|date:"j F Y, H:i" %}gemaakt op {{ datum }}{% endblocktranslate %}</span>
+                            {% if a.pdf_file %}
+                                <a class="bo-btn mb-archief-download"
+                                   href="{% url 'sourcing:massabalans_archief_download' a.pk %}">PDF</a>
+                            {% else %}
+                                <span class="mb-leeg">{% translate "geen PDF" %}</span>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="mb-leeg mb-leeg-blok">
+                    {% translate "Nog geen archieven. Archiveer een periode of wacht op de maandelijkse automatische archivering." %}
+                </p>
+            {% endif %}
+        </div>
+        {# Toelichting kolommen #}
+        <div class="mb-footer-noot">
+            <strong>{% translate "Toelichting kolommen:" %}</strong>
+            {% translate "Begin = de laatste telling vóór de periode, plus wat er sindsdien binnenkwam en verbruikt werd. Ingekocht = inkoopfacturen van biologische leveranciers in deze periode. Verbruikt = opgeteld uit alle producties (recepten x batches, inclusief kassa-verkopen). Verwacht over = begin + ingekocht - verbruikt. Geteld = de laatste fysieke telling in de periode. Drift = geteld - wat de vorige telling liet verwachten. Negatief = minder dan verwacht; positief = meer. Meer verbruikt dan er sinds een telling kon zijn = rode vlag voor SKAL. Zonder telling is het begin onbekend: tel één keer, dan rekent de massabalans vanaf daar." %}
+        </div>
+    </div>
+{% endblock %}
+{% block extra_js %}
+    <script src="{% static 'js/sourcing/massabalans.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,107 @@
+{% load i18n %}
+{# Velden van een bonprinter; p = de printer of leeg (nieuw), id = uniek voorvoegsel. #}
+<div class="form-row">
+    <div class="form-group">
+        <label class="form-label" for="pr{{ id }}_naam">{% translate "Naam" %}</label>
+        <input type="text"
+               id="pr{{ id }}_naam"
+               name="naam"
+               class="form-input"
+               value="{{ p.naam|default:'' }}"
+               placeholder="{% translate 'Bijv. Balie, Bar of Keuken' %}"
+               maxlength="40"
+               required>
+    </div>
+    <div class="form-group">
+        <label class="form-label" for="pr{{ id }}_adres">{% translate "Adres in het netwerk" %}</label>
+        <input type="text"
+               id="pr{{ id }}_adres"
+               name="adres"
+               class="form-input"
+               value="{{ p.adres|default:'' }}"
+               placeholder="192.168.1.50"
+               maxlength="255"
+               required>
+    </div>
+    <div class="form-group">
+        <label class="form-label" for="pr{{ id }}_poort">{% translate "Poort" %}</label>
+        <input type="number"
+               id="pr{{ id }}_poort"
+               name="poort"
+               class="form-input"
+               value="{{ p.poort|default:9100 }}"
+               min="1"
+               max="65535"
+               required>
+    </div>
+</div>
+<div class="form-row">
+    <div class="form-group">
+        <label class="form-label" for="pr{{ id }}_tekens">{% translate "Papierbreedte" %}</label>
+        <select id="pr{{ id }}_tekens" name="tekens_per_regel" class="form-select">
+            {% for waarde, label in tekens_keuzes %}
+                <option value="{{ waarde }}"
+                        {% if p and p.tekens_per_regel == waarde or not p and waarde == 48 %}selected{% endif %}>
+                    {{ label }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="form-group">
+        <label class="form-label" for="pr{{ id }}_codepage">{% translate "Tekenset" %}</label>
+        <select id="pr{{ id }}_codepage" name="codepage" class="form-select">
+            {% for waarde, label in codepage_keuzes %}
+                <option value="{{ waarde }}"
+                        {% if p and p.codepage == waarde or not p and waarde == "pc858" %}selected{% endif %}>
+                    {{ label }}
+                </option>
+            {% endfor %}
+        </select>
+        <span class="form-hint">{% translate "Kies PC437 als er op de bon rare tekens staan in plaats van het euroteken." %}</span>
+    </div>
+    <div class="form-group">
+        <label class="form-label" for="pr{{ id }}_la_pin">{% translate "Aansluiting kassalade" %}</label>
+        <select id="pr{{ id }}_la_pin" name="la_pin" class="form-select">
+            {% for waarde, label in la_pin_keuzes %}
+                <option value="{{ waarde }}"
+                        {% if p and p.la_pin == waarde %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+</div>
+<div class="form-group">
+    <label class="toggle">
+        <input type="checkbox"
+               name="heeft_kassalade"
+               {% if p.heeft_kassalade %}checked{% endif %}>
+        <span class="toggle-knob"></span>
+        <span class="toggle-label">{% translate "De kassalade hangt aan deze printer" %}</span>
+    </label>
+</div>
+<div class="form-group">
+    <label class="toggle">
+        <input type="checkbox"
+               name="snijmes"
+               {% if not p or p.snijmes %}checked{% endif %}>
+        <span class="toggle-knob"></span>
+        <span class="toggle-label">{% translate "Snijdt de bon af" %}</span>
+    </label>
+</div>
+<div class="form-group">
+    <label class="toggle">
+        <input type="checkbox"
+               name="negatief"
+               {% if not p or p.negatief %}checked{% endif %}>
+        <span class="toggle-knob"></span>
+        <span class="toggle-label">{% translate "Kan wit op zwart printen (voor ZONDER ...)" %}</span>
+    </label>
+</div>
+<div class="form-group">
+    <label class="toggle">
+        <input type="checkbox"
+               name="actief"
+               {% if not p or p.actief %}checked{% endif %}>
+        <span class="toggle-knob"></span>
+        <span class="toggle-label">{% translate "Actief" %}</span>
+    </label>
+</div>

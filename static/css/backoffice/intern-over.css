@@ -1,0 +1,122 @@
+/* Na de markt: wat was er over (docs/features/eigen-verkooppunten.md, mockup stap 6). */
+
+.intern-over .intern-over__lijst {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+
+/* Op de telefoon de knop "Naar de bestelling" onder de uitleg, niet ernaast. */
+.intern-over .page-header {
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.intern-over__rij {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.intern-over__rij:last-child {
+  border-bottom: 0;
+}
+
+.intern-over__naam {
+  display: flex;
+  flex-direction: column;
+  font-weight: 600;
+  margin: 0;
+}
+
+.intern-over__naam small {
+  font-weight: 400;
+  color: var(--color-text-light);
+}
+
+.intern-over__teller {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+/* Duimmaat op de telefoon (UI-anker: 44px). */
+.intern-over__knop {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.intern-over__knop:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.intern-over__aantal {
+  width: 3.5rem;
+  height: 44px;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield;
+}
+
+.intern-over__aantal::-webkit-inner-spin-button,
+.intern-over__aantal::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.intern-over__fout {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.intern-over__voet {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+}
+
+.intern-over__uitkomst {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-sm);
+  margin-top: var(--space-md);
+}
+
+.intern-over__kop {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.intern-over__getal {
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.intern-over__houden {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin: 0;
+  min-height: 44px;
+  cursor: pointer;
+}

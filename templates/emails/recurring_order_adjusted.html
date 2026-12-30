@@ -1,0 +1,66 @@
+{% extends "emails/base_email.html" %}
+{% load i18n mail_taal %}
+{# Eenmalige aanpassing van een klaarstaande bestelling, in de mailtaal (78T013); context: voornaam, dag_tekst, richting, aantal, product_naam, bedrag, order_number, wijzigen_tot_tekst, kaart, manage_url. #}
+{% block preheader %}{{ preheader }}{% endblock %}
+{% block status_banner %}
+    {% mailtaal %}
+        {% translate "Eenmalig aangepast" as t_banner %}
+    {% endmailtaal %}
+    {% include "emails/components/_status_banner.html" with banner_text=t_banner banner_color=success banner_tint=success_tint %}
+{% endblock %}
+{% block content %}
+    {% mailtaal %}
+        {% blocktranslate asvar t_hoi with naam=voornaam %}Hoi {{ naam }},{% endblocktranslate %}
+        {% if richting == "erbij" and bedrag %}
+            {% blocktranslate asvar t_aangepast with dag=dag_tekst aantal=aantal product=product_naam bedrag=bedrag %}Je bestelling van <strong>{{ dag }}</strong> is eenmalig aangepast: <strong>{{ aantal }}x {{ product }} erbij</strong>, {{ bedrag }} extra.{% endblocktranslate %}
+        {% elif richting == "erbij" %}
+            {% blocktranslate asvar t_aangepast with dag=dag_tekst aantal=aantal product=product_naam %}Je bestelling van <strong>{{ dag }}</strong> is eenmalig aangepast: <strong>{{ aantal }}x {{ product }} erbij</strong>.{% endblocktranslate %}
+        {% elif bedrag %}
+            {% blocktranslate asvar t_aangepast with dag=dag_tekst aantal=aantal product=product_naam bedrag=bedrag %}Je bestelling van <strong>{{ dag }}</strong> is eenmalig aangepast: <strong>{{ aantal }}x {{ product }} eraf</strong>, {{ bedrag }} minder.{% endblocktranslate %}
+        {% else %}
+            {% blocktranslate asvar t_aangepast with dag=dag_tekst aantal=aantal product=product_naam %}Je bestelling van <strong>{{ dag }}</strong> is eenmalig aangepast: <strong>{{ aantal }}x {{ product }} eraf</strong>.{% endblocktranslate %}
+        {% endif %}
+        {% blocktranslate asvar t_zo with dag=dag_tekst nummer=order_number %}Zo ziet je bestelling van <strong>{{ dag }}</strong> ({{ nummer }}) er nu uit:{% endblocktranslate %}
+        {% translate "Verder blijft je vaste bestelling precies zoals hij was." as t_verder %}
+        {% blocktranslate asvar t_tot with moment=wijzigen_tot_tekst %}Iets erbij of eraf kan tot {{ moment }}, via je account.{% endblocktranslate %}
+    {% endmailtaal %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">{{ t_hoi }}</h2>
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ t_aangepast }}</p>
+    <p style="margin: 0 0 24px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ t_zo }}</p>
+    {% include "emails/components/_recurring_card.html" %}
+    <p style="margin: 24px 0 0 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ t_verder }}</p>
+    {% if wijzigen_tot_tekst %}
+        <p style="margin: 12px 0 0 0;
+                  font-family: {{ font_body }};
+                  font-size: 13px;
+                  line-height: 1.6;
+                  color: {{ text_light }}">{{ t_tot }}</p>
+    {% endif %}
+{% endblock %}
+{% block cta %}
+    {% if manage_url %}
+        {% mailtaal %}
+            {% translate "Bekijk je vaste bestelling" as t_bekijk %}
+        {% endmailtaal %}
+        {% include "emails/components/_cta_button.html" with cta_url=manage_url cta_text=t_bekijk %}
+    {% endif %}
+{% endblock %}
+{% block extra_content %}
+    {% include "emails/components/_contact_block.html" %}
+{% endblock %}

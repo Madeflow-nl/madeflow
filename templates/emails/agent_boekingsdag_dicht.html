@@ -1,0 +1,35 @@
+{% extends "emails/base_email.html" %}
+{# Melding aan alle eigenaren: de websitesleutel zette een boekingsdag dicht (koude blik M2, 14 dec 2026). #}
+{# Geen afmeldknop: dit is een beveiligingsmelding. Geen klantgegevens: alleen product, datum en reden. #}
+{% block email_footer_actions %}{% endblock %}
+{% block preheader %}{{ preheader }}{% endblock %}
+{% block content %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">{{ subject }}</h2>
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">
+        Je website heeft <strong>{{ product }}</strong> op {{ datum|date:"l j F Y" }} dichtgezet
+        (daglimiet 0), omdat die dag daar geboekt is: {{ reden }}. De webshop verkoopt die dag niet meer.
+    </p>
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">Sleutel: {{ label }} ({{ prefix }}...).</p>
+{% endblock %}
+{% block extra_content %}
+    <p style="margin: 0;
+              font-family: {{ font_body }};
+              font-size: 13px;
+              line-height: 1.5;
+              color: {{ text_light }}">
+        Herken je deze boeking niet? Trek de sleutel in via Instellingen, Koppelingen, Agent-toegang,
+        en zet de dag weer open bij de limieten van het product.
+    </p>
+{% endblock %}

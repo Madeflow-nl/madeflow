@@ -1,0 +1,43 @@
+/**
+ * Django Admin Changelist: Styling for clickable and accessible rows
+ */
+
+/* Make changelist rows look clickable with hover effect */
+#changelist-form #result_list tbody tr {
+    cursor: pointer;
+}
+
+#changelist-form #result_list tbody tr:hover {
+    background-color: #f8f9fa;
+}
+
+/* Focus state for keyboard navigation */
+#changelist-form #result_list tbody tr:focus-visible {
+    outline: 2px solid #417690;
+    outline-offset: -2px;
+    background-color: #f0f4f7;
+}
+
+/* Fallback for browsers that don't support :focus-visible */
+@supports not selector(:focus-visible) {
+    #changelist-form #result_list tbody tr:focus {
+        outline: 2px solid #417690;
+        outline-offset: -2px;
+        background-color: #f0f4f7;
+    }
+}
+
+/* Ensure interactive elements maintain their default cursor */
+#changelist-form #result_list tbody tr a,
+#changelist-form #result_list tbody tr button,
+#changelist-form #result_list tbody tr input[type="checkbox"],
+#changelist-form #result_list tbody tr input[type="radio"],
+#changelist-form #result_list tbody tr select,
+#changelist-form #result_list tbody tr textarea {
+    cursor: default;
+}
+
+/* The row link itself should have pointer cursor */
+#changelist-form #result_list tbody tr a[data-row-link] {
+    cursor: pointer;
+}

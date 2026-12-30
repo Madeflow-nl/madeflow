@@ -1,0 +1,64 @@
+{% extends "emails/base_email.html" %}
+{% load i18n mail_taal %}
+{# Vaste bestelling vervalt een keer door sluiting, in de mailtaal (78T002); context: voornaam, bakkerij_naam, cancelled_date_display, next_date_display, closure_message, manage_url. #}
+{% block preheader %}{{ preheader }}{% endblock %}
+{% block status_banner %}
+    {% mailtaal %}
+        {% translate "Je vaste bestelling vervalt een keer" as t_vervalt %}
+    {% endmailtaal %}
+    {% include "emails/components/_status_banner.html" with banner_text=t_vervalt banner_color=warning banner_tint=warning_tint %}
+{% endblock %}
+{% block content %}
+    {% mailtaal %}
+        {% blocktranslate asvar t_hoi with naam=voornaam %}Hoi {{ naam }},{% endblocktranslate %}
+    {% endmailtaal %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">{{ t_hoi }}</h2>
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">
+        {% mailtaal %}
+            {% blocktranslate trimmed with datum=cancelled_date_display bakkerij=bakkerij_naam %}
+                De bestelling van <strong>{{ datum }}</strong> vervalt: {{ bakkerij }} is die dag gesloten.
+            {% endblocktranslate %}
+            {% if next_date_display %}
+                {% blocktranslate trimmed with datum=next_date_display %}
+                    Je volgende bestelling staat gewoon klaar op <strong>{{ datum }}</strong>.
+                {% endblocktranslate %}
+            {% endif %}
+        {% endmailtaal %}
+    </p>
+    <div style="margin: 0 0 24px 0;
+                padding: 12px 16px;
+                border-left: 3px solid {{ warning }};
+                background: {{ warning_tint }};
+                font-family: {{ font_body }};
+                font-size: 14px;
+                line-height: 1.6;
+                color: {{ text }}">{{ closure_message|linebreaks }}</div>
+    <p style="margin: 0;
+              font-family: {{ font_body }};
+              font-size: 13px;
+              line-height: 1.6;
+              color: {{ text_light }}">
+        {% mailtaal %}
+            {% translate "Je hoeft niets te doen en er wordt voor deze dag niets in rekening gebracht." %}
+        {% endmailtaal %}
+    </p>
+{% endblock %}
+{% block cta %}
+    {% if manage_url %}
+        {% mailtaal %}
+            {% translate "Je vaste bestelling beheren" as t_beheren %}
+        {% endmailtaal %}
+        {% include "emails/components/_cta_button.html" with cta_url=manage_url cta_text=t_beheren %}
+    {% endif %}
+{% endblock %}
+{% block extra_content %}
+    {% include "emails/components/_contact_block.html" %}
+{% endblock %}

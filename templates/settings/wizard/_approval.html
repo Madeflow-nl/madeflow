@@ -1,0 +1,40 @@
+{% load i18n %}
+{% comment %}
+    V6e: de boekhouder koppelde; tot de eigenaar de administratie bevestigt gaat er niets naar het
+    pakket. Naam en nummer groot in beeld, een verplicht vinkje, en Ontkoppelen als het niet klopt.
+{% endcomment %}
+{% url 'core:settings_tab' tab='boekhouding' as tab_url %}
+<section class="card sw-panel" aria-labelledby="sw-approval-title">
+    <div class="card-header">
+        <h2 class="card-title" id="sw-approval-title">{% translate "Is dit jouw administratie?" %}</h2>
+        <a class="sw-head-action" href="{{ tab_url }}">{% translate "Ontkoppelen" %}</a>
+    </div>
+    <div class="card-body">
+        <p class="sw-approval-name">{{ approval.label }}</p>
+        {% if approval.connected_on %}
+            <p class="sw-muted">
+                {% blocktranslate with datum=approval.connected_on|date:"d-m-Y H:i" %}Gekoppeld door je boekhouder op {{ datum }}.{% endblocktranslate %}
+            </p>
+        {% endif %}
+        <p class="sw-warn">
+            {% translate "Er gaat niets naar je boekhouding tot je dit bevestigt. Klopt de naam niet? Ontkoppel, en laat het opnieuw doen." %}
+        </p>
+        <form method="post"
+              action="{% url 'orders:setup_wizard_approve' %}"
+              class="sw-form">
+            {% csrf_token %}
+            <input type="hidden"
+                   name="{{ approve_form.administration.html_name }}"
+                   value="{{ approval.label }}">
+            <label class="checkbox-label">
+                <input type="checkbox"
+                       class="form-checkbox"
+                       name="{{ approve_form.mine.html_name }}"
+                       value="on"
+                       required>
+                {{ approve_form.mine.label }}
+            </label>
+            <button type="submit" class="bo-btn bo-btn-primary">{% translate "Bevestigen" %}</button>
+        </form>
+    </div>
+</section>

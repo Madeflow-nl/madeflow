@@ -1,0 +1,118 @@
+{# "Wat deden de AI-assistenten": oproeplog van de agent-ingang (docs/features/agent-ingang.md, ADR-0018 Regel 6). Alleen lezen. #}
+{% load i18n static %}
+<link rel="stylesheet"
+      href="{% static 'css/backoffice/agent-toegang.css' %}">
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">{% translate "Wat deden de AI-assistenten" %}</h2>
+        <a href="{% url 'core:settings_tab' tab='koppelingen' %}"
+           class="bo-btn bo-btn-secondary">{% translate "Terug naar Koppelingen" %}</a>
+    </div>
+    <div class="card-body">
+        <p class="agt-text">
+            {% translate "Elke keer dat een AI-assistent iets opvraagt of wijzigt, staat het hier: wanneer, met welke sleutel, wat hij deed en of het lukte. Zoektermen en klantgegevens worden niet bewaard. Na 180 dagen verdwijnt een regel." %}
+        </p>
+        <h3 class="agl-kop">Wijzigingen</h3>
+        {% include "settings/_agent_logboek.html" %}
+        <h3 class="agl-kop">Alle aanroepen</h3>
+        <form method="get" class="agt-logfilter">
+            <input type="hidden" name="agent_log" value="1">
+            <label class="form-group">
+                <span class="form-label">{% translate "Sleutel" %}</span>
+                <select name="sleutel" class="form-input">
+                    <option value="">{% translate "Alle sleutels" %}</option>
+                    {% for s in log_sleutels %}
+                        <option value="{{ s.id }}"
+                                {% if log_filters.sleutel_id == s.id %}selected{% endif %}>{{ s.label }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="form-group">
+                <span class="form-label">{% translate "Wat" context "filter oproeplog" %}</span>
+                <select name="actie" class="form-input">
+                    <option value="">{% translate "Alles" %}</option>
+                    {% for code, naam in log_acties %}
+                        <option value="{{ code }}"
+                                {% if log_filters.tool == code %}selected{% endif %}>{{ naam }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="form-group">
+                <span class="form-label">{% translate "Uitkomst" %}</span>
+                <select name="uitkomst" class="form-input">
+                    <option value="">{% translate "Alles" %}</option>
+                    {% for code, naam in log_uitkomsten %}
+                        <option value="{{ code }}"
+                                {% if log_filters.uitkomst == code %}selected{% endif %}>{{ naam }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="form-group">
+                <span class="form-label">{% translate "Van" context "periode" %}</span>
+                <input type="date"
+                       name="van"
+                       class="form-input"
+                       value="{{ log_filters.van|date:'Y-m-d' }}">
+            </label>
+            <label class="form-group">
+                <span class="form-label">{% translate "Tot en met" %}</span>
+                <input type="date"
+                       name="tot"
+                       class="form-input"
+                       value="{{ log_filters.tot|date:'Y-m-d' }}">
+            </label>
+            <div class="agt-logfilter__knoppen">
+                <button type="submit" class="bo-btn bo-btn-primary">{% translate "Toon" %}</button>
+                <a href="?agent_log=1" class="bo-btn bo-btn-secondary">{% translate "Wis filters" %}</a>
+            </div>
+        </form>
+        {% if log_regels %}
+            <ul class="agt-log">
+                {% for r in log_regels %}
+                    <li class="agt-log__rij">
+                        <div class="agt-log__kop">
+                            <span class="agt-log__actie">{{ r.actie }}</span>
+                            <span class="{% if r.uitkomst == 'gelukt' %}badge--success{% elif r.uitkomst == 'geweigerd' %}badge--warning{% else %}badge--danger{% endif %}">{{ r.uitkomst_label }}</span>
+                        </div>
+                        <div class="agt-log__meta">
+                            {{ r.tijd|date:"j b Y, H:i:s" }} · {{ r.sleutel }}
+                            {% if r.ip %}· {{ r.ip }}{% endif %}
+                            · {{ r.duur_ms }} ms
+                            {% if r.uitkomst != 'gelukt' %}
+                                · {% blocktranslate with code=r.status_code %}code {{ code }}{% endblocktranslate %}
+                            {% endif %}
+                        </div>
+                        {% if r.bestellingen %}
+                            <div class="agt-log__bestellingen">
+                                {% for b in r.bestellingen %}
+                                    <a href="{% url 'orders:detail' b.id %}">{{ b.nummer }}</a>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+            {% if log_pagina.paginator.num_pages > 1 %}
+                <div class="table-footer">
+                    {% if log_pagina.has_previous %}
+                        <a href="?{{ log_querystring }}&amp;pagina={{ log_pagina.previous_page_number }}"
+                           class="bo-btn bo-btn-secondary">{% translate "Nieuwer" %}</a>
+                    {% else %}
+                        <span>&nbsp;</span>
+                    {% endif %}
+                    <span>{% blocktranslate with nummer=log_pagina.number totaal=log_pagina.paginator.num_pages %}Pagina {{ nummer }} van {{ totaal }}{% endblocktranslate %}</span>
+                    {% if log_pagina.has_next %}
+                        <a href="?{{ log_querystring }}&amp;pagina={{ log_pagina.next_page_number }}"
+                           class="bo-btn bo-btn-secondary">{% translate "Ouder" %}</a>
+                    {% else %}
+                        <span>&nbsp;</span>
+                    {% endif %}
+                </div>
+            {% endif %}
+        {% else %}
+            <div class="agt-empty">
+                <p>{% translate "Niets gevonden. Nog geen aanroepen, of geen enkele past bij deze filters." %}</p>
+            </div>
+        {% endif %}
+    </div>
+</div>

@@ -1,0 +1,51 @@
+{% load i18n %}
+<!-- Card 4: Ingredienten & Allergenen -->
+{% blocktranslate asvar t_allergeen_hint with allergenen="%(allergenen)s" %}Ingrediënten bevatten mogelijk: {{ allergenen }}. Controleer de allergenen.{% endblocktranslate %}
+{% blocktranslate asvar t_declaratie_mist with allergenen="%(allergenen)s" %}Het recept kreeg er een allergeen bij dat je eigen ingrediëntentekst mogelijk niet noemt: {{ allergenen }}. De webshop toont de allergenen apart onder de tekst. Pas de tekst aan of synchroniseer met het recept.{% endblocktranslate %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">{% translate "Ingrediënten & Allergenen" %}</h2>
+    </div>
+    <div class="card-body">
+        <div class="form-group">
+            <label class="form-label" for="pf-ingredients">{% translate "Ingrediënten" %}</label>
+            <textarea id="pf-ingredients"
+                      class="form-textarea"
+                      x-model="product.ingredients_text"
+                      @input="checkAllergenHints()"
+                      rows="2"
+                      maxlength="500"
+                      placeholder="{% translate "Ingrediëntenlijst..." %}"></textarea>
+            <div class="pf-char-counter">
+                <span x-text="(product.ingredients_text || '').length + ' / 500'"></span>
+            </div>
+        </div>
+        <!-- Eigen tekst mist een nieuw allergeen uit het recept (besluit productowner 10 dec 2026, 1a) -->
+        <div class="pf-allergen-warning"
+             x-show="(product.declaratie_mist || []).length > 0"
+             x-cloak>
+            <strong>{% translate "Let op:" %}</strong>
+            <span x-text="'{{ t_declaratie_mist|escapejs }}'.split('%(allergenen)s').join(declaratieMistNamen().join(', '))"></span>
+        </div>
+        <!-- Allergen hint warning -->
+        <div class="pf-allergen-warning" x-show="allergenHints.length > 0">
+            <strong>{% translate "Let op:" %}</strong>
+            <span x-text="'{{ t_allergeen_hint|escapejs }}'.split('%(allergenen)s').join(allergenHints.join(', '))"></span>
+        </div>
+        <div class="form-group" data-error-field="allergens">
+            <label class="form-label">{% translate "Allergenen (EU 1169/2011)" %}</label>
+            <div class="pf-allergen-pills" :class="{ 'is-error': errors.allergens }">
+                <template x-for="a in allergens" :key="a.code">
+                    <button type="button"
+                            class="pf-allergen-pill"
+                            :class="{ 'is-selected': isAllergenSelected(a.code) }"
+                            @click="toggleAllergen(a.code)"
+                            x-text="a.label"></button>
+                </template>
+            </div>
+            <span class="form-error"
+                  x-show="errors.allergens"
+                  x-text="errorText('allergens')"></span>
+        </div>
+    </div>
+</div>

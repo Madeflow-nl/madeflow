@@ -1,0 +1,20 @@
+{% load i18n core_tags %}{% autoescape off %}{% translate "Nog één cadeautje over" %}
+
+{% translate "Een klein gebaar kan verder rijzen" %}
+
+{% if first_name %}{% blocktranslate with naam=first_name %}Hoi {{ naam }},{% endblocktranslate %}{% else %}{% translate "Hoi," %}{% endif %}
+
+{% translate "Misschien ken je iemand die je ook zo’n warm welkom gunt. Je hebt nog één cadeautje om door te geven: een eigen broodje voor iemand anders." %}
+
+{% translate "Diegene krijgt een persoonlijke code en kiest zelf wanneer het broodje wordt opgehaald." %}
+
+{% translate "Geef een broodje door" %}: {{ share_url }}
+
+{% blocktranslate with datum=last_share_day|taaldatum:"j F Y" %}Doorgeven kan tot en met {{ datum }}.{% endblocktranslate %}
+
+{% translate "Een warme groet," %}
+{{ bakkerij_naam }}
+{{ tenant_address }} {{ tenant_city }}
+{% endautoescape %}
+
+{% if afmeld_url %}{% blocktranslate with url=afmeld_url %}Geen campagneberichten meer ontvangen? Afmelden: {{ url }}{% endblocktranslate %}{% endif %}

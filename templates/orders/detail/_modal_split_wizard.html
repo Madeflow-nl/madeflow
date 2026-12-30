@@ -1,0 +1,123 @@
+{% load i18n %}
+{% comment %}
+Split-modal body: B2 mobile wizard, twee stappen.
+
+Stap 1: aantal deelorders (chip-selector) + pickup-date per deel.
+Stap 2: per orderregel een card met +/- steppers per deel.
+
+Wordt naast _modal_split_table.html getoond op basis van splitViewMode
+(matchMedia(max-width: 720px) in install-flow). Allocaties en pickup-dates
+delen dezelfde Alpine-state, dus rotatie portret↔landschap behoudt invoer.
+{% endcomment %}
+{% blocktranslate trimmed asvar t_deel with nr="%(nr)s" %}
+    Deel #{{ nr }}
+{% endblocktranslate %}
+{% blocktranslate trimmed asvar t_datum with nr="%(nr)s" %}
+    Pickup-datum voor deel {{ nr }}
+{% endblocktranslate %}
+{% blocktranslate trimmed asvar t_max with aantal="%(aantal)s" %}
+    max {{ aantal }}
+{% endblocktranslate %}
+<div class="split-modal-body split-wizard">
+    <ol class="split-wizard-steps"
+        aria-label="{% translate "Voortgang van de splits-flow" %}">
+        <li class="split-wizard-step"
+            :class="{ 'split-wizard-step--active': splitWizardStep === 1 }"
+            :aria-current="splitWizardStep === 1 ? 'step' : 'false'">{% translate "1. Datums" %}</li>
+        <li class="split-wizard-step"
+            :class="{ 'split-wizard-step--active': splitWizardStep === 2 }"
+            :aria-current="splitWizardStep === 2 ? 'step' : 'false'">{% translate "2. Verdelen" %}</li>
+    </ol>
+    <!-- Stap 1: chip-selector + pickup-dates -->
+    <div x-show="splitWizardStep === 1" x-cloak>
+        <div class="split-child-count-row mb-md">
+            <label class="form-label" id="split-wizard-count-label">{% translate "Aantal deelorders" %}</label>
+            <div class="split-child-count-chips"
+                 role="radiogroup"
+                 aria-labelledby="split-wizard-count-label">
+                <template x-for="n in [2, 3, 4]" :key="'wchip-' + n">
+                    <button type="button"
+                            class="split-child-count-chip"
+                            :class="{ 'is-active': splitChildCount === n }"
+                            :aria-checked="splitChildCount === n"
+                            role="radio"
+                            @click="splitChildCount = n; onChildCountChange()"
+                            x-text="n"></button>
+                </template>
+            </div>
+        </div>
+        <div class="split-wizard-date-cards">
+            <template x-for="j in 4" :key="'wdate-' + j">
+                <div class="split-wizard-date-card" x-show="j <= splitChildCount">
+                    <label class="form-label">
+                        <span x-text="'{{ t_deel|escapejs }}'.split('%(nr)s').join(j)"></span>
+                        <span class="split-wizard-required">*</span>
+                    </label>
+                    <input type="date"
+                           class="form-input"
+                           x-model="splitPickupDates[j - 1]"
+                           :aria-label="'{{ t_datum|escapejs }}'.split('%(nr)s').join(j)"
+                           required>
+                </div>
+            </template>
+        </div>
+        <div class="split-wizard-actions">
+            <button type="button"
+                    class="bo-btn bo-btn-primary split-wizard-next"
+                    :disabled="!wizardCanContinue()"
+                    @click="wizardNext()">{% translate "Volgende →" %}</button>
+        </div>
+    </div>
+    <!-- Stap 2: per-regel +/- steppers -->
+    <div x-show="splitWizardStep === 2" x-cloak>
+        <div class="split-global-actions split-wizard-global-actions">
+            <button type="button"
+                    class="bo-btn bo-btn-secondary bo-btn-sm"
+                    @click="splitDistributeEvenly()">{% translate "Verdeel evenredig" %}</button>
+            <button type="button"
+                    class="bo-btn bo-btn-ghost bo-btn-sm"
+                    @click="splitReset()">{% translate "Reset" %}</button>
+        </div>
+        <template x-for="line in orderLines" :key="'wline-' + line.id">
+            <div class="split-step2-line"
+                 :class="{ 'split-step2-line--error': splitRowHasError(line.id) }">
+                <div class="split-step2-line__head">
+                    <span class="split-step2-line__name"
+                          x-text="line.productName + (line.variantName ? ' · ' + line.variantName : '')"></span>
+                    <span class="split-step2-line__max"
+                          x-text="'{{ t_max|escapejs }}'.split('%(aantal)s').join(line.quantity)"></span>
+                </div>
+                <div class="split-step2-line__children">
+                    <template x-for="j in 4" :key="'wstep-' + line.id + '-' + j">
+                        <div class="split-step2-child" x-show="j <= splitChildCount">
+                            <span class="split-step2-child__label"
+                                  x-text="'{{ t_deel|escapejs }}'.split('%(nr)s').join(j)"></span>
+                            <div class="split-step2-line__qty-control">
+                                <button type="button"
+                                        class="split-stepper-btn"
+                                        @click="stepperDec(line.id, j)"
+                                        :disabled="(splitAllocations[line.id] || {})[j - 1] === 0 || !splitAllocations[line.id]"
+                                        aria-label="{% translate "Verminder" %}">−</button>
+                                <span class="split-stepper-value"
+                                      x-text="(splitAllocations[line.id] || {})[j - 1] || 0"></span>
+                                <button type="button"
+                                        class="split-stepper-btn"
+                                        @click="stepperInc(line.id, j)"
+                                        aria-label="{% translate "Vermeerder" %}">+</button>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+                <div class="split-step2-line__rest">
+                    {% translate "Rest in moeder-bestelling:" %}
+                    <span class="split-remaining-pill"
+                          :class="{ 'split-remaining-pill--error': splitRemaining(line.id) < 0, 'split-remaining-pill--success': splitRemaining(line.id) === 0 }"
+                          x-text="splitRemaining(line.id)"></span>
+                </div>
+            </div>
+        </template>
+        <div class="split-wizard-actions">
+            <button type="button" class="bo-btn bo-btn-secondary" @click="wizardBack()">{% translate "← Terug" %}</button>
+        </div>
+    </div>
+</div>

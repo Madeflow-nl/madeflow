@@ -1,0 +1,39 @@
+{% load i18n %}
+{# Bezorgen: kalender als de klant een dag kiest, anders het vak "Versturen" (docs/features/verzenden-per-post.md). #}
+{# Staat in de DELIVERY FLOW van _form.html; state uit checkout-verzenden.js (dagKiezen, verzendZin, shipError). #}
+<div class="section checkout-scroll-section"
+     id="delivery-date-section"
+     x-show="!dateLocked && dagKiezen"
+     x-transition
+     :class="{ 'has-error': fieldError('selectedDate') }">
+    <p class="section-label">{% translate "Bezorgdatum" %}</p>
+    {% include "webshop/checkout/_calendar.html" %}
+    <p class="field-error"
+       :class="{ 'show': fieldError('selectedDate') }"
+       x-text="fieldError('selectedDate')"></p>
+</div>
+<div class="section checkout-verzend" x-show="!dagKiezen" x-cloak>
+    <p class="section-label">{% translate "Versturen" context "verzending" %}</p>
+    <div class="checkout-verzend-info" x-show="!shipError">
+        <p class="checkout-verzend-dag" x-text="verzendZin"></p>
+        <p x-show="!verzendQuote || !verzendQuote.past_door_brievenbus">
+            {% translate "We pakken je bestelling in de bakkerij in en sturen hem als pakket met PostNL. Je krijgt een mail met de track & trace." %}
+        </p>
+        <p x-show="verzendQuote && verzendQuote.past_door_brievenbus">
+            {% translate "We pakken je bestelling in de bakkerij in en sturen hem als brievenbuspakje met PostNL. Je hoeft er niet voor thuis te zijn. Je krijgt een mail met de track & trace." %}
+        </p>
+    </div>
+    {# Verzending uit POST /api/verzendquote/ (checkout-verzenden.js): soort, prijs en reden van de server. #}
+    <div class="checkout-verzend-soort" aria-live="polite">
+        <p class="checkout-verzend-dag"
+           x-show="verzendSoortZin"
+           x-text="verzendSoortZin"></p>
+        <p x-show="verzendQuote && verzendQuote.reden"
+           x-text="verzendQuote ? verzendQuote.reden : ''"></p>
+        <p x-show="quoteFout">{% translate "Verzendkosten worden bij het afrekenen berekend." %}</p>
+    </div>
+    <p class="checkout-verzend-fout"
+       role="alert"
+       x-show="shipError"
+       x-text="shipError"></p>
+</div>

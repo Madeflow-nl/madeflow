@@ -1,0 +1,78 @@
+{% extends "emails/base_email.html" %}
+{% load i18n mail_taal %}
+{# Annuleringsmail in de mailtaal (77T007); context: voornaam, order_number, cancellation_reason, refund_amount. #}
+{% block preheader %}
+    {% mailtaal %}
+        {% blocktranslate trimmed context "preheader" with naam=bakkerij_naam %}
+            Je bestelling bij {{ naam }} is geannuleerd
+        {% endblocktranslate %}
+    {% endmailtaal %}
+{% endblock %}
+{% block status_banner %}
+    {% mailtaal %}
+        {% translate "Bestelling geannuleerd" as t_geannuleerd %}
+    {% endmailtaal %}
+    {% include "emails/components/_status_banner.html" with banner_text=t_geannuleerd banner_color=danger banner_tint=danger_tint %}
+{% endblock %}
+{% block content %}
+    {% mailtaal %}
+        {% blocktranslate asvar t_hoi with naam=voornaam %}Hoi {{ naam }},{% endblocktranslate %}
+        {% blocktranslate asvar t_helaas with nummer=order_number %}Je bestelling #{{ nummer }} is helaas geannuleerd.{% endblocktranslate %}
+        {% translate "Reden:" as t_reden %}
+        {% if refund_amount %}
+            {% blocktranslate asvar t_terug with bedrag=refund_amount|mailbedrag:"euro_spatie" %}Het bedrag van <strong>{{ bedrag }}</strong> wordt via Mollie naar je rekening teruggestort. Reken op <strong>2 tot 5 werkdagen</strong> tot het op je rekening staat.{% endblocktranslate %}
+        {% else %}
+            {% translate "Het bedrag wordt via Mollie naar je rekening teruggestort. Reken op <strong>2 tot 5 werkdagen</strong> tot het op je rekening staat." as t_terug %}
+        {% endif %}
+        {% if voucher_restored_amount %}
+            {% blocktranslate asvar t_bon with bedrag=voucher_restored_amount|mailbedrag:"euro_spatie" %}Het bedrag van <strong>{{ bedrag }}</strong> dat je met een cadeaubon betaalde, staat weer op die bon.{% endblocktranslate %}
+        {% endif %}
+    {% endmailtaal %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">{{ t_hoi }}</h2>
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ t_helaas }}</p>
+    {% if cancellation_reason %}
+        <p style="margin: 0 0 16px 0;
+                  font-family: {{ font_body }};
+                  font-size: 14px;
+                  line-height: 1.6;
+                  color: {{ text }}">
+            <strong style="color: {{ text_accent }}">{{ t_reden }}</strong> {{ cancellation_reason }}
+        </p>
+    {% endif %}
+    {% if refund_info %}
+        <p style="margin: 0 0 16px 0;
+                  font-family: {{ font_body }};
+                  font-size: 14px;
+                  line-height: 1.6;
+                  color: {{ text }}">{{ t_terug }}</p>
+    {% endif %}
+    {% if voucher_restored_amount %}
+        <p style="margin: 0 0 16px 0;
+                  font-family: {{ font_body }};
+                  font-size: 14px;
+                  line-height: 1.6;
+                  color: {{ text }}">{{ t_bon }}</p>
+    {% endif %}
+    {% if order_lines %}
+        {% include "emails/components/_order_card.html" with strikethrough=True %}
+    {% endif %}
+{% endblock %}
+{% block cta %}
+    {% if webshop_url %}
+        {% mailtaal %}
+            {% translate "Naar de webshop" as t_webshop %}
+        {% endmailtaal %}
+        {% include "emails/components/_cta_button.html" with cta_url=webshop_url cta_text=t_webshop %}
+    {% endif %}
+{% endblock %}
+{% block extra_content %}
+    {% include "emails/components/_contact_block.html" %}
+{% endblock %}

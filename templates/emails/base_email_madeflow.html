@@ -1,0 +1,136 @@
+{% load support_tags %}
+<!DOCTYPE html>
+<html lang="nl">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="color-scheme" content="light dark">
+        <title>{{ subject }}</title>
+        <style>
+            @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;600;700&display=swap');
+            @media only screen and (max-width: 620px) {
+                .email-container { width: 100% !important; }
+                .mobile-padding { padding-left: 16px !important; padding-right: 16px !important; }
+            }
+        </style>
+    </head>
+    <body style="margin: 0;
+                 padding: 0;
+                 font-family: 'DM Sans', -apple-system, sans-serif;
+                 font-size: 16px;
+                 line-height: 1.65;
+                 color: #2E332C;
+                 background-color: #F6F3EC">
+        <div style="display: none; max-height: 0; overflow: hidden;">
+            {% block preheader %}{% endblock %}
+            &zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;
+        </div>
+        <table role="presentation"
+               width="100%"
+               cellspacing="0"
+               cellpadding="0"
+               border="0"
+               style="background-color: #F6F3EC">
+            <tr>
+                <td align="center" style="padding: 24px 0;">
+                    <table role="presentation"
+                           class="email-container"
+                           width="600"
+                           cellspacing="0"
+                           cellpadding="0"
+                           border="0"
+                           style="max-width: 100%">
+                        <!-- Accent stripe -->
+                        <tr>
+                            <td style="background-color: #526D48;
+                                       height: 6px;
+                                       font-size: 0;
+                                       line-height: 0">&nbsp;</td>
+                        </tr>
+                        <!-- Header -->
+                        <tr>
+                            <td align="center"
+                                style="background-color: #E4EAE0;
+                                       padding: 24px 32px"
+                                class="mobile-padding">
+                                <img src="https://madeflow.nl/static/landing/img/madeflow-logo-horizontal.png"
+                                     alt="MadeFlow"
+                                     width="190"
+                                     height="50"
+                                     style="display: inline-block;
+                                            width: 190px;
+                                            height: auto;
+                                            max-width: 100%;
+                                            border: 0;
+                                            outline: none;
+                                            text-decoration: none">
+                            </td>
+                        </tr>
+                        <!-- Content -->
+                        <tr>
+                            <td style="background-color: #ffffff;
+                                       padding: 32px 32px 24px 32px"
+                                class="mobile-padding">
+                                {% block content %}{% endblock %}
+                                {% block cta %}{% endblock %}
+                                {% block extra_content %}{% endblock %}
+                            </td>
+                        </tr>
+                        <!-- Footer -->
+                        <tr>
+                            <td style="background-color: #E4EAE0;
+                                       background-image: url('https://madeflow.nl/static/landing/img/madeflow-footer-flourish.png');
+                                       background-repeat: no-repeat;
+                                       background-position: right -34px bottom -34px;
+                                       background-size: 150px auto;
+                                       border-top: 1px solid #E1E5DC;
+                                       padding: 24px 32px"
+                                class="mobile-padding">
+                                <p style="margin: 0 0 4px 0;
+                                          font-family: 'DM Serif Display', Georgia, serif;
+                                          font-size: 14px;
+                                          font-weight: 400;
+                                          color: #2E332C">MadeFlow</p>
+                                <p style="margin: 0 0 12px 0;
+                                          font-family: 'DM Sans', sans-serif;
+                                          font-size: 12px;
+                                          color: #5D6558">Jij bakt. De rest werkt!</p>
+                                {% platform_contact as pc %}
+                                {% if pc.postal_address or pc.phone %}
+                                    <p style="margin: 0 0 12px 0;
+                                              font-family: 'DM Sans', sans-serif;
+                                              font-size: 12px;
+                                              line-height: 1.6;
+                                              color: #5D6558">
+                                        {{ pc.postal_address }}
+                                        {% if pc.postal_address and pc.phone %}<br>{% endif %}
+                                        {% if pc.phone %}
+                                            <a href="tel:{{ pc.phone }}"
+                                               style="color: #5D6558;
+                                                      text-decoration: none">{{ pc.phone_display }}</a>
+                                        {% endif %}
+                                    </p>
+                                {% endif %}
+                                <p style="margin: 0;
+                                          font-family: 'DM Sans', sans-serif;
+                                          font-size: 12px;
+                                          color: #5D6558">
+                                    <a href="https://madeflow.nl"
+                                       style="color: #5D6558;
+                                              text-decoration: underline">madeflow.nl</a>
+                                </p>
+                            </td>
+                        </tr>
+                        <!-- Accent stripe -->
+                        <tr>
+                            <td style="background-color: #526D48;
+                                       height: 6px;
+                                       font-size: 0;
+                                       line-height: 0">&nbsp;</td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
+    </body>
+</html>

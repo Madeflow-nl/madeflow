@@ -1,0 +1,98 @@
+{% extends "settings/wizard/wizard.html" %}
+{% load i18n %}
+{% block step_title %}
+    {% translate "Kijk alles na" %}
+{% endblock %}
+{% block step_body %}
+    {% if approval %}
+        {% include "settings/wizard/_approval.html" %}
+    {% endif %}
+    <p class="sw-lead">
+        {% translate "Dit is wat MadeFlow opslaat. Klopt iets niet, klik dan op Wijzig. Pas na Opslaan en starten verandert er iets aan je boekhouding." %}
+    </p>
+    {% for warning in shared_accounts %}
+        <p class="sw-warn">
+            {{ warning }}
+            {% for item in review %}
+                {% if item.step.kind == "money" and state.route != "accountant" %}
+                    <a class="sw-warn-action"
+                       href="{% url 'orders:setup_wizard' %}?step={{ item.step.number }}">{% translate "Pas de rekeningen aan" %}</a>
+                {% endif %}
+            {% endfor %}
+        </p>
+    {% endfor %}
+    {% if errors %}
+        <div class="sw-error" role="alert">
+            {% for error in errors %}<p>{{ error }}</p>{% endfor %}
+        </div>
+    {% endif %}
+    <div class="sw-pair">
+        {% if can_check_rights %}
+            {% include "settings/wizard/_rights.html" with can_recheck=True %}
+        {% endif %}
+        {% if accountant_done or accountant_invite %}
+            {% include "settings/wizard/_accountant.html" with status_only=True %}
+        {% endif %}
+    </div>
+    <section class="card sw-panel" aria-labelledby="sw-receipt-title">
+        <div class="card-header">
+            <h2 class="card-title" id="sw-receipt-title">{% translate "Wat MadeFlow opslaat" %}</h2>
+            <a class="sw-head-action"
+               href="{% url 'orders:setup_wizard_checklist' %}"
+               target="_blank"
+               rel="noopener">{% translate "Inrichtlijst voor je boekhouder" %}</a>
+        </div>
+        <div class="card-body sw-receipt">
+            {% for item in review %}
+                <section class="sw-receipt-step"
+                         aria-labelledby="sw-review-{{ item.step.number }}">
+                    <div class="sw-receipt-head">
+                        <h2 class="sw-receipt-title" id="sw-review-{{ item.step.number }}">{{ item.step.number }}. {{ item.label }}</h2>
+                        {% if state.route == "accountant" %}
+                            <form method="post" action="{% url 'orders:setup_wizard_route' %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="route" value="self">
+                                <input type="hidden" name="kind" value="{{ item.step.kind }}">
+                                <button type="submit" class="sw-head-action">{% translate "Wijzig" %}</button>
+                            </form>
+                        {% else %}
+                            <a class="bo-btn bo-btn-ghost"
+                               href="{% url 'orders:setup_wizard' %}?step={{ item.step.number }}">{% translate "Wijzig" %}</a>
+                        {% endif %}
+                    </div>
+                    <dl class="sw-receipt-lines">
+                        {% for line in item.step.lines %}
+                            <dt>{{ line.label }}</dt>
+                            <dd>
+                                {% if line.missing %}
+                                    <span class="sw-warn">{% translate "nog niet gekozen" %}</span>
+                                {% else %}
+                                    {% if line.value %}
+                                        {{ line.value }}
+                                    {% else %}
+                                        <span class="sw-muted">{% translate "Niet ingevuld" %}</span>
+                                    {% endif %}
+                                {% endif %}
+                            </dd>
+                        {% endfor %}
+                    </dl>
+                </section>
+            {% endfor %}
+        </div>
+    </section>
+    <form method="post"
+          action="{% url 'orders:setup_wizard_confirm' %}"
+          class="sw-form">
+        {% csrf_token %}
+        <div class="sw-actions">
+            <a class="bo-btn bo-btn-ghost"
+               href="{% url 'orders:setup_wizard' %}?step={{ number|add:'-1' }}">{% translate "Vorige" %}</a>
+            {# Een ontbrekend recht: uit tot "Opnieuw controleren" in orde is; confirm_draft weigert ook. #}
+            <button type="submit"
+                    class="bo-btn bo-btn-primary"
+                    {% if rights.missing or approval %}disabled{% endif %}>
+                {% translate "Opslaan en starten" %}
+            </button>
+        </div>
+    </form>
+{% endblock %}

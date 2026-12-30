@@ -1,0 +1,63 @@
+{% extends basis|default:"webshop/thema/base.html" %}
+{% load static %}
+{% comment %}
+Verkooppunten (docs/features/winkelpaginas.md, "Verkooppunten"). Alleen zaken die toestemming
+gaven; per zaak plaats, soort, de broden die ze hebben en hun eigen site.
+{% endcomment %}
+{% block extra_head %}
+    <link rel="stylesheet"
+          href="{% static 'css/webshop/winkel.css' %}?v={{ static_version }}">
+    <link rel="stylesheet"
+          href="{% static 'css/webshop/bloemkiezer.css' %}?v={{ static_version }}">
+    <script type="application/ld+json">{{ jsonld|safe }}</script>
+{% endblock %}
+{% block content %}
+    <div class="wrap kennis bk">
+        <nav class="kruimel" aria-label="Kruimelpad">
+            <ol>
+                <li>
+                    <a href="{% url 'shop-home' %}">{{ tenant_name }}</a>
+                </li>
+                <li>
+                    <a href="{% url 'shop-winkel' %}">Winkel</a>
+                </li>
+                <li aria-current="page">Verkooppunten</li>
+            </ol>
+        </nav>
+        <article>
+            <span class="bk-eyebrow">Verkooppunten</span>
+            <h1>{{ titel }}</h1>
+            <p class="kennis__intro">{{ intro }}</p>
+            {% for kop, groep in groepen %}
+                {% if groep %}
+                    <h2>{{ kop }}</h2>
+                    <ul class="vp-lijst">
+                        {% for punt in groep %}
+                            <li class="vp">
+                                <div class="vp__kop">
+                                    <h3>{{ punt.verkooppunt.naam }}</h3>
+                                    <span class="vp__plaats">{{ punt.verkooppunt.plaats }} · {{ punt.verkooppunt.get_soort_display }}</span>
+                                </div>
+                                {% if punt.producten %}
+                                    <ul class="bk-chips">
+                                        {% for product in punt.producten %}
+                                            <li>
+                                                <a href="{% url 'shop-winkel-product' product.slug %}">{{ product.name }}</a>
+                                            </li>
+                                        {% endfor %}
+                                    </ul>
+                                {% endif %}
+                                {% if punt.verkooppunt.website %}
+                                    <a class="vp__site"
+                                       href="{{ punt.verkooppunt.website }}"
+                                       rel="noopener"
+                                       target="_blank">Naar {{ punt.verkooppunt.naam }}</a>
+                                {% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            {% endfor %}
+        </article>
+    </div>
+{% endblock content %}

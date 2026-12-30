@@ -1,0 +1,52 @@
+{% comment %}
+Afhaal- of bezorgkalender met de "kies opnieuw"-melding. Staat binnen de
+checkout()-component; gedeeld door de afhaal- en de bezorgtak van _form.html.
+{% endcomment %}
+{% load i18n %}
+{% blocktranslate asvar t_kies_opnieuw with dag="%(dag)s" %}Je eerder gekozen dag ({{ dag }}) is niet meer beschikbaar: kies hieronder een andere dag.{% endblocktranslate %}
+<div class="date-rechoose"
+     role="status"
+     aria-live="polite"
+     x-show="dateUnavailable"
+     x-transition
+     x-cloak
+     x-text="'{{ t_kies_opnieuw|escapejs }}'.split('%(dag)s').join(dateUnavailableLabel)"></div>
+<div class="calendar">
+    <div class="cal-header">
+        <button type="button"
+                class="cal-nav"
+                :disabled="!canGoPrevMonth"
+                @click="prevMonth()">‹</button>
+        <span class="cal-month" x-text="calendarTitle"></span>
+        <button type="button" class="cal-nav" @click="nextMonth()">›</button>
+    </div>
+    <div class="cal-weekdays">
+        <span class="cal-weekday">{% translate "Ma" context "weekdag kort" %}</span>
+        <span class="cal-weekday">{% translate "Di" context "weekdag kort" %}</span>
+        <span class="cal-weekday">{% translate "Wo" context "weekdag kort" %}</span>
+        <span class="cal-weekday">{% translate "Do" context "weekdag kort" %}</span>
+        <span class="cal-weekday">{% translate "Vr" context "weekdag kort" %}</span>
+        <span class="cal-weekday">{% translate "Za" context "weekdag kort" %}</span>
+        <span class="cal-weekday">{% translate "Zo" context "weekdag kort" %}</span>
+    </div>
+    <div class="cal-grid">
+        <template x-for="(cell, i) in calendarDays" :key="i">
+            <button type="button"
+                    class="cal-day"
+                    :class="{ 'available': cell.isAvailable, 'selected': cell.isSelected, 'today': cell.isToday, 'closed': cell.isClosed, 'extra': cell.isExtra, 'vol': cell.isMandjeVol && !cell.isAvailable, 'other-month': cell.empty }"
+                    :aria-disabled="cell.isAvailable ? null : 'true'"
+                    :disabled="!cell.isAvailable"
+                    :title="cell.isClosed ? cell.closedReason : (cell.isExtra ? cell.extraTitle : null)"
+                    @click="cell.isAvailable && selectCalendarDate(cell.dateStr)">
+                <span class="cal-day-num" x-text="cell.day"></span>
+                <span class="cal-day-label"
+                      x-show="cell.isToday && !cell.isVol && !cell.isMandjeVol && !cell.isExtra"
+                      x-cloak>{% translate "vandaag" context "kalenderdag" %}</span>
+                <span class="cal-day-label"
+                      x-show="cell.isExtra && !cell.isVol && !cell.isMandjeVol"
+                      x-cloak>{% translate "extra" context "kalender" %}</span>
+                <span class="cal-day-label" x-show="cell.isVol || cell.isMandjeVol" x-cloak>{% translate "vol" context "kalenderdag" %}</span>
+            </button>
+        </template>
+    </div>
+</div>

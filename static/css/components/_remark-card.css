@@ -1,0 +1,29 @@
+/* ========================================
+   Remark card (Opmerking-kaart, herbruikbaar)
+   ======================================== */
+
+.bo-remark-card {
+  background: rgba(208,112,48,0.06);
+  border: 1px solid rgba(208,112,48,0.25);
+  border-left: 3px solid var(--opm-color, #d07030);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.bo-remark-header {
+  padding: 8px 12px;
+  font: 600 11px var(--font-ui);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--opm-color, #d07030);
+  border-bottom: 1px solid rgba(208,112,48,0.15);
+  background: rgba(208,112,48,0.10);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.bo-remark-body {
+  padding: 10px 12px;
+  font: 500 13px var(--font-body);
+  color: var(--color-text);
+  line-height: 1.6;
+}

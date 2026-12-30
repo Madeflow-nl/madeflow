@@ -1,0 +1,24 @@
+{% load i18n %}
+<!DOCTYPE html>
+{% comment %}
+    Doorstuurpagina naar de activatielink van SnelStart.
+
+    Waarom geen 302: de CSP heeft form-action 'self', en Chrome past die toe op de
+    hele redirect-keten na een formulier-submit. Een 302 naar web.snelstart.nl werd
+    daardoor stil geweigerd; de knop "Koppel met SnelStart" deed niets (canary,
+    30 nov 2026). Een meta-refresh en een gewone link vallen niet onder form-action.
+    Zelfde aanpak als webshop/payment_redirect.html.
+{% endcomment %}
+<html lang="nl">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta http-equiv="refresh" content="0; url={{ activation_url }}">
+        <title>{% translate "Koppel met SnelStart" %}</title>
+    </head>
+    <body>
+        <p>
+            <a href="{{ activation_url }}">{% translate "Koppel met SnelStart" %}</a>
+        </p>
+    </body>
+</html>

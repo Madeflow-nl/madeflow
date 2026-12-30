@@ -1,0 +1,64 @@
+{% load static %}
+{% comment %}
+PostHog autocapture voor de webshop - alleen geladen bij een gezette POSTHOG_KEY
+en een niet-demo-tenant (zie core.context_processors.observability, fail-closed).
+Anoniem, geen blijvende cookie (sessionStorage: gewist bij tab-sluiten, geen
+gebruiker-koppeling, geen cross-sessie/cross-site). sessionStorage i.p.v. memory
+zodat een winkel-sessie als één bezoeker telt en de funnels werken. De vendored
+bundle wordt lokaal ('self') geserveerd, dus geen extra script-src-host (alleen
+connect-src naar eu.i.posthog.com). Tokens en cadeaucodes gaan er in before_send
+uit (static/js/telemetry-scrub.js, geladen in webshop/base.html), net als bij de
+Sentry-filter; zonder scrubber start PostHog niet.
+{% endcomment %}
+{% if posthog_config %}
+    {{ posthog_config|json_script:"posthog-config" }}
+    <script defer
+            src="{% static 'vendor/posthog-1.386.6.array.full.no-external.min.js' %}"></script>
+    <script>
+        (function () {
+            "use strict";
+            window.addEventListener("DOMContentLoaded", function () {
+                if (!window.posthog || typeof window.posthog.init !== "function") return;
+                var cfgEl = document.getElementById("posthog-config");
+                if (!cfgEl) return;
+                var cfg;
+                try {
+                    cfg = JSON.parse(cfgEl.textContent);
+                } catch (e) {
+                    return;
+                }
+                // Geheimen (tokens, cadeaucodes) eruit via static/js/telemetry-scrub.js.
+                // Fail-closed: zonder scrubber geen PostHog.
+                var scrub = window.MadeFlowScrub;
+                if (!scrub) return;
+                window.posthog.init(cfg.key, {
+                    api_host: cfg.host,
+                    persistence: "sessionStorage",
+                    autocapture: true,
+                    capture_pageview: true,
+                    disable_session_recording: true,
+                    disable_surveys: true,
+                    // Geen feature flags in gebruik. De /flags-call stuurt de
+                    // $initial_*-personprops (eerste URL en referrer) rauw mee,
+                    // buiten before_send om; daarom uit.
+                    advanced_disable_flags: true,
+                    // Hele event (properties, $set, $set_once, $elements, $elements_chain):
+                    // ook autocapture-attributen zoals href/action en $initial_*-props.
+                    // Scrub kapot = event niet versturen.
+                    before_send: function (event) {
+                        try {
+                            return scrub.deep(event);
+                        } catch (e) {
+                            return null;
+                        }
+                    }
+                });
+                // Anonieme tenant-super-property (bakkerij-slug, geen persoon-koppeling,
+                // geen PII) op elke event, zodat funnels per bakkerij te splitsen zijn.
+                if (cfg.tenant) {
+                    window.posthog.register({ tenant: cfg.tenant });
+                }
+            });
+        })();
+    </script>
+{% endif %}

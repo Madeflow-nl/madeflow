@@ -1,0 +1,90 @@
+{% comment %}
+Geplande levering uit de vaste bestelling, nog zonder bestelling (PLAN_HERHAALBESTELLING_BEGRIJPELIJK
+COMMIT_21). Context: `item` (KomendItem uit shop/views/agenda.py) met `item.rij` (AgendaRij).
+Een rij met een bestelling gebruikt de gewone orderkaart (`_order_card.html`). Een dichte dag
+heeft alleen "Andere dag" (PLAN_LEVERING_ANDERE_DAG COMMIT_5).
+{% endcomment %}
+{% load i18n core_tags %}
+{% with rij=item.rij %}
+    <article class="account-order-card{% if rij.soort == 'overgeslagen' or rij.soort == 'gepauzeerd' or rij.soort == 'gesloten' %} account-order-card--gedempt{% endif %}">
+        <div class="aoc-head">
+            <div class="oc-head-info">
+                <span class="oc-date-strong">{{ rij.datum|taaldatum:"l j F Y"|capfirst }}</span>
+                {% if rij.schedule.template.fulfilment_type == "delivery" %}
+                    <span class="oc-location">{% translate "Wordt <strong>bezorgd</strong>" %}</span>
+                {% elif rij.schedule.template.pickup_location %}
+                    <span class="oc-location">
+                        {% blocktranslate trimmed with locatie=rij.schedule.template.pickup_location.name %}
+                            Afhalen bij <strong>{{ locatie }}</strong>
+                        {% endblocktranslate %}
+                    </span>
+                {% endif %}
+                {% if rij.soort == "gesloten" %}
+                    <span class="oc-sub">
+                        {% if rij.dicht_tot and rij.dicht_tot != rij.datum %}
+                            {% blocktranslate trimmed with tot=rij.dicht_tot|taaldatum:"l j F" %}
+                                Bakkerij dicht t/m {{ tot }}
+                            {% endblocktranslate %}
+                        {% else %}
+                            {% translate "Bakkerij dicht" %}
+                        {% endif %}
+                    </span>
+                {% elif rij.samengevoegd_op %}
+                    <span class="oc-sub">
+                        {% blocktranslate trimmed with dag=rij.samengevoegd_op|taaldatum:"l j F" %}
+                            Bij je bestelling van {{ dag }}
+                        {% endblocktranslate %}
+                    </span>
+                {% elif rij.soort == "overgeslagen" %}
+                    <span class="oc-sub">
+                        {% blocktranslate trimmed with dag=rij.datum|date:"l" %}
+                            Deze {{ dag }} sla je over
+                        {% endblocktranslate %}
+                    </span>
+                {% elif rij.soort == "gepauzeerd" %}
+                    <span class="oc-sub">{% translate "Je vaste bestelling is gepauzeerd" %}</span>
+                {% elif item.nummer_volgt %}
+                    <span class="oc-sub">
+                        {% blocktranslate trimmed with datum=item.nummer_volgt %}
+                            Gepland, het bestelnummer volgt op {{ datum }}
+                        {% endblocktranslate %}
+                    </span>
+                {% else %}
+                    <span class="oc-sub">{% translate "Gepland, het bestelnummer volgt binnenkort" %}</span>
+                {% endif %}
+                {% if item.regels %}<span class="oc-meta-line">{{ item.regels }}</span>{% endif %}
+            </div>
+        </div>
+        <div class="aoc-meta">
+            <div class="aoc-status-row">
+                {% if rij.soort == "overgeslagen" or rij.soort == "gepauzeerd" or rij.soort == "gesloten" %}
+                    <span class="order-status order-status-gedempt">{% translate rij.status_label %}</span>
+                {% else %}
+                    <span class="order-status order-status-completed">{% translate "Gepland" %}</span>
+                    {% if rij.soort == "afwijkend" %}
+                        <span class="rec-eenmalig-pill">{% translate rij.status_label %}</span>
+                    {% else %}
+                        <span class="order-recurring-label">{{ item.ritme }}</span>
+                    {% endif %}
+                {% endif %}
+            </div>
+        </div>
+        {% if item.lade and rij.soort == "gesloten" %}
+            {{ item.lade|json_script:item.lade_id }}
+            <div class="aoc-actions">
+                <button type="button"
+                        class="reorder-btn reorder-btn--primary"
+                        @click="$dispatch('lade-open', '{{ item.lade_id }}')">{% translate "Andere dag" %}</button>
+            </div>
+        {% elif item.lade and rij.soort != "gepauzeerd" %}
+            {{ item.lade|json_script:item.lade_id }}
+            <div class="aoc-actions">
+                <button type="button"
+                        class="reorder-btn reorder-btn--primary"
+                        @click="$dispatch('lade-open', '{{ item.lade_id }}')">
+                    {% translate "Bekijken / wijzigen" %}
+                </button>
+            </div>
+        {% endif %}
+    </article>
+{% endwith %}

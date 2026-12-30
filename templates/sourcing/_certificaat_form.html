@@ -1,0 +1,12 @@
+<form method="post" class="cert-form">
+    {% csrf_token %}
+    {% for veld in form %}
+        <div class="form-group">
+            <label class="form-label" for="{{ veld.id_for_label }}">{{ veld.label }}</label>
+            {{ veld }}
+            {% for fout in veld.errors %}<span class="form-error">{{ fout }}</span>{% endfor %}
+        </div>
+    {% endfor %}
+    {% for fout in form.non_field_errors %}<p class="form-error">{{ fout }}</p>{% endfor %}
+    <button type="submit" class="btn btn-primary">{{ knop }}</button>
+</form>

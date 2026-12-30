@@ -1,0 +1,28 @@
+{% comment %}
+COMMIT_8b: child-lint. Toont bovenaan de child-detail page (boven de
+tabs) zodat de bakker direct ziet dat deze bestelling deel is van een
+gesplitste groep. Klikbare link naar de moeder-bestelling.
+
+Conditional: alleen als order.split_parent bestaat (= deze order is een
+child). Context-vars child_split_index en child_split_total komen uit
+de view en geven 'DEEL X van Y'.
+{% endcomment %}
+{% load i18n %}
+{% if order.split_parent %}
+    <div class="split-child-lint">
+        <span class="split-child-lint__pill">{% translate "DEEL" %}</span>
+        <span class="split-child-lint__text">
+            {% if child_split_index and child_split_total %}
+                {% blocktranslate trimmed with index=child_split_index totaal=child_split_total nummer=order.split_parent.order_number|default:order.split_parent.id %}
+                    Deel {{ index }} van {{ totaal }} van <strong>Order #{{ nummer }}</strong>
+                {% endblocktranslate %}
+            {% else %}
+                {% blocktranslate trimmed with nummer=order.split_parent.order_number|default:order.split_parent.id %}
+                    Deel van <strong>Order #{{ nummer }}</strong>
+                {% endblocktranslate %}
+            {% endif %}
+        </span>
+        <a href="{% url 'orders:detail' order.split_parent.id %}"
+           class="split-child-lint__link">{% translate "Bekijk moeder-bestelling →" %}</a>
+    </div>
+{% endif %}

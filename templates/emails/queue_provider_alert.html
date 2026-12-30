@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="nl">
+    <head>
+        <meta charset="utf-8">
+        <title>{{ subject }}</title>
+    </head>
+    <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+                 color: #1a1a1a;
+                 max-width: 600px;
+                 margin: 0 auto">
+        <h2 style="color: #b91c1c;">Email-queue provider alert</h2>
+        <p>
+            De email-queue heeft een Mailgun-provider-issue gedetecteerd. Dit is een platform-niveau probleem (auth, billing, domein, server), geen tenant-data-issue.
+        </p>
+        <table style="border-collapse: collapse; width: 100%; margin: 16px 0;">
+            <tr>
+                <td style="padding: 8px 12px; background: #f3f4f6;">
+                    <strong>Status</strong>
+                </td>
+                <td style="padding: 8px 12px; background: #f3f4f6;">HTTP {{ status_code }}</td>
+            </tr>
+            <tr>
+                <td style="padding: 8px 12px;">
+                    <strong>Tenant ID</strong>
+                </td>
+                <td style="padding: 8px 12px;">{{ tenant_id }}</td>
+            </tr>
+            <tr>
+                <td style="padding: 8px 12px; background: #f3f4f6;">
+                    <strong>Mail type</strong>
+                </td>
+                <td style="padding: 8px 12px; background: #f3f4f6;">{{ mail_type }}</td>
+            </tr>
+            <tr>
+                <td style="padding: 8px 12px;">
+                    <strong>Recipient</strong>
+                </td>
+                <td style="padding: 8px 12px;">{{ recipient }}</td>
+            </tr>
+        </table>
+        <h3>Foutmelding</h3>
+        <pre style="background: #f3f4f6;
+                    padding: 12px;
+                    border-radius: 8px;
+                    overflow-x: auto">{{ error_message }}</pre>
+        <h3>Volgende stappen</h3>
+        <ul>
+            <li>Bekijk de wachtrij en de worker-logs (zie runbook).</li>
+            <li>
+                Check <a href="https://app.mailgun.com">Mailgun dashboard</a> voor account-status, billing en domain-verificatie.
+            </li>
+            <li>Bij 5xx: meestal vanzelf opgelost na enkele minuten (autoretry).</li>
+            <li>Bij 401/402/403: API-key, account suspended of billing-issue - check Mailgun direct.</li>
+            <li>Bij 404: Mailgun-domein bestaat niet meer - check tenant.mailgun_domain.</li>
+        </ul>
+        <p style="color: #6b7280; font-size: 0.9em; margin-top: 24px;">
+            <small>Vervolg-alerts voor HTTP {{ status_code }} worden 1 uur lang onderdrukt om mail-storm te voorkomen.</small>
+        </p>
+    </body>
+</html>

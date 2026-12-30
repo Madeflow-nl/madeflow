@@ -1,0 +1,106 @@
+{% load i18n mail_labels order_tags %}
+{% comment %} Mail-historie: read-only Mailgun-delivery-events voor customer.email
+   in dezelfde tenant. Filter via querystring (?mail_type=, ?mail_only_failed=1,
+   ?mail_page=N). Geen mutaties; webhook-handler blijft de write-side.
+   Status-badges via centrale EMAIL_EVENT_* mapping (core/constants.py).
+{% endcomment %}
+{# Context-keys: customer, mail_history, mail_history_total, mail_history_filters. #}
+<div class="card">
+    <div class="card-header card-header-with-action">
+        <span>{% translate "Mail-historie" %}
+            {% if mail_history_total %}
+                <span class="subtle">{% blocktranslate count aantal=mail_history_total %}{{ aantal }} event{% plural %}{{ aantal }} events{% endblocktranslate %}</span>
+            {% endif %}
+        </span>
+        <span class="mh-source-tag">{% translate "Bron: Mailgun webhooks" %}</span>
+    </div>
+    {% if not customer.email %}
+        <div class="card-body">
+            <p class="cd-tekst-licht">{% translate "Deze klant heeft geen e-mailadres; mail-historie is niet beschikbaar." %}</p>
+        </div>
+    {% else %}
+        <form method="get" class="mh-filter-bar">
+            <input type="hidden" name="tab" value="mail">
+            <select name="mail_type"
+                    class="mh-filter-select"
+                    onchange="this.form.submit()">
+                <option value="">{% translate "Alle types" %}</option>
+                {% for slug, label in mail_type_choices %}
+                    <option value="{{ slug }}"
+                            {% if mail_history_filters.type == slug %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            <label class="mh-filter-toggle">
+                <input type="checkbox"
+                       name="mail_only_failed"
+                       value="1"
+                       {% if mail_history_filters.only_failed %}checked{% endif %}
+                       onchange="this.form.submit()">
+                <span>{% translate "Alleen mislukt" %}</span>
+            </label>
+        </form>
+        {% if mail_history %}
+            <table class="bo-overrides-table">
+                <thead>
+                    <tr>
+                        <th>{% translate "Datum" %}</th>
+                        <th>{% translate "Type" %}</th>
+                        <th class="hide-mobile">{% translate "Naar" %}</th>
+                        <th>{% translate "Status" %}</th>
+                        <th class="hide-mobile">{% translate "Gerelateerd" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for event in mail_history %}
+                        <tr>
+                            <td class="dt-date">{{ event.created_at|date:"d M H:i" }}</td>
+                            <td>{{ event.email_type|email_type_label }}</td>
+                            <td class="hide-mobile">{{ event.recipient_email }}</td>
+                            <td>
+                                <span class="badge {{ event.event_type|email_event_badge_class }}">
+                                    {{ event.event_type|email_event_label }}
+                                    {% if event.event_type == "permanent_fail" and event.error_code %}({{ event.error_code }}){% endif %}
+                                </span>
+                            </td>
+                            <td class="hide-mobile">
+                                {% if event.order_id %}
+                                    <a href="{% url 'orders:detail' event.order_id %}" class="btn-link">{% blocktranslate with nummer=event.order_id %}Order #{{ nummer }}{% endblocktranslate %}</a>
+                                {% elif event.invoice_id %}
+                                    <span>{% blocktranslate with nummer=event.invoice_id %}Factuur #{{ nummer }}{% endblocktranslate %}</span>
+                                {% else %}
+                                    <span class="bo-overrides-empty">&mdash;</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% if mail_history_filters.has_prev or mail_history_filters.has_next %}
+                <div class="mailhistory-pagination">
+                    <span>{% blocktranslate with pagina=mail_history_filters.page totaal=mail_history_total %}Pagina {{ pagina }} ({{ totaal }} totaal){% endblocktranslate %}</span>
+                    <div>
+                        {% if mail_history_filters.has_prev %}
+                            <a href="?tab=mail&amp;mail_page={{ mail_history_filters.page|add:'-1' }}{% if mail_history_filters.type %}&amp;mail_type={{ mail_history_filters.type }}{% endif %}{% if mail_history_filters.only_failed %}&amp;mail_only_failed=1{% endif %}"
+                               class="bo-btn bo-btn-secondary bo-btn-sm">{% translate "Vorige" %}</a>
+                        {% endif %}
+                        {% if mail_history_filters.has_next %}
+                            <a href="?tab=mail&amp;mail_page={{ mail_history_filters.page|add:'1' }}{% if mail_history_filters.type %}&amp;mail_type={{ mail_history_filters.type }}{% endif %}{% if mail_history_filters.only_failed %}&amp;mail_only_failed=1{% endif %}"
+                               class="bo-btn bo-btn-secondary bo-btn-sm">{% translate "Volgende" %}</a>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endif %}
+        {% elif mail_history_filters.only_failed or mail_history_filters.type %}
+            <div class="card-body">
+                <p class="cd-tekst-licht">
+                    {% translate "Geen events voor de huidige filter." %}
+                    <a href="?tab=mail" class="btn-link">{% translate "Toon alle" %}</a>
+                </p>
+            </div>
+        {% else %}
+            <div class="card-body">
+                <p class="cd-tekst-licht">{% translate "Geen mail-events bekend via Mailgun voor dit e-mailadres." %}</p>
+            </div>
+        {% endif %}
+    {% endif %}
+</div>

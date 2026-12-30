@@ -1,0 +1,152 @@
+{% load i18n %}
+{# Tab Keuzelijsten op de productenpagina (PLAN_KEUZELIJSTEN COMMIT_18, ADR-0025). #}
+{% translate "Verwijderen" as t_verwijderen %}
+{% translate "Hangt aan een product; haal hem daar eerst weg." as t_hangt %}
+{% translate "Nog nergens aan gekoppeld" as t_nergens %}
+{% translate "Nog geen keuzes" as t_geen_keuzes %}
+<div x-show="tab === 'keuzelijsten'"
+     x-cloak
+     class="cat-content"
+     x-data="keuzelijstenBeheer()"
+     @keuzelijsten-open.window="laad()">
+    <div x-show="bezig" class="cat-loading">{% translate "Laden..." %}</div>
+    <p class="form-hint" x-show="melding" x-text="melding" role="status"></p>
+    <table class="cat-table" x-show="!bezig && lijsten.length > 0">
+        <thead>
+            <tr>
+                <th class="cat-th-name">{% translate "Keuzelijst" %}</th>
+                <th class="cat-th-name">{% translate "Keuzes" %}</th>
+                <th class="cat-th-name">{% translate "Hangt aan" %}</th>
+                <th class="cat-th-actions"></th>
+            </tr>
+        </thead>
+        <tbody>
+            <template x-for="lijst in lijsten" :key="lijst.id">
+                <tr class="cat-row">
+                    <td class="cat-td-name">
+                        <input type="text"
+                               class="cat-inline-input"
+                               maxlength="100"
+                               :aria-label="lijst.naam"
+                               x-show="bewerkId === lijst.id"
+                               x-model="bewerkWaarde"
+                               @blur="bewaarNaam(lijst)"
+                               @keydown.enter="$event.target.blur()"
+                               @keydown.escape.prevent="bewerkId = null"
+                               :id="'kl-naam-' + lijst.id">
+                        <span class="cat-editable"
+                              x-show="bewerkId !== lijst.id"
+                              @click="startNaam(lijst)"
+                              x-text="lijst.naam"></span>
+                    </td>
+                    <td class="cat-td-name">
+                        <template x-for="keuze in lijst.keuzes" :key="keuze.id">
+                            <span class="all-sub">
+                                <span class="cat-editable kl-keuze"
+                                      :class="{ 'cat-editable--dim': !keuze.is_active }"
+                                      @click="openKeuze(lijst, keuze)"><span class="kl-keuze-naam" x-text="keuzeNaam(keuze)"></span><span class="kl-keuze-prijs"
+      x-show="keuzePrijs(keuze)"
+      x-text="keuzePrijs(keuze)"></span></span>
+                            </span>
+                        </template>
+                        <span class="all-sub" x-show="lijst.keuzes.length === 0">{{ t_geen_keuzes }}</span>
+                        <span class="all-sub">
+                            <input type="text"
+                                   class="cat-inline-input"
+                                   maxlength="100"
+                                   placeholder="{% translate "Nieuwe keuze..." %}"
+                                   aria-label="{% translate "Nieuwe keuze" %}"
+                                   @keydown.enter="nieuweKeuze(lijst, $event.target)">
+                        </span>
+                    </td>
+                    <td class="cat-td-name">
+                        <span class="all-sub"
+                              x-text="lijst.producten.length ? lijst.producten.join(', ') : '{{ t_nergens|escapejs }}'"></span>
+                    </td>
+                    <td class="cat-td-actions">
+                        <button class="cat-delete-btn"
+                                :disabled="lijst.producten.length > 0"
+                                :title="lijst.producten.length > 0 ? '{{ t_hangt|escapejs }}' : '{{ t_verwijderen|escapejs }}'"
+                                @click="verwijderLijst(lijst)">
+                            <svg viewBox="0 0 16 16"
+                                 width="14"
+                                 height="14"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.5"
+                                 stroke-linecap="round">
+                                <path d="M2 4h12M5.3 4V2.7a1 1 0 011-1h3.4a1 1 0 011 1V4M6.5 7v4M9.5 7v4M3.5 4l.7 8.3a1 1 0 001 .9h5.6a1 1 0 001-.9L12.5 4" />
+                            </svg>
+                        </button>
+                    </td>
+                </tr>
+            </template>
+        </tbody>
+    </table>
+    <div x-show="!bezig && lijsten.length === 0" class="empty-state">
+        <p>{% translate "Nog geen keuzelijsten. Maak er een voor smaken, extra's of het aantal personen." %}</p>
+    </div>
+    <template x-if="keuze">
+        <div class="cat-content"
+             role="dialog"
+             aria-modal="false"
+             :aria-label="keuze.name">
+            <table class="cat-table">
+                <tbody>
+                    <tr class="cat-row cat-row--new">
+                        <td class="cat-td-name">
+                            <label class="form-label-sm" for="kl-keuze-naam">{% translate "Naam" %}</label>
+                            <input id="kl-keuze-naam"
+                                   type="text"
+                                   class="cat-inline-input"
+                                   maxlength="100"
+                                   x-model="keuze.name">
+                        </td>
+                        <td class="cat-td-name">
+                            <label class="form-label-sm" for="kl-keuze-prijs">{% translate "Meerprijs excl. btw" %}</label>
+                            <input id="kl-keuze-prijs"
+                                   type="text"
+                                   inputmode="decimal"
+                                   class="cat-inline-input"
+                                   x-model="keuze.price_adjustment">
+                        </td>
+                        <td class="cat-td-name">
+                            <label class="form-label-sm" for="kl-keuze-getal">{% translate "Getal (bijv. 2 bij 2 personen)" %}</label>
+                            <input id="kl-keuze-getal"
+                                   type="number"
+                                   min="0"
+                                   class="cat-inline-input"
+                                   x-model="keuze.getal">
+                        </td>
+                        <td class="cat-td-name">
+                            {# Stip in de kassa (PLAN_KASSA_ZOALS_DE_DEMO): kleur of geen kleur. #}
+                            <label class="form-label-sm" for="kl-keuze-kleur">{% translate "Kleur in de kassa" %}</label>
+                            <input id="kl-keuze-kleur"
+                                   type="color"
+                                   :value="kleurVoorKiezer(keuze)"
+                                   @input="keuze.kleur = $event.target.value">
+                            <button type="button"
+                                    class="cat-sort-btn"
+                                    x-show="keuze.kleur"
+                                    @click="keuze.kleur = ''">{% translate "Geen kleur" %}</button>
+                        </td>
+                        <td class="cat-td-actions">
+                            <label class="form-label-sm">
+                                <input type="checkbox" x-model="keuze.is_active">
+                                {% translate "Actief" %}
+                            </label>
+                            <button class="cat-sort-btn" @click="bewaarKeuze()">{% translate "Opslaan" %}</button>
+                            <button class="cat-sort-btn" @click="verwijderKeuze()">{{ t_verwijderen }}</button>
+                            <button class="cat-delete-btn"
+                                    @click="keuze = null"
+                                    title="{% translate "Sluiten" %}">&times;</button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </template>
+    <div class="cat-footer">
+        <button class="cat-add-btn" @click="nieuweLijst()">+ {% translate "Keuzelijst toevoegen" %}</button>
+    </div>
+</div>

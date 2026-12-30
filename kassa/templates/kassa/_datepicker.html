@@ -1,0 +1,91 @@
+{% load i18n %}
+{% comment %}
+Kassa-datumkiezer (maandkalender) — vervangt de native <input type="date"> in
+het "Nieuwe bestelling"-formulier. Dunne wrapper rond window.CalendarUtils (zie
+static/js/kassa/datepicker.js). Parametrisch op `field` (pickup/delivery);
+meldt de keuze via een 'date-selected'-event {field, dateStr} aan het
+bestelformulier (bestelling.js: onDateSelected). Reset mee op het window-event
+'kassa-bestelling-reset' (newOrder).
+{% endcomment %}
+<div x-data="kassaDatePicker({ field: '{{ field }}' })"
+     @keydown.escape="isOpen = false"
+     @kassa-bestelling-reset.window="reset()">
+    <button type="button"
+            class="k-datefield"
+            :class="{ 'is-open': isOpen, 'k-datefield--empty': !selectedDate, 'k-datefield--chosen': selectedDate }"
+            :aria-expanded="isOpen"
+            @click="toggle()">
+        <svg class="k-datefield-icon"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="2"
+             aria-hidden="true">
+            <rect x="3" y="4" width="18" height="18" rx="2" />
+            <line x1="16" y1="2" x2="16" y2="6" />
+            <line x1="8" y1="2" x2="8" y2="6" />
+            <line x1="3" y1="10" x2="21" y2="10" />
+        </svg>
+        <span class="k-datefield-label" x-text="fieldLabel()"></span>
+        <svg class="k-datefield-chev"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="2.5"
+             aria-hidden="true">
+            <polyline points="6 9 12 15 18 9" />
+        </svg>
+    </button>
+    <div class="k-cal" x-show="isOpen" x-cloak>
+        <p class="k-hint" x-show="loading" x-cloak>{% translate "Datums laden..." %}</p>
+        <p class="k-cal-empty" x-show="loadError" x-cloak>{% translate "Datums laden lukte niet. Probeer opnieuw." %}</p>
+        <p class="k-cal-empty"
+           x-show="!loading && !loadError && !hasDates"
+           x-cloak
+           x-text="emptyLabel()"></p>
+        <div x-show="!loading && hasDates">
+            <div class="k-cal-header">
+                <button type="button"
+                        class="k-cal-nav"
+                        @click="prevMonth()"
+                        :disabled="!canGoPrevMonth"
+                        aria-label="{% translate "Vorige maand" %}">&lsaquo;</button>
+                <span class="k-cal-title" x-text="calTitle"></span>
+                <button type="button"
+                        class="k-cal-nav"
+                        @click="nextMonth()"
+                        :disabled="!canGoNextMonth"
+                        aria-label="{% translate "Volgende maand" %}">&rsaquo;</button>
+            </div>
+            <div class="k-cal-weekdays">
+                <span class="k-cal-weekday">{% translate "Ma" context "weekdag kort" %}</span>
+                <span class="k-cal-weekday">{% translate "Di" context "weekdag kort" %}</span>
+                <span class="k-cal-weekday">{% translate "Wo" context "weekdag kort" %}</span>
+                <span class="k-cal-weekday">{% translate "Do" context "weekdag kort" %}</span>
+                <span class="k-cal-weekday">{% translate "Vr" context "weekdag kort" %}</span>
+                <span class="k-cal-weekday">{% translate "Za" context "weekdag kort" %}</span>
+                <span class="k-cal-weekday">{% translate "Zo" context "weekdag kort" %}</span>
+            </div>
+            <div class="k-cal-grid">
+                <template x-for="(day, i) in calDays" :key="i">
+                    <button type="button"
+                            class="k-cal-day"
+                            :class="{ 'is-empty': day.empty, 'is-available': !day.empty && day.isAvailable, 'is-selected': !day.empty && day.isSelected, 'is-today': !day.empty && day.isToday, 'is-closed': !day.empty && day.isClosed, 'is-unavailable': !day.empty && !day.isAvailable && !day.isClosed }"
+                            :disabled="day.empty || !day.isAvailable"
+                            :aria-hidden="day.empty"
+                            :aria-label="dayAriaLabel(day)"
+                            @click="day.isAvailable && selectDate(day.dateStr)">
+                        <span class="k-cal-day-num" x-show="!day.empty" x-text="day.day"></span>
+                        <span class="k-cal-day-tag" x-show="dayTag(day)" x-text="dayTag(day)"></span>
+                    </button>
+                </template>
+            </div>
+            <div class="k-cal-legend" aria-hidden="true">
+                <span><i class="lg-avail"></i> {% translate "beschikbaar" %}</span>
+                <span><i class="lg-today"></i> {% translate "vandaag" context "kalenderdag" %}</span>
+                <span><i class="lg-sel"></i> {% translate "gekozen" %}</span>
+                <span><i class="lg-closed"></i> {% translate "gesloten" %}</span>
+            </div>
+        </div>
+    </div>
+</div>

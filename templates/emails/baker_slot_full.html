@@ -1,0 +1,26 @@
+{% extends "emails/base_email.html" %}
+{% block preheader %}{{ location_name }} is volgeboekt op {{ date_label }}{% endblock %}
+{% block content %}
+    <h2 style="margin: 0 0 20px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">Afhaaldag volgeboekt</h2>
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 15px;
+              color: {{ text_color }};
+              line-height: 1.6">
+        Alle tijdsblokken op <strong>{{ location_name }}</strong> voor
+        <strong>{{ date_label }}</strong> zijn vol. Klanten kunnen voor deze dag geen
+        afhaaltijd meer kiezen; die dag staat in de webshop als volgeboekt.
+    </p>
+    <p style="margin: 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              color: {{ text_light }};
+              line-height: 1.6">
+        Wil je meer afhalingen aankunnen op deze dag? Voeg een tijdsblok toe of verhoog de
+        capaciteit per blok in de instellingen onder "Tijdsblokken voor afhaal".
+    </p>
+{% endblock %}

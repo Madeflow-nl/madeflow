@@ -1,0 +1,896 @@
+/* Order-detail page layout — twee-kolom met sticky right-sidebar.
+ *
+ * Mobile-first conform DESIGN_SYSTEM.md sectie 1 Backoffice flow-classificatie:
+ * order-detail-view is "check snel even"-flow, mobile-first. Op viewport <=980px
+ * stapelt side-col onder main-col, geen sticky meer.
+ *
+ * Wordt geladen via <link> in templates/base.html (na _split_modal.css).
+ * Niet in order-detail.css (legacy god-file, ADR-0001).
+ *
+ * Wordt uitgebreid in COMMIT_R2 (status-track), R3 (bestelregels-patroon),
+ * R4 (mail-log). Voor R1 alleen de grid + sidebar-action-bar variant.
+ */
+
+/* Hero: page-title + subtitle + (later) actie-knoppen */
+.order-detail-hero {
+  margin-bottom: 16px;
+}
+
+.order-detail-hero__title {
+  font-family: var(--font-heading);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--color-text-accent);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 2px;
+}
+
+.order-detail-hero__subtitle {
+  font-size: 13px;
+  color: var(--color-text-light);
+}
+
+/* R6: layout-shell naar klantprofiel-stijl. De oude .order-detail-layout
+ * twee-kolom grid + .order-detail-main-col + .order-detail-side-col zijn
+ * verwijderd. Cards (status-track, klant, etc.) renderen onder elkaar
+ * binnen tab-bodies. Tabs-component uit static/css/components/_tabs.css
+ * wordt hergebruikt. */
+
+/* Tab-body: cards stapelen verticaal met spacing. */
+.order-detail-tab-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 80px;
+}
+
+/* R7/R8.3: top-grid binnen Overzicht-tab. Info-card links 2/3, status-
+ * card rechts 1/3 (proportioneel). Op mobile stapelt het verticaal. */
+.order-detail-top-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 10px;
+}
+@media (max-width: 768px) {
+  .order-detail-top-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.order-detail-top-grid__main,
+.order-detail-top-grid__side {
+  min-width: 0;
+}
+.order-detail-top-grid .card {
+  margin-bottom: 0;
+}
+
+/* R7: compactere info-card typografie (klantprofiel-stijl maar denser). */
+.order-detail-info-card .card-header,
+.order-detail-payment-card .card-header {
+  padding: 8px 14px;
+  font: 700 11px var(--font-ui);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+.order-detail-info-card .card-body,
+.order-detail-payment-card .card-body {
+  padding: 10px 14px;
+}
+
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px 18px;
+}
+.info-grid__section-h {
+  grid-column: 1 / -1;
+  font: 600 10px var(--font-ui);
+  color: var(--color-text-light);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px dashed var(--color-border-light);
+}
+.info-grid__section-h:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+}
+.info-row {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 2px 0;
+}
+.info-row__label {
+  font: 500 9px var(--font-ui);
+  color: var(--color-text-light);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+.info-row__value {
+  font: 500 12px var(--font-ui);
+  color: var(--color-text);
+}
+.info-row__value a {
+  color: var(--color-accent);
+  text-decoration: none;
+}
+/* Naam op de bestelling: waarde met Wijzig-knop ernaast, en het bewerkveld. */
+.info-row__value--met-actie {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.info-row__bewerk {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.info-card__actions {
+  margin-top: 8px;
+  display: flex;
+  gap: 6px;
+}
+
+/* R7: payment-card status-pill rechts in header */
+.order-detail-payment-card__h {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.order-detail-payment-card__status {
+  font: 600 10px var(--font-ui);
+  color: var(--color-text-light);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.order-detail-payment-card__totals {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--color-border-light);
+}
+.pay-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  padding: 3px 0;
+  font-size: 12px;
+}
+.pay-row__label {
+  color: var(--color-text-light);
+}
+.pay-row__label--strong {
+  color: var(--color-text);
+  font-weight: 600;
+}
+.pay-row--total {
+  border-top: 1px solid var(--color-border);
+  margin-top: 4px;
+  padding-top: 6px;
+  font-weight: 700;
+}
+
+/* R7: status-track-card compacter binnen de 280px side-kolom. */
+.order-detail-top-grid__side .status-track-card .card-header {
+  padding: 8px 14px;
+  font: 700 11px var(--font-ui);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+.order-detail-top-grid__side .status-track-card .card-body {
+  padding: 10px 14px;
+}
+
+/* R8: bestelregels-rij layout (klantprofiel-stijl, geen tabel meer). */
+.order-detail-lines-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.order-detail-lines-total {
+  font: 600 12px var(--font-ui);
+  color: var(--color-text-accent);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.order-detail-lines-body {
+  padding: 6px 14px 12px;
+}
+.order-line-list {
+  display: flex;
+  flex-direction: column;
+}
+/* R8.3: 1-rij layout per orderLine (alles compact naast elkaar).
+ * Grid: thumb + naam/sku + stukprijs + qty + totaal + delete.
+ * Mobile reflow naar 2 rijen voor leesbaarheid.
+ */
+.order-line-row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 104px auto 80px 28px;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-border-light);
+}
+.order-line-row:last-child {
+  border-bottom: none;
+}
+.order-line-row__thumb {
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--color-background-dark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.order-line-row__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.order-line-row__thumb-fallback {
+  font: 700 14px var(--font-ui);
+  color: var(--color-text-light);
+  text-transform: uppercase;
+}
+.order-line-row__title {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+.order-line-row__name {
+  font: 600 13px var(--font-ui);
+  color: var(--color-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.order-line-row__variant {
+  font: 600 11px var(--font-ui);
+  color: var(--color-text-light);
+}
+.order-line-row__sku {
+  font: 400 10px var(--font-ui);
+  color: var(--color-text-light);
+}
+.order-line-row__del {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--color-text-light);
+  font: 700 14px var(--font-ui);
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+  flex-shrink: 0;
+}
+.order-line-row__del:hover {
+  background: rgba(193, 122, 107, 0.10);
+  color: var(--color-error);
+  border-color: var(--color-error);
+}
+
+.order-line-row__unit-price {
+  font: 500 12px var(--font-ui);
+  color: var(--color-text-light);
+  text-align: right;
+}
+.order-line-row__price-input {
+  /* Breed genoeg voor een bedrag van vier cijfers voor de komma ("1128,55"); de pijltjes van het
+     getalveld zijn weg, die namen de ruimte van het laatste cijfer in. */
+  width: 96px;
+  padding: 3px 6px;
+  font: 500 12px var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield;
+  appearance: textfield;
+  border: 1px solid var(--color-border-light);
+  border-radius: 4px;
+  background: #fff;
+  text-align: right;
+}
+.order-line-row__price-input::-webkit-outer-spin-button,
+.order-line-row__price-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.order-line-row__price-input:focus {
+  border-color: var(--color-accent);
+  outline: none;
+}
+
+/* Qty-stepper (zelfde pattern als product-picker pos-qty-control) */
+.order-line-row__qty {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--color-border-light);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.order-line-row__qty-btn {
+  width: 24px;
+  height: 24px;
+  background: var(--color-background);
+  border: none;
+  cursor: pointer;
+  font: 600 13px var(--font-ui);
+  color: var(--color-text);
+  transition: background 0.15s ease;
+}
+.order-line-row__qty-btn:hover {
+  background: rgba(201, 169, 97, 0.12);
+}
+.order-line-row__qty-input {
+  width: 36px;
+  padding: 0;
+  font: 600 12px var(--font-ui);
+  border: none;
+  background: transparent;
+  text-align: center;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.order-line-row__qty-input::-webkit-outer-spin-button,
+.order-line-row__qty-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.order-line-row__qty-readonly {
+  font: 600 12px var(--font-ui);
+  color: var(--color-text-light);
+}
+
+.order-line-row__total {
+  font: 700 13px var(--font-ui);
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.order-line-empty {
+  padding: 16px 0;
+  text-align: center;
+  color: var(--color-text-light);
+  font-style: italic;
+  font-size: 12px;
+}
+
+/* Mobile: stapel naar 2 rijen, thumb spant beide */
+@media (max-width: 640px) {
+  /* Twee rijen: bovenaan thumb + naam/sku + verwijderen; daaronder stukprijs,
+   * aantal en lijntotaal elk in een eigen kolom (geen overlap). */
+  .order-line-row {
+    /* Vaste meta-kolommen (prijs/aantal) zodat ze NIET meebewegen met de
+     * titel-breedte (chips), en dus over alle regels uitlijnen. */
+    grid-template-columns: 36px 84px 88px 1fr 22px;
+    grid-template-areas:
+      "thumb title title  title del"
+      "thumb price qty    total .";
+    column-gap: 6px;
+    row-gap: 8px;
+    align-items: center;
+  }
+  .order-line-row__thumb { grid-area: thumb; align-self: start; }
+  .order-line-row__title { grid-area: title; min-width: 0; }
+  .order-line-row__del { grid-area: del; align-self: start; }
+  .order-line-row__unit-price { grid-area: price; }
+  .order-line-row__price-input { width: 100%; }
+  .order-line-row__qty { grid-area: qty; }
+  .order-line-row__total { grid-area: total; justify-self: end; }
+}
+
+/* Sticky bottom-action bar (R6, keuze 1a). Wraps _action_bar.html.
+ * Blijft onderaan tijdens scroll. Hoofdacties (Opslaan/Pakbon/Factuur/
+ * Meer) bereikbaar zonder zoeken. Status-knoppen blijven elders. */
+.order-detail-sticky-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  background: var(--color-background-light);
+  border: 1px solid var(--color-border-light);
+  border-radius: 12px;
+  box-shadow: 0 -6px 12px rgba(58, 50, 38, 0.06);
+  padding: 12px 16px;
+  margin-top: 8px;
+}
+.order-detail-sticky-actions .order-detail-action-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ── Status-track (verticale tijdlijn, R2) ─────────────────────────── */
+
+.status-track-card {
+  background: var(--color-background-light);
+  border: 1px solid var(--color-border-light);
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: 0 1px 3px rgba(58, 50, 38, 0.04);
+}
+
+.status-track-card.is-terminal-red {
+  /* Lichte rode tint voor cancelled/refunded/failed orders. Subtiel:
+   * lichte achtergrond + lichte border-accent, niet vol-rood. Visueel
+   * verschil met vol-rode mail-failed-iconen in _mail_log.html (R4).
+   */
+  background: rgba(193, 122, 107, 0.04);
+  border-color: rgba(193, 122, 107, 0.30);
+}
+
+.status-track-card__title {
+  font: 600 11px var(--font-ui);
+  color: var(--color-text-light);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  margin-bottom: 12px;
+}
+
+.status-track {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  /* Tokens voor de connector-lijn (R2.3): refereren aan de werkelijke
+   * dot- en step-padding-waardes hieronder, zodat de lijn-positie geen
+   * magic numbers nodig heeft. Wijzig je een token, dan klopt de lijn
+   * automatisch. */
+  --status-track-dot-size: 18px;
+  --status-track-step-pad-y: 8px;
+  --status-track-line-w: 2px;
+}
+
+/* Status-track stap: alle 4 stages hebben DOT op vaste verticale as (R2.2 fix).
+ * Layout: grid `18px 1fr auto` = [dot] [label/chip] [time]. Geen rij-fill
+ * meer voor upcoming; alleen het label-element krijgt een chip-style highlight.
+ */
+.status-track__step {
+  position: relative;
+  margin: 0;
+  padding: 8px 0;
+  display: grid;
+  grid-template-columns: 18px 1fr auto;
+  gap: 8px;
+  align-items: center;
+}
+
+/* Connector-lijn (R2.4 - lijn doorlopend tot laatste dot).
+ *
+ * Lijn loopt van eerste dot tot laatste dot. Done-segmenten zijn groen,
+ * de rest grijs. Geen onderbrekingen, ook na de current state.
+ *
+ * Twee pseudo-elementen per stap:
+ *  - ::after = "uitgaande" lijn vanaf onder de dot tot rij-einde
+ *  - ::before = "inkomende" lijn vanaf rij-begin tot dot-midden
+ * Laatste stap krijgt geen ::after, eerste geen ::before.
+ *
+ * Geen magic numbers: positie afgeleid van --status-track-dot-size en
+ * --status-track-step-pad-y. */
+.status-track__step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: calc((var(--status-track-dot-size) - var(--status-track-line-w)) / 2);
+  top: calc(var(--status-track-step-pad-y) + var(--status-track-dot-size));
+  bottom: 0;
+  width: var(--status-track-line-w);
+  background: var(--color-border-light);
+  z-index: 0;
+}
+
+.status-track__step:not(:first-child)::before {
+  content: '';
+  position: absolute;
+  left: calc((var(--status-track-dot-size) - var(--status-track-line-w)) / 2);
+  top: 0;
+  bottom: calc(100% - var(--status-track-step-pad-y) - var(--status-track-dot-size) / 2);
+  width: var(--status-track-line-w);
+  background: var(--color-border-light);
+  z-index: 0;
+}
+
+/* Done-segment in succes-kleur: zowel ::after van de done-stap als
+ * ::before van de stap erna, zodat de groene lijn dekkend doorloopt
+ * tot in de volgende dot. */
+.status-track__step--done:not(:last-child)::after,
+.status-track__step--done + .status-track__step::before {
+  background: var(--color-success);
+}
+
+.status-track__dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--color-background-dark);
+  border: 2px solid var(--color-border);
+  z-index: 1;
+}
+
+.status-track__step--done .status-track__dot {
+  background: var(--color-success);
+  border-color: var(--color-success);
+}
+
+.status-track__step--current .status-track__dot {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 4px rgba(201, 169, 97, 0.18);
+}
+
+.status-track__step--upcoming .status-track__dot {
+  background: #fff;
+  border-color: var(--color-accent);
+}
+
+.status-track__step--terminal-red .status-track__dot {
+  background: var(--color-error);
+  border-color: var(--color-error);
+  box-shadow: 0 0 0 4px rgba(193, 122, 107, 0.10);
+}
+
+.status-track__label {
+  font: 600 13px var(--font-ui);
+  color: var(--color-text);
+}
+.status-track__step--done .status-track__label {
+  color: var(--color-text-light);
+  font-weight: 500;
+}
+.status-track__step--current .status-track__label {
+  color: var(--color-text-accent);
+}
+.status-track__step--disabled .status-track__label {
+  color: var(--color-text-light);
+  opacity: 0.6;
+}
+.status-track__step--terminal-red .status-track__label {
+  color: var(--color-error);
+}
+
+/* Upcoming-stap: chip-style alleen op het label-element. Dot blijft op de
+ * verticale track-as (R2.2 fix), de hele rij is NIET gevuld.
+ *
+ * `display: contents` zorgt dat de form-element zelf geen grid-cel pakt,
+ * maar dat zijn kinderen (chip + time) DIRECT in het `<li>`-grid landen.
+ * Daardoor blijft de rij-hoogte consistent met andere stappen en loopt
+ * de connector-lijn (::before op de li) netjes door.
+ */
+.status-track__form {
+  display: contents;
+  margin: 0;
+}
+
+/* Chip-style (R2.4 - variant D: smaller chip met negative margin).
+ * Smallere padding zodat de chip minder visueel "ver weg" staat van de
+ * dot, en negative margin-left zodat de chip-tekst links uitlijnt met
+ * de labels van de andere stappen. */
+.status-track__chip {
+  display: inline-block;
+  font: 600 13px var(--font-ui);
+  color: var(--color-text-accent);
+  background: rgba(201, 169, 97, 0.12);
+  padding: 3px 6px;
+  margin-left: -6px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  text-align: left;
+}
+.status-track__chip:hover:not(:disabled) {
+  background: rgba(201, 169, 97, 0.22);
+}
+.status-track__chip:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.status-track__time {
+  font: 400 11px var(--font-ui);
+  color: var(--color-text-light);
+  white-space: nowrap;
+}
+.status-track__step--upcoming .status-track__time {
+  color: var(--color-text-accent);
+  font-weight: 500;
+}
+.status-track__step--terminal-red .status-track__time {
+  color: var(--color-error);
+}
+
+/* Reden onder de rode slotstap (bv. "Automatisch geannuleerd na 3 dagen
+ * zonder betaling"); loopt onder label en tijd door. */
+.status-track__reason {
+  grid-column: 2 / 4;
+  margin-top: -2px;
+  font: 400 12px var(--font-ui);
+  line-height: 1.4;
+  color: var(--color-text-light);
+}
+
+/* Knoppen onder de track (Andere status / Order annuleren) */
+.status-track__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border-light);
+}
+.status-track__action {
+  width: 100%;
+}
+
+/* R9: mail-correspondentie card op Communicatie-tab */
+.order-detail-mail-card__h {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.order-detail-mail-card__count {
+  font: 600 11px var(--font-ui);
+  color: var(--color-text-light);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.order-detail-mail-card__body {
+  padding: 6px 14px 12px;
+}
+.order-detail-mail-list {
+  display: flex;
+  flex-direction: column;
+}
+.order-detail-mail-row {
+  display: grid;
+  grid-template-columns: 24px 1fr auto auto auto;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-border-light);
+  align-items: center;
+}
+.order-detail-mail-row:last-child {
+  border-bottom: none;
+}
+.order-detail-mail-row__icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: 700 12px var(--font-ui);
+  color: #fff;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.order-detail-mail-row--delivered .order-detail-mail-row__icon {
+  background: var(--color-success);
+}
+.order-detail-mail-row--failed .order-detail-mail-row__icon {
+  background: var(--color-error);
+}
+.order-detail-mail-row--pending .order-detail-mail-row__icon {
+  background: var(--color-warning);
+  color: var(--color-text);
+}
+.order-detail-mail-row__info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.order-detail-mail-row__subject {
+  font: 600 12px var(--font-ui);
+  color: var(--color-text);
+}
+.order-detail-mail-row__recipient {
+  font: 400 11px var(--font-ui);
+  color: var(--color-text-light);
+}
+.order-detail-mail-row__error {
+  font: 400 11px var(--font-ui);
+  color: var(--color-error);
+  margin-top: 2px;
+}
+.order-detail-mail-row__time {
+  font: 400 11px var(--font-ui);
+  color: var(--color-text-light);
+  white-space: nowrap;
+}
+.order-detail-mail-row__status {
+  font: 600 10px var(--font-ui);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+}
+.order-detail-mail-row--delivered .order-detail-mail-row__status {
+  color: var(--color-success);
+}
+.order-detail-mail-row--failed .order-detail-mail-row__status {
+  color: var(--color-error);
+}
+.order-detail-mail-row--pending .order-detail-mail-row__status {
+  color: var(--color-text-accent);
+}
+.order-detail-mail-empty {
+  padding: 16px 0;
+  text-align: center;
+  color: var(--color-text-light);
+  font-style: italic;
+  font-size: 12px;
+}
+
+@media (max-width: 640px) {
+  .order-detail-mail-row {
+    grid-template-columns: 24px 1fr auto;
+    grid-template-areas:
+      "icon info status"
+      "icon info time";
+    row-gap: 2px;
+  }
+  .order-detail-mail-row__icon { grid-area: icon; }
+  .order-detail-mail-row__info { grid-area: info; }
+  .order-detail-mail-row__status { grid-area: status; justify-self: end; }
+  .order-detail-mail-row__time { grid-area: time; justify-self: end; }
+}
+
+/* R8.5: capacity-override modal */
+.order-detail-modal--capacity {
+  max-width: 460px;
+  width: 100%;
+}
+.order-detail-modal-text {
+  font: 500 13px var(--font-ui);
+  color: var(--color-text);
+  margin-bottom: 8px;
+  padding: 10px 12px;
+  background: rgba(193, 122, 107, 0.08);
+  border-left: 3px solid var(--color-error);
+  border-radius: 4px;
+}
+.order-detail-modal-hint {
+  font: 400 12px var(--font-ui);
+  color: var(--color-text-light);
+  margin-bottom: 16px;
+  line-height: 1.5;
+}
+
+/* ── Status-wijzig modal (R2.2) ─────────────────────────────────────── */
+
+.status-change-modal {
+  max-width: 420px;
+  width: 100%;
+}
+
+.status-change-modal__intro {
+  font: 400 13px var(--font-ui);
+  color: var(--color-text-light);
+  margin-bottom: 16px;
+}
+.status-change-modal__intro strong {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.status-change-modal__options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.status-change-modal__form {
+  margin: 0;
+}
+
+/* Modal-knoppen: alleen border default, accent op hover/focus (zoals de
+ * datumpicker-pattern). `button` element-prefix verhoogt specificity om
+ * eventuele cascade-overrules uit legacy CSS te overstemmen. Expliciete
+ * `background-image: none` schakelt browser-default gradients uit. */
+button.status-change-modal__btn {
+  display: grid;
+  grid-template-columns: 14px 1fr;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  background-color: var(--color-background-light);
+  background-image: none;
+  color: var(--color-text);
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+  appearance: none;
+  -webkit-appearance: none;
+}
+button.status-change-modal__btn:hover,
+button.status-change-modal__btn:focus-visible {
+  background-color: rgba(201, 169, 97, 0.08);
+  border-color: var(--color-accent);
+  outline: none;
+}
+button.status-change-modal__btn:active {
+  background-color: rgba(201, 169, 97, 0.15);
+}
+
+.status-change-modal__dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--dot-color, var(--color-text-light));
+}
+
+.status-change-modal__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.status-change-modal__label {
+  font: 600 13px var(--font-ui);
+  color: var(--color-text);
+}
+
+.status-change-modal__hint {
+  font: 400 11px var(--font-ui);
+  color: var(--color-text-light);
+}
+
+.status-change-modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border-light);
+}
+
+/* Mobile: stack side-col onder main-col, geen sticky meer.
+ *
+/* R6: mobiel-mediaquery voor twee-kolom is niet meer nodig — alle
+ * content stapelt nu native verticaal binnen de tab-bodies. */
+
+/* ── "+ Product"-modal: vaste hoogte 80vh zodat de modal NIET verandert
+ *    bij category-wissel of zoek-filter. Compound selector
+ *    (.order-detail-modal.order-detail-modal--product-picker) verhoogt
+ *    de specificity zodat de mobiele drawer-mediaquery uit
+ *    order-detail.css (max-height: 92vh) niet wint.
+ *    Bij veel producten scrollt de modal-content via de bestaande
+ *    .order-detail-modal overflow-y: auto.
+ */
+.order-detail-modal.order-detail-modal--product-picker {
+  min-height: 80vh;
+  max-height: 80vh;
+}
+
+/* Retour ontvangen (docs/features/retour.md): per regel aantal binnen en terug in de verkoop. */
+.retour-ontvang-rij {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-sm, 8px) var(--space-md, 16px);
+    padding: var(--space-sm, 8px) 0;
+    border-bottom: 1px solid var(--color-border);
+}
+.retour-ontvang-naam { flex: 1 1 180px; font-weight: 600; }
+.retour-ontvang-aantal { width: 72px; min-height: 44px; }
+.retour-ontvang-vink { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+.retour-ontvang-vink input { width: 20px; height: 20px; }

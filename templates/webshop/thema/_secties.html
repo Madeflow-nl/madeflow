@@ -1,0 +1,332 @@
+{% comment %}
+De blokken van een pagina. Eén lijst, één plek waar per type bepaald wordt hoe
+het eruitziet. De blokken die MadeFlow zelf vult krijgen hun inhoud mee uit
+secties_voor_weergave(); staat die inhoud er niet, dan is het blok daar al
+weggelaten, zodat hier geen lege kop kan ontstaan.
+
+Bij de rijenweergave (de winkel, body.thema--winkel) hebben verhaal, kaarten en
+recensies een eigen, compactere vorm in panelen (voorstel A,).
+{% endcomment %}
+{% load i18n core_tags %}
+{% translate "Lees meer" as lees_meer %}
+{% for blok in secties %}
+    {% with sectie=blok.sectie %}
+        {% if blok.type == "hero" %}
+            {% comment %}
+            Het openingsbeeld van de pagina. Dezelfde stand-keuze als op de
+            homepage: tekst op de foto, of eronder bij een lichte foto.
+            {% endcomment %}
+            <section class="hero hero--short{% if brandkit.hero_layout == 'onder_foto' %} hero--onder{% endif %}">
+                {% if sectie.image %}
+                    <img class="hero__img"
+                         src="{{ sectie.image.url }}"
+                         alt="{{ sectie.image_alt }}"
+                         fetchpriority="high">
+                {% endif %}
+                <div class="wrap hero__inner">
+                    {% if sectie.kicker %}<p class="hero__kicker">{{ sectie.kicker }}</p>{% endif %}
+                    <h1>{{ sectie.heading|default:page.title }}</h1>
+                    {% if sectie.body %}<div class="hero__lead">{{ sectie.body|safe }}</div>{% endif %}
+                    {% if sectie.link_url %}
+                        <div class="btn-row">
+                            <a class="btn btn-bread" href="{{ sectie.link_url }}">{{ sectie.link_text|default:lees_meer }}</a>
+                        </div>
+                    {% endif %}
+                </div>
+            </section>
+        {% elif blok.type == "welkom" %}
+            {% include "webshop/thema/secties/_welkom.html" %}
+        {% elif blok.type == "categorieen" %}
+            {% include "webshop/thema/secties/_categorieen.html" %}
+        {% elif blok.type == "nieuw" %}
+            {% include "webshop/thema/secties/_nieuw.html" %}
+        {% elif blok.type == "tekst" %}
+            <section class="section">
+                <div class="wrap wrap--mid">
+                    {% if sectie.heading or sectie.kicker %}
+                        <div class="section__head">
+                            {% if sectie.kicker %}<span class="kicker">{{ sectie.kicker }}</span>{% endif %}
+                            {% if sectie.heading %}<h2>{{ sectie.heading }}</h2>{% endif %}
+                        </div>
+                    {% endif %}
+                    <div class="prose prose--big">{{ sectie.body|safe }}</div>
+                    {% if sectie.link_url %}
+                        <div class="btn-row">
+                            <a class="btn btn-outline" href="{{ sectie.link_url }}">{{ sectie.link_text|default:lees_meer }}</a>
+                        </div>
+                    {% endif %}
+                </div>
+            </section>
+        {% elif blok.type == "tekst_foto" and tenant.winkel_weergave == "rijen" %}
+            {% include "webshop/thema/secties/_verhaal.html" %}
+        {% elif blok.type == "kaarten" and tenant.winkel_weergave == "rijen" %}
+            {% include "webshop/thema/secties/_feiten.html" %}
+        {% elif blok.type == "producten" and sectie.portret %}
+            {% include "webshop/thema/secties/_keuze.html" %}
+        {% elif blok.type == "recensies" and tenant.winkel_weergave == "rijen" %}
+            {% include "webshop/thema/secties/_recensies_winkel.html" %}
+        {% elif blok.type == "tekst_foto" %}
+            <section class="section">
+                <div class="wrap split{% cycle '' ' split--rev' %}">
+                    <div class="prose prose--big">
+                        {% if sectie.kicker %}<span class="kicker">{{ sectie.kicker }}</span>{% endif %}
+                        {% if sectie.heading %}<h2>{{ sectie.heading }}</h2>{% endif %}
+                        {{ sectie.body|safe }}
+                        {% if sectie.link_url %}
+                            <p>
+                                <a href="{{ sectie.link_url }}">{{ sectie.link_text|default:lees_meer }}</a>
+                            </p>
+                        {% endif %}
+                    </div>
+                    {% if sectie.image %}
+                        <div class="split__media">
+                            <img src="{{ sectie.image.url }}"
+                                 alt="{{ sectie.image_alt }}"
+                                 loading="lazy">
+                        </div>
+                    {% endif %}
+                </div>
+            </section>
+        {% elif blok.type == "kaarten" %}
+            <section class="section section--paper">
+                <div class="wrap">
+                    <div class="section__head">
+                        {% if sectie.kicker %}<span class="kicker">{{ sectie.kicker }}</span>{% endif %}
+                        {% if sectie.heading %}<h2>{{ sectie.heading }}</h2>{% endif %}
+                    </div>
+                    <div class="cards">
+                        {% for item in blok.items %}
+                            {% if item.link_url %}
+                                <a class="card card--link" href="{{ item.link_url }}">
+                                    <div class="card__icon">{{ forloop.counter }}</div>
+                                    <h3>{{ item.title }}</h3>
+                                    {{ item.body|safe }}
+                                    {% if item.link_text %}<span class="card__more">{{ item.link_text }} &rarr;</span>{% endif %}
+                                </a>
+                            {% else %}
+                                <div class="card">
+                                    <div class="card__icon">{{ forloop.counter }}</div>
+                                    <h3>{{ item.title }}</h3>
+                                    {{ item.body|safe }}
+                                </div>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+            </section>
+        {% elif blok.type == "vragen" %}
+            <section class="section">
+                <div class="wrap">
+                    <div class="section__head">
+                        {% if sectie.kicker %}<span class="kicker">{{ sectie.kicker }}</span>{% endif %}
+                        {% if sectie.heading %}<h2>{{ sectie.heading }}</h2>{% endif %}
+                    </div>
+                    <div class="faq">
+                        {% for item in blok.items %}
+                            <details>
+                                <summary>{{ item.title }}</summary>
+                                {{ item.body|safe }}
+                            </details>
+                        {% endfor %}
+                    </div>
+                </div>
+            </section>
+        {% elif blok.type == "producten" %}
+            <section class="section section--paper">
+                <div class="wrap">
+                    <div class="section__head">
+                        {% if sectie.kicker %}<span class="kicker">{{ sectie.kicker }}</span>{% endif %}
+                        {% translate "Onze favorieten" as standaardkop %}
+                        <h2>{{ sectie.heading|default:standaardkop }}</h2>
+                    </div>
+                    <div class="prods">
+                        {% for product in blok.producten %}
+                            <a class="prod"
+                               href="{% url 'shop-products' %}?product={{ product.id }}">
+                                {% if product.image %}<img class="prod__img" src="{{ product.image.url }}" alt="" loading="lazy">{% endif %}
+                                <span class="prod__body">
+                                    <span class="prod__name">{{ product.name }}</span>
+                                    {% if product.effective_short_description %}
+                                        <span class="prod__desc"
+                                              {% if "short_description" in product.nl_terugval %}lang="nl"{% endif %}>{{ product.effective_short_description }}</span>
+                                    {% endif %}
+                                    <span class="prod__foot">
+                                        <span class="prod__price">{{ product.retail_price|default:0|bedrag }}</span>
+                                        <span class="prod__per">{% translate "per stuk" context "prijs" %}</span>
+                                    </span>
+                                </span>
+                            </a>
+                        {% endfor %}
+                    </div>
+                </div>
+            </section>
+        {% elif blok.type == "locaties" %}
+            <section class="section" id="locaties">
+                <div class="wrap">
+                    <div class="section__head">
+                        {% if sectie.kicker %}<span class="kicker">{{ sectie.kicker }}</span>{% endif %}
+                        {% translate "Waar je ons vindt" as standaardkop %}
+                        <h2>{{ sectie.heading|default:standaardkop }}</h2>
+                    </div>
+                    <div class="info-grid">
+                        {% for locatie in blok.locaties %}
+                            <div class="info">
+                                <span class="info__label">{{ locatie.get_type_display }}</span>
+                                <h3>{{ locatie.name }}</h3>
+                                {% if locatie.address %}<p>{{ locatie.address|linebreaksbr }}</p>{% endif %}
+                                {% if locatie.opening_hours %}<p>{{ locatie.opening_hours }}</p>{% endif %}
+                                {% if locatie.phone %}
+                                    <p>
+                                        <a href="tel:{{ locatie.phone|urlencode }}">{{ locatie.phone }}</a>
+                                    </p>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </section>
+        {% elif blok.type == "recensies" %}
+            <section class="section section--sand">
+                <div class="wrap">
+                    <div class="section__head">
+                        {% if sectie.heading %}<h2>{{ sectie.heading }}</h2>{% endif %}
+                    </div>
+                    <div class="rev-head">
+                        {% if blok.score %}<span class="rev-score">{{ blok.score|floatformat:1 }}</span>{% endif %}
+                        {% if blok.aantal %}
+                            <span class="rev-meta">
+                                {% blocktranslate trimmed count count=blok.aantal %}
+                                    op {{ count }} Google-recensie
+                                {% plural %}
+                                    op {{ count }} Google-recensies
+                                {% endblocktranslate %}
+                            </span>
+                        {% endif %}
+                    </div>
+                    <div class="testimonials">
+                        {% for review in blok.recensies %}
+                            <blockquote class="testimonial">
+                                <div class="testimonial__top">
+                                    <span class="stars">{{ review.stars_display }}</span>
+                                    {% if review.relative_time %}<span class="testimonial__when">{{ review.relative_time }}</span>{% endif %}
+                                </div>
+                                <p>{{ review.text }}</p>
+                                <cite>{{ review.name }}</cite>
+                            </blockquote>
+                        {% endfor %}
+                    </div>
+                </div>
+            </section>
+        {% elif blok.type == "contact" %}
+            <section class="section section--paper" id="contact">
+                <div class="wrap wrap--mid">
+                    <div class="section__head">
+                        {% if sectie.kicker %}<span class="kicker">{{ sectie.kicker }}</span>{% endif %}
+                        {% translate "Contact" as standaardkop %}
+                        <h2>{{ sectie.heading|default:standaardkop }}</h2>
+                    </div>
+                    <div class="prose">{{ sectie.body|safe }}</div>
+                    <div class="info-grid">
+                        {% if tenant.company_address %}
+                            <div class="info">
+                                <span class="info__label">{% translate "Adres" %}</span>
+                                <p>{{ tenant.company_address|linebreaksbr }}</p>
+                            </div>
+                        {% endif %}
+                        {% if tenant.company_phone or tenant.notification_email %}
+                            <div class="info">
+                                <span class="info__label">{% translate "Bereikbaar" %}</span>
+                                {% if tenant.company_phone %}
+                                    <p>
+                                        <a href="tel:{{ tenant.company_phone|urlencode }}">{{ tenant.company_phone }}</a>
+                                    </p>
+                                {% endif %}
+                                {% if tenant.notification_email %}
+                                    <p>
+                                        <a href="mailto:{{ tenant.notification_email }}">{{ tenant.notification_email }}</a>
+                                    </p>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                    </div>
+                    {% if contact_form %}
+                        <form method="post"
+                              action="{% url 'shop-contact-versturen' %}"
+                              class="form">
+                            {% csrf_token %}
+                            <input type="hidden" name="terug" value="{{ request.path }}">
+                            <div class="form__grid">
+                                <div class="field">
+                                    <label for="id_naam">{% translate "Je naam" %}</label>
+                                    {{ contact_form.naam }}
+                                </div>
+                                <div class="field">
+                                    <label for="id_email">{% translate "Je e-mailadres" %}</label>
+                                    {{ contact_form.email }}
+                                </div>
+                                <div class="field field--full">
+                                    <label for="id_bericht">{% translate "Je bericht" %}</label>
+                                    {{ contact_form.bericht }}
+                                </div>
+                            </div>
+                            <div class="field--hp">{{ contact_form.website }}</div>
+                            <div class="form__foot">
+                                <button type="submit" class="btn btn-primary">{% translate "Versturen" %}</button>
+                                <p class="form__note">{% translate "We gebruiken je adres alleen om te antwoorden." %}</p>
+                            </div>
+                        </form>
+                    {% endif %}
+                </div>
+            </section>
+        {% elif blok.type == "agenda" %}
+            {% comment %}
+            De items komen uit Instellingen > Agenda (website), dezelfde plek
+            waar de bakker ze voor de statische site beheert. Alleen wat nog
+            komt; wat geweest is hoort in een terugblik, niet in de agenda.
+            {% endcomment %}
+            <section class="section" id="agenda">
+                <div class="wrap">
+                    <div class="section__head">
+                        {% if sectie.kicker %}<span class="kicker">{{ sectie.kicker }}</span>{% endif %}
+                        {% translate "Agenda" as standaardkop %}
+                        <h2>{{ sectie.heading|default:standaardkop }}</h2>
+                    </div>
+                    {% if sectie.body %}<div class="prose">{{ sectie.body|safe }}</div>{% endif %}
+                    {% translate "Meer weten" as meer_weten %}
+                    <div class="agenda-grid">
+                        {% for item in blok.agenda %}
+                            <article class="agenda-card">
+                                {% if item.image %}
+                                    <div class="agenda-card__media">
+                                        <img class="agenda-card__img"
+                                             src="{{ item.image.url }}"
+                                             alt=""
+                                             loading="lazy">
+                                        <span class="agenda-card__date">
+                                            <span class="agenda-card__day">{{ item.date|date:"j" }}</span>
+                                            <span class="agenda-card__month">{{ item.date|date:"M" }}</span>
+                                        </span>
+                                    </div>
+                                {% endif %}
+                                <div class="agenda-card__body">
+                                    <p class="agenda-card__meta">
+                                        {{ item.date|taaldatum:"l j F" }}
+                                        {% if item.time_text %}&middot; {{ item.time_text }}{% endif %}
+                                    </p>
+                                    <h3 class="agenda-card__title">{{ item.title }}</h3>
+                                    {% if item.subtitle %}<p class="agenda-card__sub">{{ item.subtitle }}</p>{% endif %}
+                                    {% if item.summary %}<div class="agenda-card__text">{{ item.summary|linebreaks }}</div>{% endif %}
+                                    {% if item.price_text %}<p class="agenda-card__prijs">{{ item.price_text }}</p>{% endif %}
+                                    {% if item.organizer %}<p class="agenda-card__org">{{ item.organizer }}</p>{% endif %}
+                                    {% if item.action_url %}
+                                        <a class="btn btn-bread" href="{{ item.action_url }}">{{ item.action_label|default:meer_weten }}</a>
+                                    {% endif %}
+                                </div>
+                            </article>
+                        {% endfor %}
+                    </div>
+                </div>
+            </section>
+        {% endif %}
+    {% endwith %}
+{% endfor %}

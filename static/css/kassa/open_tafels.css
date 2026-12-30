@@ -1,0 +1,209 @@
+/* Kassa: open tafels als rand aan de zijkant plus schuifpaneel (tablet).
+ *
+ * Vervangt op tablet de vaste derde kolom van 300 px (tafel_paneel.css) door een
+ * rand van 56 px die aan de rechterkant van het scherm vastzit, even hoog als
+ * assortiment en mandje. Een tik op de rand schuift het bestaande paneel "Open
+ * tafels" (_open_tafels.html) van rechts naar binnen, op dezelfde hoogte; de kop
+ * met Kassa/Orders/Zaal blijft vrij en de rand schuift mee als handvat. Het
+ * assortiment krijgt de vrijgekomen ruimte. Op telefoon verandert niets: daar
+ * blijft de pil-rij uit tafel_paneel.css.
+ *
+ * Rand en paneel staan absoluut in het verkoop-grid (niet fixed), zodat ze de
+ * hoogte van de kolommen volgen, wat de kop ook doet. Ze reiken 24 px voorbij het
+ * grid: de rechter-padding van .k-content, zodat ze tegen de schermrand liggen.
+ *
+ * Eigen bestand omdat tafel_paneel.css al groot is (ADR-0007). Tokens-only: geen
+ * hex, geen !important, geen inline stijl (css-audit).
+ *
+ * Anker: docs/mockups/kassa_tafels_rand_voorstel.html (keuze 11 okt 2026);
+ * plan PLAN_KASSA_TAFELS_QV.
+ */
+
+/* Buiten tablet bestaan balk, backdrop en sluitknop niet. */
+.k-opentafels-balk,
+.k-opentafels-backdrop,
+.k-opentafels-sluit {
+    display: none;
+}
+
+@media (min-width: 769px) {
+    /* Twee kolommen; rechts ruimte voor de rand. Wint van de regel in
+       tafel_paneel.css doordat dit bestand erna geladen wordt (shell.html).
+       44 px = rand 56 - padding .k-content 24 + 12 lucht. Overflow zichtbaar,
+       anders knipt het grid de rand en het paneel af aan zijn eigen rand;
+       .k-content (overflow hidden) knipt wel, op de schermrand. Op de Zaal-tab
+       (is-zaal) is er geen rand, dus ook geen extra ruimte. */
+    .k-verkoop--drie.pos-layout {
+        position: relative;
+        grid-template-columns: minmax(0, 1fr) 360px;
+        overflow: visible;
+    }
+
+    .k-verkoop--drie.pos-layout:not(.is-zaal) {
+        padding-right: 44px;
+    }
+
+    /* Met de ruimte terug mag de SKU weer zichtbaar zijn. */
+    .k-verkoop--drie .pos-product-list .pos-product-sku {
+        display: revert;
+    }
+
+    /* --- De rand ------------------------------------------------------- */
+
+    /* top/bottom 16 px = de padding van het grid, dus gelijk met de kolommen. */
+    .k-opentafels-balk {
+        position: absolute;
+        top: 16px;
+        right: -24px;
+        bottom: 16px;
+        z-index: var(--k-z-tafels-balk);
+        width: 56px;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--space-xs);
+        padding: var(--space-xs) 8px;
+        background: var(--color-surface);
+        border: 1px solid var(--color-border-light);
+        border-right: 0;
+        border-radius: var(--radius-xl) 0 0 var(--radius-xl);
+        box-shadow: var(--shadow-sm);
+        transition: transform 0.2s ease;
+        cursor: pointer;
+    }
+
+    /* Open: de rand schuift mee als handvat aan de linkerkant van het paneel. */
+    .k-opentafels-balk.is-paneel-open {
+        transform: translateX(-320px);
+        box-shadow: none;
+    }
+
+    .k-balk-kop {
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 0;
+        color: var(--color-text-accent);
+        background: transparent;
+        border: 0;
+        cursor: pointer;
+    }
+
+    .k-balk-kop svg {
+        width: 24px;
+        height: 24px;
+    }
+
+    .k-balk-lijst {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+    }
+
+    .k-balk-tafel {
+        flex: none;
+        min-height: 48px;
+        padding: 0 2px;
+        overflow: hidden;
+        font-family: var(--font-heading);
+        font-size: 18px;
+        font-weight: 700;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: var(--color-text);
+        background: var(--color-surface);
+        border: 2px solid var(--color-accent);
+        border-radius: var(--radius-md);
+        cursor: pointer;
+    }
+
+    /* Lang stil: dezelfde waarschuwingskleur als de tegel (alleen de rand). */
+    .k-balk-tafel.is-lang-stil {
+        border-color: var(--color-warning-light);
+    }
+
+    /* De tafel die nu in het paneel staat: gevuld in de accentkleur met een
+       rand aan de binnenkant. Vulling en binnenrand, niet de buitenrand: zo
+       blijft de oranje stil-rand zichtbaar, en een schaduw buiten de knop zou
+       door de scrollende lijst afgeknipt worden. */
+    .k-balk-tafel.is-open-tafel {
+        color: var(--color-text-button);
+        background: var(--color-accent);
+        box-shadow: inset 0 0 0 2px var(--color-text-accent);
+    }
+
+    .k-balk-aantal {
+        flex: none;
+        padding: var(--space-xs) 0;
+        font-family: var(--font-ui);
+        font-size: 13px;
+        font-weight: 700;
+        text-align: center;
+        color: var(--color-text-light);
+        border-top: 1px solid var(--color-border-light);
+    }
+
+    /* --- Het schuifpaneel --------------------------------------------- */
+
+    /* Alleen het paneel op de Kassa-tab (schuifpaneel=True in verkoop.html) valt
+       uit het grid; de kolom op de Zaal-tab (_zaal.html) blijft zoals hij was.
+       Zelfde hoogte en schermrand als de rand; de rand ligt er links tegenaan,
+       dus geen ronde hoeken hier. */
+    .k-opentafels--paneel {
+        position: absolute;
+        top: 16px;
+        right: -24px;
+        bottom: 16px;
+        z-index: var(--k-z-tafels);
+        width: 320px;
+        border-left: 0;
+        border-right: 0;
+        border-radius: 0;
+        box-shadow: var(--shadow-lg, var(--shadow-sm));
+        transform: translateX(105%);
+        visibility: hidden;
+        transition: transform 0.2s ease, visibility 0s linear 0.2s;
+    }
+
+    .k-opentafels--paneel.is-paneel-open {
+        transform: translateX(0);
+        visibility: visible;
+        transition: transform 0.2s ease, visibility 0s;
+    }
+
+    .k-opentafels-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: var(--k-z-tafels-achter);
+        background: var(--color-shadow);
+    }
+
+    .k-opentafels-sluit {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        margin-left: var(--space-xs);
+        font-size: 24px;
+        line-height: 1;
+        color: var(--color-text);
+        background: transparent;
+        border: 0;
+        cursor: pointer;
+    }
+}
+
+@media (min-width: 769px) and (prefers-reduced-motion: reduce) {
+    .k-opentafels--paneel,
+    .k-opentafels--paneel.is-paneel-open,
+    .k-opentafels-balk {
+        transition: none;
+    }
+}

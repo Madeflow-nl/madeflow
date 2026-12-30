@@ -1,0 +1,75 @@
+/* Stijlfundament van de kassa zoals de Ventoso-demo (PLAN_KASSA_ZOALS_DE_DEMO, COMMIT_02).
+ *
+ * De demo (de klikbare kassademo) levert vorm, lettertypes en opbouw; de kleuren
+ * komen uit de huisstijl van de zaak (besloten 1). Daarom zijn de --k-* tokens hier aliassen
+ * op de BrandKit-tokens (branding/views.py) en op de vaste kleursets van uitstraling.css.
+ * Beide zetten hun tokens op <body>, dus deze aliassen staan ook op body.kassa. De losse pinpagina's
+ * (body.kpin-page) laden deze file alleen op de handheld (PLAN_KASSA_HANDHELD C15).
+ *
+ * Alleen de bonstrook heeft eigen grijzen: een kassabon is altijd zwart op wit papier,
+ * los van de huisstijl. Die staan als tokens met reden in de whitelist van css-audit.sh.
+ * Schermen gebruiken alleen de --k-* tokens; deze file krijgt geen schermregels.
+ */
+
+body.kassa,
+body.kpin-page {
+    /* Kleur: alias op de huisstijl (tokenkaart in het plan). */
+    --k-bg: var(--color-background);
+    --k-card: var(--color-surface, #fff);
+    --k-tile: var(--color-background-light, var(--k-card));
+    --k-ink: var(--color-text);
+    --k-soft: var(--color-text-light);
+    --k-line: var(--color-border);
+    --k-accent: var(--color-accent, #526D48);
+    --k-accent-wash: var(--color-accent-light, var(--color-accent-light-bg, var(--k-tile)));
+    --k-accent-ink: var(--color-text-accent, var(--k-accent));
+    --k-accent-rand: var(--color-accent-border, var(--k-accent));
+    --k-knop: var(--color-button, var(--k-accent));
+    --k-knop-tekst: var(--color-text-button, #fff);
+    --k-warn: var(--color-warning);
+    --k-warn-wash: var(--color-warning-bg, var(--k-tile));
+
+    /* Bonstrook: papier en printerinkt, gelijk voor elke zaak. */
+    --k-bon-papier: #FFFEFB;
+    --k-bon-inkt: #1E211C;
+    --k-bon-zacht: #55594F;
+    --k-bon-lijn: #CFC8B8;
+    --k-bon-rand: #BDB4A0;
+    --k-bon-regel: #E7E1D3;
+    --k-bon-verzonden: #9A9F95;
+    --k-bon-verzonden-zacht: #A9ADA3;
+    /* Gekozen op de bon (keuzeblad handheld, de productowner 10 dec): goud papier met een gouden rand. */
+    --k-bon-goud: #F7EBCF;
+    --k-bon-goud-rand: #C89A3D;
+
+    /* Vorm: radii, schaduw en ruimte uit de demo. */
+    --k-radius-kaart: 16px;
+    --k-radius-tegel: 12px;
+    --k-radius-blad: 18px;
+    --k-radius-knop: 10px;
+    --k-radius-chip: 6px;
+    --k-radius-badge: 4px;
+    --k-schaduw-kaart: 0 1px 2px rgba(0, 0, 0, 0.05);
+    --k-schaduw-tegel: 0 1px 2px rgba(0, 0, 0, 0.06);
+    --k-schaduw-blad: 0 20px 50px rgba(0, 0, 0, 0.18);
+    --k-schaduw-bon: 0 1px 2px rgba(0, 0, 0, 0.06), 0 8px 22px rgba(0, 0, 0, 0.1);
+    --k-ruimte: 16px;
+    --k-ruimte-klein: 10px;
+
+    /* Letters: Fraunces voor koppen en getallen, Outfit voor tekst, systeem-mono voor de bon. */
+    --k-font-kop: "Fraunces", Georgia, "Times New Roman", serif;
+    --k-font-ui: "Outfit", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --k-font-bon: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+
+    /* Ook wat nog de letters van de huisstijl leest (kop- en tekstletter uit de BrandKit), krijgt in
+       de kassa die van de demo: kleuren uit de huisstijl, letters uit de demo (besloten 1). */
+    --font-heading: var(--k-font-kop);
+    --font-ui: var(--k-font-ui);
+
+    font-family: var(--k-font-ui);
+}
+
+/* De kassa is alleen licht; een browser mag hem niet zelf donker maken (zie shell.html). */
+:root:has(body.kassa) {
+    color-scheme: only light;
+}

@@ -1,0 +1,33 @@
+{% load i18n mail_taal %}{% mailtaal %}{% if klant_zonder_naam %}{% translate "Beste klant," %}{% else %}{% blocktranslate with naam=klantnaam %}Beste {{ naam }},{% endblocktranslate %}{% endif %}
+{% if reminder_stage == 3 %}
+{% blocktranslate with nummer=invoice_number datum=invoice_date bedrag=total_incl_vat|mailgetal %}Ondanks onze eerdere herinneringen hebben wij factuur {{ nummer }} van {{ datum }}, ter hoogte van EUR {{ bedrag }}, nog niet betaald ontvangen.{% endblocktranslate %}
+
+{% blocktranslate count dagen=days_overdue|default:0|add:0 with datum=due_date %}De vervaldatum ({{ datum }}) is inmiddels {{ dagen }} dag verstreken. Wij verzoeken je het openstaande bedrag binnen 14 dagen na dagtekening van deze aanmaning te voldoen.{% plural %}De vervaldatum ({{ datum }}) is inmiddels {{ dagen }} dagen verstreken. Wij verzoeken je het openstaande bedrag binnen 14 dagen na dagtekening van deze aanmaning te voldoen.{% endblocktranslate %}
+{% elif reminder_stage == 2 %}
+{% blocktranslate with datum=invoice_date nummer=invoice_number bedrag=total_incl_vat|mailgetal %}Op {{ datum }} stuurden wij je factuur {{ nummer }} ter hoogte van EUR {{ bedrag }}. Eerder stuurden wij je hierover al een herinnering.{% endblocktranslate %}
+
+{% blocktranslate count dagen=days_overdue|default:0|add:0 with datum=due_date %}De vervaldatum ({{ datum }}) is inmiddels {{ dagen }} dag verstreken. Wij verzoeken je het bedrag zo spoedig mogelijk over te maken.{% plural %}De vervaldatum ({{ datum }}) is inmiddels {{ dagen }} dagen verstreken. Wij verzoeken je het bedrag zo spoedig mogelijk over te maken.{% endblocktranslate %}
+{% else %}
+{% blocktranslate with datum=invoice_date nummer=invoice_number bedrag=total_incl_vat|mailgetal %}Op {{ datum }} hebben wij je factuur {{ nummer }} gestuurd ter hoogte van EUR {{ bedrag }}.{% endblocktranslate %}
+
+{% blocktranslate count dagen=days_overdue|default:0|add:0 with datum=due_date %}De vervaldatum ({{ datum }}) is {{ dagen }} dag geleden verstreken.{% plural %}De vervaldatum ({{ datum }}) is {{ dagen }} dagen geleden verstreken.{% endblocktranslate %}
+{% endif %}{% if pay_button_url %}
+{% blocktranslate with url=pay_button_url %}Betaal direct: {{ url }}{% endblocktranslate %}
+{% endif %}{% if bank_iban %}
+{% translate "Betaalgegevens" %}:
+  {% translate "Factuurnummer" %}: {{ invoice_number }}
+  {% translate "Bedrag" %}: EUR {{ total_incl_vat|mailgetal }}
+{% if te_betalen %}  {% translate "Al betaald" %}: EUR {{ al_betaald|mailgetal }}
+  {% translate "Nog te betalen" %}: EUR {{ te_betalen|mailgetal }}
+{% endif %}  IBAN: {{ bank_iban }}{% if bank_account_name %}
+  {% translate "T.n.v." %}: {{ bank_account_name }}{% endif %}
+  {% translate "Referentie" %}: {{ invoice_number }}
+{% endif %}{% if reminder_stage == 3 %}
+{% translate "Heb je vragen over deze factuur, of wil je een betalingsregeling bespreken? Neem gerust contact met ons op." %}
+
+{% translate "Heeft je betaling deze aanmaning gekruist? Dan kun je deze mail als niet verzonden beschouwen." %}
+{% else %}
+{% translate "Heeft je betaling deze herinnering gekruist? Dan kun je deze mail als niet verzonden beschouwen." %}
+{% endif %}
+{% translate "Met vriendelijke groet," %}{% endmailtaal %}
+{{ bakkerij_naam }}

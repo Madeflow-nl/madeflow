@@ -1,0 +1,10 @@
+{% comment %} Bestellingen-tab container: herhaal-afspraken + chip-filter +
+   orders-tabel + paginatie. Volgorde: recurring eerst (overview-info),
+   daarna orders-historie.
+
+   Querystring-propagation in _orders_tabel.html zorgt dat chip-filter,
+   paginatie en locatie-filter `?tab=bestellingen` behouden.
+{% endcomment %}
+{# Context-keys: recurring_schedules, selected_period, period_choices, start_date, end_date, filters, locations, page_obj, customer. #}
+{% include "customers/_partials/_recurring.html" %}
+{% include "customers/_partials/_orders_tabel.html" %}

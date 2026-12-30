@@ -1,0 +1,134 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="nl">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Ophaalpunt QR-poster — {{ tenant.name }}</title>
+        <link rel="stylesheet"
+              href="{% url 'branding:brandkit_css' %}?v={{ brandkit_updated_at|date:'U' }}">
+        <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: var(--font-ui, system-ui, sans-serif);
+            color: var(--color-text, #1a1209);
+            background: var(--color-background-dark, #e6e2db);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: var(--space-lg, 24px);
+        }
+        /* Optie A - strak/premium: veel wit, gecentreerd, dunne lijn om de QR. */
+        .qrp {
+            width: 100%;
+            max-width: 420px;
+            background: var(--color-background-light, #fff);
+            border-radius: var(--radius-lg, 18px);
+            box-shadow: var(--shadow-md, 0 12px 30px rgba(0, 0, 0, 0.12));
+            padding: 48px 40px 40px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .qrp-logo { width: 56px; height: 56px; border-radius: 13px; object-fit: contain; margin-bottom: 12px; }
+        .qrp-shop {
+            font-family: var(--font-heading, Georgia, serif);
+            font-size: 1.45rem;
+            line-height: 1.2;
+            color: var(--color-accent, #8b6914);
+        }
+        .qrp-gegevens {
+            font-family: var(--font-ui, system-ui, sans-serif);
+            font-size: 0.82rem;
+            line-height: 1.45;
+            color: var(--color-text-light, #7a6a52);
+            margin-top: 4px;
+        }
+        .qrp-dot {
+            width: 34px;
+            height: 3px;
+            border-radius: 3px;
+            background: var(--color-accent, #8b6914);
+            margin: 18px 0 16px;
+        }
+        .qrp-title {
+            font-family: var(--font-heading, Georgia, serif);
+            font-size: 1.3rem;
+            line-height: 1.2;
+            color: var(--color-text, #1a1209);
+            margin-bottom: 24px;
+        }
+        .qrp-frame {
+            width: 240px;
+            background: #fff;
+            border: 1px solid var(--color-border-light, #e8ddd0);
+            border-radius: 14px;
+            padding: 14px;
+        }
+        .qrp-qr { position: relative; }
+        .qrp-qr img.code { width: 100%; height: auto; display: block; }
+        .qrp-qr .mid {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 56px;
+            height: 56px;
+            border-radius: 12px;
+            background: #fff;
+            padding: 7px;
+            box-shadow: 0 0 0 6px #fff;
+            object-fit: contain;
+        }
+        .qrp-lead { margin-top: 26px; color: var(--color-text-light, #7a6a52); font-size: 0.95rem; }
+        .qrp-url {
+            margin-top: 6px;
+            color: var(--color-text-light, #7a6a52);
+            font-size: 0.82rem;
+            word-break: break-all;
+        }
+        .qrp-print {
+            margin-top: 28px;
+            min-height: 44px;
+            padding: 12px 24px;
+            border: none;
+            border-radius: var(--radius-md, 8px);
+            background: var(--color-button, #8b6914);
+            color: var(--color-text-button, #fff);
+            font-family: var(--font-ui, system-ui, sans-serif);
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        @media print {
+            body { background: #fff; padding: 0; }
+            .qrp { box-shadow: none; }
+            .qrp-print { display: none; }
+        }
+        </style>
+    </head>
+    <body>
+        <div class="qrp">
+            {% if logo_url %}<img class="qrp-logo" src="{{ logo_url }}" alt="{{ tenant.name }}">{% endif %}
+            <div class="qrp-shop">{{ tenant.name }}</div>
+            {% if tenant.company_address %}<div class="qrp-gegevens">{{ tenant.company_address }}</div>{% endif %}
+            {% if tenant.company_city %}
+                <div class="qrp-gegevens">{{ tenant.company_postcode }} {{ tenant.company_city }}</div>
+            {% endif %}
+            {% if tenant.company_phone %}<div class="qrp-gegevens">tel. {{ tenant.company_phone }}</div>{% endif %}
+            <div class="qrp-dot"></div>
+            <h1 class="qrp-title">Scan om af te rekenen</h1>
+            <div class="qrp-frame">
+                <div class="qrp-qr">
+                    <img class="code" src="{{ qr_data_uri }}" alt="QR-code ophaalpunt">
+                    {% if logo_url %}<img class="mid" src="{{ logo_url }}" alt="">{% endif %}
+                </div>
+            </div>
+            <p class="qrp-lead">Scan met je telefoon en reken direct af</p>
+            <p class="qrp-url">of ga naar {{ ophaalpunt_url }}</p>
+            <button type="button" class="qrp-print" onclick="window.print()">Print deze poster</button>
+        </div>
+    </body>
+</html>

@@ -1,0 +1,36 @@
+{% extends "webshop/thema/base.html" %}
+{% comment %}
+Content-pagina in het thema. Dezelfde inhoud als webshop/page.html, maar in de
+opmaak van het thema: de tekst staat in een leeskolom met de typografie van de
+bakkerij in plaats van in de webshop-huid.
+{% endcomment %}
+{% block content %}
+    <article>
+        {% comment %}
+        De paginakop vervalt zodra er een hero-blok staat: die draagt de titel
+        al, en twee keer dezelfde kop onder elkaar leest als een fout.
+        {% endcomment %}
+        {% if not heeft_hero %}
+            <div class="page-kop">
+                <div class="wrap wrap--mid">
+                    <h1 {% if "title" in page.nl_terugval %}lang="nl"{% endif %}>{{ page.title }}</h1>
+                </div>
+            </div>
+        {% endif %}
+        {% if secties %}
+            {% include "webshop/thema/_secties.html" %}
+        {% else %}
+            {% comment %}
+            Vangnet: een pagina die nog niet in blokken is opgedeeld toont haar
+            oude tekst. Zo raakt een bakkerij niets kwijt zolang beide paden
+            naast elkaar bestaan.
+            {% endcomment %}
+            <div class="section">
+                <div class="wrap wrap--mid">
+                    <div class="prose prose--big"
+                         {% if "content" in page.nl_terugval %}lang="nl"{% endif %}>{{ page.content|safe }}</div>
+                </div>
+            </div>
+        {% endif %}
+    </article>
+{% endblock content %}

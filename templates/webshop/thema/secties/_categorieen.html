@@ -1,0 +1,30 @@
+{% comment %}
+Categorieën als tegels: de hele tegel is één link naar die categorie in het assortiment. Inhoud
+uit shop/services/winkelweergave.py::categorie_tegels, gekozen en van uitleg voorzien in
+pages/services.py::gekozen_tegels; een leeg blok is al weggelaten in secties_voor_weergave().
+{% endcomment %}
+<section class="section section--tight">
+    <div class="wrap">
+        <div class="section__head">
+            {% if sectie.kicker %}<span class="kicker">{{ sectie.kicker }}</span>{% endif %}
+            <h2>{{ sectie.heading|default:"Waar wil je mee beginnen?" }}</h2>
+            <span class="lijn" aria-hidden="true"></span>
+        </div>
+        <div class="tegels">
+            {% for tegel in blok.tegels %}
+                <a class="tegel"
+                   href="{% url 'shop-products' %}?browse=1&amp;categorie={{ tegel.slug|urlencode }}">
+                    {% if tegel.foto %}
+                        <img class="tegel__img" src="{{ tegel.foto }}" alt="" loading="lazy">
+                    {% else %}
+                        <span class="tegel__img tegel__img--leeg"></span>
+                    {% endif %}
+                    <span class="tegel__tekst">
+                        <span class="tegel__naam">{{ tegel.name }}</span>
+                        {% if tegel.uitleg %}<span class="tegel__uitleg">{{ tegel.uitleg }}</span>{% endif %}
+                    </span>
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>

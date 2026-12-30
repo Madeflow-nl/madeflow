@@ -1,0 +1,279 @@
+/* Recept printen (productowner 9 dec 2026, "1a": "maak het mooi, met logo, in de stijl van de andere prints"; */
+/* recipe-detail/printen.js). Het recept zoals het op het scherm staat, opgemaakt als het werkvel: */
+/* Plus Jakarta Sans, een titel in spatiëring in de accentkleur, bakkerij en logo rechts, een */
+/* accentlijn eronder, tabellen met dunne lijnen en kopregels in spatiëring, geen kaarten, schaduwen */
+/* of vlakken. De kleuren komen van de brandkit van de bakkerij (--rp-*, gezet door printen.js); de */
+/* voet per vel staat in een @page-regel die printen.js vlak voor het printen zet. */
+@font-face {
+  font-family: "RP Jakarta";
+  src: url("../../fonts/PlusJakartaSans-Regular.ttf") format("truetype");
+  font-weight: 400;
+}
+@font-face {
+  font-family: "RP Jakarta";
+  src: url("../../fonts/PlusJakartaSans-SemiBold.ttf") format("truetype");
+  font-weight: 600;
+}
+@font-face {
+  font-family: "RP Jakarta";
+  src: url("../../fonts/PlusJakartaSans-Bold.ttf") format("truetype");
+  font-weight: 700;
+}
+
+.rd-printkop {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm 14mm 16mm;
+    @bottom-left {
+      font: 400 7pt "RP Jakarta", sans-serif;
+      color: var(--rp-text-light, var(--color-text-light));
+    }
+    @bottom-right {
+      font: 400 7pt "RP Jakarta", sans-serif;
+      color: var(--rp-text-light, var(--color-text-light));
+    }
+  }
+
+  html,
+  body {
+    background: none;
+  }
+  #recipe-detail-root {
+    --rp-font: "RP Jakarta", var(--font-ui), sans-serif;
+    font-family: var(--rp-font);
+    color: var(--rp-text, var(--color-text));
+  }
+
+  /* Alles wat geen recept is: frame, menu's, knoppen, zijbalk, Gevolg, vensters, bewerken. */
+  .sidebar,
+  .sidebar-overlay,
+  .mobile-header,
+  .top-bar,
+  .rd-kop,
+  .rd-proefkader__titel,
+  .rd-productmelding,
+  .rd-grid__side,
+  .rd-weergave__blok,
+  .rd-maak,
+  .rd-gevolg,
+  .rd-check,
+  .rd-laden,
+  .rd-was,
+  .rd-terug,
+  .rd-bediening,
+  .rd-eenheid__keuze,
+  .rd-open-link,
+  .rd-lock,
+  .rd-edit-hint,
+  .rd-r--tools,
+  .rd-step-add,
+  .rd-drag,
+  .rd-del,
+  .rd-soak-toggle,
+  .rd-vgl,
+  .bk-chevron,
+  .rd-bereiding--leeg,
+  .toast-container,
+  .bo-modal,
+  .bo-modal-overlay,
+  .quickview-overlay,
+  .quickview-panel,
+  .demo-capture-overlay,
+  .demo-modal-overlay,
+  .demo-modal,
+  .hulp-paneel,
+  .bo-btn {
+    display: none !important;
+  }
+
+  .main {
+    margin: 0;
+    padding: 0;
+  }
+
+  /* De kop, zoals het werkvel. */
+  .rd-printkop {
+    display: block;
+    margin: 0 0 5mm;
+  }
+  .rd-printkop__rij {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6mm;
+    padding: 0 0 2.5mm;
+    border-bottom: 1.6pt solid var(--rp-accent, var(--color-accent));
+  }
+  .rd-printkop__titel {
+    margin: 0 0 1mm;
+    font: 700 13pt var(--rp-font);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--rp-text-accent, var(--color-accent));
+  }
+  .rd-printkop__regel {
+    margin: 0;
+    font: 400 8pt var(--rp-font);
+    color: var(--rp-text-light, var(--color-text-light));
+  }
+  .rd-printkop__rechts {
+    display: flex;
+    align-items: center;
+    gap: 4mm;
+    text-align: right;
+  }
+  .rd-printkop__bakkerij {
+    font: 400 8pt var(--rp-font);
+    color: var(--rp-text-light, var(--color-text-light));
+  }
+  .rd-printkop__logo {
+    display: block;
+    max-width: 38mm;
+    max-height: 12mm;
+    object-fit: contain;
+  }
+
+  /* Eén kolom, geen kaarten, schaduwen of vlakken van het scherm. */
+  .rd-grid {
+    display: block;
+  }
+  .rd-proefkader,
+  .rd-proefkader.is-aan,
+  .card,
+  .card-body,
+  .rd-tree,
+  .rd-tree.rd-tree--kader,
+  .bk-bereiding-card {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: none;
+  }
+  .card {
+    margin-bottom: 5mm;
+  }
+  .card-header {
+    margin: 0 0 2mm;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: 700 9pt var(--rp-font);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--rp-text-accent, var(--color-accent));
+  }
+
+  /* De tabel: kolomkoppen en bloknamen in spatiëring, dunne lijnen, subtotaal vet. */
+  .rd-tree,
+  .rd-tree .rd-r,
+  .rd-tree .rd-name,
+  .rd-tree .rd-name__ro,
+  .rd-tree .rd-num,
+  .rd-tree input {
+    font-family: var(--rp-font);
+    font-size: 9pt;
+  }
+  .rd-cols {
+    margin: 0;
+    padding: 0 0 1.5mm;
+    border-bottom: 0.6pt solid var(--rp-border, var(--color-border));
+    font: 600 6.5pt var(--rp-font);
+    letter-spacing: 0.12em;
+    color: var(--rp-text-light, var(--color-text-light));
+  }
+  .rd-cols__name {
+    padding-left: 0;
+  }
+  .rd-block,
+  .rd-block--prep,
+  .rd-block--main,
+  .rd-block--finish {
+    margin: 0 0 3mm;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: none;
+    break-inside: avoid;
+  }
+  #recipe-detail-root .rd-r,
+  #recipe-detail-root .rd-r:first-child,
+  #recipe-detail-root .rd-r:last-child {
+    padding: 1mm 0;
+    border-radius: 0;
+    border-bottom: 0.4pt solid var(--rp-border-light, var(--color-border-light));
+    background: none;
+    break-inside: avoid;
+  }
+  .rd-r--head {
+    padding: 2mm 0 1mm;
+    border-bottom: 0.6pt solid var(--rp-border, var(--color-border));
+  }
+  .bk-block-name {
+    font: 700 7.5pt var(--rp-font);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--rp-text-accent, var(--color-accent));
+  }
+  .bk-role-label,
+  .bk-ing-count {
+    font: 400 6.5pt var(--rp-font);
+    letter-spacing: 0.08em;
+    color: var(--rp-text-light, var(--color-text-light));
+  }
+  .rd-r--sub {
+    border-top: 0;
+    border-bottom: 0;
+    background: none;
+    font: 700 8pt var(--rp-font);
+  }
+  .rd-r--sub > .rd-name {
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  /* De lege scheidingsrij boven het subtotaal gaf een dubbele lijn. */
+  .rd-r:has(+ .rd-r--sub) {
+    border-bottom: 0.6pt solid var(--rp-border, var(--color-border));
+  }
+  .rd-flour-tag {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: 600 6pt var(--rp-font);
+    letter-spacing: 0.1em;
+    color: var(--rp-text-light, var(--color-text-light));
+  }
+  .rd-num__u,
+  .rd-num__u--knop {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--rp-text-light, var(--color-text-light));
+  }
+  .rd-velden input,
+  .rd-velden textarea,
+  .rd-velden select {
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--rp-text, var(--color-text));
+  }
+  .rd-meel {
+    margin-top: 1mm;
+    font: 400 8pt var(--rp-font);
+    color: var(--rp-text-light, var(--color-text-light));
+  }
+
+  /* Bereiding: de stappen als lijst. */
+  .bk-bereiding-header {
+    display: none;
+  }
+  .rd-step {
+    break-inside: avoid;
+  }
+}

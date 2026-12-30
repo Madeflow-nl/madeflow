@@ -1,0 +1,98 @@
+{% load i18n winkel_kop %}
+{% winkel_kop_gegevens as zoek %}
+{% if zoek %}
+    {% include "webshop/thema/_header_winkel.html" %}
+{% else %}
+    {% comment %}
+Header van het website-thema. Sticky, met de navigatie uit de Page-records van
+de tenant en dezelfde inlog-knop als de rest van de webshop
+(templates/webshop/base.html): persoon-icoon met "Inloggen", en ingelogd de
+voornaam met een aparte uitlogknop. Dezelfde knop hoort overal hetzelfde te
+heten en hetzelfde te doen. Bij de rijenweergave komt de winkelkop ervoor in de
+plaats (_header_winkel.html).
+    {% endcomment %}
+    <header class="site-header" id="top">
+        <div class="wrap site-header__inner">
+            <a class="brand"
+               href="{% url 'shop-home' %}"
+               aria-label="{% blocktranslate %}{{ tenant_name }}, naar de startpagina{% endblocktranslate %}">
+                {% if brandkit_logo %}
+                    <img class="brand__logo"
+                         src="{{ brandkit_logo.url }}"
+                         alt=""
+                         width="44"
+                         height="44">
+                {% endif %}
+                <span class="brand__text">
+                    <span class="brand__name">{{ tenant_name }}</span>
+                    {% if brandkit_tagline %}<span class="brand__tag">{{ brandkit_tagline }}</span>{% endif %}
+                </span>
+            </a>
+            {% if show_language_selector %}
+                {% include "webshop/_language_selector.html" with choices=language_options %}
+            {% endif %}
+            <button class="nav-toggle"
+                    type="button"
+                    aria-expanded="false"
+                    aria-controls="hoofdmenu"
+                    data-nav-toggle>
+                <span class="nav-toggle__bar"></span>
+                <span class="nav-toggle__bar"></span>
+                <span class="nav-toggle__bar"></span>
+                <span class="sr-only">{% translate "Menu" %}</span>
+            </button>
+            <nav class="site-nav"
+                 id="hoofdmenu"
+                 aria-label="{% translate "Hoofdmenu" %}">
+                <ul class="site-nav__list">
+                    {% for page in nav_pages %}
+                        {# djlint:off D018 #}
+                        <li>
+                            <a href="{% if page.external_url %}{{ page.external_url }}{% else %}/{{ page.slug }}/{% endif %}"
+                               {% if page.slug == huidige_slug and not page.external_url %}class="is-active" aria-current="page"{% endif %}>
+                                {{ page.title }}
+                            </a>
+                        </li>
+                        {# djlint:on #}
+                    {% empty %}
+                        <li>
+                            <a href="{% url 'shop-products' %}">{% translate "Assortiment" %}</a>
+                        </li>
+                        {% if brandkit_about_text %}
+                            <li>
+                                <a href="{% url 'shop-about' %}">{% translate "Over ons" %}</a>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+                </ul>
+                <div class="site-nav__acties">
+                    {% if request.user.is_authenticated %}
+                        <a class="btn btn-small btn-outline" href="{% url 'shop-orders' %}">
+                            {% include "webshop/thema/_icoon_persoon.html" %}
+                            <span>{{ request.user.first_name|default:request.user.email|truncatechars:18 }}</span>
+                        </a>
+                        <form method="post"
+                              action="{% url 'shop-logout' %}"
+                              class="site-nav__uitlogform">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-small btn-ghost">{% translate "Uitloggen" %}</button>
+                        </form>
+                    {% else %}
+                        <a class="btn btn-small btn-outline" href="{% url 'shop-login' %}">
+                            {% include "webshop/thema/_icoon_persoon.html" %}
+                            <span>{% translate "Inloggen" %}</span>
+                        </a>
+                    {% endif %}
+                    {% if not tenant.website_zonder_bestelknop %}
+                        <a class="btn btn-small btn-primary site-nav__cta"
+                           href="{% url 'shop-products' %}">
+                            {% include "webshop/thema/_icoon_mandje.html" %}
+                            {% translate "Bestellen" context "knop" as bestel_standaard %}
+                            <span>{% firstof brandkit_bestel_label bestel_standaard %}</span>
+                        </a>
+                    {% endif %}
+                </div>
+            </nav>
+        </div>
+    </header>
+{% endif %}

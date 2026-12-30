@@ -1,0 +1,230 @@
+{% load i18n slot_tags %}
+{% comment %}
+R7: gecombineerde info-card voor Overzicht-tab. Vervangt
+_customer_card + _pickup_card + _order_info_card (die laatste deels)
+in één compacte field-grid. Sub-headers per onderwerp.
+{% endcomment %}
+<div class="card order-detail-info-card">
+    <div class="card-header">{% translate "Bestelling" %}</div>
+    <div class="card-body">
+        <div class="info-grid">
+            <div class="info-grid__section-h">{% translate "Klant" %}</div>
+            {% comment %}
+            Naam op de bestelling aanpassen (docs/features/bestelling-klantnaam.md).
+            Zelfde knop-patroon als de klantgegevens-kaart op het klantprofiel
+            (btn-link Wijzig, dan veld + Annuleren/Opslaan). Geen mail aan de klant.
+            {% endcomment %}
+            <div class="info-row" x-data="{ naamBewerken: false }">
+                <span class="info-row__label">{% translate "Naam" %}</span>
+                <span class="info-row__value info-row__value--met-actie"
+                      x-show="!naamBewerken">
+                    <strong>{{ order.billing_name|default:order.customer.name }}</strong>
+                    {% if staff_level >= 20 %}
+                        <button type="button" class="btn-link" @click="naamBewerken = true">{% translate "Wijzig" %}</button>
+                    {% endif %}
+                </span>
+                {% if staff_level >= 20 %}
+                    <form method="post"
+                          action="{% url 'orders:klantnaam' order.id %}"
+                          class="info-row__bewerk"
+                          x-show="naamBewerken"
+                          x-cloak>
+                        {% csrf_token %}
+                        <input type="text"
+                               name="naam"
+                               value="{{ order.billing_name|default:order.customer.name }}"
+                               maxlength="255"
+                               required
+                               class="form-input"
+                               aria-label="{% translate 'Naam op de bestelling' %}">
+                        {% if order.invoice %}
+                            <span class="form-hint">
+                                {% blocktranslate trimmed with nummer=order.invoice.invoice_number %}
+                                    Factuur {{ nummer }} blijft op de oude naam staan.
+                                {% endblocktranslate %}
+                            </span>
+                        {% endif %}
+                        <span class="form-hint">{% translate "Alleen deze bestelling. De klant krijgt geen mail." %}</span>
+                        <div class="info-card__actions">
+                            <button type="button"
+                                    class="bo-btn bo-btn-secondary bo-btn-sm"
+                                    @click="naamBewerken = false">{% translate "Annuleren" %}</button>
+                            <button type="submit" class="bo-btn bo-btn-primary bo-btn-sm">{% translate "Opslaan" %}</button>
+                        </div>
+                    </form>
+                {% endif %}
+            </div>
+            <div class="info-row">
+                <span class="info-row__label">{% translate "Telefoon" %}</span>
+                <span class="info-row__value">{{ order.customer.phone|default:"—" }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-row__label">{% translate "E-mail" %}</span>
+                <span class="info-row__value">{{ order.customer.email|default:"—" }}</span>
+            </div>
+            {% with addr=order.get_effective_billing_address %}
+                {% if addr.address_1 or addr.postcode or addr.city %}
+                    <div class="info-row">
+                        <span class="info-row__label">{% translate "Factuuradres" %}</span>
+                        <span class="info-row__value">
+                            {% if addr.company %}{{ addr.company }},{% endif %}
+                            {% if addr.address_1 %}{{ addr.address_1 }},{% endif %}
+                            {{ addr.postcode }} {{ addr.city }}
+                        </span>
+                    </div>
+                {% endif %}
+            {% endwith %}
+            {% with addr=order.get_effective_shipping_address %}
+                {% if addr.address_1 or addr.postcode or addr.city %}
+                    <div class="info-row">
+                        <span class="info-row__label">{% translate "Afleveradres" %}</span>
+                        <span class="info-row__value">
+                            {% if addr.address_1 %}{{ addr.address_1 }},{% endif %}
+                            {{ addr.postcode }} {{ addr.city }}
+                        </span>
+                    </div>
+                {% endif %}
+            {% endwith %}
+            <div class="info-grid__section-h">{% translate "Levering" context "afhalen of bezorgen" %}</div>
+            <div class="info-row">
+                <span class="info-row__label">{% translate "Wijze" %}</span>
+                <span class="info-row__value">
+                    <strong>
+                        {% if order.fulfilment_type == "delivery" %}
+                            {% translate "Bezorgen" %}
+                        {% elif order.fulfilment_type == "counter" %}
+                            {% translate "Toonbank" %}
+                        {% elif order.is_digital %}
+                            {% translate "Download (per mail)" %}
+                        {% else %}
+                            {% translate "Afhalen" %}
+                        {% endif %}
+                    </strong>
+                </span>
+            </div>
+            {% if order.fulfilment_type == "delivery" %}
+                <div class="info-row">
+                    <span class="info-row__label">{% translate "Bezorgdatum" %}</span>
+                    <span class="info-row__value">
+                        <strong>{{ order.delivery_date|date:"j F Y"|default:"—" }}</strong>
+                    </span>
+                </div>
+            {% elif order.fulfilment_type != "counter" and not order.is_digital %}
+                <div class="info-row">
+                    <span class="info-row__label">{% translate "Afhaaldatum" %}</span>
+                    <span class="info-row__value">
+                        <strong>{{ order.pickup_date|date:"j F Y"|default:"—" }}</strong>
+                    </span>
+                </div>
+                {% if tenant.time_slots_enabled %}
+                    {% pickup_window order slot_lookup as pw %}
+                    {% if pw %}
+                        <div class="info-row">
+                            <span class="info-row__label">{% translate "Afhaaltijd" %}</span>
+                            <span class="info-row__value"><strong>{{ pw }}</strong></span>
+                        </div>
+                    {% endif %}
+                {% endif %}
+            {% endif %}
+            {% if order.location_display %}
+                <div class="info-row">
+                    <span class="info-row__label">{% translate "Locatie" %}</span>
+                    <span class="info-row__value">{{ order.location_display }}</span>
+                </div>
+            {% endif %}
+            {% if order.production_date %}
+                <div class="info-row">
+                    <span class="info-row__label">{% translate "Bakdatum" %}</span>
+                    <span class="info-row__value">{{ order.production_date|date:"j F Y" }}</span>
+                </div>
+            {% endif %}
+            {% if order.track_trace_url %}
+                <div class="info-row">
+                    <span class="info-row__label">{% translate "Track & trace" %}</span>
+                    <span class="info-row__value">
+                        <a href="{{ order.track_trace_url }}"
+                           target="_blank"
+                           rel="noopener noreferrer">{{ order.track_trace_code|default:_("Volg zending") }} →</a>
+                    </span>
+                </div>
+            {% endif %}
+            {% if order.invoice or order.wants_invoice %}
+                <div class="info-row">
+                    <span class="info-row__label">{% translate "Factuur" %}</span>
+                    <span class="info-row__value">
+                        {% if order.invoice %}
+                            {% if order.invoice.sent_at %}
+                                <span class="tag-yes">
+                                    {% blocktranslate trimmed with datum=order.invoice.sent_at|date:"j M Y" %}
+                                        Verstuurd {{ datum }}
+                                    {% endblocktranslate %}
+                                </span>
+                            {% else %}
+                                <span class="tag-todo">{% translate "Aangemaakt, nog niet verstuurd" %}</span>
+                            {% endif %}
+                            {% if order.invoice.is_paid %}
+                                · {% translate "betaald" %}
+                            {% endif %}
+                        {% else %}
+                            <span class="tag-todo">{% translate "Klant wil factuur — nog niet aangemaakt" %}</span>
+                        {% endif %}
+                    </span>
+                </div>
+            {% endif %}
+            {% if not order.is_retail %}
+                <div class="info-grid__section-h">{% translate "Zakelijk" %}</div>
+                <div class="info-row">
+                    <span class="info-row__label">{% translate "Bedrijf" %}</span>
+                    <span class="info-row__value"><strong>{{ order.billing_company }}</strong></span>
+                </div>
+                {% if order.billing_vat_id %}
+                    <div class="info-row">
+                        <span class="info-row__label">{% translate "BTW-nummer" %}</span>
+                        <span class="info-row__value">{{ order.billing_vat_id }}</span>
+                    </div>
+                {% endif %}
+                {% if order.billing_kvk_number %}
+                    <div class="info-row">
+                        <span class="info-row__label">{% translate "KvK" %}</span>
+                        <span class="info-row__value">{{ order.billing_kvk_number }}</span>
+                    </div>
+                {% endif %}
+                {% if order.payment_term_days %}
+                    <div class="info-row">
+                        <span class="info-row__label">{% translate "Betaaltermijn" %}</span>
+                        <span class="info-row__value">
+                            {% blocktranslate trimmed count dagen=order.payment_term_days %}
+                                {{ dagen }} dag
+                            {% plural %}
+                                {{ dagen }} dagen
+                            {% endblocktranslate %}
+                        </span>
+                    </div>
+                    {% if order.payment_due_date %}
+                        <div class="info-row">
+                            <span class="info-row__label">{% translate "Vervaldatum" %}</span>
+                            <span class="info-row__value"><strong>{{ order.payment_due_date|date:"j F Y" }}</strong></span>
+                        </div>
+                    {% endif %}
+                {% endif %}
+            {% endif %}
+            <div class="info-grid__section-h">{% translate "Bestel-meta" %}</div>
+            <div class="info-row">
+                <span class="info-row__label">{% translate "Besteldatum" %}</span>
+                <span class="info-row__value">{{ order.order_date|date:"j F Y H:i" }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-row__label">{% translate "Bestelnummer" %}</span>
+                <span class="info-row__value">#{{ order.order_number|default:order.id }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-row__label">{% translate "Laatst gewijzigd" %}</span>
+                <span class="info-row__value">{{ order.updated_at|date:"j F Y H:i" }}</span>
+            </div>
+        </div>
+        <div class="info-card__actions">
+            <a href="{% url 'customers:detail' order.customer.id %}"
+               class="bo-btn bo-btn-sm">{% translate "Bekijk klant →" %}</a>
+        </div>
+    </div>
+</div>

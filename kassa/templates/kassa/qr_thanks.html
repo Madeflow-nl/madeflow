@@ -1,0 +1,444 @@
+{% load i18n static %}
+<!DOCTYPE html>
+<html lang="{{ request.LANGUAGE_CODE|default:'nl' }}">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        {% include "components/language_head.html" %}
+        {% if ctx.refresh_seconds %}<meta http-equiv="refresh" content="{{ ctx.refresh_seconds }}">{% endif %}
+        <title>{% translate "Bedankt voor je betaling" %}</title>
+        <link rel="stylesheet"
+              href="{% url 'branding:brandkit_css' %}?v={{ brandkit_updated_at|date:'U' }}">
+        {% include "kassa/_head_fonts.html" %}
+        <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: var(--font-ui, system-ui, sans-serif);
+            color: var(--color-text, #3d3526);
+            background: var(--color-background-dark, #f5f1eb);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: var(--space-lg, 20px);
+        }
+        body.k-top { align-items: flex-start; }
+        .k-page { max-width: 420px; width: 100%; }
+        .k-thanks {
+            max-width: 360px;
+            width: 100%;
+            margin: 0 auto;
+            text-align: center;
+            background: var(--color-background-light, #fff);
+            border: 1px solid var(--color-border-light, #e8ddd0);
+            border-radius: var(--radius-lg, 10px);
+            padding: var(--space-xl, 32px) var(--space-lg, 20px);
+            box-shadow: var(--shadow-md, 0 6px 20px rgba(0, 0, 0, 0.08));
+        }
+        .k-thanks-check {
+            width: 64px;
+            height: 64px;
+            border-radius: var(--radius-lg, 10px);
+            background: var(--color-accent, #c9a961);
+            color: var(--color-text-button, #fff);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto var(--space-md, 12px);
+        }
+        .k-thanks-check svg { width: 34px; height: 34px; }
+        .k-thanks h1 {
+            font-family: var(--font-heading, serif);
+            font-size: 1.4rem;
+            color: var(--color-text-accent, #a6893f);
+            margin-bottom: var(--space-sm, 8px);
+        }
+        .k-thanks p { color: var(--color-text-light, #7a6f5f); font-size: 0.95rem; }
+        .k-thanks-logo {
+            max-height: 56px;
+            max-width: 70%;
+            margin: 0 auto var(--space-md, 12px);
+            display: block;
+        }
+        .k-spinner {
+            width: 40px;
+            height: 40px;
+            margin: 0 auto var(--space-md, 12px);
+            border: 4px solid var(--color-border-light, #e8ddd0);
+            border-top-color: var(--color-text-accent, #a6893f);
+            border-radius: 50%;
+            animation: k-spin 0.9s linear infinite;
+        }
+        @keyframes k-spin { to { transform: rotate(360deg); } }
+
+        /* ===== Betaald-weergave (mockup paneel 2) ===== */
+        .k-media {
+            width: 100%;
+            border-radius: var(--radius-lg, 10px);
+            border: 1px solid var(--color-border-light, #e8ddd0);
+            box-shadow: var(--shadow-md, 0 6px 20px rgba(0, 0, 0, 0.08));
+            overflow: hidden;
+            line-height: 0;
+            background: var(--color-background-light, #fff);
+        }
+        .k-media video, .k-media .k-media-img {
+            width: 100%;
+            display: block;
+        }
+        /* ~halve breedte, gecentreerd; de logo-fallback houdt zijn eigen kleine maat */
+        .k-media:not(.k-media--logo) {
+            max-width: 55%;
+            margin: 0 auto;
+        }
+        .k-media--logo {
+            padding: 28px 16px;
+            text-align: center;
+            line-height: 1.2;
+        }
+        .k-media--logo img { max-height: 72px; max-width: 70%; }
+        .k-paidbar {
+            width: 100%;
+            background: rgba(107, 142, 90, 0.15);
+            border-radius: var(--radius-md, 8px);
+            padding: 16px;
+            margin: 12px 0 4px;
+            text-align: center;
+        }
+        .k-paidbar .pb-title {
+            font-family: var(--font-heading, serif);
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #4e6b40;
+            line-height: 1.2;
+        }
+        .k-paidbar .pb-details {
+            margin-top: 6px;
+            font-size: 0.85rem;
+            color: #5d7a4e;
+        }
+        .k-paidbar .pb-details span { display: block; }
+        .k-pickupline {
+            margin-top: 12px;
+            background: var(--color-background-light, #fff);
+            border: 1px solid var(--color-border-light, #e8ddd0);
+            border-radius: var(--radius-md, 8px);
+            padding: 10px 14px;
+            font-size: 0.9rem;
+            text-align: center;
+        }
+        .k-receipt {
+            width: 100%;
+            margin-top: 16px;
+            background: var(--color-background-light, #fff);
+            border: 1px solid var(--color-border-light, #e8ddd0);
+            border-radius: var(--radius-lg, 10px);
+            box-shadow: var(--shadow-md, 0 6px 20px rgba(0, 0, 0, 0.08));
+            overflow: hidden;
+            text-align: left;
+        }
+        .k-receipt-head {
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--color-border-light, #e8ddd0);
+        }
+        .k-receipt-head .shop { font-size: 1rem; font-weight: 700; color: var(--color-text-accent, #a6893f); }
+        .k-receipt-head .meta { font-size: 0.78rem; color: var(--color-text-light, #7a6f5f); margin-top: 2px; }
+        .k-receipt-lines { padding: 4px 18px 0; }
+        .k-line {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--color-border-light, #e8ddd0);
+            font-size: 0.9rem;
+        }
+        .k-line:last-child { border-bottom: none; }
+        .k-line .qty { color: var(--color-text-light, #7a6f5f); }
+        .k-line .amt { white-space: nowrap; }
+        .k-totals { padding: 10px 18px 4px; }
+        .k-totals .t-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            color: var(--color-text-light, #7a6f5f);
+            padding: 2px 0;
+        }
+        .k-totals .t-row--total {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--color-text, #3d3526);
+            border-top: 1px solid var(--color-border-light, #e8ddd0);
+            margin-top: 6px;
+            padding-top: 8px;
+        }
+        .k-paywidth {
+            margin: 10px 18px 16px;
+            background: rgba(107, 142, 90, 0.12);
+            color: #5a7a4a;
+            border-radius: 8px;
+            padding: 9px 14px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-align: center;
+        }
+        .k-mailbon {
+            width: 100%;
+            background: var(--color-background-light, #fff);
+            border: 1px solid var(--color-border-light, #e8ddd0);
+            border-radius: var(--radius-lg, 10px);
+            box-shadow: var(--shadow-md, 0 6px 20px rgba(0, 0, 0, 0.08));
+            padding: 14px 18px 16px;
+            margin-top: 14px;
+            text-align: left;
+        }
+        .k-mailbon .mb-label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        .k-mailbon .mb-row { display: flex; gap: 8px; }
+        .k-input {
+            flex: 1;
+            min-width: 0;
+            border: 1px solid var(--color-border-light, #e8ddd0);
+            border-radius: 8px;
+            padding: 10px 12px;
+            font-size: 0.9rem;
+            font-family: var(--font-ui, system-ui, sans-serif);
+            color: var(--color-text, #3d3526);
+            background: #fdfbf8;
+        }
+        .k-input::placeholder { color: #b3a890; }
+        .k-input:focus-visible {
+            outline: 2px solid var(--color-text-accent, #a6893f);
+            outline-offset: 1px;
+        }
+        .k-input--error { border-color: #b5543b; background: #fdf3f0; }
+        .k-btn {
+            border: none;
+            border-radius: 8px;
+            background: var(--color-text-accent, #a6893f);
+            color: #fff;
+            font-size: 0.9rem;
+            font-weight: 600;
+            padding: 10px 14px;
+            min-height: 44px;
+            white-space: nowrap;
+            cursor: pointer;
+            font-family: var(--font-ui, system-ui, sans-serif);
+        }
+        .k-btn:focus-visible {
+            outline: 2px solid var(--color-text-accent, #a6893f);
+            outline-offset: 2px;
+        }
+        .mb-error { font-size: 0.78rem; color: #b5543b; margin-top: 6px; }
+        .mb-sent {
+            margin-top: 8px;
+            background: rgba(107, 142, 90, 0.12);
+            color: #5a7a4a;
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            word-break: break-word;
+        }
+        .k-actions {
+            width: 100%;
+            margin-top: 18px;
+            padding-top: 16px;
+            border-top: 1px solid var(--color-border-light, #e8ddd0);
+            text-align: center;
+        }
+        .k-actions .ka-hint {
+            font-size: 0.8rem;
+            color: var(--color-text-light, #7a6f5f);
+            margin-bottom: 7px;
+        }
+        .k-btn-outline {
+            display: block;
+            width: 100%;
+            min-height: 44px;
+            background: transparent;
+            border: 1px solid var(--color-text-accent, #a6893f);
+            color: var(--color-text-accent, #a6893f);
+            border-radius: var(--radius-md, 8px);
+            padding: 12px 16px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            font-family: var(--font-ui, system-ui, sans-serif);
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .k-btn-outline:focus-visible {
+            outline: 2px solid var(--color-text-accent, #a6893f);
+            outline-offset: 2px;
+        }
+        .k-footer {
+            margin: 22px 0 8px;
+            text-align: center;
+            font-size: 0.8rem;
+            color: var(--color-text-light, #7a6f5f);
+        }
+        .k-footer .shopname { font-weight: 600; }
+        </style>
+    </head>
+    {% if ctx.state == "paid" %}
+        <body class="k-top">
+            <div class="k-page">
+                {% if ctx.video_url %}
+                    <div class="k-media">
+                        <video src="{{ ctx.video_url }}"
+                               {% if ctx.poster_url %}poster="{{ ctx.poster_url }}"{% endif %}
+                               muted
+                               playsinline
+                               autoplay
+                               loop
+                               preload="auto">
+                        </video>
+                    </div>
+                {% elif ctx.image_url %}
+                    <div class="k-media">
+                        <img class="k-media-img"
+                             src="{{ ctx.image_url }}"
+                             alt="{{ tenant.name|default:'' }}">
+                    </div>
+                {% elif ctx.logo_url %}
+                    <div class="k-media k-media--logo">
+                        <img src="{{ ctx.logo_url }}" alt="{{ tenant.name|default:'' }}">
+                    </div>
+                {% endif %}
+                <div class="k-paidbar">
+                    <div class="pb-title">{% translate "Betaald" %}</div>
+                    <div class="pb-details">
+                        <span>&euro; {{ ctx.receipt.total_incl }}</span>
+                        <span>{{ ctx.paid_method_label }}
+                            {% if ctx.paid_at %}&middot; {{ ctx.paid_at|date:"H:i" }}{% endif %}
+                        </span>
+                    </div>
+                </div>
+                {% if ctx.pickup_date %}
+                    <div class="k-pickupline">
+                        {% blocktranslate with datum=ctx.pickup_date|date:"l j F" %}Afhalen: {{ datum }}{% endblocktranslate %}
+                        {% if ctx.pickup_time_start %}
+                            &middot; {% blocktranslate with tijd=ctx.pickup_time_start|time:"H:i" %}vanaf {{ tijd }}{% endblocktranslate %}
+                        {% endif %}
+                    </div>
+                {% endif %}
+                <div class="k-receipt">
+                    <div class="k-receipt-head">
+                        <div class="shop">{{ ctx.receipt.bakkerij_naam }}</div>
+                        <div class="meta">
+                            {% blocktranslate with nummer=ctx.receipt.order_number %}Bon {{ nummer }}{% endblocktranslate %}
+                            {% if ctx.receipt.order_date %}&middot; {{ ctx.receipt.order_date|date:"j M Y H:i" }}{% endif %}
+                        </div>
+                    </div>
+                    <div class="k-receipt-lines">
+                        {% for line in ctx.receipt.lines %}
+                            <div class="k-line">
+                                <span><span class="qty">{{ line.quantity }}&times;</span> {{ line.name }}</span>
+                                <span class="amt">&euro; {{ line.line_total }}</span>
+                            </div>
+                        {% endfor %}
+                    </div>
+                    <div class="k-totals">
+                        <div class="t-row">
+                            <span>{% translate "Subtotaal" %}</span>
+                            <span>&euro; {{ ctx.receipt.subtotal_excl }}</span>
+                        </div>
+                        <div class="t-row">
+                            <span>{% translate "Btw" %}</span>
+                            <span>&euro; {{ ctx.receipt.vat }}</span>
+                        </div>
+                        <div class="t-row t-row--total">
+                            <span>{% translate "Totaal" %}</span>
+                            <span>&euro; {{ ctx.receipt.total_incl }}</span>
+                        </div>
+                    </div>
+                    <div class="k-paywidth">
+                        {% translate "Betaald" %} &middot; {{ ctx.paid_method_label }}
+                        {% if ctx.paid_at %}&middot; {{ ctx.paid_at|date:"H:i" }}{% endif %}
+                    </div>
+                </div>
+                <div class="k-mailbon">
+                    {% if ctx.receipt_email %}
+                        <span class="mb-label">{% translate "Bon per e-mail ontvangen?" %}</span>
+                        <div class="mb-sent">
+                            &#10003; {% blocktranslate with adres=ctx.receipt_email %}Je ontvangt de bon in je mailbox ({{ adres }}){% endblocktranslate %}
+                        </div>
+                    {% else %}
+                        <label class="mb-label" for="bon-email">{% translate "Bon per e-mail ontvangen?" %}</label>
+                        <form method="post" novalidate>
+                            {% csrf_token %}
+                            <div class="mb-row">
+                                <input class="k-input{% if mail_form.email.errors %} k-input--error{% endif %}"
+                                       type="email"
+                                       id="bon-email"
+                                       name="email"
+                                       placeholder="{% translate "jouw@email.nl" %}"
+                                       value="{{ mail_form.email.value|default:'' }}">
+                                <button class="k-btn" type="submit">{% translate "Mail mijn bon" %}</button>
+                            </div>
+                            {% if mail_form.email.errors %}
+                                <div class="mb-error">{% translate "Vul een geldig e-mailadres in." %}</div>
+                            {% endif %}
+                        </form>
+                    {% endif %}
+                </div>
+                {% if ctx.review_url %}
+                    <div class="k-actions">
+                        <div class="ka-hint">{% translate "Blij met je aankoop?" %}</div>
+                        <a class="k-btn-outline" href="{{ ctx.review_url }}" rel="noopener">&#9733; {% translate "Laat een review achter" %}</a>
+                    </div>
+                {% endif %}
+                <div class="k-footer">
+                    <span class="shopname">{{ tenant.name|default:"" }}</span>
+                    <br>
+                    {% translate "Je kunt dit scherm sluiten." %}
+                </div>
+            </div>
+            {% include "partials/_video_autoplay.html" %}
+        </body>
+    {% elif ctx.state == "pending" or ctx.state == "pending_slow" %}
+        <body>
+            <div class="k-thanks">
+                <div class="k-spinner" aria-hidden="true"></div>
+                <h1>{% translate "Je betaling wordt verwerkt…" %}</h1>
+                {% if ctx.state == "pending" %}
+                    <p>{% translate "Deze pagina ververst vanzelf zodra de betaling binnen is." %}</p>
+                {% else %}
+                    <p>{% translate "Het duurt langer dan verwacht. Vraag het even aan de medewerker." %}</p>
+                {% endif %}
+            </div>
+        </body>
+    {% elif ctx.state == "failed" %}
+        <body>
+            <div class="k-thanks">
+                {% if ctx.logo_url %}<img class="k-thanks-logo" src="{{ ctx.logo_url }}" alt="">{% endif %}
+                <h1>{% translate "Betaling niet gelukt" %}</h1>
+                <p>{% translate "Vraag aan de kassa om een nieuwe QR-code, of probeer het opnieuw." %}</p>
+            </div>
+        </body>
+    {% elif ctx.state == "not_found" %}
+        <body>
+            <div class="k-thanks">
+                {% if ctx.logo_url %}<img class="k-thanks-logo" src="{{ ctx.logo_url }}" alt="">{% endif %}
+                <h1>{% translate "Deze link is niet (meer) geldig" %}</h1>
+                <p>{% translate "Vraag aan de kassa om een nieuwe QR-code, of neem contact op met de bakkerij." %}</p>
+            </div>
+        </body>
+    {% else %}
+        <body>
+            <div class="k-thanks">
+                {% include "kassa/_success_check.html" with check_class="k-thanks-check" %}
+                <h1>{% translate "Bedankt!" %}</h1>
+                <p>
+                    {% if tenant %}
+                        {% blocktranslate with bakkerij=tenant.name %}Je betaling is ontvangen door {{ bakkerij }}. Je kunt dit scherm sluiten.{% endblocktranslate %}
+                    {% else %}
+                        {% translate "Je betaling is ontvangen. Je kunt dit scherm sluiten." %}
+                    {% endif %}
+                </p>
+            </div>
+        </body>
+    {% endif %}
+</html>

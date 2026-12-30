@@ -1,0 +1,118 @@
+{% extends "webshop/base.html" %}
+{% load i18n static %}
+{% comment %}
+  Self-service ophaalpunt-QR: grab-and-go tap-lijst (Variant B, mockup
+  docs/mockups/ophaalpunt_qr_taplijst_2026-06-14.html). Webshop-gezicht,
+  mobiel-eerst, Safari 14. Catalogus + steppers client-side (Alpine), prijs
+  server-side uit /api/products/. Hergebruikt .field-input + .btn-pay + tokens.
+{% endcomment %}
+{% block title %}
+    {% blocktranslate with bakkerij=tenant_name %}Tik aan wat je meeneemt | {{ bakkerij }}{% endblocktranslate %}
+{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet"
+          href="{% static 'webshop/css/pages/_selfservice_pickup.css' %}?v={{ static_version }}">
+{% endblock %}
+{% block extra_js %}
+    <script src="{% static 'js/webshop/per_variant.js' %}?v={{ static_version }}"></script>
+    {# Wacht op de botcontrole en herkanst één keer; vóór selfservice_pickup.js. #}
+    <script src="{% static 'js/webshop/turnstile-retry.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/selfservice_pickup.js' %}?v={{ static_version }}"></script>
+{% endblock %}
+{% comment %}Kaal grab-and-go: geen webshop-nav of footer (2026-06-14). De eigen
+osp-head is de kop; we extenden base.html alleen voor brandkit-CSS + Alpine.{% endcomment %}
+{% block header %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block main_layout %}
+    {% blocktranslate asvar t_voeg with naam="%(naam)s" %}Voeg {{ naam }} toe{% endblocktranslate %}
+    {% blocktranslate asvar t_minder with naam="%(naam)s" %}Minder {{ naam }}{% endblocktranslate %}
+    {% blocktranslate asvar t_meer with naam="%(naam)s" %}Meer {{ naam }}{% endblocktranslate %}
+    {% translate "per stuk" context "prijs" as t_per_stuk %}
+    {% translate "Nog niets gekozen" as t_niets %}
+    <main id="main" class="osp" x-data="ophaalpunt" x-cloak>
+        <header class="osp-head">
+            <h1 class="osp-title">{% translate "Tik aan wat je meeneemt" %}</h1>
+            <p class="osp-sub">{{ tenant_name }} &middot; {% translate "Ophaalpunt" %}</p>
+        </header>
+        <div class="osp-state" x-show="loading">{% translate "Even laden..." %}</div>
+        <div class="osp-state" x-show="!loading && error" x-cloak>
+            {% translate "Kon het assortiment niet laden. Probeer het opnieuw." %}
+        </div>
+        <div class="osp-state"
+             x-show="!loading && !error && products.length === 0"
+             x-cloak>{% translate "Dit ophaalpunt heeft nog geen producten." %}</div>
+        <div class="osp-list"
+             x-show="!loading && !error && products.length > 0"
+             x-cloak>
+            <template x-for="p in products" :key="p.id">
+                <div class="osp-row"
+                     :class="count(p.id) > 0 ? 'has-count' : ''"
+                     @click="add(p)"
+                     role="button"
+                     tabindex="0"
+                     :aria-label="'{{ t_voeg|escapejs }}'.replace('%(naam)s', function () { return p.name; })">
+                    <div class="osp-thumb">
+                        <template x-if="p.image">
+                            <img :src="p.image" :alt="p.name" loading="lazy">
+                        </template>
+                        <template x-if="!p.image">
+                            <span class="osp-thumb-letter" x-text="thumbLetter(p.name)"></span>
+                        </template>
+                    </div>
+                    <div class="osp-info">
+                        <div class="osp-name" x-text="p.name"></div>
+                        <div class="osp-price"
+                             x-text="formatPrice(p.price) + ' {{ t_per_stuk|escapejs }}'"></div>
+                    </div>
+                    <div class="osp-stepper" :class="count(p.id) > 0 ? 'has-count' : 'zero'">
+                        <button type="button"
+                                class="osp-step"
+                                @click.stop="dec(p.id)"
+                                :aria-label="'{{ t_minder|escapejs }}'.replace('%(naam)s', function () { return p.name; })">
+                            &minus;
+                        </button>
+                        <span class="osp-count" x-text="count(p.id)"></span>
+                        <button type="button"
+                                class="osp-step"
+                                @click.stop="add(p)"
+                                :aria-label="'{{ t_meer|escapejs }}'.replace('%(naam)s', function () { return p.name; })">
+                            +
+                        </button>
+                    </div>
+                </div>
+            </template>
+        </div>
+        <div class="osp-email"
+             x-show="!loading && !error && products.length > 0"
+             x-cloak>
+            <label class="osp-email-label" for="osp-email">{% translate "E-mailadres voor een bonnetje (optioneel)" %}</label>
+            <input class="field-input"
+                   id="osp-email"
+                   type="email"
+                   x-model="email"
+                   placeholder="jouwnaam@voorbeeld.nl"
+                   autocomplete="email"
+                   inputmode="email">
+        </div>
+        <div class="osp-paybar"
+             x-show="!loading && !error && products.length > 0"
+             x-cloak>
+            <div class="osp-paybar-total">
+                <div class="osp-paybar-label">{% translate "Totaal" %}</div>
+                <div class="osp-paybar-amount"
+                     x-text="hasItems ? formatPrice(total) : '{{ t_niets|escapejs }}'"></div>
+            </div>
+            {% include "includes/_turnstile.html" %}
+            <button type="button"
+                    class="btn-pay osp-pay"
+                    :disabled="!hasItems || submitting"
+                    @click="checkout()">
+                <span x-show="!submitting">{% translate "Afrekenen" %}</span>
+                <span x-show="submitting">{% translate "Bezig..." %}</span>
+            </button>
+        </div>
+        <div class="toast" :class="{ 'show': toastVisible }" x-cloak>
+            <span class="osp-toast-check">&#10003;</span><span x-text="toastMessage"></span>
+        </div>
+    </main>
+{% endblock %}

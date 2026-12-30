@@ -1,0 +1,83 @@
+/* Bloemkiezer (docs/features/winkelpaginas.md, "Bloemkiezer"): de winkelpagina's en het venster
+ * in de webshop. Maten volgens de backoffice UI-kit (radius 4/6/8/10, labels 13px, kaart 20px).
+ * Kleuren uit de thema-tokens van de winkelpagina's, met terugval op de webshop-tokens. */
+.bk, .bk-venster {
+    --bk-vlak: var(--thema-surface, var(--color-background-light));
+    --bk-doek: var(--thema-canvas, var(--color-background));
+    --bk-lijn: var(--thema-line, var(--color-border-light));
+    --bk-tekst: var(--thema-ink, var(--color-text));
+    --bk-zacht: var(--thema-ink-soft, var(--color-text-light));
+    --bk-accent: var(--thema-primary, var(--color-accent));
+    --bk-donker: var(--thema-primary-deep, var(--color-text-accent));
+    --bk-op-accent: var(--thema-on-primary, var(--color-text-button));
+    --bk-ui: var(--thema-font-text, var(--font-ui));
+    --bk-kop: var(--thema-font-display, var(--font-heading));
+}
+.bk-eyebrow { display: block; font: 600 11px var(--bk-ui); letter-spacing: .8px; text-transform: uppercase; color: var(--bk-zacht); margin: 0 0 6px; }
+
+.bk-keuzes { list-style: none; margin: 16px 0 24px; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 720px) { .bk-keuzes { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* Keuzetegel: broodfoto bovenin (Keuze.beeld), naam en korte regel eronder; alle tegels even
+   groot en zonder foto een rustig vlak van dezelfde maat (9 nov 2026). */
+.bk-keuze { display: flex; flex-direction: column; height: 100%; width: 100%; padding: 0 0 12px; overflow: hidden; background: var(--bk-vlak); border: 2px solid transparent; border-radius: 10px; text-decoration: none; color: var(--bk-tekst); box-shadow: 0 1px 3px rgba(58, 50, 38, .08); cursor: pointer; font: inherit; text-align: left; transition: transform 150ms, box-shadow 150ms, border-color 150ms; }
+.bk-keuze:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(58, 50, 38, .14); }
+.bk-keuze[aria-pressed="true"] { border-color: var(--bk-accent); }
+.bk-keuze__foto { display: block; width: 100%; height: 96px; margin: 0; object-fit: cover; background: var(--bk-lijn); }
+.bk-keuze__naam { padding: 10px 12px 0; font: 400 16px/1.2 var(--bk-kop); color: var(--bk-tekst); }
+.bk-keuze__kort { padding: 2px 12px 0; font: 400 12px/1.35 var(--bk-ui); color: var(--bk-zacht); }
+@media (prefers-reduced-motion: reduce) { .bk-keuze { transition: none; } .bk-keuze:hover { transform: none; } }
+
+/* Advies (9 nov 2026, "rustiger"): het advies in een vak, daaronder een kopje met het meel
+   en een kopje met de recepten, allebei als tegels. Kopjes als sectielabel (DESIGN_SYSTEM §3). */
+.bk-advies { margin: 18px 0 4px; }
+.bk-advies > * { min-width: 0; }
+.bk-advies__tekst { padding: 16px 18px; background: var(--bk-vlak); border: 1px solid var(--bk-lijn); border-radius: 10px; }
+.bk-advies__kern { margin: 0 0 10px; font: 600 16px/1.5 var(--bk-ui); color: var(--bk-tekst); }
+.bk-advies__waarom { margin: 0; font: 400 14px/1.6 var(--bk-ui); color: var(--bk-tekst); }
+.bk-kop { margin: 22px 0 10px; font: 700 11px var(--bk-ui); letter-spacing: 1.5px; text-transform: uppercase; color: var(--bk-zacht); }
+
+.bk-chips { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.bk-chips a { display: inline-flex; align-items: center; min-height: 32px; padding: 4px 12px; background: var(--bk-vlak); border: 1px solid var(--bk-lijn); border-radius: 6px; font: 500 13px var(--bk-ui); color: var(--bk-tekst); text-decoration: none; }
+.bk-chips a:hover { border-color: var(--bk-accent); }
+
+.bk-prods, .bk-recepten { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.bk-prod__link, .bk-recept { display: flex; flex-direction: column; height: 100%; background: var(--bk-vlak); border: 1px solid var(--bk-lijn); border-radius: 10px; overflow: hidden; text-decoration: none; color: var(--bk-tekst); box-shadow: 0 1px 3px rgba(58, 50, 38, .06); transition: transform 150ms, box-shadow 150ms, border-color 150ms; }
+.bk-prod__link:hover, .bk-recept:hover { transform: translateY(-2px); border-color: var(--bk-accent); box-shadow: 0 6px 20px rgba(58, 50, 38, .12); }
+.bk-prod__link img, .bk-prod__leeg, .bk-recept img, .bk-recept__leeg { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--bk-lijn); }
+.bk-prod__naam, .bk-recept__naam { padding: 10px 12px 0; font: 600 13px/1.35 var(--bk-ui); }
+.bk-recept__naam { padding-bottom: 12px; }
+.bk-prod__prijs { padding: 4px 12px 12px; font: 600 13px var(--bk-ui); color: var(--bk-donker); font-variant-numeric: tabular-nums; }
+.bk-leeg { margin: 0; padding: 16px; border: 1px dashed var(--bk-lijn); border-radius: 10px; font: 400 14px var(--bk-ui); color: var(--bk-zacht); }
+@media (prefers-reduced-motion: reduce) { .bk-prod__link, .bk-recept { transition: none; } .bk-prod__link:hover, .bk-recept:hover { transform: none; } }
+
+/* Webshop: knopje en venster. */
+/* Knopje (9 nov 2026, variant "opmaak C, tekst B"): zwevend wit vlak met gouden rand,
+   ronde meelfoto met gouden ring, klein label boven de vraag. Schaduw volgens DESIGN_SYSTEM
+   "Floating"; geen emoji in UI-tekst. Staat de cookiebalk open, dan schuift het knopje erboven
+   (--bk-onder, gezet door bloemkiezer.js). */
+.bk-knop { position: fixed; left: 24px; bottom: calc(24px + var(--bk-onder, 0px)); z-index: 50; display: inline-flex; align-items: center; gap: 12px; min-height: 58px; padding: 6px 22px 6px 6px; border: 2px solid var(--color-button); border-radius: 16px; background: var(--color-surface); color: var(--color-text); box-shadow: 0 8px 28px rgba(0, 0, 0, .2); cursor: pointer; text-align: left; transition: transform 150ms, box-shadow 150ms; }
+.bk-knop:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(0, 0, 0, .22); }
+.bk-knop__foto { display: block; flex: none; width: 46px; height: 46px; border-radius: 50%; object-fit: cover; border: 2px solid var(--color-button); }
+.bk-knop__tekst { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; }
+.bk-knop__label { font: 800 12px var(--font-ui, inherit); letter-spacing: .08em; text-transform: uppercase; color: var(--color-text); }
+.bk-knop__vraag { font: 400 15px var(--font-heading, inherit); color: var(--color-text); }
+@media (max-width: 768px) { .bk-knop { left: 16px; bottom: calc(16px + var(--bk-onder, 0px)); min-height: 52px; padding: 5px 16px 5px 5px; gap: 10px; } .bk-knop__foto { width: 40px; height: 40px; } .bk-knop__vraag { font-size: 14px; } }
+.bk-venster { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: flex-end; justify-content: center; background: rgba(30, 25, 18, .45); }
+@media (min-width: 720px) { .bk-venster { align-items: center; padding: 24px; } }
+.bk-venster__kaart { position: relative; width: 100%; max-width: 820px; max-height: 92vh; overflow-y: auto; -webkit-overflow-scrolling: touch; background: var(--bk-doek); border-radius: 10px 10px 0 0; padding: 20px; box-shadow: 0 12px 40px rgba(0, 0, 0, .2); }
+@media (min-width: 720px) { .bk-venster__kaart { border-radius: 10px; padding: 24px; } }
+.bk-venster__kop { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.bk-venster__titel { margin: 0; font: 700 22px var(--bk-kop); color: var(--bk-tekst); }
+.bk-venster__sluit { flex: none; width: 44px; height: 44px; border: 1px solid var(--bk-lijn); border-radius: 8px; background: var(--bk-vlak); color: var(--bk-tekst); font-size: 22px; line-height: 1; cursor: pointer; }
+.bk-venster .bk-keuzes { margin: 12px 0 0; }
+.bk-venster__voet { margin: 16px 0 0; font: 400 12px var(--bk-ui); color: var(--bk-zacht); }
+.bk-venster__voet a { color: var(--bk-donker); }
+.bk-venster[hidden], .bk-venster [hidden] { display: none !important; }
+
+/* Verkooppunten (zelfde kit). */
+.vp-lijst { list-style: none; margin: 16px 0 32px; padding: 0; display: grid; gap: 12px; }
+@media (min-width: 720px) { .vp-lijst { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.vp { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; background: var(--bk-vlak); border: 1px solid var(--bk-lijn); border-radius: 10px; box-shadow: 0 1px 3px rgba(58, 50, 38, .04); min-width: 0; }
+.vp__kop h3 { margin: 0; font: 600 16px var(--bk-ui); color: var(--bk-tekst); }
+.vp__plaats { font: 400 12px var(--bk-ui); color: var(--bk-zacht); }
+.vp__site { font: 500 13px var(--bk-ui); color: var(--bk-donker); }

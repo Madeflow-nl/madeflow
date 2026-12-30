@@ -1,0 +1,8 @@
+{% extends "settings/wizard/boekhouder/_base.html" %}
+{% load i18n %}
+{% block page_title %}
+    {% translate "Code werkt niet meer" %}
+{% endblock %}
+{% block page_body %}
+    <p class="sw-lead">{% translate "Deze code is verlopen of al gebruikt. Vraag je klant om een nieuwe." %}</p>
+{% endblock %}

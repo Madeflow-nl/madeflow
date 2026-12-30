@@ -1,0 +1,94 @@
+{% extends "emails/base_email.html" %}
+{% load i18n mail_taal %}
+{# Beoordelingsmail in de mailtaal (77T015); productnaam is eigen inhoud; context: voornaam, rating_product. #}
+{% block preheader %}
+    {% mailtaal %}
+        {% blocktranslate trimmed context "preheader" with product=rating_product.product_name %}
+            Hoe vond je je {{ product }}? Laat het ons weten!
+        {% endblocktranslate %}
+    {% endmailtaal %}
+{% endblock %}
+{% block content %}
+    {% mailtaal %}
+        {% blocktranslate asvar t_hoi with naam=voornaam %}Hoi {{ naam }},{% endblocktranslate %}
+        {% blocktranslate asvar t_werd_je with product=rating_product.product_name %}Werd je 🤩 van je {{ product }}?{% endblocktranslate %}
+        {% blocktranslate asvar t_hoe_vond with product=rating_product.product_name %}Hoe vond je je {{ product }}?{% endblocktranslate %}
+        {% translate "Eén klik, klaar!" as t_een_klik %}
+    {% endmailtaal %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">{{ t_hoi }}</h2>
+    <p style="margin: 0 0 24px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ t_werd_je }}</p>
+    <table role="presentation"
+           width="320"
+           cellspacing="0"
+           cellpadding="0"
+           border="0"
+           align="center"
+           style="margin: 0 auto 16px auto;
+                  border: 1px solid {{ accent }};
+                  border-radius: 8px;
+                  background-color: {{ bg }};
+                  overflow: hidden;
+                  max-width: 100%">
+        <tr>
+            <td style="padding: 12px 20px;
+                       background-color: {{ accent }};
+                       font-family: {{ font_body }};
+                       font-size: 11px;
+                       font-weight: 700;
+                       letter-spacing: 0.05em;
+                       text-transform: uppercase;
+                       color: {{ button_text }};
+                       text-align: center">{{ t_hoe_vond }}</td>
+        </tr>
+        <tr>
+            <td align="center"
+                style="padding: 16px 12px 8px 12px;
+                       font-family: {{ font_body }};
+                       font-size: 13px;
+                       font-weight: 700;
+                       color: {{ text_light }}">{{ t_een_klik }}</td>
+        </tr>
+        <tr>
+            <td align="center" style="padding: 4px 12px 16px 12px">
+                <table role="presentation"
+                       cellspacing="0"
+                       cellpadding="0"
+                       border="0"
+                       align="center">
+                    <tr>
+                        {% for item in rating_product.rating_items %}
+                            <td align="center" style="padding: 0 3px">
+                                <a href="{{ item.url }}"
+                                   style="display: inline-block;
+                                          width: 44px;
+                                          height: 44px;
+                                          line-height: 44px;
+                                          text-align: center;
+                                          text-decoration: none;
+                                          border: 1px solid {{ border_light }};
+                                          border-radius: 8px;
+                                          background-color: {{ bg_light }};
+                                          font-size: 24px">{{ item.emoji }}</a>
+                            </td>
+                        {% endfor %}
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+{% endblock %}
+{% block extra_content %}
+    {% mailtaal %}
+        {% translate "Niet helemaal tevreden?" as t_niet_tevreden %}
+        {% translate "We lossen het graag op!" as t_oplossen %}
+    {% endmailtaal %}
+    {% include "emails/components/_contact_block.html" with contact_header=t_niet_tevreden contact_subtitle=t_oplossen %}
+{% endblock %}

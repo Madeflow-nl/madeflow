@@ -1,0 +1,125 @@
+{% extends "webshop/base.html" %}
+{% load i18n static %}
+{% comment %}
+Herroepen in twee stappen (docs/features/herroeping.md, art. 6:230oa BW). Geen orderdata in
+de markup: stap 1 zoekt op via /api/herroepen/opzoeken/, stap 2 bevestigt via
+/api/herroepen/bevestigen/. Alle staten staan hier, herroepen.js toont er één.
+UI-anker: docs/mockups/herroepingsknop-recon.html (schermen a, b, c). Rustig en neutraal:
+geen ontmoedigende tekst.
+{% endcomment %}
+{% block title %}
+    {% translate "Bestelling herroepen" %}
+{% endblock %}
+{% block meta_tags %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet"
+          href="{% static 'webshop/css/pages/_herroepen.css' %}?v={{ static_version }}">
+{% endblock %}
+{% block content %}
+    <section class="herroepen" data-herroepen>
+        <noscript>
+            <p class="herroepen-tekst">
+                {% translate "Zet JavaScript aan om hier te herroepen. Lukt dat niet, mail de bakkerij dan met je naam, je bestelnummer en wat je wilt herroepen." %}
+            </p>
+        </noscript>
+        <form data-stap="opzoeken" class="herroepen-form" novalidate>
+            <h1 class="herroepen-titel" tabindex="-1">{% translate "Bestelling herroepen" %}</h1>
+            <p class="herroepen-tekst">
+                {% translate "Je mag binnen 14 dagen na ontvangst van je bestelling afzien van de koop, zonder een reden te geven. Vul je gegevens in, dan zoeken we je bestelling op." %}
+            </p>
+            <div class="field">
+                <label class="field-label" for="herroepen-naam">{% translate "Je naam" %}</label>
+                <input id="herroepen-naam"
+                       class="field-input"
+                       name="naam"
+                       type="text"
+                       autocomplete="name"
+                       maxlength="200"
+                       required
+                       value="{{ naam }}">
+            </div>
+            <div class="field">
+                <label class="field-label" for="herroepen-email">{% translate "E-mailadres van je bestelling" %}</label>
+                <input id="herroepen-email"
+                       class="field-input"
+                       name="email"
+                       type="email"
+                       autocomplete="email"
+                       maxlength="254"
+                       required
+                       value="{{ email }}">
+            </div>
+            <div class="field">
+                <label class="field-label" for="herroepen-nummer">{% translate "Bestelnummer" %}</label>
+                <input id="herroepen-nummer"
+                       class="field-input"
+                       name="bestelnummer"
+                       type="text"
+                       autocomplete="off"
+                       maxlength="30"
+                       required
+                       aria-describedby="herroepen-nummer-hint"
+                       value="{{ bestelnummer }}">
+                <p class="herroepen-hint" id="herroepen-nummer-hint">{% translate "Staat in je bevestigingsmail." %}</p>
+            </div>
+            {% include "includes/_turnstile.html" %}
+            <p class="retour-fout" data-fout aria-live="polite"></p>
+            <button class="btn-pay" type="submit" data-knop>{% translate "Verder" %}</button>
+        </form>
+        <form data-stap="kiezen" class="herroepen-form" hidden novalidate>
+            <p class="herroepen-kicker">{% translate "Stap 2 van 2" %}</p>
+            <h2 class="herroepen-titel" tabindex="-1">{% translate "Wat wil je herroepen?" %}</h2>
+            <p class="herroepen-hint" data-bestelling></p>
+            <label class="retour-vink herroepen-hele">
+                <input type="checkbox" data-hele checked>
+                <span>{% translate "De hele bestelling" %}</span>
+            </label>
+            <div data-regels></div>
+            <div class="field">
+                <label class="field-label" for="herroepen-toelichting">
+                    {% translate "Wil je iets kwijt?" %} <span class="field-optional">{% translate "(niet verplicht)" %}</span>
+                </label>
+                <textarea id="herroepen-toelichting"
+                          class="field-input"
+                          name="toelichting"
+                          rows="3"
+                          maxlength="1000"></textarea>
+                <p class="herroepen-hint">{% translate "Je hoeft geen reden te geven." %}</p>
+            </div>
+            <p class="retour-fout" data-fout aria-live="polite"></p>
+            <button class="btn-pay" type="submit" data-knop>{% translate "Herroeping bevestigen" %}</button>
+            <button class="herroepen-terug" type="button" data-terug>{% translate "Terug" %}</button>
+        </form>
+        <div data-stap="niets" hidden>
+            <h2 class="herroepen-titel" tabindex="-1">{% translate "Niets meer te herroepen" %}</h2>
+            <p class="herroepen-tekst">
+                {% translate "Bij deze bestelling is er niets meer dat je kunt herroepen. Producten zonder bedenktijd, zoals levende desem, of producten die je al herroepen hebt, staan hieronder." %}
+            </p>
+            <div data-regels-niets></div>
+            <button class="herroepen-terug" type="button" data-terug>{% translate "Terug" %}</button>
+        </div>
+        <div data-stap="ontvangen" hidden>
+            <h2 class="herroepen-titel" tabindex="-1">{% translate "Je herroeping is ontvangen" %}</h2>
+            <p class="herroepen-tekst">
+                {% blocktranslate trimmed with tijdstip='<strong data-ontvangen></strong>' %}
+                Ontvangen op {{ tijdstip }}.
+            {% endblocktranslate %}
+            <span data-ontvangen-bestelling></span>
+            {% translate "We hebben je ook een mail gestuurd met dit tijdstip. Bewaar die mail: hij is je bewijs." %}
+        </p>
+        <p class="herroepen-tekst" data-volgende="voor" hidden>
+            {% translate "Je bestelling was nog niet verzonden. We sturen niets van wat je herroepen hebt en betalen je dat terug." %}
+        </p>
+        <p class="herroepen-tekst" data-volgende="retour" hidden>
+            {% translate "In de mail staat een link om het retourlabel te betalen. Je krijgt het aankoopbedrag terug zodra je pakket bij ons is." %}
+        </p>
+        <p class="herroepen-tekst" data-volgende="contact" hidden>
+            {% translate "De bakkerij neemt contact met je op over het terugsturen. Je krijgt het aankoopbedrag terug zodra je pakket bij ons is." %}
+        </p>
+    </div>
+</section>
+{% endblock %}
+{% block extra_js %}
+    <script src="{% static 'js/webshop/turnstile-retry.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/herroepen.js' %}?v={{ static_version }}"></script>
+{% endblock %}

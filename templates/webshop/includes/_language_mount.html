@@ -1,0 +1,8 @@
+{% load static %}
+{# Koppelt het vlaggetje aan de gedeelde controller; gedeeld door webshop- en themabasis. #}
+<script type="module">
+    import { createLanguagePreference } from "{% static 'js/language-preference.js' %}";
+    import { saveLanguagePreference } from "{% static 'js/language-transport.js' %}";
+    import { mountLanguageSelector } from "{% static 'js/webshop/language-selector.js' %}";
+    mountLanguageSelector(createLanguagePreference, saveLanguagePreference);
+</script>

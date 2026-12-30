@@ -1,0 +1,30 @@
+{% load i18n mail_taal %}
+{% comment %}
+"Let op"-kader voor de betaalverzoek-mail: verschijnt alleen als de tenant de
+instelling "bestelling pas verwerken na betaling" aan heeft staan
+(settle_after_payment). Gele stijl via de brand-tokens warning / warning_tint.
+{% endcomment %}
+<table role="presentation"
+       cellpadding="0"
+       cellspacing="0"
+       width="100%"
+       style="margin: 0 0 24px 0">
+    <tr>
+        <td style="background-color: {{ warning_tint }};
+                   border-left: 4px solid {{ warning }};
+                   border-radius: 6px;
+                   padding: 14px 16px">
+            <p style="margin: 0;
+                      font-family: {{ font_body }};
+                      font-size: 14px;
+                      line-height: 1.6;
+                      color: {{ text }}">
+                {% mailtaal %}
+                    {% blocktranslate trimmed with kleur=text %}
+                        <strong style="color: {{ kleur }}">Let op:</strong> je bestelling staat pas definitief vast zodra we je betaling hebben ontvangen.
+                    {% endblocktranslate %}
+                {% endmailtaal %}
+            </p>
+        </td>
+    </tr>
+</table>

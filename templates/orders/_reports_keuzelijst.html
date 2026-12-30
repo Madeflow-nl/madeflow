@@ -1,0 +1,56 @@
+{% load i18n %}
+{# Rapport per keuzelijst (PLAN_KEUZELIJSTEN COMMIT_31, ADR-0025 Regel 3). #}
+<template x-if="activeTab === 'keuzelijst'">
+    <div>
+        <template x-if="!keuzeRapport">
+            <p class="form-hint">{% translate "Nog geen keuzelijsten. Maak er een onder Producten, tab Keuzelijsten." %}</p>
+        </template>
+        <template x-if="keuzeRapport">
+            <div>
+                <table class="desktop-table">
+                    <thead>
+                        <tr>
+                            <th>{% translate "Keuze" %}</th>
+                            <th class="text-right">{% translate "Aantal" %}</th>
+                            <th class="text-right">{% translate "Som getallen" %}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <template x-for="rij in keuzeRapport.rijen" :key="rij.naam">
+                            <tr>
+                                <td x-text="rij.naam"></td>
+                                <td class="text-right" x-text="rij.aantal"></td>
+                                <td class="text-right" x-text="rij.getal_som || ''"></td>
+                            </tr>
+                        </template>
+                        <tr x-show="keuzeRapport.rijen.length === 0">
+                            <td colspan="3">{% translate "In deze periode niet gekozen." %}</td>
+                        </tr>
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td>{% translate "Bestellingen met deze lijst" %}</td>
+                            <td class="text-right" x-text="keuzeRapport.bestellingen"></td>
+                            <td class="text-right" x-text="keuzeRapport.som_getallen || ''"></td>
+                        </tr>
+                        <tr>
+                            <td>{% translate "Omzet van die bestellingen (incl. btw)" %}</td>
+                            <td></td>
+                            <td class="text-right"
+                                x-text="'€ ' + String(keuzeRapport.omzet).replace('.', ',')"></td>
+                        </tr>
+                        <tr x-show="keuzeRapport.omzet_per_eenheid">
+                            <td>
+                                <strong>{% translate "Omzet per eenheid (bij Personen: per gast)" %}</strong>
+                            </td>
+                            <td></td>
+                            <td class="text-right">
+                                <strong x-text="'€ ' + String(keuzeRapport.omzet_per_eenheid || '').replace('.', ',')"></strong>
+                            </td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </template>
+    </div>
+</template>

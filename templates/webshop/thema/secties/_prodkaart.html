@@ -1,0 +1,32 @@
+{% load i18n static core_tags %}
+{% comment %}
+Kleine productkaart: foto, naam, prijs met de inhoud erachter ("€ 3,50 1 kg"), of "prijs
+volgt", met het EU-biologo bij een biologisch product. Gedeeld door "Net binnen" en de keuze met portret.
+{% endcomment %}
+<a class="nieuw-prod"
+   href="{% url 'shop-products' %}?product={{ product.id }}">
+    {% if product.foto_klein or product.image %}
+        <img class="nieuw-prod__img"
+             src="{{ product.foto_klein|default:product.image.url }}"
+             alt=""
+             loading="lazy">
+    {% else %}
+        <span class="nieuw-prod__img nieuw-prod__img--leeg"></span>
+    {% endif %}
+    <span class="nieuw-prod__naam">{{ product.name }}</span>
+    {% if product.retail_price %}
+        <span class="nieuw-prod__prijs">
+            {% if product.biologisch and brandkit.keurmerk_aan %}
+                <img class="nieuw-prod__bio"
+                     src="{% static 'img/eu-biologo.jpg' %}"
+                     alt="EU-biologo"
+                     width="21"
+                     height="14">
+            {% endif %}
+            {{ product.retail_price|bedrag }}
+            {% if product.weight_display %}<small>{{ product.weight_display }}</small>{% endif %}
+        </span>
+    {% else %}
+        <span class="nieuw-prod__prijs nieuw-prod__prijs--volgt">{% translate "prijs volgt" %}</span>
+    {% endif %}
+</a>

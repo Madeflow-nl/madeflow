@@ -1,0 +1,126 @@
+{% load i18n %}
+{% translate "€ 50 p.p. (leeg = gratis)" as t_prijs_voorbeeld %}
+{% comment %}Velden voor aanmaken/bewerken van een agenda-item. item=None voor nieuw.{% endcomment %}
+<div class="form-row">
+    <div class="form-group">
+        <label class="form-label" for="{{ prefix }}_title">{% translate "Titel" %}</label>
+        <input type="text"
+               id="{{ prefix }}_title"
+               name="title"
+               class="form-input"
+               maxlength="120"
+               value="{{ item.title|default:'' }}"
+               placeholder="Lunch tussen de paarden"
+               required>
+    </div>
+    <div class="form-group">
+        <label class="form-label" for="{{ prefix }}_subtitle">{% translate "Ondertitel" %}</label>
+        <input type="text"
+               id="{{ prefix }}_subtitle"
+               name="subtitle"
+               class="form-input"
+               maxlength="160"
+               value="{{ item.subtitle|default:'' }}"
+               placeholder="Ten bate van Stichting Voorbeeld">
+    </div>
+</div>
+<div class="form-row">
+    <div class="form-group">
+        <label class="form-label" for="{{ prefix }}_date">{% translate "Datum" %}</label>
+        <input type="date"
+               id="{{ prefix }}_date"
+               name="date"
+               class="form-input"
+               value="{{ item.date|date:'Y-m-d' }}"
+               required>
+    </div>
+    <div class="form-group">
+        <label class="form-label" for="{{ prefix }}_time">{% translate "Tijd" %}</label>
+        <input type="text"
+               id="{{ prefix }}_time"
+               name="time_text"
+               class="form-input"
+               maxlength="40"
+               value="{{ item.time_text|default:'' }}"
+               placeholder="14:00 – 16:00">
+    </div>
+</div>
+<div class="form-row">
+    <div class="form-group">
+        <label class="form-label" for="{{ prefix }}_price">{% translate "Prijs" %}</label>
+        <input type="text"
+               id="{{ prefix }}_price"
+               name="price_text"
+               class="form-input"
+               maxlength="80"
+               value="{{ item.price_text|default:'' }}"
+               placeholder="{{ t_prijs_voorbeeld }}">
+    </div>
+    <div class="form-group">
+        <label class="form-label" for="{{ prefix }}_organizer">{% translate "Organisator" %}</label>
+        <input type="text"
+               id="{{ prefix }}_organizer"
+               name="organizer"
+               class="form-input"
+               maxlength="80"
+               value="{{ item.organizer|default:'' }}"
+               placeholder="Anna de Boer">
+    </div>
+</div>
+<div class="form-group">
+    <label class="form-label" for="{{ prefix }}_summary">{% translate "Samenvatting" %}</label>
+    <textarea id="{{ prefix }}_summary"
+              name="summary"
+              class="form-textarea"
+              rows="2"
+              maxlength="600"
+              placeholder="{% translate "Eén of twee zinnen voor het overzicht." %}">{{ item.summary|default:'' }}</textarea>
+</div>
+<div class="form-group">
+    <label class="form-label" for="{{ prefix }}_description">{% translate "Volledige tekst" %}</label>
+    <textarea id="{{ prefix }}_description"
+              name="description"
+              class="form-textarea"
+              rows="6"
+              maxlength="8000"
+              placeholder="{% translate "Een lege regel begint een nieuwe alinea." %}">{{ item.description|default:'' }}</textarea>
+</div>
+{% if item %}
+    {% with iid=item.pk|stringformat:"s" %}
+        {% include "components/_image_upload_field.html" with field_name="image" label=_("Foto of poster") current_image=item.image input_id="agenda_image_"|add:iid %}
+    {% endwith %}
+{% else %}
+    {% include "components/_image_upload_field.html" with field_name="image" label=_("Foto of poster") input_id="agenda_image_new" hint=_("Optioneel, max 5 MB. Wordt automatisch verkleind.") %}
+{% endif %}
+<div class="form-row">
+    <div class="form-group">
+        <label class="form-label" for="{{ prefix }}_action_label">{% translate "Knoptekst" %}</label>
+        <input type="text"
+               id="{{ prefix }}_action_label"
+               name="action_label"
+               class="form-input"
+               maxlength="40"
+               value="{{ item.action_label|default:'' }}"
+               placeholder="Aanmelden">
+    </div>
+    <div class="form-group">
+        <label class="form-label" for="{{ prefix }}_action_url">{% translate "Link achter de knop" %}</label>
+        <input type="text"
+               id="{{ prefix }}_action_url"
+               name="action_url"
+               class="form-input"
+               maxlength="500"
+               value="{{ item.action_url|default:'' }}"
+               placeholder="{% translate "https://bakkerij.example/lunch/ of mailto:info@bakkerij.example" %}">
+        <span class="form-hint">{% translate "Begint met https://, /, mailto: of tel:. Leeg = geen knop." %}</span>
+    </div>
+</div>
+<div class="form-group">
+    <label class="toggle {% if item is None or item.is_published %}on{% endif %}">
+        <input type="checkbox"
+               name="is_published"
+               {% if item is None or item.is_published %}checked{% endif %}>
+        <span class="toggle-knob"></span>
+        <span class="toggle-label">{% translate "Gepubliceerd op de website" %}</span>
+    </label>
+</div>

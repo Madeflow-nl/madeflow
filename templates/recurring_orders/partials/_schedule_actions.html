@@ -1,0 +1,31 @@
+{% comment %}
+De acties op één vaste bestelling. Welke acties er gelden komt uit
+``schedule_actions`` (recurring_orders/services/schedule_state.py): dit is de
+enige plek die de knoppen tekent én aan hun handler koppelt, zodat het
+kebab-menu op de rij en de knoppenbalk in het paneel nooit uit elkaar lopen.
+De handlers (openPaymentPanel, resendInvite, openPause, confirmStop) komen uit
+de gedeelde recurringList()-component (static/js/webshop/recurring.js);
+openWijzig uit recurringOverview() (static/js/recurring-list.js).
+
+Verwacht in context:
+    schedule     - OrderSchedule
+    actions      - tuple van ScheduleAction (key, label, danger)
+    variant      - "bar" (knoppenbalk in het paneel) of "menu" (kebab op de rij)
+    payment_code - de huidige betaalwijze-code, voor het betaalwijze-paneel
+{% endcomment %}
+{% for actie in actions %}
+    <button type="button"
+            class="{% if variant == 'menu' %}orders-row-menu-item{% if actie.danger %} is-danger{% endif %}{% else %}bo-btn {% if actie.danger %}bo-btn-danger{% elif forloop.first %}bo-btn-primary{% else %}bo-btn-secondary{% endif %}{% endif %}"
+            data-action="{{ actie.key }}"
+            {% if actie.key == "edit" %} @click="openWijzig({{ schedule.id }}){% if variant == 'menu' %}; openMenuId = null{% endif %}
+            "
+            {% elif actie.key == "payment" %}
+            @click="openPaymentPanel({{ schedule.id }}, '{{ payment_code }}'){% if variant == 'menu' %}; openMenuId = null{% endif %} "
+            {% elif actie.key == "resend_invite" %}
+            @click="resendInvite({{ schedule.id }}){% if variant == 'menu' %}; openMenuId = null{% endif %}"
+            {% elif actie.key == "pause" %}
+            @click="openPause({{ schedule.id }}){% if variant == 'menu' %}; openMenuId = null{% endif %}"
+            {% elif actie.key == "stop" %}
+            @click="confirmStop({{ schedule.id }}){% if variant == 'menu' %}; openMenuId = null{% endif %}"
+            {% endif %}>{{ actie.label }}</button>
+{% endfor %}

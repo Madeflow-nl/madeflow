@@ -1,0 +1,138 @@
+{% extends "emails/base_email.html" %}
+{# Boekhoudwizard: de bakkerij vraagt haar boekhouder om ontbrekende rechten in het pakket. #}
+{# Opbouw (2 dec 2026, eigenaar: "die mail is nog lelijk"): banner, korte kop, de rechten in een #}
+{# kader, drie genummerde stappen en een groet. Geen link en geen persoonsgegevens. #}
+{% block email_footer_actions %}{% endblock %}
+{% block email_footer_reason %}
+    Je ontvangt deze e-mail omdat {{ bakkerij_naam }} je vraagt rechten te zetten in {{ package }}.
+{% endblock %}
+{% block preheader %}{{ preheader }}{% endblock %}
+{% block status_banner %}
+    {% if missing|length == 1 %}
+        {% include "emails/components/_status_banner.html" with banner_text="Er ontbreekt 1 recht in "|add:package banner_color=warning banner_tint=warning_tint %}
+    {% else %}
+        {% with aantal=missing|length|stringformat:"s" %}
+            {% include "emails/components/_status_banner.html" with banner_text="Er ontbreken "|add:aantal|add:" rechten in "|add:package banner_color=warning banner_tint=warning_tint %}
+        {% endwith %}
+    {% endif %}
+{% endblock %}
+{% block content %}
+    <h2 style="margin: 0 0 12px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               line-height: 1.3;
+               color: {{ text_accent }}">Even je hulp bij {{ package }}</h2>
+    <p style="margin: 0 0 6px 0;
+              font-family: {{ font_body }};
+              font-size: 11px;
+              font-weight: 700;
+              letter-spacing: 0.08em;
+              text-transform: uppercase;
+              color: {{ text_light }}">Waarom krijg je deze mail?</p>
+    <p style="margin: 0 0 18px 0;
+              font-family: {{ font_body }};
+              font-size: 15px;
+              line-height: 1.6;
+              color: {{ text }}">
+        <strong>{{ bakkerij_naam }}</strong> heeft jou opgegeven als boekhouder en koppelt {{ package }} aan MadeFlow, zodat de dagomzet, facturen en betalingen elke nacht vanzelf in de administratie komen.
+    </p>
+    <p style="margin: 0 0 6px 0;
+              font-family: {{ font_body }};
+              font-size: 11px;
+              font-weight: 700;
+              letter-spacing: 0.08em;
+              text-transform: uppercase;
+              color: {{ text_light }}">Wat is de bedoeling?</p>
+    <p style="margin: 0 0 18px 0;
+              font-family: {{ font_body }};
+              font-size: 15px;
+              line-height: 1.6;
+              color: {{ text }}">
+        Dat de gebruiker waarmee is gekoppeld de rechten krijgt die daarvoor nodig zijn. Nu mag die gebruiker nog niet alles; daarna loopt het vanzelf.
+    </p>
+    <table role="presentation"
+           width="100%"
+           cellspacing="0"
+           cellpadding="0"
+           border="0"
+           style="margin: 0 0 24px 0;
+                  border: 1px solid {{ border_light }};
+                  border-radius: 8px">
+        <tr>
+            <td style="padding: 12px 20px 4px 20px;
+                       font-family: {{ font_body }};
+                       font-size: 11px;
+                       font-weight: 700;
+                       letter-spacing: 0.08em;
+                       text-transform: uppercase;
+                       color: {{ text_light }}">Deze rechten ontbreken</td>
+        </tr>
+        {% for label in missing %}
+            <tr>
+                <td style="padding: 10px 20px;
+                           {% if not forloop.last %}border-bottom: 1px solid {{ border_light }};{% endif %} font-family: {{ font_body }};
+                           font-size: 15px;
+                           font-weight: 600;
+                           color: {{ text }}">{{ label }}</td>
+            </tr>
+        {% endfor %}
+    </table>
+    <p style="margin: 0 0 12px 0;
+              font-family: {{ font_body }};
+              font-size: 11px;
+              font-weight: 700;
+              letter-spacing: 0.08em;
+              text-transform: uppercase;
+              color: {{ text_light }}">Zo zet je ze</p>
+    <table role="presentation"
+           width="100%"
+           cellspacing="0"
+           cellpadding="0"
+           border="0"
+           style="margin: 0 0 20px 0">
+        {% for stap in "123" %}
+            <tr>
+                <td width="36"
+                    style="width: 36px;
+                           padding: 0 0 12px 0;
+                           vertical-align: top">
+                    <div style="width: 24px;
+                                height: 24px;
+                                border-radius: 12px;
+                                background-color: {{ accent }};
+                                color: #ffffff;
+                                font-family: {{ font_body }};
+                                font-size: 13px;
+                                font-weight: 700;
+                                line-height: 24px;
+                                text-align: center">{{ stap }}</div>
+                </td>
+                <td style="padding: 2px 0 12px 0;
+                           font-family: {{ font_body }};
+                           font-size: 15px;
+                           line-height: 1.5;
+                           color: {{ text }}">
+                    {% if stap == "1" %}
+                        Open in {{ package }} de gebruiker waarmee de koppeling is gemaakt.
+                    {% elif stap == "2" %}
+                        Zet bij de rollen van die gebruiker de rechten hierboven aan. MadeFlow kan dat niet zelf.
+                    {% else %}
+                        Laat {{ bakkerij_naam }} weten dat het klaar is. Die controleert het opnieuw en dan loopt de koppeling.
+                    {% endif %}
+                </td>
+            </tr>
+        {% endfor %}
+    </table>
+{% endblock %}
+{% block extra_content %}
+    <p style="margin: 0;
+              font-family: {{ font_body }};
+              font-size: 15px;
+              line-height: 1.6;
+              color: {{ text }}">
+        Alvast bedankt,
+        <br>
+        <strong>{{ bakkerij_naam }}</strong>
+    </p>
+{% endblock %}

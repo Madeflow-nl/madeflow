@@ -1,0 +1,100 @@
+{# Per pakket wat er geboekt is, en apart "zelf boeken" (COMMIT_6e, mockup deel E "Daarna"). #}
+{% load i18n %}
+{% if overview.any %}
+    <style>
+.dc-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 0 0 16px; }
+.dc-fact { background: var(--color-background-dark); border-radius: var(--radius-xs); padding: 12px 14px; font-size: 13px; color: var(--color-text-light); }
+.dc-fact b { display: block; font-size: 15px; color: var(--color-text); margin: 2px 0; }
+.dc-fact-counts { font-variant-numeric: tabular-nums; color: var(--color-text); }
+.dc-selfbook { margin: 0 0 16px; }
+.dc-selfbook h2 { font-size: 15px; margin: 0 0 4px; }
+.dc-selfbook p { margin: 0; font-size: 14px; }
+.dc-selfbook ul { margin: 8px 0 0; padding-left: 20px; font-size: 14px; }
+    </style>
+    {% if overview.packages %}
+        <div class="dc-facts" data-testid="pakketten">
+            {% for p in overview.packages %}
+                <div class="dc-fact">
+                    {% with eerste=p.first|date laatste=p.last|date %}
+                        {% blocktranslate trimmed %}
+                            {{ eerste }} tot en met {{ laatste }}
+                        {% endblocktranslate %}
+                    {% endwith %}
+                    <b>{{ p.label }}</b>
+                    <div class="dc-fact-counts">
+                        {% blocktranslate trimmed count n=p.days %}
+                            {{ n }} dag geboekt
+                        {% plural %}
+                            {{ n }} dagen geboekt
+                        {% endblocktranslate %}
+                        ·
+                        {% blocktranslate trimmed count n=p.invoices %}
+                            {{ n }} factuur geboekt
+                        {% plural %}
+                            {{ n }} facturen geboekt
+                        {% endblocktranslate %}
+                    </div>
+                    {% if p.coupled and p.checks %}
+                        {% translate "Gekoppeld: MadeFlow boekt hier en controleert elke nacht." %}
+                    {% elif p.coupled %}
+                        {% translate "Gekoppeld: MadeFlow boekt hier." %}
+                    {% else %}
+                        {% translate "Ontkoppeld: MadeFlow boekt en controleert hier niet meer." %}
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+    {% if overview.self_booked %}
+        <div class="message message-warning dc-selfbook"
+             role="status"
+             data-testid="zelf-boeken">
+            <h2>{% translate "Zelf boeken" %}</h2>
+            <p>
+                {% blocktranslate trimmed count n=overview.self_booked|length %}
+                    {{ n }} boeking stond nog niet in het pakket toen het ontkoppeld werd. MadeFlow boekt hem niet meer; zet hem zelf in je boekhouding, of laat je boekhouder dat doen.
+                {% plural %}
+                    {{ n }} boekingen stonden nog niet in het pakket toen het ontkoppeld werd. MadeFlow boekt ze niet meer; zet ze zelf in je boekhouding, of laat je boekhouder dat doen.
+                {% endblocktranslate %}
+            </p>
+            <ul>
+                {% for item in overview.listed %}
+                    <li>
+                        {% with datum=item.day|date nummer=item.number %}
+                            {% if item.kind == "invoice" %}
+                                {% blocktranslate trimmed %}
+                                    Factuur {{ nummer }} van {{ datum }}
+                                {% endblocktranslate %}
+                            {% elif item.kind == "payment_invoice" %}
+                                {% blocktranslate trimmed %}
+                                    Betaling van factuur {{ nummer }} van {{ datum }}
+                                {% endblocktranslate %}
+                            {% elif item.kind == "payment_day" %}
+                                {% blocktranslate trimmed %}
+                                    Betaling op de dagomzet van {{ datum }}
+                                {% endblocktranslate %}
+                            {% elif item.kind == "correction" %}
+                                {% blocktranslate trimmed %}
+                                    Correctie op de dagomzet van {{ datum }}
+                                {% endblocktranslate %}
+                            {% else %}
+                                {% blocktranslate trimmed %}
+                                    Dagomzet van {{ datum }}
+                                {% endblocktranslate %}
+                            {% endif %}
+                        {% endwith %}
+                    </li>
+                {% endfor %}
+                {% if overview.more %}
+                    <li>
+                        {% blocktranslate trimmed count n=overview.more %}
+                            En nog {{ n }} andere boeking.
+                        {% plural %}
+                            En nog {{ n }} andere boekingen.
+                        {% endblocktranslate %}
+                    </li>
+                {% endif %}
+            </ul>
+        </div>
+    {% endif %}
+{% endif %}

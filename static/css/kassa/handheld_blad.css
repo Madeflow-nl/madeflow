@@ -1,0 +1,139 @@
+/* Handheld: het keuzeblad (Extra's, Zonder, personen; PLAN_KASSA_HANDHELD COMMIT_14) zoals de proef van
+ * De productowner 10 dec (docs/plans/PLAN_KASSA_HANDHELD_keuzeblad.png): papier en inkt, tabs als bon-blokjes (gekozen
+ * in inkt), chips wit met bonrand, gekozen chip en vol slot goud zoals op de bon, teller als bon-blokje,
+ * kleur alleen op Opslaan. Alleen op een smal scherm; geen eigen kleuren en geen gedrag.
+ */
+
+@media (max-width: 640px) {
+    body.kassa .k-blad { background: var(--k-bon-papier); }
+
+    body.kassa .k-blad-sluit {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border: 2px solid var(--k-bon-rand);
+        border-radius: var(--hh-r-tegel);
+        background: var(--k-bon-papier);
+        color: var(--k-bon-inkt);
+        font-size: 20px;
+    }
+
+    body.kassa .k-blad-kop {
+        align-items: center;
+        padding: 10px 10px 10px 14px;
+        border-bottom: 1.5px dashed var(--k-bon-lijn);
+    }
+
+    body.kassa .k-blad-titel {
+        color: var(--k-bon-inkt);
+        font-weight: 700;
+    }
+
+    body.kassa .k-blad-vraag { color: var(--k-bon-zacht); }
+
+    body.kassa .k-blad-body,
+    body.kassa .k-blad-personen {
+        gap: var(--hh-gat);
+        padding: 10px;
+    }
+
+    body.kassa .k-blad-bonregel {
+        border: 1.5px solid var(--k-bon-regel);
+        border-radius: var(--hh-r-tegel);
+        background: var(--k-card);
+        box-shadow: none;
+    }
+
+    body.kassa .k-blad-tabs,
+    body.kassa .k-blad-chips { gap: var(--hh-gat); }
+
+    body.kassa .k-blad-tab {
+        min-height: 44px;
+        padding: 0 14px;
+        border: 2px solid var(--k-bon-regel);
+        border-radius: var(--hh-r-blok);
+        background: var(--k-card);
+        color: var(--k-bon-inkt);
+        font-weight: 700;
+    }
+
+    body.kassa .k-blad-tab[aria-selected="true"] {
+        border-color: var(--k-bon-inkt);
+        background: var(--k-bon-inkt);
+        color: var(--k-bon-papier);
+    }
+
+    body.kassa .k-blad-chip,
+    body.kassa .k-blad-pers {
+        min-height: 64px;
+        border: 1.5px solid var(--k-bon-regel);
+        border-radius: var(--hh-r-tegel);
+        background: var(--k-card);
+        color: var(--k-bon-inkt);
+        font-weight: 700;
+    }
+
+    body.kassa .k-blad-pers b { font-family: var(--k-font-bon); }
+
+    body.kassa .k-blad-pers span { color: var(--k-bon-zacht); }
+
+    body.kassa .k-blad-chip.is-aan,
+    body.kassa .k-blad-pers:active {
+        border: 2px solid var(--k-bon-goud-rand);
+        background: var(--k-bon-goud);
+    }
+
+    body.kassa .k-blad-prijs {
+        color: var(--k-bon-zacht);
+        font-weight: 700;
+    }
+
+    body.kassa .k-blad-cnt {
+        top: -9px;
+        right: -3px;
+        min-width: 28px;
+        height: 26px;
+        border: 2px solid var(--k-bon-rand);
+        border-radius: var(--hh-r-blok);
+        background: var(--k-bon-papier);
+        color: var(--k-bon-inkt);
+        font-size: 13px;
+    }
+
+    body.kassa .k-blad-slot {
+        border-radius: var(--hh-r-blok);
+        border-color: var(--k-bon-regel);
+        color: var(--k-bon-zacht);
+    }
+
+    body.kassa .k-blad-slot.is-vol {
+        border: 2px solid var(--k-bon-goud-rand);
+        background: var(--k-bon-goud);
+        color: var(--k-bon-inkt);
+    }
+
+    body.kassa .k-blad-hint { color: var(--k-bon-zacht); }
+
+    body.kassa .k-blad-voet {
+        padding: 10px;
+        border-top: 1.5px dashed var(--k-bon-lijn);
+        background: var(--k-bon-papier);
+    }
+
+    body.kassa .k-blad-voettekst,
+    body.kassa .k-blad-perslink { color: var(--k-bon-inkt); }
+
+    body.kassa .k-blad-knop {
+        min-height: var(--hh-rij);
+        border-radius: var(--hh-r-paneel);
+        font-weight: 700;
+    }
+
+    body.kassa .k-blad-knop.is-zacht {
+        border: 2px solid var(--k-bon-regel);
+        background: var(--k-card);
+        color: var(--k-bon-inkt);
+    }
+}

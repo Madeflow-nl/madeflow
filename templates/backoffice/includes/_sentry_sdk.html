@@ -1,0 +1,103 @@
+{% load static %}
+{% comment %}
+Sentry browser-SDK (vendored v8) met Session Replay errors-only, voor de
+backoffice. Fail-closed: rendert alleen als de observability-context-processor
+een sentry_config levert (DSN gezet, geen demo-tenant). Zelfde patroon als
+templates/webshop/includes/_sentry_sdk.html.
+
+- De backoffice heeft GEEN error-beacon: de SDK is hier de enige bron. Init
+  wacht op DOMContentLoaded zodat window.Sentry bestaat (deferred script).
+- Replay: alleen sessies met een error (replaysSessionSampleRate 0,
+  replaysOnErrorSampleRate 1.0); maskAllText staat default aan (geen PII).
+- Brandoefening: staff + ?obs_test=1 gooit een herkenbare frontend-testfout
+  (OBS_FIRE_DRILL) zodat de keten SDK -> Sentry -> replay te bewijzen is.
+- Geheimen: dezelfde static/js/telemetry-scrub.js als de webshop (zie daar).
+- ES5-conservatief geschreven.
+{% endcomment %}
+{% if sentry_config %}
+    {{ sentry_config|json_script:"sentry-config" }}
+    <script src="{% static 'js/telemetry-scrub.js' %}?v={{ static_version }}"></script>
+    <script defer src="{% static 'vendor/sentry-8.55.2.replay.min.js' %}"></script>
+    <script>
+        (function () {
+            "use strict";
+            window.addEventListener("DOMContentLoaded", function () {
+                if (!window.Sentry) return;
+                var cfgEl = document.getElementById("sentry-config");
+                if (!cfgEl) return;
+                var cfg;
+                try {
+                    cfg = JSON.parse(cfgEl.textContent);
+                } catch (e) {
+                    return;
+                }
+                // Geheimen (tokens, cadeaucodes) eruit via static/js/telemetry-scrub.js.
+                // Fail-closed: zonder scrubber geen Sentry.
+                var scrub = window.MadeFlowScrub;
+                if (!scrub) return;
+                // Pagina met token of klantgegevens in pad/DOM: geen replay
+                // (attributen zoals mailto:/tel: zijn niet gemaskeerd).
+                var replay = scrub.isTokenPage(window.location) || scrub.isPiiPage(window.location)
+                    ? []
+                    : [
+                          Sentry.replayIntegration({
+                              beforeAddRecordingEvent: function (ev) {
+                                  // 4 = meta (href), 5 = custom (navigatie, netwerk-spans).
+                                  if (ev && (ev.type === 4 || ev.type === 5)) scrub.deep(ev);
+                                  return ev;
+                              }
+                          })
+                      ];
+                Sentry.init({
+                    dsn: cfg.dsn,
+                    release: cfg.release || undefined,
+                    environment: cfg.environment || undefined,
+                    // Browser-extensie-ruis (geen app-fout): bekende add-in-
+                    // handtekening, komt nooit uit onze eigen code. Bewust niet
+                    // de bredere "Non-Error promise rejection" matchen - dat zou
+                    // ook echte eigen promise-bugs dempen. Zie
+                    // docs/features/sentry-ruis-filter.md.
+                    ignoreErrors: [/Object Not Found Matching Id/],
+                    integrations: replay,
+                    replaysSessionSampleRate: 0,
+                    replaysOnErrorSampleRate: 1.0,
+                    beforeBreadcrumb: function (crumb) {
+                        try {
+                            return scrub.deep(crumb);
+                        } catch (e) {
+                            return null;
+                        }
+                    },
+                    beforeSend: function (event) {
+                        // Scrub kapot = event niet versturen (fail-closed).
+                        try {
+                            return scrub.deep(event);
+                        } catch (e) {
+                            return null;
+                        }
+                    }
+                });
+                // Replay-events (urls, request) gaan niet door beforeSend.
+                Sentry.addEventProcessor(function (event) {
+                    try {
+                        return scrub.deep(event);
+                    } catch (e) {
+                        return null;
+                    }
+                });
+            });
+        })();
+    </script>
+    {% if staff_level and request.GET.obs_test == "1" %}
+        {# Brandoefening: alleen voor ingelogde staff met ?obs_test=1. Gooit een #}
+        {# herkenbare uncaught error zodat Sentry + replay te bewijzen zijn. #}
+        <script>
+            (function () {
+                "use strict";
+                window.addEventListener("DOMContentLoaded", function () {
+                    throw new Error("OBS_FIRE_DRILL: frontend testfout (brandoefening observability)");
+                });
+            })();
+        </script>
+    {% endif %}
+{% endif %}

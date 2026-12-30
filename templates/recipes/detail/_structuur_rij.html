@@ -1,0 +1,140 @@
+{# Eén regel van een blok in de structuur (_structuur.html). Verwacht in Alpine: section, ing, idx. #}
+{# rij_toon: de x-show van de regel; het hoofddeeg en het blok "Extra voor dit brood" van een #}
+{# variant tonen elk hun deel van dezelfde kaart (variantExtraRij). #}
+{# djlint:off H020 - lege spans zijn grid-plaatshouders #}
+{% load i18n %}
+<div class="rd-r"
+     x-show="{{ rij_toon }}"
+     :class="{ 'rd-r--peek': isSub(section) && !canEditRows(section) }"
+     :data-card-id="section.id"
+     :data-ing-uid="ing.uid"
+     @dragover.prevent
+     @drop="canEditRows(section) && dropOnRow(section, idx)">
+    {# Bewerkbare rij: eigen ingrediënt van dit recept (hoofddeeg). #}
+    <template x-if="canEditRows(section) && !ing.childRef && !ing.inherited">
+        <div class="rd-name" :class="isSub(section) ? 'rd-d1' : 'rd-d0'">
+            <span class="rd-drag"
+                  draggable="true"
+                  title="{{ t_sleep }}"
+                  @dragstart="dragStartRow(section, idx)">&#10495;</span>
+            <span class="rd-ac-anchor" @click.outside="closeIngredientAutocomplete()">
+                <input type="text"
+                       class="rd-name__in"
+                       x-model="ing.name"
+                       placeholder="{{ t_ingredient }}"
+                       @input="onAnyNameInput(section, ing); ing._getypt = true"
+                       @blur="naamVerlaten(section, ing)"
+                       @keydown.enter.prevent="naamAfrondenEnVolgende(section, ing)">
+                <template x-if="activeIngredientCardId === section.id && activeIngredientUid === ing.uid && ingredientSearchResults.length">
+                    <span class="rd-ac" role="listbox">
+                        <template x-for="result in ingredientSearchResults" :key="result.id">
+                            <span class="rd-ac__item"
+                                  role="option"
+                                  @mousedown.prevent="selectIngredient(section.id, ing.uid, result); naamGewijzigd(section, ing)">
+                                <span x-text="result.name"></span>
+                                <span class="rd-ac__meta">{% translate "grondstof" %}</span>
+                            </span>
+                        </template>
+                    </span>
+                </template>
+            </span>
+            <template x-if="ing.is_flour">
+                <span class="rd-flour-tag">{{ t_meel }}</span>
+            </template>
+            {# Weekwater: alleen op vloeistof-rijen; telt niet mee voor de hydratatie. #}
+            <template x-if="ing.category === 'vloeistof'">
+                <button type="button"
+                        class="rd-soak-toggle"
+                        :class="{ 'is-on': ing.is_weekwater }"
+                        :title="ing.is_weekwater ? '{{ t_weekwater_terug|escapejs }}' : '{{ t_weekwater_markeer|escapejs }}'"
+                        @click="toggleWeekwater(section, ing)">{{ t_week }}</button>
+            </template>
+        </div>
+    </template>
+    <template x-if="!(canEditRows(section) && !ing.childRef && !ing.inherited)">
+        <div class="rd-name" :class="isSub(section) ? 'rd-d1' : 'rd-d0'">
+            <span class="rd-name__ro" x-text="ing.name"></span>
+            <template x-if="ing.is_flour">
+                <span class="rd-flour-tag">{{ t_meel }}</span>
+            </template>
+            <template x-if="ing.is_weekwater">
+                <span class="rd-soak-toggle is-on" title="{{ t_weekwater_telt_niet }}">{{ t_week }}</span>
+            </template>
+        </div>
+    </template>
+    <span class="rd-vgl">
+        <span class="rd-vgl__g" x-text="vglRijGram(section, ing)"></span>
+        <span class="rd-vgl__pil"
+              x-show="vglRijVerschil(section, ing)"
+              x-text="vglRijVerschil(section, ing)"></span>
+        <span class="rd-vgl__label" x-text="vglRijLabel(section, ing)"></span>
+    </span>
+    <span class="rd-num">
+        <template x-if="canEditRows(section) && !ing.childRef && !ing.inherited">
+            <input type="text"
+                   class="rd-num__in ing-amount-input"
+                   :class="{ 'rd-num__in--derived': ing.lastTyped === 'pct' || gramOpSlot(section, ing) || grijsRij(ing) }"
+                   :readonly="gramOpSlot(section, ing)"
+                   :title="wachtOpIngredient(section, ing) ? '{{ t_kies_eerst|escapejs }}' : ''"
+                   :value="gramValue(ing)"
+                   :aria-label="'{{ t_gram_voor|escapejs }}'.split('%(naam)s').join(ing.name || '{{ t_nieuw_ingredient|escapejs }}')"
+                   @change="(w => { if (w === null) { $event.target.value = gramValue(ing); return; } typUitlegNaWijziging('gewicht', toonGram(ing), w, ing.name); onAnyGramInput(section, ing, w) })(gewichtInvoer($event.target.value, ing.amount_grams, ing, section))"
+                   @keydown.enter.prevent="addRowAny(section, ing)">
+        </template>
+        <template x-if="!(canEditRows(section) && !ing.childRef && !ing.inherited)">
+            <span class="rd-num__ro"
+                  :class="{ 'rd-num__ro--derived': isDerived(section) || grijsRij(ing) }"
+                  x-text="rowGramsDisplay(section, ing)"></span>
+        </template>
+        {# g of kg per regel (eenheid.js, de productowner 6 dec 2026): een knopje bij een regel die je kunt typen. #}
+        <template x-if="canEditRows(section) && !ing.childRef && !ing.inherited && ing.name">
+            <button type="button"
+                    class="rd-num__u rd-num__u--knop"
+                    :title="eenheidKnopTitel()"
+                    :aria-label="eenheidKnopTitel()"
+                    @click="wisselRijEenheid(ing)"
+                    x-text="rowEenheid(section, ing)"></button>
+        </template>
+        <template x-if="!(canEditRows(section) && !ing.childRef && !ing.inherited && ing.name)">
+            <span class="rd-num__u" x-text="rowEenheid(section, ing)"></span>
+        </template>
+        {# Terug per regel (R4): was ... g of nieuw, met ↺. #}
+        <template x-if="canEditRows(section) && !ing.childRef && !ing.inherited && wasRij(ing)">
+            <span class="rd-was">
+                <span x-text="wasRij(ing).nieuw ? '{{ t_nieuw|escapejs }}' : '{{ t_was|escapejs }}'.replace('%(gewicht)s', wasRij(ing).tekst)"></span>
+                <button type="button"
+                        class="rd-was__knop"
+                        :title="wasRij(ing).nieuw ? '{{ t_haal_weg|escapejs }}' : '{{ t_terug_op|escapejs }}'.replace('%(gewicht)s', wasRij(ing).tekst)"
+                        :aria-label="wasRij(ing).nieuw ? '{{ t_haal_weg|escapejs }}' : '{{ t_terug_op|escapejs }}'.replace('%(gewicht)s', wasRij(ing).tekst)"
+                        @click="terugRegel(section, ing)">↺</button>
+            </span>
+        </template>
+    </span>
+    <span class="rd-num rd-num--pct">
+        <template x-if="canEditRows(section) && !ing.childRef && !ing.inherited">
+            <input type="text"
+                   class="rd-num__in"
+                   :class="{ 'rd-num__in--derived': ing.lastTyped !== 'pct' }"
+                   :value="pctValue(ing)"
+                   :disabled="ing.is_flour || wachtOpIngredient(section, ing) || !(canUsePct(section) || pctOpSlot(section, ing))"
+                   :title="ing.is_flour ? '{{ t_meel_anker|escapejs }}' : (wachtOpIngredient(section, ing) ? '{{ t_kies_eerst|escapejs }}' : (!canUsePct(section) ? '{{ t_geen_anker|escapejs }}' : ''))"
+                   :aria-label="'{{ t_pct_voor|escapejs }}'.split('%(naam)s').join(ing.name || '{{ t_nieuw_ingredient|escapejs }}')"
+                   @change="typUitlegNaWijziging('pct', ing.percentage, $event.target.value, ing.name); onAnyPctInput(section, ing, $event.target.value)"
+                   @keydown.enter.prevent="addRowAny(section, ing)">
+        </template>
+        <template x-if="!(canEditRows(section) && !ing.childRef && !ing.inherited)">
+            <span class="rd-num__ro rd-num__ro--derived" x-text="rowPctDisplay(ing)"></span>
+        </template>
+        <span class="rd-num__u" x-show="canEditRows(section) || rowPctDisplay(ing)">%</span>
+    </span>
+    <template x-if="canEditRows(section) && !ing.childRef && !ing.inherited">
+        <button type="button"
+                class="rd-del"
+                aria-label="{% translate "Verwijderen" %}"
+                @click="removeRowAny(section, ing)">&times;</button>
+    </template>
+    <template x-if="!(canEditRows(section) && !ing.childRef && !ing.inherited)">
+        <span></span>
+    </template>
+</div>
+{# djlint:on #}

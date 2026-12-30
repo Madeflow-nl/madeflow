@@ -1,0 +1,141 @@
+{% load i18n static %}
+<!DOCTYPE html>
+<html lang="{{ request.LANGUAGE_CODE|default:'nl' }}">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        {% include "components/language_head.html" %}
+        {% include "kassa/_app_head.html" %}
+        <title>{% blocktranslate with titel=brandkit_app_title %}Pincode - {{ titel }}{% endblocktranslate %}</title>
+        <link rel="stylesheet"
+              href="{% url 'branding:brandkit_css' %}?v={{ brandkit_updated_at|date:'U' }}">
+        {% include "kassa/_head_fonts.html" %}
+        <link rel="stylesheet" href="{% static 'css/kassa/pin_login.css' %}">
+        {# Handheld (PLAN_KASSA_HANDHELD C15): de kassa-tokens en de bon-opmaak, alleen op een smal scherm. #}
+        <link rel="stylesheet"
+              media="(max-width: 640px)"
+              href="{% static 'css/kassa/kassa_stijl.css' %}">
+        <link rel="stylesheet" href="{% static 'css/kassa/handheld_pin.css' %}">
+    </head>
+    <body class="kpin-page">
+        <div class="kpin-card">
+            {% if locked %}
+                <div class="k-locked">
+                    <span class="k-locked-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="1.8"
+                             stroke-linecap="round"
+                             stroke-linejoin="round">
+                            <rect x="4" y="10" width="16" height="11" rx="2"></rect>
+                            <path d="M8 10V7a4 4 0 0 1 8 0v3"></path>
+                        </svg>
+                    </span>
+                    <div class="k-locked-title">{% translate "Te veel pogingen" %}</div>
+                    {% if tenant_locked %}
+                        <p class="k-locked-sub">
+                            {% translate "Er zijn te veel foute pincodes ingevoerd. De pincode werkt over een kwartier weer; tot die tijd kun je inloggen met je wachtwoord." %}
+                        </p>
+                    {% else %}
+                        <p class="k-locked-sub">{% translate "Log opnieuw in met je wachtwoord om weer een pincode te kunnen gebruiken." %}</p>
+                    {% endif %}
+                    <a class="k-pin-button" href="{% url 'login' %}?wachtwoord=1">{% translate "Inloggen met wachtwoord" %}</a>
+                </div>
+            {% elif wie_tegels and not gekozen %}
+                {# "Wie ben je?" (PLAN_KEUZELIJSTEN K5b): eerst je eigen tegel, dan je pincode. #}
+                <div class="k-pin">
+                    <div class="k-pin-prompt">{% translate "Wie ben je?" %}</div>
+                    <div class="k-wie-tegels">
+                        {% for tegel in wie_tegels %}
+                            <a class="k-wie" href="?wie={{ tegel.id }}">
+                                <span class="k-wie-rond" aria-hidden="true">{{ tegel.initialen|first }}</span>
+                                <span class="k-wie-naam">{{ tegel.naam }}</span>
+                                <small class="k-wie-rol">{% translate tegel.rol %}</small>
+                            </a>
+                        {% endfor %}
+                    </div>
+                    <a class="k-pin-link" href="{% url 'login' %}?wachtwoord=1">{% translate "Inloggen met wachtwoord" %}</a>
+                </div>
+            {% else %}
+                <form method="post" class="k-pin" data-pinpad>
+                    {% csrf_token %}
+                    {% if gekozen %}<input type="hidden" name="staff_id" value="{{ gekozen.id }}">{% endif %}
+                    <div class="k-pin-brand">
+                        {% if brandkit_logo %}
+                            <img class="k-pin-logo-img"
+                                 src="{{ brandkit_logo.url }}"
+                                 alt="{{ brandkit_app_title }}">
+                        {% else %}
+                            <span class="k-pin-logo" aria-hidden="true">{{ brandkit_app_title|default:tenant.name|first|upper }}</span>
+                        {% endif %}
+                        <span class="k-pin-brand-name">{{ brandkit_app_title|default:tenant.name }}</span>
+                    </div>
+                    {% if gekozen %}
+                        <div class="k-pin-prompt k-wie-gekozen">
+                            <span class="k-wie-rond" aria-hidden="true">{{ gekozen.initialen }}</span>
+                            {% blocktranslate with naam=gekozen.naam %}Pincode {{ naam }}{% endblocktranslate %}
+                        </div>
+                    {% else %}
+                        <div class="k-pin-prompt">{% translate "Voer je pincode in" %}</div>
+                    {% endif %}
+                    {% if error_msg %}<div class="k-error" role="alert" aria-live="assertive">{{ error_msg }}</div>{% endif %}
+                    <div class="k-pin-dots{% if error_msg %} is-error{% endif %}"
+                         data-pin-dots
+                         aria-hidden="true">
+                        <span class="k-pin-dot"></span>
+                        <span class="k-pin-dot"></span>
+                        <span class="k-pin-dot"></span>
+                        <span class="k-pin-dot"></span>
+                        <span class="k-pin-dot"></span>
+                        <span class="k-pin-dot"></span>
+                    </div>
+                    <input class="k-pin-fallback"
+                           type="text"
+                           inputmode="numeric"
+                           pattern="[0-9]*"
+                           name="pin"
+                           maxlength="6"
+                           autocomplete="off"
+                           aria-label="{% translate "Pincode, 6 cijfers" %}"
+                           required>
+                    <div class="k-pinpad" data-keys>
+                        <button type="button" class="k-pinkey" data-key="1">1</button>
+                        <button type="button" class="k-pinkey" data-key="2">2</button>
+                        <button type="button" class="k-pinkey" data-key="3">3</button>
+                        <button type="button" class="k-pinkey" data-key="4">4</button>
+                        <button type="button" class="k-pinkey" data-key="5">5</button>
+                        <button type="button" class="k-pinkey" data-key="6">6</button>
+                        <button type="button" class="k-pinkey" data-key="7">7</button>
+                        <button type="button" class="k-pinkey" data-key="8">8</button>
+                        <button type="button" class="k-pinkey" data-key="9">9</button>
+                        <span class="k-pinkey is-blank" aria-hidden="true"></span>
+                        <button type="button" class="k-pinkey" data-key="0">0</button>
+                        <button type="button"
+                                class="k-pinkey is-erase"
+                                data-erase
+                                aria-label="{% translate "Wissen" %}">
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.8"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round">
+                                <path d="M20 5H9l-6 7 6 7h11a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"></path>
+                                <path d="M16 9l-5 5M11 9l5 5"></path>
+                            </svg>
+                        </button>
+                    </div>
+                    <button type="submit" class="k-pin-submit">{% translate "Inloggen" %}</button>
+                    {% if gekozen %}
+                        <a class="k-pin-link" href="{{ request.path }}">
+                            {% blocktranslate with naam=gekozen.naam %}Niet {{ naam }}? Terug naar de namen{% endblocktranslate %}
+                        </a>
+                    {% endif %}
+                    <a class="k-pin-link" href="{% url 'login' %}?wachtwoord=1">{% translate "Inloggen met wachtwoord" %}</a>
+                </form>
+            {% endif %}
+        </div>
+        <script src="{% static 'js/kassa/pinpad.js' %}"></script>
+    </body>
+</html>

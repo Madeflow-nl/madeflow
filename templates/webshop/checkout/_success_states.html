@@ -1,0 +1,87 @@
+{% load i18n %}
+<!-- Redirect to payment -->
+<template x-if="orderResult && orderResult.checkout_url">
+    <div class="checkout-redirect">
+        <div class="status-loader">
+            <div class="loader-spinner"></div>
+        </div>
+        <h1>{% translate "Even geduld..." %}</h1>
+        <p>{% translate "Je wordt doorgestuurd naar de betaalpagina." %}</p>
+    </div>
+</template>
+<!-- Success (no redirect) -->
+<template x-if="orderResult && !orderResult.checkout_url">
+    <div class="checkout-success">
+        <div class="success-header">
+            <div class="success-icon">&#10003;</div>
+            <h1>{% translate "Bestelling geplaatst!" %}</h1>
+            <div class="order-number" x-text="orderResult.order_number"></div>
+        </div>
+        <!-- Demo: inline email capture -->
+        <template x-if="orderResult.demo_mode">
+            <div class="demo-inline-capture"
+                 x-data="{ email: '', sending: false, sent: false, error: '' }">
+                <div class="demo-inline-badge">&#10022; Demo</div>
+                <h3>Ontvang de bevestigingsmail</h3>
+                <p>
+                    In het echt betaalt je klant via iDEAL en ontvangt daarna
+                    automatisch een bevestiging. Vul je emailadres in om die
+                    mail zelf te ontvangen.
+                </p>
+                <template x-if="!sent">
+                    <div>
+                        <template x-if="error">
+                            <div class="demo-inline-error" x-text="error"></div>
+                        </template>
+                        <div class="demo-inline-form">
+                            <input type="email"
+                                   x-model="email"
+                                   placeholder="jan@bakkerij.nl"
+                                   @keydown.enter=" if (!email || sending) return; sending = true; error = ''; fetch('/api/demo/send-email/', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '', }, body: JSON.stringify({ email, template: 'order_confirmation' }), }) .then(r => { if (!r.ok) return r.json().then(d => { throw new Error(d.error || 'Er ging iets mis.'); }); sent = true; }) .catch(e => { error = e.message || 'Er ging iets mis.'; }) .finally(() => { sending = false; }); ">
+                            <button :disabled="sending || !email"
+                                    @click=" if (!email || sending) return; sending = true; error = ''; fetch('/api/demo/send-email/', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '', }, body: JSON.stringify({ email, template: 'order_confirmation' }), }) .then(r => { if (!r.ok) return r.json().then(d => { throw new Error(d.error || 'Er ging iets mis.'); }); sent = true; }) .catch(e => { error = e.message || 'Er ging iets mis.'; }) .finally(() => { sending = false; }); ">
+                                <span x-show="!sending">Verstuur</span>
+                                <span x-show="sending">Bezig...</span>
+                            </button>
+                        </div>
+                        <p class="demo-inline-hint">Je ontvangt exact de mail die je klant ook krijgt.</p>
+                    </div>
+                </template>
+                <template x-if="sent">
+                    <div class="demo-inline-sent">
+                        <div class="demo-inline-sent-icon">&#10003;</div>
+                        <p>
+                            Onderweg naar <strong x-text="email"></strong>
+                            - check je inbox!
+                        </p>
+                    </div>
+                </template>
+            </div>
+        </template>
+        <!-- Niet-demo: bestaande content -->
+        <template x-if="!orderResult.demo_mode">
+            <div>
+                <p>{% translate "Bedankt voor je bestelling." %}</p>
+                <template x-if="orderResult.payment_error">
+                    <p class="checkout-error-msg" x-text="orderResult.payment_error"></p>
+                </template>
+                <template x-if="!orderResult.payment_error">
+                    <p>{% translate "Je ontvangt een bevestiging per e-mail." %}</p>
+                </template>
+            </div>
+        </template>
+        <!-- Bridge naar backoffice (alleen demo) -->
+        <template x-if="orderResult.demo_mode">
+            <div class="demo-bridge">
+                <h3>Nu de andere kant bekijken?</h3>
+                <p>
+                    Je klant heeft net besteld. Nu opent de bakker de backoffice en ziet deze bestelling binnenkomen. Wil je zien hoe dat eruitziet?
+                </p>
+                <a href="https://demo-backoffice.madeflow.nl/orders/"
+                   class="demo-bridge-btn">Open de backoffice &rarr;</a>
+                <div class="demo-bridge-hint">Gratis rondkijken, geen account nodig</div>
+            </div>
+        </template>
+        <a href="{% url 'shop-products' %}" class="btn-order">{% translate "Terug naar producten" %}</a>
+    </div>
+</template>

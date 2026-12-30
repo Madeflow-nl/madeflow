@@ -1,0 +1,187 @@
+{% load i18n %}
+{% blocktranslate asvar t_nog_tot_gratis with bedrag="%(bedrag)s" %}Nog {{ bedrag }} tot gratis verzending{% endblocktranslate %}
+<div class="checkout-bar"
+     x-data="mobileCartDrawer('{{ fulfilment_mode }}')"
+     @cart-updated.window="loadCart()"
+     @open-cart-drawer.window="openDrawer()"
+     @payment-method-changed.window="paymentMethod = $event.detail.method"
+     @payment-methods-list-updated.window="paymentMethods = $event.detail.methods; paymentConfigLoaded = !!$event.detail.loaded"
+     @keydown.escape.window="paymentSheetOpen && closePaymentSheet()"
+     @submitting-changed.window="submitting = $event.detail.submitting"
+     @fulfilment-changed.window="fulfilmentType = $event.detail.type; shippingCost = $event.detail.shippingCost; toeslag = $event.detail.toeslag || 0; freeShipping = $event.detail.freeShipping; subtotal = $event.detail.subtotal; freeShippingThreshold = $event.detail.freeShippingThreshold; minimumOrderAmount = $event.detail.minimumOrderAmount; isBoeking = !!$event.detail.isBoeking"
+     x-show="items.length > 0 || giftActive"
+     x-cloak>
+    <!-- Mobile minimum order warning -->
+    <div class="minimum-order-warning mobile-minimum-warning"
+         x-show="belowMinimum"
+         x-transition
+         x-cloak>
+        <p x-text="minimumTekst"></p>
+    </div>
+    <!-- Mobile pay bar -->
+    <div class="mobile-pay-bar">
+        <button class="mobile-pay-info" @click="openDrawer()">
+            <span class="mobile-pay-top">
+                <span class="mobile-pay-count" x-text="aantalTekst"></span>
+                <span class="mobile-pay-dot">&middot;</span>
+                <span class="mobile-pay-total" x-text="formatPrice(displayTotal)"></span>
+                <svg class="mobile-pay-chevron"
+                     width="12"
+                     height="12"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2.5"
+                     stroke-linecap="round"
+                     stroke-linejoin="round">
+                    <polyline points="18 15 12 9 6 15"></polyline>
+                </svg>
+            </span>
+            <span class="mobile-pay-hint"
+                  x-show="alleenRecepten || fulfilmentType === 'pickup' || freeShipping || shippingCost > 0 || toeslag > 0"
+                  x-text="verzendTekst"></span>
+        </button>
+        <button type="button"
+                class="btn-pay mobile-pay-btn"
+                :class="{ 'loading': submitting }"
+                :disabled="submitting || belowMinimum || noPaymentMethods || giftBusy"
+                @click="openPaymentSheet()">
+            <span x-show="!submitting" x-text="knopTekst"></span>
+            <span x-show="submitting">{% translate "Even geduld..." %}</span>
+        </button>
+    </div>
+    <!-- Cart drawer backdrop -->
+    <div class="cart-drawer-backdrop"
+         :class="{ 'open': drawerOpen }"
+         @click="closeDrawer()"></div>
+    <!-- Cart drawer (opens ABOVE pay bar) -->
+    <div class="cart-drawer"
+         :class="{ 'open': drawerOpen }"
+         :style="drawerDragY > 0 ? 'transform: translateY(' + drawerDragY + 'px); transition: none;' : ''"
+         @touchstart="drawerTouchStart($event)"
+         x-init="$el.addEventListener('touchmove', (e) => drawerTouchMove(e), { passive: false })"
+         @touchend="drawerTouchEnd()">
+        <div class="cart-drawer-handle" @click="closeDrawer()">
+            <span class="cart-drawer-handle-bar"></span>
+        </div>
+        <div class="cart-drawer-header">
+            <p class="cart-drawer-title">{% translate "Je bestelling" %}</p>
+            <button class="cart-drawer-close" @click="closeDrawer()">&times;</button>
+        </div>
+        <div class="cart-drawer-items">
+            {% include "webshop/checkout/_gift.html" with part="line" item_class="cart-drawer-item" %}
+            <template x-for="item in items" :key="item.cart_key || item.product_id">
+                <div class="cart-drawer-item">
+                    <div class="item-row-top">
+                        <template x-if="item.image">
+                            <img class="item-thumb" :src="item.image" :alt="item.name">
+                        </template>
+                        <template x-if="!item.image">
+                            <span class="item-thumb item-thumb-placeholder"
+                                  x-text="item.name.charAt(0)"></span>
+                        </template>
+                        <p class="item-name" x-text="item.name"></p>
+                        <button class="item-remove"
+                                @click="removeItem(item.cart_key || String(item.product_id))"
+                                title="{% translate "Verwijderen" %}">&times;</button>
+                    </div>
+                    <template x-if="item.options_display && item.options_display.length > 0">
+                        <div class="item-options">
+                            <template x-for="opt in item.options_display" :key="opt.name">
+                                <span class="item-opt" x-text="opt.name"></span>
+                            </template>
+                        </div>
+                    </template>
+                    {# Recept per mail: geen aantal, geen bedrag (docs/features/digitale-download.md). #}
+                    <p class="item-unit-price" x-show="item.is_digitaal">{% translate "Gratis, per mail" %}</p>
+                    <div class="item-row-bottom" x-show="!isBoeking && !item.is_digitaal">
+                        <span class="item-unit-price" x-text="stukPrijs(item)"></span>
+                        <div class="item-qty">
+                            <button @click="updateQuantity(item.cart_key || String(item.product_id), -1)">&minus;</button>
+                            <span class="item-qty-num" x-text="item.quantity"></span>
+                            <button @click="updateQuantity(item.cart_key || String(item.product_id), 1)">+</button>
+                        </div>
+                        <span class="item-line-total" x-text="formatPrice(lineTotal(item))"></span>
+                    </div>
+                </div>
+            </template>
+        </div>
+        {% if promo_field_visible %}
+            <div x-show="!alleenRecepten">{% include "webshop/checkout/_promo.html" with scope="drawer" %}</div>
+        {% endif %}
+        <div class="cart-drawer-totals">
+            <div class="drawer-totals-row">
+                <div class="drawer-shipping-compact"
+                     x-show="fulfilmentType === 'delivery' && freeShippingThreshold !== null && !allowsOnAccount"
+                     :class="{ 'is-free': freeShipping }">
+                    <div class="shipping-msg-compact is-free" x-show="freeShipping">✓ {% translate "Gratis verzending!" %}</div>
+                    <div x-show="!freeShipping">
+                        <div class="shipping-msg-compact"
+                             x-text="'{{ t_nog_tot_gratis|escapejs }}'.split('%(bedrag)s').join(formatPrice(freeShippingThreshold - subtotal))">
+                        </div>
+                        <div class="shipping-bar-compact">
+                            <div class="shipping-bar-compact-fill"
+                                 :style="'width:' + Math.min(100, (subtotal / freeShippingThreshold) * 100) + '%'">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="drawer-total-compact">
+                    <span>{% translate "Totaal" %}</span>
+                    <span x-text="formatPrice(displayTotal)"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Betaalkeuze bij >1 methode: onderaan t/m 1000 px, gecentreerde dialoog vanaf 1001 px -->
+    <div class="payment-sheet-backdrop"
+         :class="{ 'open': paymentSheetOpen }"
+         @click="closePaymentSheet()"
+         x-cloak></div>
+    <div class="payment-sheet"
+         :class="{ 'open': paymentSheetOpen }"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="payment-sheet-title"
+         x-cloak>
+        <div class="payment-sheet-handle" @click="closePaymentSheet()"></div>
+        <div class="payment-sheet-head">
+            <h3 id="payment-sheet-title">{% translate "Hoe wil je betalen?" %}</h3>
+            <button type="button"
+                    class="payment-sheet-close"
+                    @click="closePaymentSheet()"
+                    aria-label="{% translate "Sluiten" %}">&times;</button>
+        </div>
+        <div class="payment-method-options"
+             role="radiogroup"
+             aria-labelledby="payment-sheet-title">
+            <template x-for="method in paymentMethods" :key="method.value">
+                <button type="button"
+                        class="payment-method-option"
+                        role="radio"
+                        :aria-checked="paymentMethod === method.value ? 'true' : 'false'"
+                        :class="{ 'selected': paymentMethod === method.value }"
+                        @click="selectPaymentMethod(method.value)">
+                    <span class="payment-method-radio">
+                        <span class="payment-method-radio-dot"></span>
+                    </span>
+                    <span class="payment-method-name" x-text="method.label"></span>
+                </button>
+            </template>
+        </div>
+        {% include "webshop/includes/_bitcoin_trust.html" %}
+        <div class="payment-sheet-total">
+            <span>{% translate "Totaal" %}</span>
+            <span x-text="formatPrice(displayTotal)"></span>
+        </div>
+        <button type="button"
+                id="checkout-submit"
+                class="btn-pay payment-sheet-cta"
+                :class="{ 'loading': submitting }"
+                :disabled="submitting"
+                @click="confirmPayment()">
+            <span x-show="!submitting" x-text="ctaLabel"></span>
+            <span x-show="submitting">{% translate "Even geduld..." %}</span>
+        </button>
+    </div>
+</div>

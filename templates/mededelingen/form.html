@@ -1,0 +1,225 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block title_prefix %}
+    {% if mode == 'edit' %}
+        {% translate "Mededeling bewerken" %}
+    {% else %}
+        {% translate "Nieuwe mededeling" %}
+    {% endif %}
+    -
+{% endblock %}
+{% block breadcrumbs %}
+    <nav class="breadcrumbs" aria-label="{% translate "Kruimelpad" %}">
+        <a href="{% url 'core:settings_tab' tab='mededelingen' %}">{% translate "Instellingen" %}</a>
+        <span class="sep" aria-hidden="true">›</span>
+        <a href="{% url 'core:settings_tab' tab='mededelingen' %}">{% translate "Mededelingen" %}</a>
+        <span class="sep" aria-hidden="true">›</span>
+        <span aria-current="page">
+            {% if mode == 'edit' %}
+                {% translate "Bewerken" %}
+            {% else %}
+                {% translate "Nieuw" %}
+            {% endif %}
+        </span>
+    </nav>
+{% endblock %}
+{% block content %}
+    <link rel="stylesheet"
+          href="{% static 'css/backoffice/mededelingen-form.css' %}">
+    <div class="page-header">
+        <h1 class="page-title">
+            {% if mode == 'edit' %}
+                {% translate "Mededeling bewerken" %}
+            {% else %}
+                {% translate "Nieuwe mededeling" %}
+            {% endif %}
+        </h1>
+        <p class="page-subtitle mededeling-subtitle">
+            {% translate "Plan een korte boodschap die automatisch tussen start- en einddatum zichtbaar is op de gekozen kanalen." %}
+        </p>
+    </div>
+    <form method="post"
+          enctype="multipart/form-data"
+          novalidate
+          x-data="{ blocks: {{ form.blocks_orders.value|yesno:'true,false' }} }">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+            <div class="alert alert-error mededeling-alert">
+                {% for error in form.non_field_errors %}<p class="mededeling-alert__regel">{{ error }}</p>{% endfor %}
+            </div>
+        {% endif %}
+        <div class="card">
+            <div class="card-header">{% translate "Inhoud" %}</div>
+            <div class="card-body mededeling-body">
+                <div class="mededeling-field">
+                    <label class="info-row__label" for="id_title">{% translate "Titel" %}</label>
+                    <input type="text"
+                           id="id_title"
+                           name="title"
+                           class="form-input mededeling-input {% if form.title.errors %}is-error{% endif %}"
+                           maxlength="120"
+                           value="{{ form.title.value|default:'' }}"
+                           required>
+                    {% if form.title.errors %}
+                        <span class="form-error mededeling-error">{{ form.title.errors|join:" " }}</span>
+                    {% else %}
+                        <span class="form-hint mededeling-hint">{% translate "Maximaal 120 tekens. Wordt vetgedrukt boven het bericht getoond." %}</span>
+                    {% endif %}
+                </div>
+                <div class="mededeling-field">
+                    <label class="info-row__label" for="id_body">{% translate "Bericht" %}</label>
+                    <textarea id="id_body"
+                              name="body"
+                              class="form-input mededeling-input {% if form.body.errors %}is-error{% endif %}"
+                              rows="4"
+                              maxlength="2000"
+                              required>{{ form.body.value|default:'' }}</textarea>
+                    {% if form.body.errors %}
+                        <span class="form-error mededeling-error">{{ form.body.errors|join:" " }}</span>
+                    {% else %}
+                        <span class="form-hint mededeling-hint">{% translate "Plat tekst en emoji. Regelafbrekingen blijven behouden." %}</span>
+                    {% endif %}
+                </div>
+                <div class="mededeling-field">
+                    <label class="info-row__label" for="id_image">{% translate "Foto (optioneel)" %}</label>
+                    {% if announcement.image %}
+                        <img src="{{ announcement.image.url }}"
+                             alt="{% translate "Huidige foto bij deze mededeling" %}"
+                             class="mededeling-foto-preview">
+                        <label class="checkbox-label mededeling-check">
+                            <input type="checkbox"
+                                   name="remove_image"
+                                   {% if form.remove_image.value %}checked{% endif %}>
+                            <span>{% translate "Foto weghalen" %}</span>
+                        </label>
+                    {% endif %}
+                    <input type="file"
+                           id="id_image"
+                           name="image"
+                           accept="image/jpeg,image/png,image/webp"
+                           class="form-input mededeling-input {% if form.image.errors %}is-error{% endif %}">
+                    {% if form.image.errors %}
+                        <span class="form-error mededeling-error">{{ form.image.errors|join:" " }}</span>
+                    {% elif form.errors %}
+                        <span class="form-error mededeling-error">{% translate "Had je een nieuwe foto gekozen? Kies hem opnieuw, de browser onthoudt hem niet na een fout." %}</span>
+                    {% else %}
+                        <span class="form-hint mededeling-hint">{% translate "Verschijnt boven de tekst in de mails, niet in de websitebanner. Maximaal 10 MB." %}</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="card mededeling-card">
+            <div class="card-header">{% translate "Periode" %}</div>
+            <div class="card-body mededeling-body">
+                <div class="mededeling-raster">
+                    <div class="mededeling-field">
+                        <label class="info-row__label" for="id_start_date">{% translate "Startdatum" %}</label>
+                        <input type="date"
+                               id="id_start_date"
+                               name="start_date"
+                               class="form-input mededeling-input {% if form.start_date.errors %}is-error{% endif %}"
+                               value="{{ form.start_date.value|date:'Y-m-d'|default:'' }}"
+                               required>
+                        {% if form.start_date.errors %}
+                            <span class="form-error mededeling-error">{{ form.start_date.errors|join:" " }}</span>
+                        {% endif %}
+                    </div>
+                    <div class="mededeling-field">
+                        <label class="info-row__label" for="id_end_date">{% translate "Einddatum" %}</label>
+                        <input type="date"
+                               id="id_end_date"
+                               name="end_date"
+                               class="form-input mededeling-input {% if form.end_date.errors %}is-error{% endif %}"
+                               value="{{ form.end_date.value|date:'Y-m-d'|default:'' }}"
+                               required>
+                        {% if form.end_date.errors %}
+                            <span class="form-error mededeling-error">{{ form.end_date.errors|join:" " }}</span>
+                        {% else %}
+                            <span class="form-hint mededeling-hint">{% translate "Telt mee tot 23:59." %}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <label class="toggle mededeling-toggle">
+                    <input type="checkbox"
+                           name="is_active"
+                           {% if form.is_active.value %}checked{% endif %}>
+                    <span class="toggle-knob"></span>
+                    <span class="toggle-label">
+                        <strong class="mededeling-toggle__titel">{% translate "Mededeling actief" %}</strong>
+                        <span class="form-hint mededeling-hint">{% translate "Uit = gepauzeerd: de mededeling wordt niet getoond, ook niet binnen de looptijd." %}</span>
+                    </span>
+                </label>
+            </div>
+        </div>
+        <div class="card mededeling-card">
+            <div class="card-header">{% translate "Blokkeert bestellingen" %}</div>
+            <div class="card-body mededeling-body">
+                <label class="toggle mededeling-toggle">
+                    <input type="checkbox"
+                           name="blocks_orders"
+                           x-model="blocks"
+                           {% if form.blocks_orders.value %}checked{% endif %}>
+                    <span class="toggle-knob"></span>
+                    <span class="toggle-label">
+                        <strong class="mededeling-toggle__titel">{% translate "Klanten kunnen niet bestellen in deze periode" %}</strong>
+                        <span class="form-hint mededeling-hint">{% translate "De dagen verdwijnen uit de afhaalkalender en herhaalorders worden overgeslagen." %}</span>
+                    </span>
+                </label>
+            </div>
+        </div>
+        <div class="card mededeling-card">
+            <div class="card-header">{% translate "Voor welke afhaallocatie(s)?" %}</div>
+            <div class="card-body mededeling-card__body">
+                {% if form.pickup_locations.field.queryset %}
+                    {{ form.pickup_locations }}
+                    <span class="form-hint mededeling-hint">{% translate "Niets gekozen = alle klanten. Gekozen locaties: de sluiting en de mails gelden alleen voor bestellingen op die locaties. Bezorgklanten krijgen de mededeling dan niet. De websitebanner ziet iedereen." %}</span>
+                {% else %}
+                    <span class="form-hint mededeling-hint">{% translate "Je hebt nog geen afhaallocaties ingesteld. De mededeling geldt dan voor alle bestellingen." %}</span>
+                {% endif %}
+            </div>
+        </div>
+        <div class="card mededeling-card">
+            <div class="card-header">{% translate "Waar verschijnt de mededeling?" %}</div>
+            <div class="card-body mededeling-body mededeling-body--smal">
+                <p class="form-hint mededeling-kanaaltekst">
+                    {% translate "Selecteer minimaal een kanaal. Bij een blokkerende sluiting mag dit leeg blijven: dan is het een stille sluiting (de dag is wel dicht, maar de klant ziet geen melding)." %}
+                </p>
+                <label class="mededeling-kanaal">
+                    <input type="checkbox"
+                           name="show_on_website"
+                           {% if form.show_on_website.value %}checked{% endif %}>
+                    <span>{% translate "Banner op website" %}</span>
+                </label>
+                <label class="mededeling-kanaal">
+                    <input type="checkbox"
+                           name="show_in_order_confirmation"
+                           {% if form.show_in_order_confirmation.value %}checked{% endif %}>
+                    <span>{% translate "Bevestigingsmail" %}</span>
+                </label>
+                <label class="mededeling-kanaal">
+                    <input type="checkbox"
+                           name="show_in_order_modified"
+                           {% if form.show_in_order_modified.value %}checked{% endif %}>
+                    <span>{% translate "Bestelling-aangepast-mail" %}</span>
+                </label>
+                <label class="mededeling-kanaal">
+                    <input type="checkbox"
+                           name="show_in_ready_for_pickup"
+                           {% if form.show_in_ready_for_pickup.value %}checked{% endif %}>
+                    <span>{% translate "Klaar voor afhalen-mail" %}</span>
+                </label>
+                <label class="mededeling-kanaal">
+                    <input type="checkbox"
+                           name="show_in_invoice"
+                           {% if form.show_in_invoice.value %}checked{% endif %}>
+                    <span>{% translate "Factuurmail" %}</span>
+                </label>
+            </div>
+        </div>
+        <div class="form-actions mededeling-acties">
+            <a href="{% url 'core:settings_tab' tab='mededelingen' %}"
+               class="bo-btn">{% translate "Annuleren" %}</a>
+            <button type="submit" class="bo-btn bo-btn-primary">{% translate "Opslaan" %}</button>
+        </div>
+    </form>
+{% endblock %}

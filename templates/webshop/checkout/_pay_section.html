@@ -1,0 +1,174 @@
+{% load i18n static %}
+{% comment %}
+Blok 3 van de checkout, binnen de checkout()-component. De knop opent dezelfde
+betaalkeuze als de onderbalk (mobileCartDrawer); de enige eindactie staat in die
+keuze (id="checkout-submit"). Mollie-uitleg en Turnstile staan hier, zodat ze op
+elke breedte zichtbaar zijn.
+{% endcomment %}
+<h2 class="checkout-step">
+    <span class="checkout-step-num"
+          aria-hidden="true"
+          x-text="alleenRecepten ? 2 : 3">3</span>
+    {% translate "Bestellen" context "stap" as stap_bestellen %}
+    {% translate "Betalen" context "stap" as stap_betalen %}
+    <span x-text="giftFree || promoGiftFree || alleenRecepten ? '{{ stap_bestellen|escapejs }}' : '{{ stap_betalen|escapejs }}'">{{ stap_betalen }}</span>
+</h2>
+<div class="section checkout-scroll-section" id="betalen-section">
+    {% include "webshop/checkout/_uitverkocht_kaart.html" %}
+    {% if promo_field_visible %}
+        {# Actiecode ook in de pagina zelf; onder 1001 px is de samenvatting weg (docs/features/actiecodes.md). #}
+        <div class="checkout-promo-pay" x-show="!alleenRecepten">
+            {% include "webshop/checkout/_promo.html" with scope="pay" %}
+        </div>
+    {% endif %}
+    {% comment %}
+    Zonder rekening kan herhalen alleen met incasso; een rekeningklant kiest
+    incasso of per keer (dan komen volgende orders op rekening). De tekst volgt
+    die keuze, zodat niemand een incasso-toestemming leest die niet bestaat.
+    {% endcomment %}
+    <div class="checkout-pay-context"
+         x-show="!(recurring && recurring.checked) && !giftFree && !promoGiftFree && !alleenRecepten">
+        <p>{% translate "Je bestelling is pas geplaatst als je de volgende stap hebt afgerond." %}</p>
+    </div>
+    {# Alleen recepten: gratis, per mail (docs/features/digitale-download.md). #}
+    <div class="checkout-pay-context" x-show="alleenRecepten" x-cloak>
+        <p class="checkout-pay-context-lead">{% translate "Je hoeft niets te betalen." %}</p>
+        <p>{% translate "Controleer je gegevens. Je krijgt elk recept in een eigen mail zodra je op de knop drukt." %}</p>
+    </div>
+    {# Alleen het cadeau: EUR 0, dus geen betaalkeuze en geen betaaltekst. #}
+    <div class="checkout-pay-context" x-show="giftFree" x-cloak>
+        <p class="checkout-pay-context-lead">{% translate "Je hoeft niets te betalen." %}</p>
+        <p>{% translate "Controleer je gegevens. Je cadeaubroodje is besteld zodra je op de knop drukt." %}</p>
+    </div>
+    {# Alleen het actiecode-cadeau uit de link, afhalen: EUR 0 (docs/features/actiecodes.md). #}
+    <div class="checkout-pay-context" x-show="promoGiftFree" x-cloak>
+        <p class="checkout-pay-context-lead">{% translate "Je hoeft niets te betalen." %}</p>
+        <p>{% translate "Controleer je gegevens. Je cadeau is besteld zodra je op de knop drukt." %}</p>
+    </div>
+    {% comment %}
+    Incasso per klanttype (docs/features/vaste-bestelling-als-gast.md): een gast bevestigt
+    na betalen in de mail; zonder machtiging legt deze betaling hem vast; met machtiging
+    loopt het meteen via die machtiging.
+    {% endcomment %}
+    <div class="checkout-pay-context"
+         x-show="recurring && recurring.checked && recurring.paymentMethod === 'direct_debit' && recurring.requiresActivation"
+         x-cloak>
+        <p class="checkout-pay-context-lead">{% translate "Je stelt een vaste bestelling in." %}</p>
+        <p>
+            {% translate "Deze eerste bestelling betaal je nu met iDEAL. Daarna krijg je een mail: pas als je daarin bevestigt, start je vaste bestelling. Doe je dat niet binnen 3 dagen, dan start hij niet en wordt er niets afgeschreven." %}
+        </p>
+    </div>
+    <div class="checkout-pay-context"
+         x-show="recurring && recurring.checked && recurring.paymentMethod === 'direct_debit' && !recurring.requiresActivation && !recurring.hasValidMandate && !recurring.hasPendingMandate"
+         x-cloak>
+        <p class="checkout-pay-context-lead">{% translate "Je stelt een vaste bestelling in." %}</p>
+        <p>
+            {% translate "Deze eerste bestelling betaal je nu met iDEAL. Daarmee geef je ons toestemming om voortaan maandelijks via automatische incasso van je rekening af te schrijven. Aanpassen, pauzeren of stopzetten kan altijd via je account." %}
+        </p>
+    </div>
+    <div class="checkout-pay-context"
+         x-show="recurring && recurring.checked && recurring.paymentMethod === 'direct_debit' && recurring.hasPendingMandate"
+         x-cloak>
+        <p class="checkout-pay-context-lead">{% translate "Je stelt een vaste bestelling in." %}</p>
+        <p>
+            {% translate "Deze bestelling betaal je nu. Je vaste bestelling start zodra je de machtiging bevestigt via de mail die je van ons kreeg. Aanpassen, pauzeren of stopzetten kan altijd via je account." %}
+        </p>
+    </div>
+    <div class="checkout-pay-context"
+         x-show="recurring && recurring.checked && recurring.paymentMethod === 'direct_debit' && recurring.hasValidMandate"
+         x-cloak>
+        <p class="checkout-pay-context-lead">{% translate "Je stelt een vaste bestelling in." %}</p>
+        <p>
+            {% translate "Deze bestelling betaal je nu. Daarna loopt je vaste bestelling via je bestaande machtiging: 1x per maand krijg je een overzicht en twee dagen later wordt dat bedrag automatisch afgeschreven. Aanpassen, pauzeren of stopzetten kan altijd via je account." %}
+        </p>
+    </div>
+    <div class="checkout-pay-context"
+         x-show="recurring && recurring.checked && recurring.nulpadActief"
+         x-cloak>
+        <p class="checkout-pay-context-lead">{% translate "Je stelt een vaste bestelling in." %}</p>
+        <p>
+            {% translate "Je hoeft niets te betalen. Je vaste bestelling start meteen. Aanpassen, pauzeren of stopzetten kan altijd via je account." %}
+        </p>
+    </div>
+    <div class="checkout-pay-context"
+         x-show="recurring && recurring.checked && !recurring.nulpadActief && recurring.paymentMethod !== 'direct_debit'"
+         x-cloak>
+        <p class="checkout-pay-context-lead">{% translate "Je stelt een vaste bestelling in." %}</p>
+        <p>
+            {% translate "De volgende bestellingen komen gewoon op je rekening. Aanpassen, pauzeren of stopzetten kan altijd via je account." %}
+        </p>
+    </div>
+    <div class="minimum-order-warning"
+         id="no-payment-help"
+         x-show="noPaymentMethods"
+         x-cloak
+         role="alert">
+        <p x-show="!noPaymentForRecurring && !isBoeking">
+            {% translate "Geen betaalwijze beschikbaar voor deze bestelling." %}
+        </p>
+        <p x-show="isBoeking">
+            {% translate "Een workshop betaal je vooraf, online of met Bitcoin, en dat kan hier nu niet. Neem contact op met de bakkerij." %}
+        </p>
+        <p x-show="noPaymentForRecurring">
+            {% translate "Een vaste bestelling met automatische incasso kun je niet bij het afhalen of met bitcoin betalen, en online betalen kan hier niet. Kies eenmalig, of neem contact op met de bakkerij." %}
+        </p>
+    </div>
+    <button type="button"
+            class="btn-pay checkout-choose-pay checkout-pay-section-btn"
+            :class="{ 'loading': submitting }"
+            :disabled="submitting || belowMinimum || cartConflict || noPaymentMethods || giftBusy || dagPastNiet"
+            :aria-disabled="dagPastNiet ? 'true' : null"
+            :aria-describedby="noPaymentMethods ? 'no-payment-help' : null"
+            @click="requestPayment()">
+        <span x-show="!submitting" x-text="payButtonLabel"></span>
+        <span x-show="submitting">{% translate "Even geduld..." %}</span>
+    </button>
+    {# Tot 1000 px (geen mandje ernaast): direct onder de knop. Vanaf 1001 px staat de melding onder het mandje. #}
+    <div class="checkout-error-box checkout-error-box--pay"
+         x-show="error"
+         role="alert">
+        <p class="checkout-error-msg" x-text="error"></p>
+    </div>
+    {% include "includes/_turnstile.html" %}
+    <div class="pay-trust"
+         x-show="paymentMethod === 'mollie' && !giftFree && !promoGiftFree && !alleenRecepten">
+        <div class="pay-trust-label">
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 viewBox="0 0 16 16"
+                 width="14"
+                 height="14"
+                 aria-hidden="true">
+                <path d="M8 1a4 4 0 0 0-4 4v2H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1h-1V5a4 4 0 0 0-4-4zm-2.5 4a2.5 2.5 0 0 1 5 0v2h-5V5z" fill="currentColor" opacity="0.5" />
+            </svg>
+            {# Bitcoin vooraan als de checkout het aanbiedt (docs/mockups/bitcoin_betaalblok_footer/). #}
+            {% translate "Veilig betalen met Bitcoin of via Mollie" as veilig_bitcoin %}
+            {% translate "Veilig betalen via Mollie" as veilig_mollie %}
+            <span x-text="bitcoinAangeboden ? '{{ veilig_bitcoin|escapejs }}' : '{{ veilig_mollie|escapejs }}'">{{ veilig_mollie }}</span>
+        </div>
+        <div class="pay-icons">
+            <img src="{% static 'img/payment/bitcoin.svg' %}"
+                 alt="Bitcoin"
+                 width="24"
+                 height="24"
+                 loading="lazy"
+                 x-show="bitcoinAangeboden"
+                 x-cloak>
+            <img src="https://www.mollie.com/external/icons/payment-methods/ideal.svg"
+                 alt="iDEAL"
+                 width="36"
+                 height="24"
+                 loading="lazy">
+            <img src="https://www.mollie.com/external/icons/payment-methods/creditcard.svg"
+                 alt="{% translate "Creditcard" %}"
+                 width="36"
+                 height="24"
+                 loading="lazy">
+            <img src="https://www.mollie.com/external/icons/payment-methods/bancontact.svg"
+                 alt="Bancontact"
+                 width="36"
+                 height="24"
+                 loading="lazy">
+        </div>
+        <div class="pay-trust-sub">{% translate "Je gegevens worden versleuteld verzonden" %}</div>
+    </div>
+</div>

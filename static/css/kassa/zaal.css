@@ -1,0 +1,662 @@
+/* Kassa "zaal": de plattegrond met muren, deuren en tafels, plus de editor.
+   Strak en modern: bijna effen vlakken, dunne lijnen, schaduw alleen op wat je
+   kunt oppakken. Modal-schil hergebruikt .k-retour-overlay (cluster_b.css).
+   Tokens-only (geen hardcoded kleuren, css-audit). */
+
+/* Sinds zaal v4 is de zaal een STAND binnen het verkoopscherm (top-tab "Zaal"),
+   geen overlay met scrim meer. De kaart houdt daardoor altijd dezelfde maat: hij
+   krimpt niet meer zodra je een tafel aantikt, want de rekening staat rechts. */
+.k-zaal {
+    grid-column: 1 / -1;
+    display: flex;
+    min-height: 0;
+    height: 100%;
+}
+.k-zaal-sheet {
+    flex: 1;
+    min-width: 0;
+    background: var(--color-background);
+    border-radius: var(--radius-lg, 10px);
+    /* Vult het scherm: een plattegrond tekenen op een postzegel werkt niet. De
+       vloer pakt daarbinnen alle ruimte die overblijft naast palet en balken. */
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm, 8px);
+    min-height: 0;
+}
+/* Kaart links, de open tafels rechts; de verhouding uit het anker (frame D). */
+.k-zaal-blad {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: var(--space-sm, 8px);
+    flex: 1;
+    min-height: 0;
+}
+.k-zaal-blad > .k-zaal-werkblad {
+    grid-column: 1;
+    grid-row: 1;
+}
+/* De kaart past altijd in zijn cel: de aspect-ratio blijft leidend, de hoogte
+   knipt hem af in plaats van de kolom eruit te duwen. */
+.k-zaal-blad .k-zaal-vloer {
+    max-height: 100%;
+}
+.k-zaal-kolom {
+    grid-column: 2;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+/* Kolom en paneel wisselen elkaar af en vullen allebei de volle kaarthoogte. */
+.k-zaal-kolom > .k-opentafels,
+.k-zaal-kolom > .k-tafelpaneel {
+    flex: 1;
+    min-height: 0;
+}
+
+/* ── Kopbalk ─────────────────────────────────────────────────────────── */
+
+.k-zaal-bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm, 8px);
+    flex-wrap: wrap;
+}
+.k-zaal-titel {
+    margin: 0;
+    font: 700 0.78rem var(--font-ui);
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--color-text-accent);
+}
+.k-zaal-bar-spacer {
+    margin-left: auto;
+}
+.k-zaal-btn {
+    min-height: 44px;
+    padding: 0 var(--space-md, 12px);
+    border-radius: var(--radius-md, 8px);
+    border: 1px solid var(--color-border-light);
+    background: var(--color-background);
+    color: var(--color-text);
+    font: 600 0.9rem var(--font-ui);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.k-zaal-btn.is-active {
+    background: var(--color-button);
+    border-color: var(--color-accent);
+    color: var(--color-text-button);
+}
+/* Twee standen naast elkaar: bouwen of inrichten. */
+.k-zaal-standen {
+    display: inline-flex;
+    gap: 4px;
+    padding: 3px;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-md, 8px);
+    background: var(--color-background-light);
+}
+.k-zaal-stand {
+    min-height: 38px;
+    padding: 0 var(--space-md, 12px);
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--color-text-light);
+    font: 600 0.86rem var(--font-ui);
+    cursor: pointer;
+}
+.k-zaal-stand.is-active {
+    background: var(--color-button);
+    color: var(--color-text-button);
+}
+
+/* ── Werkblad: palet links, vloer rechts ─────────────────────────────── */
+
+.k-zaal-werkblad {
+    display: flex;
+    gap: var(--space-sm, 8px);
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+    flex: 1;
+}
+.k-zaal-palet {
+    width: 116px;
+    flex: 0 0 116px;
+    max-height: 100%;
+    overflow-y: auto;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-md, 8px);
+    background: var(--color-background-light);
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+.k-zaal-palet-kop {
+    font: 700 0.62rem var(--font-ui);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-text-light);
+    padding: 6px 4px 2px;
+    border-bottom: 1px solid var(--color-border-light);
+}
+.k-zaal-tool {
+    min-height: 62px;
+    padding: 5px 3px;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-sm, 6px);
+    background: var(--color-background);
+    color: var(--color-text-light);
+    font: 600 0.62rem var(--font-ui);
+    line-height: 1.15;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    text-align: center;
+}
+.k-zaal-tool.is-active {
+    border-color: var(--color-accent);
+    color: var(--color-text-accent);
+    background: var(--color-accent-light, var(--color-background-light));
+}
+.k-zaal-tool svg {
+    width: 30px;
+    height: 22px;
+    flex-shrink: 0;
+}
+
+/* Wrapper zonder eigen layout: laat de knoppen in het palet kinderen blijven
+   van de flex-kolom, ook als er een x-if omheen staat. */
+.k-zaal-groep {
+    display: contents;
+}
+
+/* ── De vloer ────────────────────────────────────────────────────────── */
+
+.k-zaal-vloer {
+    position: relative;
+    /* De vloer houdt altijd zijn verhouding: anders worden ronde tafels ovaal
+       en klopt de plek van een muur niet meer met die van een tafel. Breedte is
+       de kleinste van de ruimte die er is en wat bij de hoogte past. */
+    flex: 0 1 auto;
+    margin: 0 auto;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-md, 8px);
+    background: var(--color-background-light);
+    overflow: hidden;
+    touch-action: none;
+}
+/* Een ronde zaal: de vloer is een ovaal binnen dezelfde breedte en diepte, en
+   even breed als diep geeft een cirkel. Het raster en alles wat buiten de rand
+   valt wordt afgesneden, dus de rand leest als de wand. */
+.k-zaal-vloer.is-ronde-zaal {
+    border-radius: 50%;
+}
+
+/* Raster tijdens het bewerken: elke cel is een halve meter, hetzelfde raster
+   waarop alles vastklikt. Rustig getekend, lichter dan de muren zelf. */
+.k-zaal-vloer.is-edit {
+    background-image:
+        linear-gradient(to right, var(--color-border-light) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--color-border-light) 1px, transparent 1px);
+}
+
+/* De bouwlaag zelf: één svg die de vloer precies vult. */
+.k-zaal-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+/* Wat je nu niet bewerkt, zakt naar achter zonder te verdwijnen. */
+.k-zaal-vloer.is-bouwen .k-zaal-tafel {
+    opacity: 0.35;
+    pointer-events: none;
+}
+.k-zaal-vloer.is-inrichten .k-zaal-svg .bouw {
+    opacity: 0.45;
+}
+
+/* ── Tafels ──────────────────────────────────────────────────────────── */
+
+.k-zaal-tafel {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    /* Maat komt uit de stijl-binding (breedte en hoogte in procenten van de
+       vloer), zodat een tafel meeschaalt met het scherm en per tafel instelbaar
+       is. De inhoud zit in .k-zaal-kern en blijft daardoor altijd even groot. */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-background);
+    border: 1px solid var(--color-border-light);
+    color: var(--color-text);
+    cursor: pointer;
+    text-align: center;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+.k-zaal-tafel.is-rond {
+    border-radius: 50%;
+}
+.k-zaal-tafel.is-vierkant {
+    border-radius: var(--radius-sm, 6px);
+}
+.k-zaal-tafel.is-bezet {
+    background: var(--color-button);
+    border-color: var(--color-accent);
+    color: var(--color-text-button);
+}
+.k-zaal-tafel.is-geselecteerd {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+}
+.k-zaal-tafel.is-sleepbaar {
+    cursor: grab;
+}
+.k-zaal-tafel.is-sleept {
+    transform: translate(-50%, -50%) scale(1.08);
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.14);
+    /* Iets doorzichtig, zodat het vak eronder waar hij landt zichtbaar blijft. */
+    opacity: 0.86;
+    z-index: 5;
+}
+.k-zaal-naam {
+    font: 700 0.74rem var(--font-ui);
+    line-height: 1.1;
+}
+.k-zaal-bedrag {
+    font: 700 0.8rem var(--font-ui);
+    font-variant-numeric: tabular-nums;
+}
+.k-zaal-meta {
+    font: 600 0.66rem var(--font-ui);
+    opacity: 0.85;
+}
+/* De kern: vaste maat, midden in de tafel. Naam, bedrag en ring zien er zo op
+   elke tafel hetzelfde uit, ongeacht hoe groot of langwerpig hij is. Op de
+   kleinst toegestane tafel krimpt de kern mee zodat hij binnen de rand blijft. */
+.k-zaal-kern {
+    position: relative;
+    width: min(72px, 84%);
+    height: min(72px, 84%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    /* Op de accent-vulling van een bezette tafel staat de tekst op de witte
+       schijf hieronder, dus altijd donker. */
+    color: var(--color-text);
+}
+.k-zaal-naam,
+.k-zaal-bedrag,
+.k-zaal-meta {
+    position: relative;
+    z-index: 2;
+}
+/* Tekst blijft op één regel en even groot; bij een smalle tafel mag hij buiten
+   de kern uitsteken, want afkappen maakt een tafelnaam onleesbaar. */
+.k-zaal-naam,
+.k-zaal-bedrag,
+.k-zaal-meta {
+    white-space: nowrap;
+}
+
+/* Landingsplek onder een tafel die je versleept, en het voorbeeld dat het
+   gekozen gereedschap onder je vinger toont: allebei laten ze zien waar het
+   ding neerkomt voordat je loslaat. */
+.k-zaal-landing {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    border: 2px dashed var(--color-accent);
+    background: var(--color-accent-light, transparent);
+    opacity: 0.75;
+    pointer-events: none;
+    z-index: 4;
+}
+.k-zaal-landing.is-rond {
+    border-radius: 50%;
+}
+.k-zaal-landing.is-vierkant {
+    border-radius: var(--radius-sm, 6px);
+}
+
+/* Greep rechtsonder op de gekozen tafel: slepen maakt hem langer of breder. */
+.k-zaal-greep {
+    position: absolute;
+    right: -13px;
+    bottom: -13px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 2px solid var(--color-accent);
+    background: var(--color-background);
+    cursor: nwse-resize;
+    touch-action: none;
+    z-index: 6;
+}
+
+/* Zaalmaat-knoppen in de voet: klein, maar wel aanraakbaar. */
+.k-zaal-zaalmaat {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.k-zaal-zaalmaat .k-zaal-mini {
+    min-height: 36px;
+    padding: 0 8px;
+    font-size: 0.72rem;
+}
+.k-zaal-zaalmaat .k-zaal-mini.is-active {
+    border-color: var(--color-accent);
+    color: var(--color-text-accent);
+}
+.k-zaal-zaalmaat strong {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Kleurkeuze: een rijtje vakjes uit het vaste palet. Het eerste vakje is de
+   standaardkleur van dat soort onderdeel (dus geen eigen kleur). */
+.k-zaal-kleuren {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.k-zaal-kleur {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-sm, 6px);
+    border: 1px solid var(--color-border-light);
+    background: var(--color-background-light);
+    cursor: pointer;
+    padding: 0;
+}
+.k-zaal-kleur.is-active {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+}
+
+/* Aflezing van de maat in het kaartje; verstellen gaat via de greep. */
+.k-zaal-maatregel {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.k-zaal-maatregel strong {
+    font: 700 0.95rem var(--font-ui);
+    font-variant-numeric: tabular-nums;
+}
+.k-zaal-maatregel span {
+    font-size: 0.72rem;
+    color: var(--color-text-light);
+}
+
+/* Voorbeeld van een deur of raam: ligt op de muur die eronder gevonden is. */
+.k-zaal-muurghost {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    background: var(--color-accent);
+    opacity: 0.55;
+    pointer-events: none;
+    z-index: 4;
+}
+
+/* ── Eigenschappen-kaartje ───────────────────────────────────────────── */
+
+.k-zaal-kaart {
+    position: absolute;
+    z-index: 20;
+    width: 210px;
+    transform: translate(-50%, 0);
+    background: var(--color-background);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-md, 8px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.10);
+    padding: var(--space-sm, 8px);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.k-zaal-kaart-kop {
+    font: 700 0.62rem var(--font-ui);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-text-light);
+}
+.k-zaal-kaart label {
+    font: 600 0.72rem var(--font-ui);
+    color: var(--color-text-light);
+}
+.k-zaal-kaart input[type="text"] {
+    min-height: 44px;
+    width: 100%;
+    padding: 0 10px;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-sm, 6px);
+    font: 600 0.92rem var(--font-ui);
+    color: var(--color-text);
+    background: var(--color-background);
+}
+.k-zaal-stapel {
+    display: grid;
+    grid-template-columns: 44px 1fr 44px;
+    align-items: center;
+    gap: 6px;
+}
+.k-zaal-stapel-waarde {
+    text-align: center;
+    font: 700 1rem var(--font-ui);
+    font-variant-numeric: tabular-nums;
+}
+.k-zaal-mini {
+    min-height: 44px;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-sm, 6px);
+    background: var(--color-background);
+    color: var(--color-text);
+    font: 700 1rem var(--font-ui);
+    cursor: pointer;
+}
+.k-zaal-duo {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+}
+.k-zaal-vorm {
+    min-height: 44px;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-sm, 6px);
+    background: var(--color-background);
+    color: var(--color-text);
+    font: 600 0.8rem var(--font-ui);
+    cursor: pointer;
+}
+.k-zaal-vorm.is-active {
+    border-color: var(--color-accent);
+    color: var(--color-text-accent);
+}
+.k-zaal-weg {
+    min-height: 44px;
+    border: 1px solid var(--color-error, var(--color-border-light));
+    border-radius: var(--radius-sm, 6px);
+    background: var(--color-background);
+    color: var(--color-error, var(--color-text));
+    font: 600 0.82rem var(--font-ui);
+    cursor: pointer;
+}
+
+/* ── Voet en hulpteksten ─────────────────────────────────────────────── */
+
+.k-zaal-voet {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm, 8px);
+    padding: 0 2px;
+    font: 600 0.78rem var(--font-ui);
+    color: var(--color-text-light);
+}
+.k-zaal-voet-hint {
+    margin-left: auto;
+    font-weight: 400;
+}
+.k-zaal-hint {
+    font-size: 0.82rem;
+    color: var(--color-text-light);
+    margin: 0;
+}
+/* Maatlabel dat met de vinger meeloopt tijdens het trekken van een muur. */
+.k-zaal-maat {
+    position: absolute;
+    z-index: 15;
+    transform: translate(10px, -50%);
+    padding: 3px 8px;
+    border-radius: var(--radius-sm, 6px);
+    background: var(--color-button);
+    color: var(--color-text-button);
+    font: 700 0.76rem var(--font-ui);
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+}
+
+/* ── Afreken-sheet voor een aangeklikte bezette tafel ────────────────── */
+
+.k-zaal-actie {
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-md, 8px);
+    padding: var(--space-md, 12px);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm, 8px);
+}
+.k-zaal-actie-kop {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-sm, 8px);
+}
+.k-zaal-actie-bedrag {
+    margin-left: auto;
+    font: 700 1.3rem var(--font-ui);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-accent);
+}
+.k-zaal-actie-knoppen {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-sm, 8px);
+}
+
+/* --- Verhuizen en samenvoegen op de kaart (zaal v4) ---------------------
+ *
+ * Aanwijzen, niet slepen: de inzet is een hele rekening en een natte vinger op
+ * een iPad sleept onbetrouwbaar. De kaart zegt daarom in vier standen wat een
+ * tik gaat doen.
+ */
+
+.k-zaal-verhuisbanner {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-sm, 8px);
+    padding: var(--space-sm, 8px) var(--space-md, 12px);
+    font-family: var(--font-ui);
+    font-size: 0.85rem;
+    color: var(--color-text-button);
+    background: var(--color-accent);
+    border-radius: var(--radius-md, 8px);
+}
+
+.k-zaal-verhuisbanner span {
+    opacity: 0.9;
+}
+
+/* Op de accent-banner: knop in dezelfde tekstkleur als de banner. */
+.k-zaal-verhuisbanner .k-zaal-btn {
+    margin-left: auto;
+    color: var(--color-text-button);
+    background: transparent;
+    border-color: var(--color-text-button);
+}
+
+/* Waar de rekening naartoe kan: vrije tafels lichten op. */
+.k-zaal-tafel.is-doel {
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px var(--color-accent);
+}
+
+/* Een bezette tafel is geen verhuizing maar een samenvoeging: gestippeld. */
+.k-zaal-tafel.is-samenvoeg {
+    border-style: dashed;
+    border-color: var(--color-warning-light);
+    box-shadow: 0 0 0 3px var(--color-warning-light);
+}
+
+/* De herkomst zelf: gedimd, hij vertrekt. */
+.k-zaal-tafel.is-vertrekt {
+    opacity: 0.55;
+}
+
+/* De tafel waarvoor de bevestiging openstaat. */
+.k-zaal-tafel.is-gekozen {
+    border-color: var(--color-text-accent);
+    box-shadow: 0 0 0 4px var(--color-text-accent);
+}
+
+/* Vervangt de minuten-regel tijdens het verhuizen, zodat de twee elkaar niet
+   over de tafel heen overlappen. */
+.k-zaal-verhuislabel {
+    font: 700 0.62rem var(--font-ui);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-text-accent);
+}
+
+/* --- Telefoon: de Zaal-tab stapelt --------------------------------------
+ *
+ * Op 390 px past de kaart niet naast de kolom. De plattegrond staat boven en
+ * de open tafels eronder, allebei op hun eigen hoogte. Anker: mockup v4.1
+ * frame J.
+ */
+@media (max-width: 768px) {
+    .k-zaal-blad {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-sm, 8px);
+    }
+    .k-zaal-blad > .k-zaal-werkblad,
+    .k-zaal-kolom {
+        min-height: 0;
+    }
+    /* De kaart krijgt de bovenste helft, de lijst de rest; allebei scrollen
+       intern zodat de balk en de voet in beeld blijven. */
+    .k-zaal-blad > .k-zaal-werkblad {
+        flex: 0 0 auto;
+        max-height: 45vh;
+    }
+    .k-zaal-kolom {
+        flex: 1;
+        overflow-y: auto;
+    }
+    /* De balk boven de kaart past niet op een regel op 390 px. */
+    .k-zaal-bar {
+        flex-wrap: wrap;
+    }
+    .k-zaal-verhuisbanner {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .k-zaal-verhuisbanner .k-zaal-btn {
+        margin-left: 0;
+    }
+}

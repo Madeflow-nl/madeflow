@@ -1,0 +1,27 @@
+{% comment %}
+COMMIT_8: htmx-achtig fragment - alleen het tijdsblok-<select>.
+
+Wordt zowel server-side meegerenderd in de edit-kaart (_pickup_card.html) als
+los opgehaald door de Alpine-component bij datum/locatie-wissel. data-full op de
+optie laat de client een vol blok herkennen (-> bevestig-modal voor opslaan).
+{% endcomment %}
+{% load i18n %}
+<select name="pickup_time_start" class="form-select" data-slot-select>
+    <option value="">{% translate "- Geen vaste tijd -" %}</option>
+    {% for opt in slot_options %}
+        <option value="{{ opt.value }}"
+                data-full="{{ opt.is_full|yesno:'true,false' }}"
+                {% if opt.is_selected %}selected{% endif %}>
+            {{ opt.start|time:'H:i' }} - {{ opt.end|time:'H:i' }}
+            {% if opt.is_full %}
+                {% blocktranslate trimmed with cap=opt.capacity %}
+                    ({{ cap }}/{{ cap }} - vol)
+                {% endblocktranslate %}
+            {% else %}
+                {% blocktranslate trimmed with bezet=opt.usage cap=opt.capacity %}
+                    ({{ bezet }}/{{ cap }} bezet)
+                {% endblocktranslate %}
+            {% endif %}
+        </option>
+    {% endfor %}
+</select>

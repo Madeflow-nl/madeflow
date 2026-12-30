@@ -1,0 +1,54 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="nl">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Styleguide ·
+            {% block face_title %}{% endblock %}
+        — {{ brandkit_app_title }}</title>
+        {% if brandkit_google_fonts_url %}<link href="{{ brandkit_google_fonts_url }}" rel="stylesheet">{% endif %}
+        <link rel="stylesheet"
+              href="{% url 'branding:brandkit_css' %}?v={{ brandkit_updated_at|date:'U' }}">
+        {% block face_css %}{% endblock %}
+        <style>
+        /* Styleguide-scaffolding: eigen prefix .sgd-, los van de face-CSS.
+           Staat na de face-CSS zodat deze regels winnen voor de .sgd-elementen. */
+        .sgd-face-head { padding: 18px 24px; border-bottom: 1px solid var(--color-border-light); background: var(--color-surface); }
+        .sgd-face-head h1 { margin: 0 0 6px; font: 600 19px var(--font-ui); color: var(--color-text); }
+        .sgd-face-nav a { font: 500 12px var(--font-ui); color: var(--color-text-light); margin-right: 14px; text-decoration: none; }
+        .sgd-face-nav a:hover { color: var(--color-accent); }
+        .sgd-face-body { padding: 24px; max-width: 1040px; margin: 0 auto; }
+        /* Smallere kolom voor mobiel-eerste faces (webshop) zodat componenten niet
+           uitrekken; de desktop-styleguide kan de viewport-media-query niet triggeren. */
+        .sgd-narrow { max-width: 640px; margin: 0 auto; }
+        /* Notitie voor mobiel-only componenten (betaalbalk): zichtbaar op desktop,
+           verborgen op <=1100px waar het echte component verschijnt. */
+        .sgd-paybar-note { color: var(--color-text-light); font: 400 13px var(--font-ui); }
+        @media (max-width: 1100px) { .sgd-paybar-note { display: none; } }
+        .sgd-face-section { margin-bottom: 36px; }
+        .sgd-face-section > h2 { font: 600 13px var(--font-ui); text-transform: uppercase; letter-spacing: .5px; color: var(--color-text-light); margin: 0 0 4px; }
+        .sgd-face-section > p { font: 400 13px var(--font-ui); color: var(--color-text-light); margin: 0 0 14px; }
+        /* Containment-frame voor demo's met sticky/fixed-positie (header, betaalbalk):
+           transform maakt een containing block zodat fixed niet naar de viewport breekt. */
+        .sgd-demo-frame { position: relative; overflow: hidden; transform: translateZ(0); border: 1px solid var(--color-border-light); border-radius: var(--radius-md); background: var(--color-background); padding: 16px; min-height: 84px; }
+        .sgd-demo-frame--tall { min-height: 120px; }
+        </style>
+    </head>
+    <body class="sgd-face{% block face_body_class %}{% endblock %}">
+        <header class="sgd-face-head">
+            <h1>
+                {% block face_h1 %}{% endblock %}
+            </h1>
+            <nav class="sgd-face-nav">
+                <a href="{% url 'core:styleguide_backoffice' %}">Backoffice</a>
+                <a href="{% url 'core:styleguide_webshop' %}">Webshop</a>
+                <a href="{% url 'core:styleguide_kassa' %}">Kassa</a>
+                {% block face_nav_extra %}{% endblock %}
+            </nav>
+        </header>
+        <main class="sgd-face-body">
+            {% block face_body %}{% endblock %}
+        </main>
+    </body>
+</html>

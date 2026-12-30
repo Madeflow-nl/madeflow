@@ -1,0 +1,73 @@
+{% extends "emails/base_email.html" %}
+{% block preheader %}{{ subject }}{% endblock %}
+{% block content %}
+    {% if is_complaint %}
+        <h2 style="margin: 0 0 20px 0;
+                   font-family: {{ font_heading }};
+                   font-size: 22px;
+                   color: {{ danger }}">Spam melding - actie vereist</h2>
+        <p style="margin: 0 0 16px 0;
+                  font-family: {{ font_body }};
+                  font-size: 15px;
+                  line-height: 1.6;
+                  color: {{ text }}">
+            {{ recipient }} heeft je email "{{ email_label }}{{ order_ref }}" als spam gemarkeerd.
+        </p>
+        <p style="margin: 0 0 8px 0;
+                  font-family: {{ font_body }};
+                  font-size: 15px;
+                  line-height: 1.6;
+                  color: {{ text }}">
+            Neem telefonisch contact op (niet via email) en vraag of dit per ongeluk was.
+            Zo ja: vraag de klant om de email in de spamfolder te markeren als 'geen spam'.
+        </p>
+        <p style="margin: 16px 0 0 0;
+                  font-family: {{ font_body }};
+                  font-size: 14px;
+                  line-height: 1.6;
+                  padding: 12px 16px;
+                  background-color: {{ warning_tint }};
+                  border-left: 3px solid {{ warning }};
+                  color: {{ text }}">
+            Dit is belangrijk: als meerdere klanten je email als spam markeren,
+            gaan je emails bij alle klanten in de spamfolder terechtkomen.
+        </p>
+    {% else %}
+        <h2 style="margin: 0 0 20px 0;
+                   font-family: {{ font_heading }};
+                   font-size: 22px;
+                   color: {{ warning }}">Email niet bezorgd</h2>
+        <p style="margin: 0 0 16px 0;
+                  font-family: {{ font_body }};
+                  font-size: 15px;
+                  line-height: 1.6;
+                  color: {{ text }}">
+            De {{ email_label }} voor bestelling{{ order_ref }} kon niet worden bezorgd bij {{ recipient }}.
+        </p>
+        <p style="margin: 0 0 16px 0;
+                  font-family: {{ font_body }};
+                  font-size: 14px;
+                  line-height: 1.6;
+                  padding: 12px 16px;
+                  background-color: {{ danger_tint }};
+                  border-left: 3px solid {{ danger }};
+                  color: {{ text }}">Reden: {{ reason }}</p>
+        <p style="margin: 0 0 0 0;
+                  font-family: {{ font_body }};
+                  font-size: 15px;
+                  line-height: 1.6;
+                  color: {{ text }}">
+            De klant heeft wel besteld en betaald, maar heeft geen bevestiging ontvangen.
+            Neem contact op om te bevestigen dat alles in orde is.
+        </p>
+    {% endif %}
+{% endblock %}
+{% block cta %}
+    {% if cta_url %}
+        {% if is_complaint %}
+            {% include "emails/components/_cta_button.html" with cta_url=cta_url cta_text="Bekijk klant in backoffice" %}
+        {% else %}
+            {% include "emails/components/_cta_button.html" with cta_url=cta_url cta_text="Bekijk bestelling" %}
+        {% endif %}
+    {% endif %}
+{% endblock %}

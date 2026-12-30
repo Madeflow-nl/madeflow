@@ -1,0 +1,18 @@
+{% load i18n %}
+<!-- Card 7: Categorieen -->
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">{% translate "Categorieën" %}</h2>
+    </div>
+    <div class="card-body">
+        <div class="pf-cat-pills">
+            <template x-for="cat in categories" :key="cat.id">
+                <button type="button"
+                        class="pf-cat-pill"
+                        :class="{ 'is-selected': isCategorySelected(cat.id) }"
+                        @click="toggleCategory(cat.id)"
+                        x-text="cat.name"></button>
+            </template>
+        </div>
+    </div>
+</div>

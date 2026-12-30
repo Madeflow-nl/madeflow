@@ -1,0 +1,35 @@
+{
+  "recipes": [
+    {
+      "name": "Ciabatta",
+      "total_pct": null,
+      "confidence": "hoog",
+      "source_cells": null,
+      "ingredients": [
+        {"ingredient_name": "Tarwebloem", "percentage": null, "amount_grams": 700, "unit": "g", "is_flour": true, "role": "flour", "source_text": "Tarwebloem 700g", "confidence": "hoog"},
+        {"ingredient_name": "Water", "percentage": null, "amount_grams": 490, "unit": "g", "is_flour": false, "role": "liquid", "source_text": "Water 490g", "confidence": "hoog"},
+        {"ingredient_name": "Zout", "percentage": null, "amount_grams": 20, "unit": "g", "is_flour": false, "role": "salt", "source_text": "Zout 20g", "confidence": "hoog"}
+      ],
+      "components": [{"child_name": "Poolish", "role": "voorbereiding"}],
+      "preparation_steps": [],
+      "sanity": null
+    }
+  ],
+  "components": [
+    {
+      "name": "Poolish",
+      "total_pct": null,
+      "confidence": "hoog",
+      "source_cells": null,
+      "role": "voorbereiding",
+      "ingredients": [
+        {"ingredient_name": "Tarwebloem", "percentage": null, "amount_grams": 300, "unit": "g", "is_flour": true, "role": "flour", "source_text": "Tarwebloem 300g", "confidence": "hoog"},
+        {"ingredient_name": "Water", "percentage": null, "amount_grams": 300, "unit": "g", "is_flour": false, "role": "liquid", "source_text": "Water 300g", "confidence": "hoog"},
+        {"ingredient_name": "Gist", "percentage": null, "amount_grams": 0.3, "unit": "g", "is_flour": false, "role": "leaven", "source_text": "Gist 0,3g", "confidence": "hoog"}
+      ],
+      "components": [],
+      "preparation_steps": [],
+      "sanity": null
+    }
+  ]
+}

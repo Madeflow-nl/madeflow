@@ -1,0 +1,60 @@
+{# Zijpaneel-kaart 2: Kostprijs (read-only, uit het detail-antwoord/COMMIT_1). #}
+{% load i18n %}
+{% blocktranslate asvar t_zonder_prijs with lijst="%(lijst)s" %}zonder prijs: {{ lijst }}{% endblocktranslate %}
+{% blocktranslate asvar t_geen_prijs with lijst="%(lijst)s" %}Nog geen kostprijs: geen prijs bij {{ lijst }}.{% endblocktranslate %}
+{% translate "nog geen kostprijs: vul ingrediëntprijzen in" as t_geen_kostprijs %}
+<div class="card">
+    <div class="card-header">
+        <span>{% translate "Kostprijs" %}</span>
+    </div>
+    <div class="card-body">
+        <template x-if="sideCost() && sideCost().geen_kostprijs">
+            <p class="rd-side-note"
+               x-text="sideCost().missing_ingredients.length ? '{{ t_geen_prijs|escapejs }}'.split('%(lijst)s').join(sideCost().missing_ingredients.join(', ')) : '{{ t_geen_kostprijs|escapejs }}'">
+            </p>
+        </template>
+        <template x-if="sideCost() && !sideCost().geen_kostprijs">
+            <span>
+                <span class="rd-cost-row rd-cost-row--big">
+                    {# Volgt "Toon het recept voor" (productowner 7 dec 2026, 1a); alleen weergave (weergave.js). #}
+                    <span class="rd-cost-row__label" x-text="weergaveKostLabel()"></span>
+                    <span class="rd-cost-row__value"
+                          x-text="euro(weergaveKost(sideCost().batch_cost))"></span>
+                </span>
+                {# R16a: per kilo deeg, en per stuk per gekoppeld product op zijn eigen gewicht. #}
+                <template x-if="sideCost().cost_per_kg">
+                    <span class="rd-cost-row">
+                        <span class="rd-cost-row__label">{% translate "per kg" %}</span>
+                        <span class="rd-cost-row__value" x-text="euro(sideCost().cost_per_kg)"></span>
+                    </span>
+                </template>
+                <template x-if="(sideCost().per_product || []).length <= 1 && sideCost().cost_per_piece != null">
+                    <span class="rd-cost-row">
+                        <span class="rd-cost-row__label">{% translate "Per stuk" %}</span>
+                        <span class="rd-cost-row__value" x-text="euro(sideCost().cost_per_piece)"></span>
+                    </span>
+                </template>
+                <template x-if="(sideCost().per_product || []).length > 1">
+                    <span>
+                        <template x-for="p in sideCost().per_product.filter(function (q) { return q.cost_per_piece; })"
+                                  :key="p.id">
+                            <span class="rd-cost-row">
+                                <span class="rd-cost-row__label" x-text="p.name"></span>
+                                <span class="rd-cost-row__value" x-text="euro(p.cost_per_piece)"></span>
+                            </span>
+                        </template>
+                    </span>
+                </template>
+                <template x-if="sideCost().missing_ingredients.length">
+                    <p class="rd-side-note"
+                       x-text="'{{ t_zonder_prijs|escapejs }}'.split('%(lijst)s').join(sideCost().missing_ingredients.join(', '))">
+                    </p>
+                </template>
+                <p class="rd-side-note">{% translate "op basis van ingrediëntprijzen" %}</p>
+            </span>
+        </template>
+        <template x-if="!sideCost()">
+            <p class="rd-side-note">{% translate "nog geen kostprijs: vul ingrediëntprijzen in" %}</p>
+        </template>
+    </div>
+</div>

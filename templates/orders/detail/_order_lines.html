@@ -1,0 +1,146 @@
+{% load i18n %}
+{% blocktranslate asvar t_totaal with bedrag="%(bedrag)s" %}Totaal {{ bedrag }}{% endblocktranslate %}
+{% blocktranslate asvar t_stuks with aantal="%(aantal)s" %}{{ aantal }} stuks · geen omzet{% endblocktranslate %}
+{% blocktranslate asvar t_btw with pct="%(pct)s" %}· BTW {{ pct }}%{% endblocktranslate %}
+{% blocktranslate asvar t_actiekorting with bedrag="%(bedrag)s" %}Actiekorting {{ bedrag }} (in het regeltotaal){% endblocktranslate %}
+{% comment %}
+R8.3: bestelregels in 1 rij per product. Alles compact naast elkaar:
+thumb + naam/sku + stukprijs + qty-stepper + lijntotaal + delete.
+
+Alpine bindings (orderLines, deleteLine, onLineInput, lineTotal,
+syncError, saveLines) ongewijzigd.
+{% endcomment %}
+<div class="card">
+    <div class="card-header order-detail-lines-header">
+        <span>{% translate "Bestelregels" %}</span>
+        {% if is_intern %}
+            {# Interne bestelling: aantallen tellen, geen geld (VP-2c). #}
+            <span class="order-detail-lines-total"
+                  x-text="'{{ t_stuks|escapejs }}'.split('%(aantal)s').join(orderLines.reduce((n, l) => n + Number(l.quantity || 0), 0))"></span>
+        {% else %}
+            <span class="order-detail-lines-total"
+                  x-text="'{{ t_totaal|escapejs }}'.split('%(bedrag)s').join(BoBedrag.bedrag(orderTotal))"></span>
+        {% endif %}
+    </div>
+    <div class="card-body order-detail-lines-body">
+        {% if regels_vast %}
+            <p class="form-hint" data-regels-vast>
+                {% url 'orders:invoice_detail' order.invoice_id as factuur_url %}
+                {% blocktranslate trimmed with nummer=order.invoice.invoice_number %}
+                    Gefactureerd ({{ nummer }}): de regels liggen vast. Klopt er iets niet, maak dan een correctie op de factuur.
+                {% endblocktranslate %}
+                <a href="{{ factuur_url }}">{% translate "Naar de factuur" %}</a>
+            </p>
+        {% endif %}
+        <div id="sync-error-banner"
+             class="order-detail-sync-error"
+             x-show="syncError"
+             x-cloak>
+            <div class="order-detail-sync-error-inner">
+                <span class="order-detail-sync-error-text">
+                    {% translate "WooCommerce sync mislukt." %} <span id="sync-error-message" x-text="syncError"></span>
+                </span>
+                <button type="button"
+                        class="bo-btn bo-btn-secondary bo-btn-sm"
+                        @click="saveLines()">{% translate "Opnieuw proberen" %}</button>
+            </div>
+        </div>
+        <div class="order-line-list">
+            <template x-for="line in orderLines" :key="line.id">
+                <div class="order-line-row">
+                    <div class="order-line-row__thumb">
+                        <img x-show="line.imageUrl"
+                             :src="line.imageUrl"
+                             :alt="line.productName"
+                             class="order-line-row__img"
+                             loading="lazy">
+                        <span x-show="!line.imageUrl"
+                              class="order-line-row__thumb-fallback"
+                              x-text="line.productName ? line.productName.charAt(0).toUpperCase() : '·'"></span>
+                    </div>
+                    <div class="order-line-row__title">
+                        <span class="order-line-row__name" x-text="line.productName"></span>
+                        <span class="order-line-row__variant"
+                              x-show="line.variantName"
+                              x-cloak
+                              x-text="line.variantName"></span>
+                        <span class="order-line-row__sku"
+                              {% if is_intern %}x-text="line.sku || '—'"{% else %}x-text="(line.sku || '—') + (line.taxRatePct != null ? ' {{ t_btw|escapejs }}'.split('%(pct)s').join(line.taxRatePct) : '')"{% endif %}></span>
+                        {# Actiekorting: zit al in het regeltotaal (docs/features/actiecodes.md). #}
+                        <span class="order-line-row__variant"
+                              data-promo-korting
+                              x-show="lineDiscount(line)"
+                              x-cloak
+                              x-text="'{{ t_actiekorting|escapejs }}'.split('%(bedrag)s').join(BoBedrag.bedrag('-' + lineDiscount(line)))"></span>
+                        <span class="line__extra"
+                              x-show="(line.selectedOptions && line.selectedOptions.length) || line.customText"
+                              x-cloak>
+                            <template x-for="(opt, idx) in line.selectedOptions" :key="idx">
+                                <span class="opt-chip"
+                                      x-text="opt.name + (opt.price_incl ? ' +' + BoBedrag.bedrag(opt.price_incl) : '')"></span>
+                            </template>
+                            <span class="text-chip" x-show="line.customText">
+                                <span class="text-chip__label">{% translate "Tekst:" %}</span>
+                                <span x-text="line.customText"></span>
+                                <span x-show="line.customTextFeeIncl && line.customTextFeeIncl !== '0.00'"
+                                      x-text="' +' + BoBedrag.bedrag(line.customTextFeeIncl)"></span>
+                            </span>
+                        </span>
+                    </div>
+                    <div class="order-line-row__unit-price">
+                        {% if is_intern %}
+                        {% elif staff_level >= 40 and not regels_vast %}
+                            <input type="number"
+                                   class="line-price-input order-line-row__price-input"
+                                   x-model="line.unitPriceIncl"
+                                   @input="onLineInput()"
+                                   min="0"
+                                   step="0.01">
+                        {% else %}
+                            <span x-text="BoBedrag.bedrag(parseFloat(line.unitPriceIncl).toFixed(2))"></span>
+                        {% endif %}
+                    </div>
+                    <div class="order-line-row__qty">
+                        {% if staff_level >= 40 and not regels_vast %}
+                            {# Verzendkosten (Pakket/Brievenbuspakje) zijn geen product: geen aantal-knoppen. #}
+                            <span class="order-line-row__qty-readonly"
+                                  x-show="line.isShippingFee"
+                                  x-text="line.quantity + ' ×'"></span>
+                            <button type="button"
+                                    class="order-line-row__qty-btn"
+                                    x-show="!line.isShippingFee"
+                                    @click="line.quantity = Math.max(1, line.quantity - 1); onLineInput()">−</button>
+                            <input type="number"
+                                   class="line-quantity-input order-line-row__qty-input"
+                                   x-show="!line.isShippingFee"
+                                   x-model.number="line.quantity"
+                                   @input="onLineInput()"
+                                   min="1"
+                                   step="1">
+                            <button type="button"
+                                    class="order-line-row__qty-btn"
+                                    x-show="!line.isShippingFee"
+                                    @click="line.quantity = line.quantity + 1; onLineInput()">+</button>
+                        {% else %}
+                            <span class="order-line-row__qty-readonly" x-text="line.quantity + ' ×'"></span>
+                        {% endif %}
+                    </div>
+                    <div class="order-line-row__total"
+                         {% if not is_intern %}x-text="BoBedrag.bedrag(lineTotal(line))"{% endif %}></div>
+                    {% if staff_level >= 40 and not regels_vast %}
+                        <button type="button"
+                                class="order-line-row__del delete-line-btn"
+                                @click.stop="deleteLine(line.id)"
+                                aria-label="{% translate "Verwijderen" %}">×</button>
+                    {% endif %}
+                </div>
+            </template>
+            <div class="order-line-empty" x-show="orderLines.length === 0">
+                {% translate "Geen orderregels in deze bestelling." %}
+            </div>
+        </div>
+        {% if staff_level >= 40 and not regels_vast %}
+            <button type="button" class="add-line" @click="openProductModal()">{% translate "+ Product toevoegen" %}</button>
+        {% endif %}
+    </div>
+</div>

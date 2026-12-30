@@ -1,0 +1,33 @@
+{% load core_tags i18n %}
+{# Productkaart op het winkeloverzicht en de categoriepagina (docs/features/winkelpaginas.md). Context: kaart. #}
+<a class="wk-kaart"
+   href="{% url 'shop-winkel-product' kaart.product.slug %}">
+    <div class="wk-kaart__foto">
+        {% if kaart.product.image %}
+            <img src="{{ kaart.product.image_small_url }}"
+                 alt="{{ kaart.product.name }}"
+                 loading="lazy">
+        {% else %}
+            <span class="wk-kaart__leeg">{{ kaart.product.name }}</span>
+        {% endif %}
+    </div>
+    <div class="wk-kaart__label">
+        <h3>{{ kaart.product.name }}</h3>
+        {% if kaart.product.effective_short_description %}
+            <p {% if "short_description" in kaart.product.nl_terugval %}lang="nl"{% endif %}>
+                {{ kaart.product.effective_short_description }}
+            </p>
+        {% endif %}
+        {% if kaart.prijs is not None %}
+            <p class="wk-kaart__prijs">
+                {% if kaart.vanaf %}
+                    {% blocktranslate with prijs=kaart.prijs|bedrag trimmed %}
+                        vanaf {{ prijs }}
+                    {% endblocktranslate %}
+                {% else %}
+                    {{ kaart.prijs|bedrag }}
+                {% endif %}
+            </p>
+        {% endif %}
+    </div>
+</a>

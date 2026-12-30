@@ -1,0 +1,61 @@
+{% extends "auth/_auth_base.html" %}
+{% load i18n %}
+{% comment %}Inloggen met een herstelcode (telefoon kwijt). Card + CSS uit _auth_base.html.{% endcomment %}
+{% block auth_title %}
+    {% blocktranslate with titel=brandkit_app_title %}Herstelcode - {{ titel }}{% endblocktranslate %}
+{% endblock %}
+{% block auth_extra_css %}
+    <style>
+        .totp-heading {
+            font-family: var(--font-serif, var(--font-sans, system-ui, sans-serif));
+            font-size: 1.15rem;
+            font-weight: 600;
+            color: var(--color-text, #333);
+            text-align: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .totp-help {
+            font-size: 0.9rem;
+            color: var(--color-text-light, #666);
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+    </style>
+{% endblock %}
+{% block auth_body %}
+    <p class="totp-heading">{% translate "Herstelcode" %}</p>
+    <p class="totp-help">{% translate "Geen telefoon bij de hand? Voer een van je herstelcodes in." %}</p>
+    {% if form.non_field_errors %}
+        <div class="error-list">
+            <ul>
+                {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+    <form method="post" class="login-form">
+        {% csrf_token %}
+        <div class="form-group">
+            <label for="id_code" class="form-label">{% translate "Herstelcode" %}</label>
+            <input type="text"
+                   name="code"
+                   id="id_code"
+                   class="form-input"
+                   autocomplete="one-time-code"
+                   placeholder="a1b2-c3d4"
+                   required
+                   autofocus>
+            {% if form.code.errors %}
+                <div class="error-list">
+                    <ul>
+                        {% for error in form.code.errors %}<li>{{ error }}</li>{% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+        </div>
+        <button type="submit" class="login-button">{% translate "Inloggen" %}</button>
+    </form>
+    <div class="login-footer">
+        <a href="{% url 'totp-verify' %}">{% translate "Terug naar de code-invoer" %}</a>
+    </div>
+{% endblock %}

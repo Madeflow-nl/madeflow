@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="nl">
+    <head>
+        <meta charset="utf-8">
+        <title>{{ subject }}</title>
+    </head>
+    <body>
+        <h2>Mails niet verstuurd</h2>
+        <p>
+            De email-queue heeft een drempel overschreden: <strong>{{ count }}</strong>
+            uitgaande mails staan open in de dead-letter voor tenant
+            <strong>{{ tenant_id }}</strong> (nooit bij Mailgun aangekomen).
+        </p>
+        <p>
+            Bekijk en herstel ze via het overzicht <code>/notifications/niet-verzonden/</code>
+            in de backoffice van die tenant (knop "Opnieuw versturen" per rij).
+        </p>
+        <h3>Volgende stappen</h3>
+        <ul>
+            <li>Bekijk de wachtrij en de worker-logs (zie runbook).</li>
+            <li>
+                Check of de mail-worker draait (<code>docker compose ... ps mail-worker</code>).
+            </li>
+            <li>Los de oorzaak op; stuur daarna de mails opnieuw vanuit het overzicht.</li>
+        </ul>
+        <p>
+            <small>Vervolg-drempel-alerts voor deze tenant worden 1 uur onderdrukt
+            om een mail-storm te voorkomen.</small>
+        </p>
+    </body>
+</html>

@@ -1,0 +1,351 @@
+{% load i18n %}
+{% translate "Geen bestand gekozen" as t_geen_bestand %}
+<link rel="stylesheet" href="{{ all_presets_fonts_url }}">
+<form method="post"
+      enctype="multipart/form-data"
+      class="settings-form"
+      x-data="brandingSettings">
+    {% csrf_token %}
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Merkkleur" %}</h2>
+        </div>
+        <div class="card-body">
+            <div class="form-group">
+                <label class="form-label">{% translate "Accentkleur" %}</label>
+                <div class="color-presets">
+                    <button type="button"
+                            class="color-preset"
+                            :class="{ 'active': isPresetActive('#c9a961') }"
+                            data-color="#c9a961"
+                            style="background-color: #c9a961"
+                            title="{% translate "Goud" %}"
+                            @click="selectColorPreset('#c9a961')"></button>
+                    <button type="button"
+                            class="color-preset"
+                            :class="{ 'active': isPresetActive('#4a7c9b') }"
+                            data-color="#4a7c9b"
+                            style="background-color: #4a7c9b"
+                            title="{% translate "Blauw" %}"
+                            @click="selectColorPreset('#4a7c9b')"></button>
+                    <button type="button"
+                            class="color-preset"
+                            :class="{ 'active': isPresetActive('#5a8a4a') }"
+                            data-color="#5a8a4a"
+                            style="background-color: #5a8a4a"
+                            title="{% translate "Groen" %}"
+                            @click="selectColorPreset('#5a8a4a')"></button>
+                    <button type="button"
+                            class="color-preset"
+                            :class="{ 'active': isPresetActive('#d4587a') }"
+                            data-color="#d4587a"
+                            style="background-color: #d4587a"
+                            title="{% translate "Roze" %}"
+                            @click="selectColorPreset('#d4587a')"></button>
+                    <button type="button"
+                            class="color-preset"
+                            :class="{ 'active': isPresetActive('#7a3344') }"
+                            data-color="#7a3344"
+                            style="background-color: #7a3344"
+                            title="{% translate "Bordeaux" %}"
+                            @click="selectColorPreset('#7a3344')"></button>
+                </div>
+                <div class="color-picker-row">
+                    <button type="button"
+                            id="color_swatch"
+                            class="color-swatch"
+                            :style="'background-color: ' + (color || '#c9a961')"
+                            title="{% translate "Klik om kleur te kiezen" %}"
+                            @click="openColorPicker()">
+                        <span class="color-swatch-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg"
+                                 width="16"
+                                 height="16"
+                                 viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="2"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round">
+                                <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" />
+                                <path d="M5 3v4" />
+                                <path d="M19 17v4" />
+                                <path d="M3 5h4" />
+                                <path d="M17 19h4" />
+                            </svg>
+                        </span>
+                    </button>
+                    <input type="color"
+                           id="color_accent"
+                           name="color_accent"
+                           value="{{ brandkit.color_accent|default:'#c9a961' }}"
+                           class="color-input-hidden"
+                           @input="onColorPickerInput($event)">
+                    <input type="text"
+                           id="color_accent_hex"
+                           value="{{ brandkit.color_accent|default:'#c9a961' }}"
+                           class="form-input color-hex-input"
+                           :class="{ 'has-error': hexError }"
+                           placeholder="#c9a961"
+                           maxlength="7"
+                           @input="onHexInput($el.value)"
+                           @blur="onHexInput($el.value)"
+                           @keydown.enter.prevent="onHexInput($el.value)">
+                    <span id="color_hex_error" class="form-error" x-show="hexError">{% blocktranslate with voorbeeld="#c9a961" %}Voer een geldige kleurcode in, bijv. {{ voorbeeld }}{% endblocktranslate %}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Webshop-kleuren" %}</h2>
+        </div>
+        <div class="card-body">
+            <p class="card-subtitle">
+                {% blocktranslate trimmed %}
+                    Alleen voor de webshop. Leeg = automatisch afgeleid uit de accentkleur (zoals nu). De tekstkleur kantelt vanzelf mee zodat het leesbaar blijft.
+                {% endblocktranslate %}
+            </p>
+            <div class="form-group">
+                <label class="form-label" for="shop_color_background">{% translate "Webshop-achtergrond" %}</label>
+                <div class="color-picker-row">
+                    <button type="button"
+                            class="color-swatch shop-swatch--bg"
+                            title="{% translate "Klik om kleur te kiezen" %}"
+                            @click="$root.querySelector('#shop_color_background_picker').click()">
+                        <span class="color-swatch-icon" aria-hidden="true"></span>
+                    </button>
+                    <input type="color"
+                           id="shop_color_background_picker"
+                           class="color-input-hidden"
+                           @input="onShopBgPicker($event)">
+                    <input type="text"
+                           id="shop_color_background"
+                           name="shop_color_background"
+                           value="{{ brandkit.shop_color_background }}"
+                           class="form-input color-hex-input"
+                           :class="{ 'has-error': shopBgError }"
+                           placeholder="{% translate "Automatisch afgeleid" %}"
+                           maxlength="7"
+                           @input="onShopBgHex($el.value)"
+                           @blur="onShopBgHex($el.value)"
+                           @keydown.enter.prevent="onShopBgHex($el.value)">
+                    <span class="form-error" x-show="shopBgError">{% blocktranslate with voorbeeld="#2b2622" %}Voer een geldige kleurcode in, bijv. {{ voorbeeld }}{% endblocktranslate %}</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="shop_color_tile">{% translate "Tile-kleur (productkaart)" %}</label>
+                <div class="color-picker-row">
+                    <button type="button"
+                            class="color-swatch shop-swatch--tile"
+                            title="{% translate "Klik om kleur te kiezen" %}"
+                            @click="$root.querySelector('#shop_color_tile_picker').click()">
+                        <span class="color-swatch-icon" aria-hidden="true"></span>
+                    </button>
+                    <input type="color"
+                           id="shop_color_tile_picker"
+                           class="color-input-hidden"
+                           @input="onShopTilePicker($event)">
+                    <input type="text"
+                           id="shop_color_tile"
+                           name="shop_color_tile"
+                           value="{{ brandkit.shop_color_tile }}"
+                           class="form-input color-hex-input"
+                           :class="{ 'has-error': shopTileError }"
+                           placeholder="{% translate "Automatisch afgeleid" %}"
+                           maxlength="7"
+                           @input="onShopTileHex($el.value)"
+                           @blur="onShopTileHex($el.value)"
+                           @keydown.enter.prevent="onShopTileHex($el.value)">
+                    <span class="form-error" x-show="shopTileError">{% blocktranslate with voorbeeld="#f7f3ee" %}Voer een geldige kleurcode in, bijv. {{ voorbeeld }}{% endblocktranslate %}</span>
+                </div>
+            </div>
+            {% comment %}Live mini-preview: tweeling van de server-render (pick_readable_text). Kleuren komen via --sp-* CSS-vars die de JS op de form-root zet.{% endcomment %}
+            <div class="shop-preview" aria-label="{% translate "Voorbeeld webshop" %}">
+                <span class="shop-preview-label">{% translate "Webshop" %}</span>
+                <div class="shop-preview-tile">
+                    <span class="shop-preview-name">Desembrood</span>
+                    <span class="shop-preview-desc">Volkoren, lang gerezen</span>
+                    <span class="shop-preview-price">&euro; 4,50</span>
+                </div>
+            </div>
+            <p class="form-hint shop-preview-hint"
+               x-show="shopHint"
+               x-text="shopHint"></p>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Lettertype" %}</h2>
+        </div>
+        <div class="card-body">
+            <input type="hidden"
+                   id="font_preset"
+                   name="font_preset"
+                   value="{{ brandkit.font_preset }}">
+            <div class="font-presets">
+                <div class="font-preset-card"
+                     :class="{ 'active': fontPreset === 'artisan' }"
+                     data-preset="artisan"
+                     @click="selectFontPreset('artisan')">
+                    <span class="font-preset-name fp-artisan">Ambachtelijk</span>
+                    <span class="font-preset-sample"
+                          style="font-family: 'Libre Baskerville', serif">Aa Bb Cc</span>
+                </div>
+                <div class="font-preset-card"
+                     :class="{ 'active': fontPreset === 'classic' }"
+                     data-preset="classic"
+                     @click="selectFontPreset('classic')">
+                    <span class="font-preset-name fp-classic">Klassiek</span>
+                    <span class="font-preset-sample"
+                          style="font-family: 'Source Serif 4', Georgia, serif">Aa Bb Cc</span>
+                </div>
+                <div class="font-preset-card"
+                     :class="{ 'active': fontPreset === 'modern' }"
+                     data-preset="modern"
+                     @click="selectFontPreset('modern')">
+                    <span class="font-preset-name fp-modern">Modern</span>
+                    <span class="font-preset-sample" style="font-family: 'DM Sans', sans-serif">Aa Bb Cc</span>
+                </div>
+                <div class="font-preset-card"
+                     :class="{ 'active': fontPreset === 'playful' }"
+                     data-preset="playful"
+                     @click="selectFontPreset('playful')">
+                    <span class="font-preset-name fp-playful">Speels</span>
+                    <span class="font-preset-sample" style="font-family: Quicksand, sans-serif">Aa Bb Cc</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% if ontwerp_kaartjes %}
+        <div class="card"
+             x-data="{ ontwerp: '{{ brandkit.website_ontwerp|escapejs }}' }">
+            <div class="card-header">
+                <h2 class="card-title">{% translate "Websiteontwerp" %}</h2>
+            </div>
+            <div class="card-body">
+                <p class="form-hint">
+                    {% translate "Hoe de homepage van je website eruitziet. Geldt alleen met het website-thema aan." %}
+                </p>
+                <div class="font-presets" role="radiogroup">
+                    {% for waarde, naam, omschrijving in ontwerp_kaartjes %}
+                        <label class="font-preset-card"
+                               :class="{ 'active': ontwerp === '{{ waarde }}' }">
+                            <input type="radio"
+                                   name="website_ontwerp"
+                                   value="{{ waarde }}"
+                                   x-model="ontwerp"
+                                   {% if brandkit.website_ontwerp == waarde %}checked{% endif %}>
+                            <span class="font-preset-name">{{ naam }}</span>
+                            <span class="font-preset-sample">{{ omschrijving }}</span>
+                        </label>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    {% endif %}
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Logo" %}</h2>
+        </div>
+        <div class="card-body">
+            <div class="form-group">
+                <label class="form-label" for="logo">{% translate "Logo" %}</label>
+                {% if brandkit.logo %}
+                    <div class="logo-preview">
+                        <img src="{{ brandkit.logo.url }}" alt="{% translate "Huidig logo" %}">
+                    </div>
+                {% endif %}
+                <label class="bo-file-input" x-data="{filename:'', preview:''}">
+                    <input type="file"
+                           id="logo"
+                           name="logo"
+                           accept="image/*"
+                           @change="const f=$event.target.files[0]; filename=f?.name||''; if(f&&f.type.startsWith('image/')){const r=new FileReader(); r.onload=ev=>preview=ev.target.result; r.readAsDataURL(f);} else { preview='' }">
+                    <span class="bo-file-input__btn">{% translate "Bestand kiezen" %}</span>
+                    <span class="bo-file-input__name"
+                          x-text="filename || '{{ t_geen_bestand|escapejs }}'"></span>
+                    <img class="bo-file-input__preview"
+                         :src="preview"
+                         x-show="preview"
+                         x-cloak
+                         alt="">
+                </label>
+            </div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Hero afbeelding" %}</h2>
+        </div>
+        <div class="card-body">
+            {% include "components/_image_upload_field.html" with field_name="hero_image" label=_("Hero afbeelding") current_image=brandkit.hero_image clear_name="clear_hero_image" hint=_("Achtergrondafbeelding voor de hero sectie op je homepage.") %}
+            <div class="form-group">
+                <label class="form-label" for="hero_layout">{% translate "Waar staat de titel" %}</label>
+                <select id="hero_layout" name="hero_layout" class="form-select">
+                    {% for waarde, label in hero_layout_choices %}
+                        <option value="{{ waarde }}"
+                                {% if brandkit.hero_layout == waarde %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+                <span class="form-hint">{% translate "Op een lichte foto vallen witte letters weg. Zet de titel er dan onder." %}</span>
+            </div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Bedankpagina's (webshop + kassa)" %}</h2>
+        </div>
+        <div class="card-body">
+            <div class="form-group">
+                <label class="form-label" for="thanks_video">{% translate "Bedank-filmpje (webshop + kassa)" %}</label>
+                {% if brandkit.thanks_video %}
+                    <label class="toggle">
+                        <input type="checkbox" name="clear_thanks_video">
+                        <span class="toggle-knob"></span>
+                        <span class="toggle-label">{% translate "Bedank-filmpje verwijderen" %}</span>
+                    </label>
+                {% endif %}
+                <label class="bo-file-input" x-data="{filename:''}">
+                    <input type="file"
+                           id="thanks_video"
+                           name="thanks_video"
+                           accept="video/mp4,video/webm,image/gif"
+                           @change="filename=$event.target.files[0]?.name||''">
+                    <span class="bo-file-input__btn">{% translate "Bestand kiezen" %}</span>
+                    <span class="bo-file-input__name"
+                          x-text="filename || '{{ thanks_video_filename|default:t_geen_bestand|escapejs }}'"></span>
+                </label>
+                <span class="form-hint">
+                    {% blocktranslate trimmed %}
+                        mp4, webm of gif, kort en luchtig. Speelt automatisch af op beide bedankpagina's: de webshop-bevestiging (i.p.v. het vinkje) en de kassa-QR.
+                    {% endblocktranslate %}
+                </span>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="review_url">{% translate "Reviewlink" %}</label>
+                <input type="url"
+                       id="review_url"
+                       name="review_url"
+                       value="{{ brandkit.review_url }}"
+                       class="form-input"
+                       placeholder="https://...">
+                {% if has_google_reviews_link %}
+                    <span class="form-hint">{% translate "Leeg = automatisch de reviewlink van je Google Reviews-koppeling (tab Bedrijf). Invullen = eigen link gebruiken." %}</span>
+                {% else %}
+                    <span class="form-hint">{% translate "Leeg = geen review-knop op de bedankpagina. Tip: koppel Google Reviews op de tab Bedrijf, dan staat hier automatisch je Google-reviewlink." %}</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="form-actions">
+        <button type="submit" class="bo-btn bo-btn-primary">{% translate "Opslaan" %}</button>
+        <a href="{% url 'core:settings_tab' tab='uitstraling' %}"
+           class="bo-btn bo-btn-secondary"
+           x-show="hasChanges"
+           @click.prevent="reset()">{% translate "Annuleren" %}</a>
+        <a href="{% url 'core:settings_tab' tab='uitstraling' %}"
+           class="bo-btn bo-btn-secondary"
+           x-show="!hasChanges">{% translate "Annuleren" %}</a>
+    </div>
+</form>

@@ -1,0 +1,486 @@
+{# Blok "Wat maak je per keer" (PLAN_RECEPT_STUK_OF_BATCH deel B; mockup v3 in de vault, #}
+{# akkoord productowner 5 dec 2026). Eén vraag bovenaan, daarna wat vastligt; de getallen per product #}
+{# komen van het rekenblad van de server. Logica in static/js/sheets/recipe-detail/maak.js. #}
+{# Op elk opgeslagen recept (besluit productowner 5 dec 2026, 1b); vervangt de oude batchkop. #}
+{# Bij Bekijken alleen een rustig overzicht; de vraag en de uitleg alleen bij wijzigen #}
+{# (klikproef productowner 6 dec 2026, mockup-blok-rustiger-6-dec-2026.html in de vault). #}
+{% load i18n %}
+<section class="rd-maak"
+         :class="{ 'rd-maak--rustig': !maakWizard() }"
+         x-show="maakAan()"
+         x-cloak
+         aria-labelledby="rd-maak-vraag">
+    {# Bekijken: één of twee regels, geen vraag, geen invulvak. #}
+    <template x-if="maakSoort() !== 'zitin' && !maakWizard()">
+        <div>
+            <p class="rd-maak__kop" id="rd-maak-vraag">{% translate "Wat maak je per keer" %}</p>
+            {# Per stuk: het label erboven, daarna elk product op een eigen regel, naam links en #}
+            {# gewicht rechts, zoals "Over dit recept" (productowner 7 dec 2026). #}
+            <template x-if="maakStukLijst().length">
+                <div class="rd-maak__lijst">
+                    <span class="rd-maak__soort">{% translate "Per stuk" %}</span>
+                    <template x-for="(feit, i) in maakStukLijst()" :key="i">
+                        <div class="rd-feit">
+                            <span x-text="feit[0]"></span>
+                            <span x-text="feit[1]"></span>
+                        </div>
+                    </template>
+                </div>
+            </template>
+            <template x-for="(regel, i) in maakOverzicht()" :key="i">
+                <p class="rd-maak__regel">
+                    <span class="rd-maak__soort"
+                          x-show="i === 0"
+                          x-text="batchInvoer ? '{% translate "Per batch" %}' : '{% translate "Per stuk" %}'"></span>
+                    <span x-text="regel"></span>
+                </p>
+            </template>
+            <p class="rd-maak__noot"
+               x-show="maakSoort() === 'producten' && batchInvoer">
+                {% translate "De productie maakt één of meer batches, naar de bestellingen." %}
+            </p>
+            <p class="rd-maak__noot"
+               x-show="maakSoort() === 'producten' && !batchInvoer">
+                {% translate "Het deeg volgt de bestellingen." %}
+            </p>
+            {# Een geplande versie: wanneer ze ingaat en welke productgetallen dan veranderen. #}
+            <p class="rd-maak__noot" x-show="maakGaatInOp()" x-text="maakGaatInOp()"></p>
+            <p class="rd-maak__let"
+               role="note"
+               x-show="batchInvoer && maakRegels().some(function (r) { return r.klein; })">
+                {% translate "Let op: een stuk weegt minder dan 5 g. Klopt het aantal stuks?" %}
+            </p>
+            <template x-if="maakSoort() === 'geenproduct'">
+                <p class="rd-maak__regel">
+                    <span x-text="batchInvoer ? '{% translate "Per batch" %}' : '{% translate "Per stuk" %}'"
+                          class="rd-maak__soort"></span>
+                    {% translate "Nog geen product gekoppeld" %}
+                    <a class="rd-maak__koppel"
+                       :href="'{% url 'products:create' %}?recept=' + recipeId">{% translate "Product koppelen" %}</a>
+                </p>
+            </template>
+        </div>
+    </template>
+    {# Wijzigen (een proef, of de schakelaar uit): de vraag, de kuip en de tabel. #}
+    <template x-if="maakSoort() !== 'zitin' && maakWizard()">
+        <div>
+            {# Stap 1: de keuze. #}
+            <div class="rd-maak__stap">
+                <span class="rd-maak__nr" aria-hidden="true">1</span>
+                <div class="rd-maak__inhoud">
+                    <p class="rd-maak__vraag" id="rd-maak-vraag">{% translate "Maak je altijd dezelfde hoeveelheid deeg?" %}</p>
+                    <div class="rd-maak__keuze"
+                         role="radiogroup"
+                         aria-labelledby="rd-maak-vraag">
+                        {# Ook de uitleg van per batch ("Eén batch is 1,40 kg deeg: ...") staat achter het #}
+                        {# info-teken in de eigen tegel; alleen als die zin er is (per batch, met producten). #}
+                        <div class="rd-maak__tegel"
+                             x-data="{ uitleg: false }"
+                             @click.outside="uitleg = false"
+                             @keydown.escape="uitleg = false">
+                            <button type="button"
+                                    role="radio"
+                                    class="rd-maak__optie rd-maak__optie--info"
+                                    :class="{ 'is-active': batchInvoer }"
+                                    :aria-checked="batchInvoer ? 'true' : 'false'"
+                                    @click="maakKies(true)">
+                                <b>{% translate "Ja, altijd hetzelfde" %} <small>{% translate "per batch" %}</small></b>
+                                <span>{% translate "bijv. altijd 1 zet van 60 kg deeg" %}</span>
+                            </button>
+                            <button type="button"
+                                    class="rd-maak__info"
+                                    aria-label="{% translate "Uitleg" %}"
+                                    aria-controls="rd-maak-uitleg-batch"
+                                    x-show="maakUitleg()"
+                                    :aria-expanded="uitleg ? 'true' : 'false'"
+                                    @click="uitleg = !uitleg">i</button>
+                            {# Het witte blokje onder het info-teken, in de stijl van de tooltips (tooltip.css). #}
+                            <div class="rd-maak__ballon"
+                                 id="rd-maak-uitleg-batch"
+                                 role="tooltip"
+                                 x-show="uitleg && maakUitleg()"
+                                 x-cloak>
+                                <template x-if="maakUitleg()">
+                                    <div>
+                                        <p class="rd-maak__ballonkop" x-text="maakUitleg().kop"></p>
+                                        <ul class="rd-maak__ballonlijst">
+                                            <template x-for="(regel, n) in maakUitleg().regels" :key="n">
+                                                <li x-text="regel"></li>
+                                            </template>
+                                        </ul>
+                                        <p class="rd-maak__ballonslot"
+                                           x-show="maakUitleg().slot"
+                                           x-text="maakUitleg().slot"></p>
+                                        <p class="rd-maak__let"
+                                           x-show="maakUitleg().letop"
+                                           x-text="maakUitleg().letop"></p>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                        {# De uitleg van per stuk staat achter het info-teken in de tegel (productowner 6 dec 2026). #}
+                        {# Het teken is een eigen knop naast de tegel-knop: een knop in een knop mag niet. #}
+                        <div class="rd-maak__tegel"
+                             x-data="{ uitleg: false }"
+                             @click.outside="uitleg = false"
+                             @keydown.escape="uitleg = false">
+                            <button type="button"
+                                    role="radio"
+                                    class="rd-maak__optie rd-maak__optie--info"
+                                    :class="{ 'is-active': !batchInvoer }"
+                                    :aria-checked="batchInvoer ? 'false' : 'true'"
+                                    @click="maakKies(false)">
+                                <b>{% translate "Nee, zoveel als er besteld is" %} <small>{% translate "per stuk" context "productiemodus" %}</small></b>
+                                <span>{% translate "bijv. vandaag 300 croissants" %}</span>
+                            </button>
+                            <button type="button"
+                                    class="rd-maak__info"
+                                    aria-label="{% translate "Uitleg" %}"
+                                    aria-controls="rd-maak-uitleg-stuk"
+                                    :aria-expanded="uitleg ? 'true' : 'false'"
+                                    @click="uitleg = !uitleg">i</button>
+                            <div class="rd-maak__ballon"
+                                 id="rd-maak-uitleg-stuk"
+                                 role="tooltip"
+                                 x-show="uitleg"
+                                 x-cloak>
+                                <template x-if="maakPerStukUitleg()">
+                                    <div>
+                                        <p class="rd-maak__ballonkop" x-text="maakPerStukUitleg().kop"></p>
+                                        <ul class="rd-maak__ballonlijst">
+                                            <template x-for="(regel, n) in maakPerStukUitleg().regels" :key="n">
+                                                <li x-text="regel"></li>
+                                            </template>
+                                        </ul>
+                                        <p class="rd-maak__ballonslot"
+                                           x-show="maakPerStukUitleg().slot"
+                                           x-text="maakPerStukUitleg().slot"></p>
+                                        <p class="rd-maak__let"
+                                           x-show="maakPerStukUitleg().letop"
+                                           x-text="maakPerStukUitleg().letop"></p>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {# Per batch, stap 2: de kuip (de som van de grammen; typen schaalt ze, batchkop.js). #}
+            <div class="rd-maak__stap" x-show="batchInvoer">
+                <span class="rd-maak__nr" aria-hidden="true">2</span>
+                <div class="rd-maak__inhoud">
+                    <label class="rd-maak__vraag" for="rd-maak-kuip">{% translate "Hoeveel deeg is één batch?" %}</label>
+                    {# Een nieuw recept zonder grammen: de batch volgt uit wat de bakker typt. #}
+                    <p class="rd-maak__noot" x-show="maakNieuw() && !batchKgTekst()">
+                        {% translate "De batch is wat je hieronder typt: alle grammen samen." %}
+                    </p>
+                    <span class="rd-batch__groot" x-show="!maakNieuw() || batchKgTekst()">
+                        <input id="rd-maak-kuip"
+                               type="text"
+                               inputmode="decimal"
+                               class="rd-batch__in"
+                               placeholder="kg"
+                               x-show="batchVeldOpen() || batchOpSlot()"
+                               :readonly="batchOpSlot()"
+                               :value="batchKgTekst()"
+                               @change="batchVeldGewijzigd($event.target)"
+                               @keydown.enter.prevent="$event.target.blur()">
+                        <span class="rd-batch__vast"
+                              x-show="!batchVeldOpen() && !batchOpSlot()"
+                              x-text="batchKgTekst() || '-'"></span>
+                        <span class="rd-batch__eenheid">{% translate "kg deeg per batch" %}</span>
+                    </span>
+                    <p class="rd-maak__noot" x-show="batchOpSlot()">{% translate "Batchgewicht voor varianten volgt" %}</p>
+                </div>
+            </div>
+            {# Stap 3 (per batch) of 2 (per stuk): per product wat vastligt en wat volgt. #}
+            <div class="rd-maak__stap">
+                <span class="rd-maak__nr"
+                      aria-hidden="true"
+                      x-text="batchInvoer ? '3' : '2'"></span>
+                <div class="rd-maak__inhoud" aria-live="polite">
+                    <p class="rd-maak__vraag" x-show="batchInvoer && !maakNieuw()">
+                        {% translate "Hoeveel stuks haal je uit één batch?" %}
+                    </p>
+                    {# Nieuw recept: geen stuks of stuksgewicht (die horen bij het product), wel het verlies, #}
+                    {# ingevuld met de standaard van de bakkerij (productowner 6 dec 2026). #}
+                    <template x-if="maakNieuw()">
+                        <div class="rd-maak__verlies">
+                            {# g of kg voor het hele recept; per regel aan te passen (eenheid.js). #}
+                            <p class="rd-maak__vraag">{% translate "Ik typ gewichten in" %}</p>
+                            <span class="rd-eenheid__keuze rd-eenheid__keuze--groot"
+                                  role="group"
+                                  aria-label="{% translate "Gewichten in" %}">
+                                <button type="button"
+                                        class="rd-eenheid__knop"
+                                        :class="{ 'is-active': eenheidStandaard() === 'g' }"
+                                        :aria-pressed="eenheidStandaard() === 'g'"
+                                        @click="zetStandaardEenheid('g')">{% translate "gram" %}</button>
+                                <button type="button"
+                                        class="rd-eenheid__knop"
+                                        :class="{ 'is-active': eenheidStandaard() === 'kg' }"
+                                        :aria-pressed="eenheidStandaard() === 'kg'"
+                                        @click="zetStandaardEenheid('kg')">{% translate "kilo" %}</button>
+                            </span>
+                            <p class="rd-maak__vraag">{% translate "Hoeveel gaat er verloren?" %}</p>
+                            <p class="rd-maak__rekenmaat">
+                                <label for="rd-maak-prodverlies">{% translate "Productieverlies" %}</label>
+                                <input id="rd-maak-prodverlies"
+                                       type="text"
+                                       inputmode="decimal"
+                                       class="rd-maak__stuksin"
+                                       :value="maakVerliesTekst('productionLoss')"
+                                       @change="maakVerliesGewijzigd('productionLoss', $event.target)"
+                                       @keydown.enter.prevent="$event.target.blur()">
+                                <span>%</span>
+                            </p>
+                            <p class="rd-maak__rekenmaat">
+                                <label for="rd-maak-bakverlies">{% translate "Bakverlies" %}</label>
+                                <input id="rd-maak-bakverlies"
+                                       type="text"
+                                       inputmode="decimal"
+                                       class="rd-maak__stuksin"
+                                       :value="maakVerliesTekst('bakeLoss')"
+                                       @change="maakVerliesGewijzigd('bakeLoss', $event.target)"
+                                       @keydown.enter.prevent="$event.target.blur()">
+                                <span>%</span>
+                            </p>
+                            <p class="rd-maak__noot" x-show="maakVerliesStandaard()">
+                                {% translate "De standaard van je bakkerij. Pas hem aan als dit recept anders is." %}
+                            </p>
+                            <p class="rd-maak__noot" x-show="!maakVerliesStandaard()">{% translate "Eigen verlies voor dit recept." %}</p>
+                        </div>
+                    </template>
+                    {# Per batch zonder product: wat één batch geeft (versie, Opslaan). Per stuk geen aantal: #}
+                    {# dat volgt uit het product (besluit productowner 9 dec, 1a). #}
+                    <p class="rd-maak__rekenmaat" x-show="maakAantalAan()">
+                        <label for="rd-maak-aantal">{% translate "Eén batch geeft" %}</label>
+                        <input id="rd-maak-aantal"
+                               type="text"
+                               inputmode="numeric"
+                               class="rd-maak__stuksin"
+                               :value="quantity"
+                               @change="maakReceptAantal($event.target)"
+                               @keydown.enter.prevent="$event.target.blur()">
+                        <span>{% translate "stuks" %}</span>
+                    </p>
+                    <p class="rd-maak__noot"
+                       x-show="!batchInvoer && maakRegels().length > 1">
+                        {% translate "Uit hetzelfde deeg maak je alle producten hieronder: het deeg volgt de bestellingen." %}
+                    </p>
+                    <table class="rd-batch__tabel rd-maak__tabel"
+                           x-show="maakSoort() === 'producten'">
+                        <thead>
+                            <tr>
+                                <th scope="col">{% translate "Product" %}</th>
+                                {# Alleen per batch: per stuk is er geen batch, dus geen "20 uit één batch" #}
+                                {# (eindproef 9 dec, de productowner "4a"; het receptscherm gaat over het recept). #}
+                                <th scope="col" class="rd-batch__num" x-show="maakStuksKolom()">{% translate "Stuks" %}</th>
+                                <th scope="col" class="rd-batch__num" x-show="!batchInvoer">{% translate "Gebakken" %}</th>
+                                <th scope="col" class="rd-batch__num">{% translate "Afwegen" %}</th>
+                                <th scope="col" class="rd-batch__num" x-show="batchInvoer">{% translate "Gebakken" %}</th>
+                                <th scope="col"
+                                    class="rd-maak__wijzig"
+                                    aria-label="{% translate "Wijzigen" %}"></th>
+                            </tr>
+                        </thead>
+                        {# Per product een eigen tbody: zo kan er een smalle rij vóór met "en/of" in een #}
+                        {# kadertje, midden op de scheidingslijn tussen twee producten (productowner 6 dec 2026). #}
+                        <template x-for="(regel, i) in maakRegels()" :key="regel.id">
+                            <tbody>
+                                <tr class="rd-maak__scheiding" x-show="i > 0">
+                                    <td colspan="5">
+                                        <span class="rd-maak__enof">{% translate "en/of" %}</span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="rd-batch__naam">
+                                        <span x-text="regel.naam"></span>
+                                    </td>
+                                    <td class="rd-batch__num"
+                                        x-show="maakStuksKolom()"
+                                        :class="{ 'rd-maak__volgt': maakStuksVolgt(regel, i) }"
+                                        data-label="{% translate "Stuks" %}">
+                                        {# Info met Wijzigen (productowner 6 dec 2026): geen invulvak, het venster zegt #}
+                                        {# waar het getal doorwerkt. De bovenste regel zonder eigen getal is het #}
+                                        {# recept-aantal (stap 9). #}
+                                        <span x-text="maakStuksTekst(regel, i)"></span>
+                                        <small class="rd-maak__was"
+                                               x-show="maakPerStukTekst(regel, i)"
+                                               x-text="maakPerStukTekst(regel, i)"></small>
+                                        <small class="rd-maak__was"
+                                               x-show="batchInvoer && !maakIsRecept(i) && maakWas(regel, 'stuks_per_batch')"
+                                               x-text="maakWas(regel, 'stuks_per_batch')"></small>
+                                    </td>
+                                    <td class="rd-batch__num"
+                                        data-label="{% translate "Gebakken" %}"
+                                        x-show="!batchInvoer">
+                                        <span x-text="maakGewichtTekst(regel)"></span>
+                                        <small class="rd-maak__was"
+                                               x-show="maakWas(regel, 'weight_grams')"
+                                               x-text="maakWas(regel, 'weight_grams')"></small>
+                                    </td>
+                                    <td class="rd-batch__num rd-maak__volgt"
+                                        data-label="{% translate "Afwegen" %}"
+                                        x-text="maakGramTekst(regel.afwegen)"></td>
+                                    <td class="rd-batch__num rd-maak__volgt"
+                                        data-label="{% translate "Gebakken" %}"
+                                        x-show="batchInvoer"
+                                        :class="{ 'rd-maak__klein': regel.klein }">
+                                        <span x-text="maakGebakkenTekst(regel)"></span>
+                                        <small class="rd-maak__was"
+                                               x-show="maakWasGewicht(regel)"
+                                               x-text="maakWasGewicht(regel)"></small>
+                                    </td>
+                                    <td class="rd-maak__wijzig">
+                                        {# Eén knop Wijzigen per product, in een eigen kolom; stuks en gewicht staan #}
+                                        {# samen in het venster (productowner 6 dec 2026: "dat is rustiger"). #}
+                                        <span class="rd-maak__knoppen">
+                                            <button type="button"
+                                                    class="bo-btn bo-btn-secondary bo-btn-sm"
+                                                    x-show="maakKanWijzigen(i)"
+                                                    :aria-label="'{% translate "Wijzigen" %}: ' + regel.naam"
+                                                    @click="maakVensterOpen(regel, i)">
+                                                {% translate "Wijzigen" %}
+                                            </button>
+                                        </span>
+                                    </td>
+                                </tr>
+                                {# De batch geeft een ander gewicht per stuk dan het product: de bakker kiest, #}
+                                {# niets verandert stil (productowner 10 dec 2026). #}
+                                <tr class="rd-maak__keuzerij" x-show="regel.keuze" data-gewicht-keuze>
+                                    <td colspan="5">
+                                        <p class="rd-maak__noot" x-text="maakKeuzeVraag(regel)"></p>
+                                        <span class="rd-maak__knoppen" x-show="maakKeuzeOpen()">
+                                            <button type="button"
+                                                    class="bo-btn bo-btn-secondary bo-btn-sm"
+                                                    data-keuze="batch"
+                                                    x-text="regel.keuze ? maakKeuzeBatch(regel) : ''"
+                                                    @click="maakKiesGewicht(regel, 'batch')"></button>
+                                            <button type="button"
+                                                    class="bo-btn bo-btn-secondary bo-btn-sm"
+                                                    data-keuze="stuk"
+                                                    x-text="regel.keuze ? maakKeuzeStuk(regel) : ''"
+                                                    @click="maakKiesGewicht(regel, 'stuk')"></button>
+                                        </span>
+                                        <p class="rd-maak__noot" x-show="!maakKeuzeOpen()">
+                                            {% translate "Kies in een proef van het recept: klik op Wijzigen." %}
+                                        </p>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </template>
+                    </table>
+                    {# Hulpteksten onder de tabel: één stijl, onder elkaar (opmaakronde 6 dec 2026). #}
+                    <div class="rd-maak__hulp">
+                        <p class="rd-maak__noot"
+                           x-show="maakSoort() === 'producten' && maakRegels().some(function (r) { return maakGeenVerlies(r); })">
+                            {% translate "Afwegen is even zwaar als gebakken: er is geen verlies ingesteld." %}
+                        </p>
+                        {# Zonder receptversies: de getallen staan op het product (6 dec 2026). #}
+                        <p class="rd-maak__noot" x-show="maakNaarProduct()">
+                            {% translate "Stuks per batch en gewicht per stuk wijzig je op het productscherm." %}
+                        </p>
+                        <p class="rd-maak__noot" x-show="maakNieuw()">{% translate "Een product koppel je na het opslaan." %}</p>
+                        <p class="rd-maak__noot"
+                           x-show="!maakNieuw() && maakSoort() === 'geenproduct'">
+                            {% translate "Nog geen product gekoppeld" %}
+                        </p>
+                        <p class="rd-maak__noot" x-show="!maakNieuw()">
+                            <a class="rd-maak__koppel"
+                               :href="'{% url 'products:create' %}?recept=' + recipeId">{% translate "Product koppelen" %}</a>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </template>
+</section>
+{# Het venster achter Wijzigen: zegt waar het getal doorwerkt (productowner 6 dec 2026). #}
+{# Frame = gedeeld bo-modal-component (bo-modal.css), zoals _versies_vensters.html. #}
+<template x-if="maakVenster">
+    <div class="bo-modal-overlay"
+         @click.self="maakVenster = null"
+         @keydown.escape.window="maakVenster = null">
+        <div class="bo-modal-card"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="rd-maak-venster-titel">
+            <h2 class="bo-modal-title"
+                id="rd-maak-venster-titel"
+                x-text="maakVensterTitel()"></h2>
+            <p class="rd-variant-desc" x-text="maakVensterIntro()"></p>
+            <ul class="rd-maak__gevolgen">
+                <template x-for="(gevolg, i) in maakVensterGevolgen()" :key="i">
+                    <li x-text="gevolg"></li>
+                </template>
+            </ul>
+            <label class="rd-maak__vensterveld">
+                <span x-text="maakVensterLabel()"></span>
+                <input type="text"
+                       inputmode="numeric"
+                       class="rd-maak__stuksin"
+                       x-model="maakVenster.waarde"
+                       @keydown.enter.prevent="maakVensterBevestig()"
+                       x-init="$nextTick(() => { $el.focus(); $el.select(); })">
+            </label>
+            {# Product dat per stuk rekent onder een recept per batch: ook zijn gewicht, in hetzelfde #}
+            {# venster. Met een eigen aantal volgt het gewicht uit het deeg: het vak gaat dan dicht. #}
+            <template x-if="maakVenster.veld === 'beide'">
+                <div>
+                    <p class="rd-maak__noot" x-text="maakVensterStuksHint()"></p>
+                    <label class="rd-maak__vensterveld">
+                        <span x-text="maakVensterGewichtLabel()"></span>
+                        <input type="text"
+                               inputmode="numeric"
+                               class="rd-maak__stuksin"
+                               x-model="maakVenster.gewicht"
+                               :disabled="maakVensterGewichtVolgt()"
+                               @keydown.enter.prevent="maakVensterBevestig()">
+                    </label>
+                </div>
+            </template>
+            <p class="rd-maak__let"
+               role="alert"
+               x-show="maakVenster.fout"
+               x-text="maakVenster.fout"></p>
+            <p class="rd-maak__noot rd-maak__gaatin" x-text="maakVensterGaatIn()"></p>
+            <div class="bo-modal-actions">
+                <button type="button"
+                        class="bo-btn bo-btn-secondary bo-btn-sm"
+                        @click="maakVenster = null">{% translate "Annuleren" %}</button>
+                <button type="button"
+                        class="bo-btn bo-btn-primary bo-btn-sm"
+                        @click="maakVensterBevestig()">{% translate "Wijzigen" %}</button>
+            </div>
+        </div>
+    </div>
+</template>
+{# De melding bij het eerste gewicht- of procentvak dat de bakker aanklikt (typuitleg.js; de productowner #}
+{# 6 dec 2026: "eerst een melding met uitleg, dat is duidelijker dan zo'n zinnetje"). #}
+<template x-if="typVenster">
+    <div class="bo-modal-overlay"
+         @click.self="typVensterSluit(false)"
+         @keydown.escape.window="typVensterSluit(false)">
+        <div class="bo-modal-card"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="rd-typ-venster-titel">
+            <h2 class="bo-modal-title"
+                id="rd-typ-venster-titel"
+                x-text="typUitleg().titel"></h2>
+            <ul class="rd-maak__gevolgen">
+                <template x-for="(regel, i) in typUitleg().regels" :key="i">
+                    <li x-text="regel"></li>
+                </template>
+            </ul>
+            <div class="bo-modal-actions">
+                <button type="button"
+                        class="bo-btn bo-btn-primary bo-btn-sm"
+                        x-init="$nextTick(() => $el.focus())"
+                        x-text="typBegrepenTekst()"
+                        @click="typVensterSluit(true)"></button>
+            </div>
+        </div>
+    </div>
+</template>

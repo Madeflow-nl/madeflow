@@ -1,0 +1,22 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="{{ request.LANGUAGE_CODE }}">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        {% include "components/language_head.html" %}
+        <title>
+            {% block title %}{{ brandkit_app_title }}{% endblock %}
+        </title>
+        <link rel="stylesheet"
+              href="{% url 'branding:brandkit_css' %}?v={{ brandkit_updated_at|date:'U' }}">
+        {% include "kassa/_head_fonts.html" %}
+        <link rel="stylesheet" href="{% static 'css/kassa/pin_login.css' %}">
+    </head>
+    <body class="kpin-page">
+        <main class="kpin-card">
+            <div class="k-pin-brand-name">{{ brandkit_app_title|default:tenant.name }}</div>
+            {% block content %}{% endblock %}
+        </main>
+    </body>
+</html>

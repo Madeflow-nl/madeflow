@@ -1,0 +1,50 @@
+{% load i18n %}
+{% comment %}
+    Taalkeuze als vlaggetje in de bovenbalk (docs/features/meertaligheid.md). Zonder JS is de
+    vlag een link naar de taalpagina; language-selector.js zet de onzichtbare keuzelijst over
+    de vlag aan, zodat een klik de gewone lijst met taalnamen opent. Op invoerpagina's wacht
+    de wissel bij onopgeslagen invoer.
+    Ook gebruikt in de backoffice (components/sidebar_user.html) met language_url en
+    input_page: daar staan taakvelden ook buiten een <form>. De kassa geeft busy_selector
+    mee: zolang zo'n wachttoestand zichtbaar is, wacht de wissel.
+{% endcomment %}
+{% if not language_url %}
+    {% url 'shop-language' as language_url %}
+{% endif %}
+<form id="language-header"
+      class="language-selector"
+      method="post"
+      action="{{ language_url }}"
+      data-language-selector
+      {% if is_checkout_page or input_page %}data-language-input-page{% endif %}
+      {% if busy_selector %}data-language-busy="{{ busy_selector }}"{% endif %}>
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    {% for code, name, flag in choices %}
+        {% if code == request.LANGUAGE_CODE %}
+            <a class="language-flag-link"
+               href="{{ language_url }}?next={{ request.get_full_path|urlencode }}"
+               title="{% translate "Taal kiezen" %}">
+                <img class="language-flag"
+                     src="{{ flag }}"
+                     alt="{{ name }}"
+                     width="20"
+                     height="14">
+                <span class="language-hidden">{% translate "Taal kiezen" %}</span>
+            </a>
+        {% endif %}
+    {% endfor %}
+    <label class="language-hidden" for="language-header-choice">{% translate "Taal" %}</label>
+    <select id="language-header-choice"
+            name="language"
+            class="language-choice"
+            title="{% translate "Taal kiezen" %}"
+            disabled>
+        {% for code, name, flag in choices %}
+            <option value="{{ code }}"
+                    lang="{{ code }}"
+                    data-flag="{{ flag }}"
+                    {% if code == request.LANGUAGE_CODE %}selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+    </select>
+</form>

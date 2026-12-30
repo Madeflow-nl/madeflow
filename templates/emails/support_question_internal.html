@@ -1,0 +1,38 @@
+{% extends "emails/base_email_madeflow.html" %}
+{% comment %}
+Interne supportvraag uit de backoffice-supportmodal, naar PLATFORM_SUPPORT_EMAIL.
+Reply-to staat op de vraagsteller; beantwoorden = direct de bakker mailen.
+Het snapshot-blok is plak-klare platte tekst (wie/waar/wanneer + recente
+tenant-activiteit) om direct in een AI-sessie of onderzoek te gebruiken.
+Bericht en snapshot via auto-escaping, GEEN |safe.
+{% endcomment %}
+{% block preheader %}{{ tenant_name }}: {{ message|truncatechars:80 }}{% endblock %}
+{% block content %}
+    <h1 style="margin: 0 0 16px 0;
+               font-family: 'DM Serif Display', Georgia, serif;
+               font-size: 20px;
+               font-weight: 400;
+               color: #292524;
+               letter-spacing: -0.01em">Supportvraag van {{ tenant_name }}</h1>
+    <div style="font-family: 'DM Sans', -apple-system, sans-serif;
+                font-size: 16px;
+                line-height: 1.65;
+                color: #292524;
+                border-left: 3px solid #526D48;
+                padding-left: 16px;
+                margin-bottom: 20px">{{ message|linebreaks }}</div>
+    <p style="margin: 0 0 6px 0;
+              font-family: 'DM Sans', -apple-system, sans-serif;
+              font-size: 13px;
+              color: #78716C">Context-snapshot (plak-klaar):</p>
+    <pre style="margin: 0;
+                padding: 12px 14px;
+                background-color: #F5F5F4;
+                border-radius: 6px;
+                font-family: 'SF Mono', Menlo, Consolas, monospace;
+                font-size: 12px;
+                line-height: 1.5;
+                color: #44403C;
+                white-space: pre-wrap;
+                word-break: break-word">{{ snapshot }}</pre>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "emails/base_email.html" %}
+{% load announcements_tags i18n mail_taal %}
+{# Klaar-voor-afhalenmail in de mailtaal (77T008); context: pickup_location, voornaam, bakkerij_naam, maps_link. #}
+{% block announcement_block %}
+    {% announcement_block_for "ready_for_pickup" %}
+{% endblock %}
+{% block preheader %}
+    {% mailtaal %}
+        {% blocktranslate trimmed context "preheader" with locatie=pickup_location %}
+            Ophalen bij {{ locatie }} - we kijken ernaar uit!
+        {% endblocktranslate %}
+    {% endmailtaal %}
+{% endblock %}
+{% block status_banner %}
+    {% mailtaal %}
+        {% translate "Je bestelling ligt voor je klaar!" as t_klaar %}
+    {% endmailtaal %}
+    {% include "emails/components/_status_banner.html" with banner_text=t_klaar banner_color=success banner_tint=success_tint %}
+{% endblock %}
+{% block content %}
+    {% mailtaal %}
+        {% blocktranslate asvar t_hoi with naam=voornaam %}Hoi {{ naam }},{% endblocktranslate %}
+        {% blocktranslate asvar t_ligt_klaar with naam=bakkerij_naam %}Je bestelling bij {{ naam }} ligt voor je klaar!{% endblocktranslate %}
+    {% endmailtaal %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">{{ t_hoi }}</h2>
+    <p style="margin: 0 0 24px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ t_ligt_klaar }}</p>
+    {% include "emails/components/_order_card_simple.html" %}
+    {% include "emails/components/_pickup_block.html" with google_maps_url=maps_link %}
+{% endblock %}
+{% block cta %}
+    {% if maps_link %}
+        {% mailtaal %}
+            {% translate "Route plannen" as t_route %}
+        {% endmailtaal %}
+        {% include "emails/components/_cta_button.html" with cta_url=maps_link cta_text=t_route %}
+    {% endif %}
+{% endblock %}
+{% block extra_content %}
+    {% include "emails/components/_contact_block.html" %}
+{% endblock %}

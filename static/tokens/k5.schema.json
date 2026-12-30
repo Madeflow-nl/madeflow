@@ -1,0 +1,70 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "MadeFlow K5 Tokens",
+  "description": "Design tokens voor het MadeFlow K5-systeem. Platform-onafhankelijk JSON-formaat zodat backoffice CSS, email-templates, mobile-app en marketing-site dezelfde bronwaarden kunnen gebruiken. Gegenereerd CSS-output (via scripts/generate_tokens.py) is gelijkwaardig aan de runtime brandkit_css view (branding/views.py).",
+  "type": "object",
+  "required": ["tokens"],
+  "properties": {
+    "tokens": {
+      "type": "object",
+      "required": ["color", "font", "radius", "space", "layout"],
+      "properties": {
+        "color": {
+          "type": "object",
+          "description": "K5 kleuren-letters volgens BACKOFFICE_DESIGN_SPEC.md: A=accent, B=accent-light, C/D/E=background-trio, F=text-accent, G/H=text-trio, I/J=border-paar, K/L/M=status-trio, N/O/P=button-trio.",
+          "additionalProperties": { "type": "string" },
+          "properties": {
+            "accent":            { "type": "string", "description": "A - primair merk-accent" },
+            "accent-light":      { "type": "string", "description": "B - lichte variant accent" },
+            "text-accent":       { "type": "string", "description": "F - accent voor titels" },
+            "background":        { "type": "string", "description": "C - hoofd-achtergrond" },
+            "background-light":  { "type": "string", "description": "D - secundair vlak" },
+            "background-dark":   { "type": "string", "description": "E - donker contrast" },
+            "text":              { "type": "string", "description": "G - body-tekst" },
+            "text-light":        { "type": "string", "description": "H - subtekst" },
+            "border":            { "type": "string", "description": "I - lijn-default" },
+            "border-light":      { "type": "string", "description": "J - subtiele lijn" },
+            "success":           { "type": "string", "description": "K - groen feedback" },
+            "warning":           { "type": "string", "description": "L - oranje feedback" },
+            "error":             { "type": "string", "description": "M - rood feedback" },
+            "text-button":       { "type": "string", "description": "N - tekst op knop" },
+            "button":            { "type": "string", "description": "O - knop-vulkleur" },
+            "button-hover":      { "type": "string", "description": "P - knop hover-state" }
+          }
+        },
+        "font": {
+          "type": "object",
+          "description": "Font-family per rol (heading, body, UI). Volgens BACKOFFICE_DESIGN_SPEC sectie 3 typografie.",
+          "additionalProperties": { "type": "string" },
+          "properties": {
+            "heading":  { "type": "string" },
+            "body":     { "type": "string" },
+            "ui":       { "type": "string" }
+          }
+        },
+        "radius": {
+          "type": "object",
+          "description": "Border-radius ladder. Consolidatie 2026-05-14 op 4/6/8/10 met radio-uitzondering 50%.",
+          "properties": {
+            "xs":   { "type": "string", "default": "4px" },
+            "sm":   { "type": "string", "default": "6px" },
+            "md":   { "type": "string", "default": "8px" },
+            "lg":   { "type": "string", "default": "10px" },
+            "xl":   { "type": "string", "default": "10px" },
+            "pill": { "type": "string", "default": "20px" }
+          }
+        },
+        "space": {
+          "type": "object",
+          "description": "Spacing-schaal voor padding/margin/gap.",
+          "additionalProperties": { "type": "string" }
+        },
+        "layout": {
+          "type": "object",
+          "description": "Layout-constanten (sidebar-breedte, max-content-width).",
+          "additionalProperties": { "type": "string" }
+        }
+      }
+    }
+  }
+}

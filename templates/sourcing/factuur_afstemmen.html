@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+{% load i18n static core_tags %}
+{% block content %}
+    <link rel="stylesheet" href="{% static 'css/sourcing/factuur.css' %}">
+    <link rel="stylesheet" href="{% static 'css/sourcing/vragen.css' %}">
+    <div class="bo-list-page fc-page">
+        <div class="page-header">
+            <h1>
+                {% translate "Factuur" %}
+                {% if factuur.supplier %}{{ factuur.supplier.name }}{% endif %}
+            </h1>
+            <a href="{% url 'sourcing:facturen_page' %}"
+               class="bo-btn bo-btn-secondary">{% translate "Alle facturen" %}</a>
+        </div>
+        <div class="fc-kop">
+            <div>
+                <span class="fc-kop-datum">{{ factuur.factuurdatum|date:"d-m-Y" }}</span>
+                {% if factuur.factuurnummer %}
+                    <span class="fc-kop-nummer">{% blocktranslate with nummer=factuur.factuurnummer %}Factuurnummer {{ nummer }}{% endblocktranslate %}</span>
+                {% endif %}
+            </div>
+            {% if factuur.totaal %}
+                <div class="fc-kop-totaal">
+                    <strong>&euro; {{ factuur.totaal }}</strong>
+                    <span>
+                        {% if factuur.totaal_incl_btw %}
+                            {% translate "incl. btw" %}
+                        {% else %}
+                            {% translate "excl. btw" %}
+                        {% endif %}
+                    </span>
+                </div>
+            {% endif %}
+        </div>
+        {% if factuur.leesfout %}<p class="fc-fout">{{ factuur.leesfout }}</p>{% endif %}
+        {# De leverancier bepaalt bij welke leveringen gezocht wordt; kan de AI mislezen. #}
+        <form method="post"
+              class="fc-leverancier"
+              action="{% url 'sourcing:factuur_leverancier_zetten' factuur.pk %}">
+            {% csrf_token %}
+            <label class="fc-leverancier-label" for="fc-supplier">
+                {% if factuur.supplier %}
+                    {% blocktranslate with naam=factuur.supplier.name %}Leverancier ({{ naam }}){% endblocktranslate %}
+                {% else %}
+                    {% translate "Kies eerst de leverancier, anders kan er niets gekoppeld worden" %}
+                {% endif %}
+            </label>
+            <select name="supplier" id="fc-supplier" class="fc-maak-select">
+                <option value="">{% translate "Kies een leverancier" %}</option>
+                {% for supplier in leverancier_form.fields.supplier.queryset %}
+                    <option value="{{ supplier.pk }}"
+                            {% if factuur.supplier_id == supplier.pk %}selected{% endif %}>{{ supplier.name }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="bo-btn bo-btn-secondary bo-btn-sm">{% translate "Opslaan" %}</button>
+        </form>
+        {% if rijen %}
+            <div class="fc-tabel-wrap">
+                <table class="fc-tabel">
+                    <thead>
+                        <tr>
+                            <th>{% translate "Op de factuur" %}</th>
+                            <th class="fc-r">{% translate "Aantal" %}</th>
+                            <th class="fc-r">{% translate "Bedrag" %}</th>
+                            <th>{% translate "Jouw invoer" %}</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for rij in rijen %}
+                            <tr {% if rij.status == "open" %}class="fc-rij-open"{% elif rij.status == "onvergelijkbaar" %}class="fc-rij-onbekend"{% endif %}>
+                                <td class="fc-nm">{{ rij.regel.ruwe_naam }}</td>
+                                <td class="fc-r">{{ rij.regel.hoeveelheid|floatformat:"-2" }} {{ rij.regel.eenheid }}</td>
+                                <td class="fc-r">
+                                    {% if rij.bedrag %}
+                                        {{ rij.bedrag|bedrag }}
+                                    {% else %}
+                                        <span class="fc-onbekend">{% translate "niet te bepalen" %}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="fc-koppel">
+                                    {% if rij.levering %}
+                                        {% blocktranslate trimmed with datum=rij.levering.leveringsdatum|date:"j M" hoeveelheid=rij.leveringsregel.hoeveelheid|floatformat:"-2" eenheid=rij.leveringsregel.eenheid %}
+                                            <strong>Levering {{ datum }}</strong> {{ hoeveelheid }} {{ eenheid }} ingevoerd
+                                        {% endblocktranslate %}
+                                    {% else %}
+                                        {% translate "Geen levering gevonden in deze periode" %}
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if not rij.leveringsregel %}
+                                        <details class="fc-maak">
+                                            <summary class="fc-chip fc-chip-open">{% translate "levering maken" %}</summary>
+                                            <form method="post"
+                                                  class="fc-maak-form"
+                                                  action="{% url 'sourcing:factuurregel_levering_maken' factuur.pk rij.regel.pk %}">
+                                                {% csrf_token %}
+                                                <select name="ingredient" class="fc-maak-select">
+                                                    <option value="">{% translate "Kies een ingredient" %}</option>
+                                                    {% for ingredient in levering_form.fields.ingredient.queryset %}
+                                                        <option value="{{ ingredient.pk }}">{{ ingredient.name }}</option>
+                                                    {% endfor %}
+                                                </select>
+                                                <button type="submit" class="bo-btn bo-btn-secondary bo-btn-sm">{% translate "Maak levering" %}</button>
+                                            </form>
+                                        </details>
+                                    {% elif rij.status == "onvergelijkbaar" %}
+                                        <span class="fc-chip fc-chip-onbekend">{% translate "aantal onbekend" %}</span>
+                                    {% elif rij.status == "verschil" %}
+                                        <span class="fc-chip fc-chip-let">{% blocktranslate with verschil=rij.verschil|floatformat:"-2" %}{{ verschil }} verschil{% endblocktranslate %}</span>
+                                    {% else %}
+                                        <span class="fc-chip fc-chip-ok">{% translate "klopt" %}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="fc-voet">
+                <div class="fc-som">
+                    <div>
+                        <span>{% translate "Factuurtotaal" %}</span>
+                        <strong>
+                            {% if totalen.factuurtotaal %}
+                                &euro; {{ totalen.factuurtotaal }}
+                            {% else %}
+                                {% translate "onbekend" %}
+                            {% endif %}
+                        </strong>
+                    </div>
+                    <div>
+                        <span>
+                            {% if totalen.regels_incl_btw is True %}
+                                {% translate "Gekoppeld (incl. btw)" %}
+                            {% elif totalen.regels_incl_btw is False %}
+                                {% translate "Gekoppeld (excl. btw)" %}
+                            {% else %}
+                                {% translate "Gekoppeld" context "factuurregels" %}
+                            {% endif %}
+                        </span>
+                        <strong>{{ totalen.gekoppeld|bedrag }}</strong>
+                    </div>
+                    <div class="fc-som-open">
+                        <span>{% translate "Nog open" context "factuur afstemmen" %}</span>
+                        <strong>{{ totalen.open_bedrag|bedrag }}</strong>
+                    </div>
+                </div>
+                <form method="post"
+                      class="{% if vragen %}vr-form{% endif %}"
+                      action="{% url 'sourcing:factuur_prijzen_overnemen' factuur.pk %}">
+                    {% csrf_token %}
+                    {% if vragen %}
+                        <div class="vr-melding" role="alert">
+                            <span class="vr-teller">{{ vragen|length }}</span>
+                            Er is nog niets overgenomen. Beantwoord eerst deze vragen.
+                        </div>
+                    {% endif %}
+                    {% for item in vragen %}
+                        <fieldset class="vr-vraag">
+                            <legend class="vr-titel">{{ item.vraag.titel }}</legend>
+                            <p class="vr-uitleg">{{ item.vraag.uitleg }}</p>
+                            {% for waarde, label in item.vraag.opties %}
+                                <label class="vr-keuze">
+                                    <input type="radio"
+                                           name="vraag:{{ item.vraag.sleutel }}"
+                                           value="{{ waarde }}"
+                                           {% if item.antwoord == waarde %}checked{% endif %}
+                                           required>
+                                    {{ label }}
+                                </label>
+                            {% endfor %}
+                        </fieldset>
+                    {% endfor %}
+                    <button type="submit" class="bo-btn bo-btn-primary">{% translate "Prijzen overnemen" %}</button>
+                </form>
+            </div>
+            {% if not totalen.grondslag_gelijk and totalen.factuurtotaal %}
+                {% if factuur.totaal_incl_btw %}
+                    {% translate "inclusief btw" as t_totaal %}
+                {% else %}
+                    {% translate "exclusief btw" as t_totaal %}
+                {% endif %}
+                {% if totalen.regels_incl_btw is True %}
+                    {% translate "inclusief btw" as t_regels %}
+                {% elif totalen.regels_incl_btw is False %}
+                    {% translate "exclusief btw" as t_regels %}
+                {% else %}
+                    {% translate "door elkaar" as t_regels %}
+                {% endif %}
+                <p class="fc-noot fc-noot-let">
+                    {% blocktranslate trimmed with totaal=t_totaal regels=t_regels %}
+                        Let op: het factuurtotaal staat {{ totaal }} en de regels {{ regels }}. Het verschil tussen het totaal en de som hieronder is daardoor grotendeels btw, en niet een gat in je invoer.
+                    {% endblocktranslate %}
+                </p>
+            {% endif %}
+            {% if totalen.onbekende_regels %}
+                <p class="fc-noot">
+                    {% blocktranslate trimmed with aantal=totalen.onbekende_regels %}
+                        {{ aantal }} regel(s) tellen niet mee in de bedragen: de prijs of de eenheid staat niet vast. Die zie je hierboven als "niet te bepalen".
+                    {% endblocktranslate %}
+                </p>
+            {% endif %}
+        {% else %}
+            <p class="po-empty">{% translate "Deze factuur heeft nog geen regels." %}</p>
+        {% endif %}
+        {% if niet_op_de_factuur %}
+            <div class="fc-blok">
+                <h2 class="fc-blok-kop">{% translate "Wel ingevoerd, niet op deze factuur" %}</h2>
+                <ul class="fc-lijst">
+                    {% for regel in niet_op_de_factuur %}
+                        <li>
+                            <strong>{{ regel.ruwe_naam }}</strong>
+                            {{ regel.hoeveelheid|floatformat:"-2" }} {{ regel.eenheid }}
+                            · {% blocktranslate with datum=regel.levering.leveringsdatum|date:"j M" %}levering {{ datum }}{% endblocktranslate %}
+                        </li>
+                    {% endfor %}
+                </ul>
+                <p class="fc-noot">
+                    {% blocktranslate trimmed %}
+                        Staat hier iets dat wel geleverd is? Dan komt het waarschijnlijk op een andere factuur. Staat er iets dat je nooit kreeg, dan heb je te veel geteld.
+                    {% endblocktranslate %}
+                </p>
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}

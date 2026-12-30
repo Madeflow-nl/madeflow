@@ -1,0 +1,9 @@
+{% comment %}
+De kassa als app (PLAN_KASSA_HANDHELD COMMIT_12): manifest, kleur van de statusbalk en icoon. In de
+kassa, de login en het pinscherm, zodat "Toevoegen aan startscherm" overal een app oplevert.
+{% endcomment %}
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color"
+      content="{{ brandkit_colors.accent|default:'#526D48' }}">
+<meta name="mobile-web-app-capable" content="yes">
+{% if apple_touch_icon_url %}<link rel="apple-touch-icon" href="{{ apple_touch_icon_url }}">{% endif %}

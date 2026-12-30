@@ -1,0 +1,68 @@
+{% load i18n %}
+<!-- Split Operation Logs -->
+{% if order.is_split_parent and split_logs %}
+    <div class="card" id="split-logs-section">
+        <div class="card-header">{% translate "Splitslogs" %}</div>
+        <div class="card-body">
+            <p class="order-detail-split-logs-intro">
+                {% translate "Overzicht van alle split operaties voor deze bestelling (laatste 5)." %}
+            </p>
+            <div class="table-container">
+                <table class="table order-detail-split-logs-table">
+                    <thead>
+                        <tr>
+                            <th>{% translate "Operation ID" %}</th>
+                            <th>{% translate "Status" %}</th>
+                            <th>{% translate "Datum/Tijd" %}</th>
+                            <th>{% translate "Gebruiker" %}</th>
+                            <th>{% translate "Deelorders" %}</th>
+                            <th>{% translate "Acties" %}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in split_logs %}
+                            <tr>
+                                <td>
+                                    <code class="order-detail-log-operation-id">{{ log.operation_id|truncatechars:12 }}</code>
+                                </td>
+                                <td>
+                                    {% if log.status == 'COMPLETED' %}
+                                        <span class="badge order-detail-log-badge--success">{{ log.get_status_display }}</span>
+                                    {% elif log.status == 'SUCCESS_WITH_WARNINGS' %}
+                                        <span class="badge order-detail-log-badge--warning">{{ log.get_status_display }}</span>
+                                    {% elif log.status == 'FAILED' %}
+                                        <span class="badge order-detail-log-badge--error">{{ log.get_status_display }}</span>
+                                    {% else %}
+                                        <span class="badge--neutral">{{ log.get_status_display }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ log.created_at|date:"d/m/Y H:i" }}</td>
+                                <td>{{ log.actor.username|default:"—" }}</td>
+                                <td>
+                                    {% if log.response_summary_json and log.response_summary_json.children %}
+                                        {% for child in log.response_summary_json.children %}
+                                            <a href="{% url 'orders:detail' child.id %}"
+                                               class="btn-text order-detail-log-child-link">
+                                                #{{ child.order_number|default:child.id }}
+                                            </a>
+                                            {% if not forloop.last %},{% endif %}
+                                        {% endfor %}
+                                    {% else %}
+                                        <span class="order-detail-log-child-none">—</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <button type="button"
+                                            class="bo-btn bo-btn-secondary order-detail-log-view-btn"
+                                            @click="openLogModal('{{ log.operation_id }}')">
+                                        {% translate "Bekijk details" %}
+                                    </button>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+{% endif %}

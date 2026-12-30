@@ -1,0 +1,86 @@
+{% extends "emails/base_email.html" %}
+{% load i18n mail_taal %}
+{% block preheader %}
+    {% mailtaal %}
+        {% blocktranslate trimmed with nummer=order_number %}
+            Bestelling {{ nummer }} - betaling op rekening
+        {% endblocktranslate %}
+    {% endmailtaal %}
+{% endblock %}
+{% block status_banner %}
+    {% mailtaal %}
+        {% translate "Je bestelling is gelukt!" as t_gelukt %}
+    {% endmailtaal %}
+    {% include "emails/components/_status_banner.html" with banner_text=t_gelukt banner_color=success banner_tint=success_tint %}
+{% endblock %}
+{% block content %}
+    {% mailtaal %}
+        {% blocktranslate asvar t_hoi with naam=voornaam %}Hoi {{ naam }},{% endblocktranslate %}
+        {% translate "Je cadeaubroodje is besteld. We bakken het met plezier voor je. De betaling van de rest van je bestelling verloopt op rekening." as t_cadeau %}
+        {% blocktranslate asvar t_bedankt with naam=bakkerij_naam %}Bedankt voor je bestelling bij {{ naam }}! De betaling verloopt op rekening.{% endblocktranslate %}
+        {% translate "Betaling op rekening" as t_op_rekening %}
+        {% blocktranslate asvar t_termijn count dagen=payment_term_days with datum=payment_due_date %}Betaaltermijn: {{ dagen }} dag · Vervaldatum: {{ datum }}{% plural %}Betaaltermijn: {{ dagen }} dagen · Vervaldatum: {{ datum }}{% endblocktranslate %}
+    {% endmailtaal %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-size: 22px;
+               color: {{ text_accent }}">{{ t_hoi }}</h2>
+    <p style="margin: 0 0 24px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">
+        {% if gift_order %}
+            {{ t_cadeau }}
+        {% else %}
+            {{ t_bedankt }}
+        {% endif %}
+    </p>
+    {% if fulfilment_type == "delivery" %}
+        {% include "emails/components/_delivery_block.html" %}
+    {% else %}
+        {% include "emails/components/_pickup_block.html" %}
+    {% endif %}
+    {% include "emails/components/_customer_details.html" %}
+    {% include "emails/components/_order_card.html" %}
+    {% if payment_term_days and payment_due_date %}
+        <table role="presentation"
+               width="100%"
+               cellspacing="0"
+               cellpadding="0"
+               border="0"
+               style="margin: 16px 0 0 0;
+                      border: 1px solid {{ border_light }};
+                      border-radius: 8px;
+                      background-color: {{ bg }}">
+            <tr>
+                <td style="padding: 12px 20px;
+                           font-family: {{ font_body }};
+                           font-size: 14px;
+                           color: {{ text }}">
+                    <strong style="color: {{ text_accent }}">{{ t_op_rekening }}</strong>
+                    <br>
+                    <span style="font-size: 13px; color: {{ text_light }}">{{ t_termijn }}</span>
+                </td>
+            </tr>
+        </table>
+    {% endif %}
+    {% if cutoff %}
+        {% if gift_order %}
+            {% include "emails/components/_wijzig_deadline.html" with soort="ander_moment" %}
+        {% else %}
+            {% include "emails/components/_wijzig_deadline.html" with soort="wijzigen" %}
+        {% endif %}
+    {% endif %}
+{% endblock %}
+{% block cta %}
+    {% if status_url %}
+        {% mailtaal %}
+            {% translate "Wijzig je bestelling" as t_wijzig %}
+        {% endmailtaal %}
+        {% include "emails/components/_cta_button.html" with cta_url=status_url cta_text=t_wijzig %}
+    {% endif %}
+{% endblock %}
+{% block extra_content %}
+    {% include "emails/components/_contact_block.html" %}
+{% endblock %}

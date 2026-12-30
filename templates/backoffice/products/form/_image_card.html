@@ -1,0 +1,167 @@
+{% load i18n %}
+<!-- Card 2: Afbeeldingen -->
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">{% translate "Afbeelding" %}</h2>
+    </div>
+    <div class="card-body">
+        <template x-if="!imagePreview">
+            <label class="pf-upload-zone">
+                <input type="file"
+                       accept="image/*"
+                       @change="handleImageUpload($event)"
+                       style="display: none">
+                <div class="pf-upload-icon">
+                    <svg width="32"
+                         height="32"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.5"
+                         stroke-linecap="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="17 8 12 3 7 8" />
+                        <line x1="12" y1="3" x2="12" y2="15" />
+                    </svg>
+                </div>
+                <span class="pf-upload-text">{% translate "Klik of sleep een afbeelding" %}</span>
+                <span class="pf-upload-hint">{% translate "Max 5 MB, wordt automatisch bijgesneden tot vierkant" %}</span>
+            </label>
+        </template>
+        <template x-if="imagePreview">
+            <div class="pf-image-preview">
+                <img :src="imagePreview"
+                     class="pf-preview-img"
+                     alt="{% translate "Preview" %}">
+                <div class="pf-preview-actions">
+                    <div class="rotate-group">
+                        <button type="button"
+                                class="bo-btn bo-btn-secondary bo-btn-icon"
+                                title="{% translate "Draai 90 graden linksom" %}"
+                                aria-label="{% translate "Draai 90 graden linksom" %}"
+                                @click="rotateImage(-90)">
+                            <svg width="18"
+                                 height="18"
+                                 viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="2"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round">
+                                <polyline points="1 4 1 10 7 10" />
+                                <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+                            </svg>
+                        </button>
+                        <button type="button"
+                                class="bo-btn bo-btn-secondary bo-btn-icon"
+                                title="{% translate "Draai 90 graden rechtsom" %}"
+                                aria-label="{% translate "Draai 90 graden rechtsom" %}"
+                                @click="rotateImage(90)">
+                            <svg width="18"
+                                 height="18"
+                                 viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="2"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round">
+                                <polyline points="23 4 23 10 17 10" />
+                                <path d="M20.49 15a9 9 0 1 1-2.13-9.36L23 10" />
+                            </svg>
+                        </button>
+                    </div>
+                    <label class="bo-btn bo-btn-secondary bo-btn-sm">
+                        {% translate "Wijzigen" %}
+                        <input type="file"
+                               accept="image/*"
+                               @change="handleImageUpload($event)"
+                               style="display: none">
+                    </label>
+                    <button type="button"
+                            class="bo-btn bo-btn-danger bo-btn-sm"
+                            @click="removeImage()">{% translate "Verwijderen" %}</button>
+                </div>
+            </div>
+        </template>
+        <h3 class="card-subtitle pf-subtitle-tweede-foto">{% translate "Tweede foto (hover)" %}</h3>
+        <span class="form-hint pf-hint-tweede-foto">{% translate "Wordt getoond bij hover in de webshop." %}</span>
+        <template x-if="!imageSecondaryPreview">
+            <label class="pf-upload-zone">
+                <input type="file"
+                       accept="image/*"
+                       @change="handleSecondImageUpload($event)"
+                       style="display: none">
+                <div class="pf-upload-icon">
+                    <svg width="32"
+                         height="32"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.5"
+                         stroke-linecap="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="17 8 12 3 7 8" />
+                        <line x1="12" y1="3" x2="12" y2="15" />
+                    </svg>
+                </div>
+                <span class="pf-upload-text">{% translate "Klik of sleep een tweede afbeelding" %}</span>
+                <span class="pf-upload-hint">{% translate "Max 5 MB, wordt automatisch bijgesneden tot vierkant" %}</span>
+            </label>
+        </template>
+        <template x-if="imageSecondaryPreview">
+            <div class="pf-image-preview">
+                <img :src="imageSecondaryPreview"
+                     class="pf-preview-img"
+                     alt="{% translate "Preview tweede foto" %}">
+                <div class="pf-preview-actions">
+                    <div class="rotate-group">
+                        <button type="button"
+                                class="bo-btn bo-btn-secondary bo-btn-icon"
+                                title="{% translate "Draai 90 graden linksom" %}"
+                                aria-label="{% translate "Draai 90 graden linksom" %}"
+                                @click="rotateSecondImage(-90)">
+                            <svg width="18"
+                                 height="18"
+                                 viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="2"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round">
+                                <polyline points="1 4 1 10 7 10" />
+                                <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+                            </svg>
+                        </button>
+                        <button type="button"
+                                class="bo-btn bo-btn-secondary bo-btn-icon"
+                                title="{% translate "Draai 90 graden rechtsom" %}"
+                                aria-label="{% translate "Draai 90 graden rechtsom" %}"
+                                @click="rotateSecondImage(90)">
+                            <svg width="18"
+                                 height="18"
+                                 viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="2"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round">
+                                <polyline points="23 4 23 10 17 10" />
+                                <path d="M20.49 15a9 9 0 1 1-2.13-9.36L23 10" />
+                            </svg>
+                        </button>
+                    </div>
+                    <label class="bo-btn bo-btn-secondary bo-btn-sm">
+                        {% translate "Wijzigen" %}
+                        <input type="file"
+                               accept="image/*"
+                               @change="handleSecondImageUpload($event)"
+                               style="display: none">
+                    </label>
+                    <button type="button"
+                            class="bo-btn bo-btn-danger bo-btn-sm"
+                            @click="removeSecondImage()">{% translate "Verwijderen" %}</button>
+                </div>
+            </div>
+        </template>
+    </div>
+</div>

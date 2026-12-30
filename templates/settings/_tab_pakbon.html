@@ -1,0 +1,172 @@
+{% load i18n %}
+<form method="post" enctype="multipart/form-data" class="settings-form">
+    {% csrf_token %}
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Pakbon instellingen" %}</h2>
+        </div>
+        <div class="card-body">
+            <div class="form-group">
+                <label class="form-label" for="packbon_paper_size">{% translate "Papierformaat" %}</label>
+                <div class="radio-cards">
+                    <div class="radio-card {% if brandkit.packbon_paper_size == 'A5' %}active{% endif %}"
+                         data-name="packbon_paper_size">
+                        <input type="radio"
+                               name="packbon_paper_size"
+                               value="A5"
+                               {% if brandkit.packbon_paper_size == 'A5' %}checked{% endif %}>
+                        <span class="radio-card-label">A5</span>
+                        <span class="radio-card-desc">{% translate "Compact" %}</span>
+                    </div>
+                    <div class="radio-card {% if brandkit.packbon_paper_size == 'A4' %}active{% endif %}"
+                         data-name="packbon_paper_size">
+                        <input type="radio"
+                               name="packbon_paper_size"
+                               value="A4"
+                               {% if brandkit.packbon_paper_size == 'A4' %}checked{% endif %}>
+                        <span class="radio-card-label">A4</span>
+                        <span class="radio-card-desc">{% translate "Standaard" %}</span>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="toggle {% if brandkit.packbon_show_prices %}on{% endif %}">
+                    <input type="checkbox"
+                           name="packbon_show_prices"
+                           {% if brandkit.packbon_show_prices %}checked{% endif %}>
+                    <span class="toggle-knob"></span>
+                    <span class="toggle-label">{% translate "Prijzen tonen op pakbon" %}</span>
+                </label>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="packbon_footer_text">{% translate "Pakbon koptekst regel 1" %}</label>
+                <textarea id="packbon_footer_text"
+                          name="packbon_footer_text"
+                          class="form-textarea"
+                          rows="3"
+                          placeholder="Biologisch gecertificeerd door SKAL...">{{ brandkit.packbon_footer_text }}</textarea>
+                <span class="form-hint">{% translate "Tekst rechtsboven op de pakbon, naast het logo. Regelbreuken worden overgenomen." %}</span>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="packbon_header_text_2">{% translate "Pakbon koptekst regel 2" %}</label>
+                <textarea id="packbon_header_text_2"
+                          name="packbon_header_text_2"
+                          class="form-textarea"
+                          rows="3"
+                          placeholder="BTW-nr: NL123456789B01...">{{ brandkit.packbon_header_text_2 }}</textarea>
+                <span class="form-hint">{% translate "Tweede koptekstregel rechtsboven op de pakbon. Regelbreuken worden overgenomen." %}</span>
+            </div>
+            {% include "components/_image_upload_field.html" with field_name="packbon_logo" label=_("Print logo (optioneel)") current_image=brandkit.packbon_logo clear_name="clear_packbon_logo" hint=_("Als leeg wordt het standaard logo gebruikt.") %}
+        </div>
+    </div>
+    <div class="card" x-data="pakbonSortPreview()" x-init="recompute()">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Sortering en weergave" %}</h2>
+        </div>
+        <div class="card-body">
+            <div class="form-group">
+                <label class="form-label">{% translate "Sortering" %}</label>
+                <div class="radio-cards">
+                    {% for value, label in sort_strategy_choices %}
+                        <div class="radio-card {% if brandkit.packbon_sort_strategy == value %}active{% endif %}"
+                             data-name="packbon_sort_strategy"
+                             @click="strategy = '{{ value }}'; recompute()">
+                            <input type="radio"
+                                   name="packbon_sort_strategy"
+                                   value="{{ value }}"
+                                   {% if brandkit.packbon_sort_strategy == value %}checked{% endif %}>
+                            <span class="radio-card-label">{{ label }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">{% translate "Richting" %}</label>
+                <div class="radio-cards">
+                    {% for value, label in sort_direction_choices %}
+                        <div class="radio-card {% if brandkit.packbon_sort_direction == value %}active{% endif %}"
+                             data-name="packbon_sort_direction"
+                             @click="direction = '{{ value }}'; recompute()">
+                            <input type="radio"
+                                   name="packbon_sort_direction"
+                                   value="{{ value }}"
+                                   {% if brandkit.packbon_sort_direction == value %}checked{% endif %}>
+                            <span class="radio-card-label">{{ label }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="toggle {% if brandkit.packbon_show_sort_info %}on{% endif %}">
+                    <input type="checkbox"
+                           name="packbon_show_sort_info"
+                           {% if brandkit.packbon_show_sort_info %}checked{% endif %}>
+                    <span class="toggle-knob"></span>
+                    <span class="toggle-label">{% translate 'Toon "Gesorteerd op ..." onderaan pakbon' %}</span>
+                </label>
+            </div>
+            <div class="form-group">
+                <label class="form-label">{% translate "Voorbeeld" %}</label>
+                <p class="form-hint">
+                    {% translate "Hoe regels straks op de pakbon staan met deze instelling. (Visuele approximatie - de echte pakbon-PDF is leidend.)" %}
+                </p>
+                <table class="preview-table st-pakbon-tabel">
+                    <thead>
+                        <tr class="st-pakbon-kop-rij">
+                            <th class="st-pakbon-cel">SKU</th>
+                            <th class="st-pakbon-cel">{% translate "Naam" %}</th>
+                            <th class="st-pakbon-cel-rechts">{% translate "Aantal" %}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <template x-for="row in rows" :key="row.sku">
+                            <tr class="st-pakbon-rij">
+                                <td class="st-pakbon-cel" x-text="row.sku"></td>
+                                <td class="st-pakbon-cel" x-text="row.name"></td>
+                                <td class="st-pakbon-cel-rechts" x-text="row.qty"></td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="form-actions">
+        <button type="submit" class="bo-btn bo-btn-primary">{% translate "Opslaan" %}</button>
+        <a href="{% url 'core:settings_tab' tab='pakbon' %}"
+           class="bo-btn bo-btn-secondary">{% translate "Annuleren" %}</a>
+    </div>
+</form>
+<script>
+document.addEventListener('alpine:init', function () {
+    Alpine.data('pakbonSortPreview', function () {
+        return {
+            strategy: '{{ brandkit.packbon_sort_strategy|default:"sku" }}',
+            direction: '{{ brandkit.packbon_sort_direction|default:"asc" }}',
+            sample: [
+                {sku: '1', name: 'Volkoren', qty: 8},
+                {sku: '2', name: 'Boerenwit', qty: 6},
+                {sku: '10', name: 'Croissant', qty: 12},
+                {sku: '100', name: 'Stokbrood', qty: 3}
+            ],
+            rows: [],
+            recompute: function () {
+                var arr = this.sample.slice();
+                var strat = this.strategy;
+                arr.sort(function (a, b) {
+                    if (strat === 'sku') {
+                        // visuele approximatie via padStart - PDF gebruikt regex natural-sort
+                        return a.sku.padStart(8, '0').localeCompare(b.sku.padStart(8, '0'));
+                    }
+                    if (strat === 'name') {
+                        return a.name.localeCompare(b.name, 'nl');
+                    }
+                    return a.qty - b.qty;
+                });
+                if (this.direction === 'desc') arr.reverse();
+                this.rows = arr;
+            }
+        };
+    });
+});
+</script>

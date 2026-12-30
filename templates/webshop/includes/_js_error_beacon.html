@@ -1,0 +1,77 @@
+{% comment %}
+JS error beacon: vangt fouten die we anders niet zien, ook de fouten van vóór
+DOMContentLoaded (en dus van vóór de Sentry-SDK, die pas dan initialiseert).
+Defensief gewrapt: mag nooit zelf throwen of de pagina blokkeren.
+
+Staat als include in zowel webshop/base.html als webshop/thema/base.html. Het
+thema laadde hem niet, en daardoor leunde de Sentry-partial daar op een vangnet
+dat er niet was ("Naast de bestaande JS-error-beacon, niet in plaats van").
+{% endcomment %}
+{# JS error beacon: vangt errors die we anders niet zien. #}
+{# Defensief gewrapt: mag nooit zelf throwen of de pagina blokkeren. #}
+<script>
+    (function () {
+        "use strict";
+        if (!window.fetch && !navigator.sendBeacon) return;
+        var URL_ENDPOINT = "/api/js-errors/";
+        var SAMPLE_RATE = 1;
+        function clip(s, n) {
+            try {
+                return String(s == null ? "" : s).substring(0, n);
+            } catch (e) {
+                return "";
+            }
+        }
+        function send(payload) {
+            try {
+                if (Math.random() > SAMPLE_RATE) return;
+                var body = JSON.stringify(payload);
+                if (navigator.sendBeacon) {
+                    try {
+                        var blob = new Blob([body], { type: "application/json" });
+                        if (navigator.sendBeacon(URL_ENDPOINT, blob)) return;
+                    } catch (e) {
+                        /* fall through to fetch */
+                    }
+                }
+                if (window.fetch) {
+                    fetch(URL_ENDPOINT, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: body,
+                        keepalive: true,
+                        credentials: "same-origin"
+                    }).catch(function () {});
+                }
+            } catch (e) {
+                /* swallow */
+            }
+        }
+        window.addEventListener("error", function (e) {
+            var err = e ? e.error : null;
+            send({
+                type: "error",
+                message: clip((e && e.message) || (err && err.message) || "(unknown)", 500),
+                source: clip(e && e.filename, 500),
+                lineno: e && typeof e.lineno === "number" ? e.lineno : 0,
+                colno: e && typeof e.colno === "number" ? e.colno : 0,
+                stack: clip(err && err.stack, 2000),
+                url: clip(window.location && window.location.href, 500),
+                ua: clip(navigator.userAgent, 500)
+            });
+        });
+        window.addEventListener("unhandledrejection", function (e) {
+            var reason = e ? e.reason : null;
+            var msg =
+                (reason && (reason.message || (typeof reason === "string" ? reason : ""))) ||
+                "(unhandled rejection)";
+            send({
+                type: "rejection",
+                message: clip(msg, 500),
+                stack: clip(reason && reason.stack, 2000),
+                url: clip(window.location && window.location.href, 500),
+                ua: clip(navigator.userAgent, 500)
+            });
+        });
+    })();
+</script>

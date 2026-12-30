@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block title_prefix %}
+    {% if is_new %}
+        {% translate "Nieuw product" %}
+    {% else %}
+        {% translate "Product bewerken" %}
+    {% endif %}
+    -
+{% endblock %}
+{% block breadcrumbs %}
+    <nav class="breadcrumbs" aria-label="{% translate "Kruimelpad" %}">
+        <a href="{% url 'products:list' %}">{% translate "Producten" %}</a>
+        <span class="sep" aria-hidden="true">›</span>
+        <span class="current" aria-current="page">
+            {% if is_new %}
+                {% translate "Nieuw product" %}
+            {% else %}
+                {% translate "Product bewerken" %}
+            {% endif %}
+        </span>
+    </nav>
+{% endblock %}
+{% block content %}
+    {% translate "Nieuw product" as t_nieuw_product %}
+    {% translate "Product bewerken" as t_product_bewerken %}
+    <link rel="stylesheet"
+          href="{% static 'css/backoffice/products-form.css' %}">
+    <link rel="stylesheet"
+          href="{% static 'css/backoffice/_textarea_counter.css' %}">
+    <div x-data="productForm()" x-init="init()" x-cloak>
+        {% csrf_token %}
+        {{ form_config_data|json_script:"form-config" }}
+        {{ allergen_hints_data|json_script:"allergen-hints-data" }}
+        <!-- Page header -->
+        <div class="page-header">
+            <h1 class="page-title"
+                x-text="isNew ? '{{ t_nieuw_product|escapejs }}' : product.name || '{{ t_product_bewerken|escapejs }}'">
+            </h1>
+        </div>
+        <!-- Foutsamenvatting (optie 2): toont alle geweigerde velden + klik-naar-veld.
+             Hergebruikt de pf-allergen-warning-stijl; pf-error-summary is de scroll-hook. -->
+        <div class="pf-allergen-warning pf-error-summary"
+             x-show="errorList.length > 0"
+             x-cloak>
+            <strong>{% translate "Controleer deze velden:" %}</strong>
+            <ul style="margin:6px 0 0; padding-left:18px">
+                <template x-for="e in errorList" :key="e.field">
+                    <li>
+                        <template x-if="!e.isNonField">
+                            <span>
+                                <button type="button"
+                                        class="btn-link"
+                                        @click="scrollToField(e.field)"
+                                        x-text="e.label"></button>
+                            : </span>
+                        </template>
+                        <span x-text="e.message"></span>
+                    </li>
+                </template>
+            </ul>
+        </div>
+        <template x-if="loaded">
+            <div class="pf-cards">
+                {% include "backoffice/products/form/_basis_card.html" %}
+                {% include "backoffice/products/form/_kennis_card.html" %}
+                {% include "backoffice/products/form/_image_card.html" %}
+                {% include "backoffice/products/form/_recipe_card.html" %}
+                {% include "backoffice/products/form/_allergens_card.html" %}
+                {% include "backoffice/products/form/_weight_card.html" %}
+                {% include "backoffice/products/form/_availability_card.html" %}
+                {% include "backoffice/products/form/_categorieen_card.html" %}
+                {# Samengevoegd Prijzen-blok: product bovenaan, dan varianten, dan opties. #}
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">{% translate "Prijzen" %}</h2>
+                    </div>
+                    <div class="card-body">
+                        {% include "backoffice/products/form/_prijzen_card.html" %}
+                        {% include "backoffice/products/form/_varianten_card.html" %}
+                        {% include "backoffice/products/form/_opties_card.html" %}
+                        {% include "backoffice/products/form/_keuzes_card.html" %}
+                    </div>
+                </div>
+                {% include "backoffice/products/form/_instellingen_card.html" %}
+                {% include "backoffice/products/form/_sticky_actions.html" %}
+            </div>
+        </template>
+        <!-- Loading state -->
+        <div x-show="!loaded" class="pf-loading">
+            <span class="form-hint">{% translate "Product laden..." %}</span>
+        </div>
+        {% include "backoffice/products/form/_duplicate_dialog.html" %}
+        {% include "backoffice/products/form/_sync_dialog.html" %}
+    </div>
+{% endblock %}
+{% block extra_js %}
+    <script src="{% static 'js/product-keuzes.js' %}"></script>
+    <script src="{% static 'js/products-form.bundle.js' %}"></script>
+{% endblock %}

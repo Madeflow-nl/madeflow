@@ -1,0 +1,68 @@
+{# Categorievak van de winkelweergave "rijen" (docs/features/winkelweergave.md); binnen winkelWeergave(). #}
+{% load i18n %}
+{% translate "Kies een categorie" as t_kies_categorie %}
+{% translate "Alle producten" as t_alle_producten %}
+<div class="winkel-boven"
+     :class="{ 'is-open': catOpen }"
+     @keydown.escape.window="sluitVak()">
+    <button type="button"
+            class="winkel-vak"
+            x-ref="vak"
+            @click="catOpen ? sluitVak() : openVak()"
+            :aria-expanded="catOpen"
+            aria-controls="winkel-vakpaneel">
+        <svg class="winkel-vak__icoon" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8" />
+            <rect x="14" y="3" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8" />
+            <rect x="3" y="14" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8" />
+            <rect x="14" y="14" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8" />
+        </svg>
+        <span class="winkel-vak__tekst">
+            <span class="winkel-vak__label">{% translate "Categorie" %}</span>
+            <span class="winkel-vak__naam" x-text="vakTekst()"></span>
+        </span>
+        <span class="winkel-vak__pijl"
+              :class="{ 'is-open': catOpen }"
+              aria-hidden="true">&#9662;</span>
+    </button>
+    <div class="winkel-scherm" x-show="catOpen" x-cloak @click="sluitVak()"></div>
+    <div class="winkel-vakpaneel"
+         id="winkel-vakpaneel"
+         role="dialog"
+         aria-label="{{ t_kies_categorie }}"
+         x-show="catOpen"
+         x-cloak>
+        <div class="winkel-vakpaneel__kop">
+            <span>{{ t_kies_categorie }}</span>
+            <button type="button"
+                    @click="sluitVak()"
+                    aria-label="{% translate "Sluiten" %}">&times;</button>
+        </div>
+        <div class="winkel-vakpaneel__lijst">
+            <template x-for="tab in tabItems()" :key="tab.id">
+                <button type="button"
+                        class="winkel-tegel"
+                        :class="{ 'is-actief': tegelActief(tab) }"
+                        :aria-current="tegelActief(tab) ? 'true' : null"
+                        @click="kiesCategorie(tab)">
+                    <span class="winkel-tegel__foto">
+                        <template x-if="catFoto(tab)">
+                            <img class="mf-fade"
+                                 :src="catFoto(tab)"
+                                 alt=""
+                                 width="360"
+                                 height="360"
+                                 loading="lazy"
+                                 decoding="async">
+                        </template>
+                    </span>
+                    <span class="winkel-tegel__naam"
+                          x-text="tab.is_alles ? '{{ t_alle_producten|escapejs }}' : tab.name"></span>
+                    <span class="winkel-tegel__tel" x-text="WinkelRijen.aantal(catAantal(tab))"></span>
+                    <span class="winkel-tegel__pijl" aria-hidden="true">&#8250;</span>
+                </button>
+            </template>
+        </div>
+    </div>
+    {% include "webshop/products/_zoeker.html" %}
+</div>

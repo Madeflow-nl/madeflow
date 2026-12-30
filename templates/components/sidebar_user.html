@@ -1,0 +1,17 @@
+{% load i18n %}
+<div class="sidebar-footer">
+    <div class="sidebar-user">
+        <span class="sidebar-user-name">{{ user.first_name|default:user.get_full_name|default:user.username }}</span>
+        {% if show_language_selector %}
+            {% url 'core:language' as language_url %}
+            {% include "webshop/_language_selector.html" with choices=language_options language_url=language_url input_page=True %}
+        {% endif %}
+        <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="sidebar-user-logout">{% translate "Uitloggen" %}</button>
+        </form>
+    </div>
+    {% comment %}Vrijwillige 2FA-ingang tijdelijk verborgen; hoort in een
+    eigen account-scherm (zie vault). De enroll-flow + enforcement blijven
+    bestaan, alleen deze sidebar-link is weg.{% endcomment %}
+</div>

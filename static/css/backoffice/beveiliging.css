@@ -1,0 +1,283 @@
+/* Beveiliging-tab (2FA-hoofdschakelaar + per-rol-plicht), compacte tabel.
+ *
+ * Order-detail-maatvoering (--font-ui, 0.875rem). Alleen bestaande design-tokens
+ * + rgba voor tint/schaduw/overlay (geen hex, geen !important, geen inline style).
+ * De `.toggle` komt uit het globale component (base.html). UI-anker:
+ * docs/mockups/rollen-2fa-compact.html.
+ */
+
+.twofa-form {
+  max-width: 760px;
+}
+
+/* ----- tenant-brede hoofdschakelaar ----- */
+.twofa-master {
+  background: rgba(201, 169, 97, 0.08);
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--color-accent);
+  border-radius: var(--radius-lg);
+  padding: var(--space-md) var(--space-lg);
+  margin-bottom: var(--space-lg);
+}
+
+.twofa-master-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.twofa-master-title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.twofa-master-sub {
+  margin: var(--space-sm) 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--color-text-light);
+}
+
+/* Confirm-vinkje: de hoofdschakelaar mag alleen naar uit als dit aan staat (JS). */
+/* Bevestig-blok: verschijnt (JS haalt [hidden] weg) zodra de master uit gaat. */
+.twofa-confirm {
+  margin: var(--space-md) 0 0;
+  padding: var(--space-md);
+  border-radius: var(--radius-md);
+  background: rgba(208, 112, 48, 0.08);
+  border: 1px solid rgba(208, 112, 48, 0.35);
+}
+
+.twofa-confirm[hidden] {
+  display: none;
+}
+
+.twofa-confirm-warn {
+  margin: 0 0 var(--space-sm);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--color-text);
+}
+
+.twofa-confirm-check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+/* ----- per-rol tabel ----- */
+.twofa-subhead {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--color-text);
+  margin: 0 0 var(--space-sm);
+}
+
+.twofa-table-card {
+  background: var(--color-background-light);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.twofa-roles {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.twofa-roles td {
+  padding: var(--space-md) var(--space-lg);
+  border-bottom: 1px solid var(--color-border-light);
+  vertical-align: middle;
+}
+
+.twofa-roles tr:last-child td {
+  border-bottom: none;
+}
+
+.twofa-roles .role {
+  width: 140px;
+  white-space: nowrap;
+}
+
+.twofa-roles .info {
+  width: 34px;
+  text-align: right;
+}
+
+.choice-row {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.na-text {
+  font-size: 0.8125rem;
+  color: var(--color-text-light);
+}
+
+/* Toggle-label volgt de stand: aan = "Verplicht", uit = "Niet verplicht". */
+.toggle-label .lbl-on {
+  display: none;
+}
+.toggle-label .lbl-off {
+  display: inline;
+  color: var(--color-text-light);
+}
+.toggle input:checked ~ .toggle-label .lbl-on {
+  display: inline;
+}
+.toggle input:checked ~ .toggle-label .lbl-off {
+  display: none;
+}
+
+.tag {
+  font: 600 9px var(--font-ui);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--color-text-light);
+}
+
+.badge {
+  display: inline-block;
+  font: 700 9px var(--font-ui);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--color-background-light);
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  vertical-align: middle;
+}
+
+.badge-muted { background: var(--color-neutral); }
+.badge-owner { background: var(--color-accent); }
+
+.twofa-note {
+  font-size: 12px;
+  color: var(--color-text-light);
+  margin: var(--space-md) 0 0;
+}
+
+.twofa-actions {
+  margin-top: var(--space-lg);
+}
+
+.twofa-actions .bo-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Locked toggle (eigenaar = vast). pointer-events:none maakt 'm echt onklikbaar
+ * (naast het disabled input, dat sommige browsers via het label toch toggelen);
+ * de neutrale knob-kleur (hogere specificity dan _toggle.css) zegt "niet instelbaar". */
+.toggle.locked {
+  cursor: not-allowed;
+  pointer-events: none;
+}
+.toggle.locked input:checked + .toggle-knob {
+  background: var(--color-neutral);
+}
+
+/* ----- "?"-modal (checkbox-hack, geen JS, geen layout-shift) ----- */
+.why-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid var(--color-border);
+  background: var(--color-background-light);
+  color: var(--color-text-light);
+  font: 700 11px var(--font-ui);
+  cursor: pointer;
+  user-select: none;
+  transition: color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.why-badge:hover {
+  border-color: var(--color-accent);
+  color: var(--color-text-accent);
+}
+
+.why-toggle {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.why-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-lg);
+  background: rgba(58, 50, 38, 0.30);
+}
+
+/* Adjacent sibling (+): elke checkbox staat direct naast zijn eigen modal, dus dit
+ * opent alleen de juiste (met ~ zouden alle volgende modals tegelijk openen). */
+.why-toggle:checked + .why-modal {
+  display: flex;
+}
+
+.why-backdrop {
+  position: absolute;
+  inset: 0;
+  cursor: default;
+}
+
+.why-dialog {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  background: var(--color-background-light);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 8px 28px rgba(58, 50, 38, 0.15);
+  padding: var(--space-lg);
+}
+
+.why-dialog-title {
+  font-family: var(--font-heading);
+  font-size: 1.0625rem;
+  color: var(--color-text-accent);
+  margin: 0 32px 10px 0;
+}
+
+.why-dialog-text {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.6;
+  color: var(--color-text);
+}
+
+.why-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  background: var(--color-background-dark);
+  border: 1px solid var(--color-border-light);
+  color: var(--color-text-light);
+  font: 400 18px/1 var(--font-ui);
+  cursor: pointer;
+}
+
+.why-close:hover {
+  background: var(--color-border);
+  color: var(--color-text);
+}

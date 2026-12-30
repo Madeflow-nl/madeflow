@@ -1,0 +1,2220 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Recepten golden-input &mdash; verificatie & export</title>
+<style>
+  :root {
+    --bg: #faf8f3;
+    --bg-soft: #f5f2e8;
+    --panel: #ffffff;
+    --ink: #1d1d1f;
+    --ink-soft: #6c6c75;
+    --ink-faint: #9b9ba1;
+    --line: #ece8db;
+    --line-soft: #f3efe2;
+    --accent: #8a7a3c;
+    --accent-soft: #f3edd6;
+    --accent-deep: #6b5e2c;
+    --good: #2f7d3a;
+    --good-soft: #eaf4eb;
+    --bad: #b4271f;
+    --bad-soft: #fce8e6;
+    --warn: #b56a00;
+    --warn-soft: #fff3df;
+    --voorbereiding: #c8923c;
+    --voorbereiding-soft: #fdf3df;
+    --basisdeeg: #6e9450;
+    --basisdeeg-soft: #ecf3e3;
+    --hoofddeeg: #8a7a3c;
+    --afwerking: #4a8a99;
+    --afwerking-soft: #e3f0f3;
+    --shadow-sm: 0 1px 2px rgba(40,30,10,.04), 0 2px 6px rgba(40,30,10,.04);
+    --shadow-md: 0 1px 2px rgba(40,30,10,.06), 0 8px 24px rgba(40,30,10,.06);
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .app {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 32px 24px 96px;
+  }
+  header.page {
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 24px;
+    margin-bottom: 28px;
+  }
+  header.page .eyebrow {
+    text-transform: uppercase;
+    letter-spacing: .14em;
+    font-size: 11px;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  header.page h1 {
+    font-size: 30px;
+    line-height: 1.15;
+    margin: 8px 0 8px;
+    letter-spacing: -0.02em;
+    font-weight: 700;
+  }
+  header.page p.lede {
+    color: var(--ink-soft);
+    max-width: 78ch;
+    margin: 0;
+    font-size: 14.5px;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 240px 1fr 320px;
+    gap: 22px;
+    align-items: start;
+  }
+  @media (max-width: 1200px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+
+  /* Sidebar */
+  .sidebar {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    padding: 16px;
+    position: sticky;
+    top: 18px;
+  }
+  .sidebar h2 {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--ink-faint);
+    margin: 0 0 10px;
+    font-weight: 600;
+  }
+  .recipe-list {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .recipe-list li {
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--ink);
+    transition: background 0.1s;
+  }
+  .recipe-list li:hover {
+    background: var(--bg-soft);
+  }
+  .recipe-list li.active {
+    background: var(--accent-soft);
+    color: var(--accent-deep);
+    font-weight: 600;
+  }
+  .recipe-list li .check-mark {
+    color: var(--good);
+    font-size: 14px;
+  }
+  .recipe-list li .delete-recipe {
+    color: var(--ink-faint);
+    font-size: 14px;
+    padding: 0 4px;
+    visibility: hidden;
+  }
+  .recipe-list li:hover .delete-recipe {
+    visibility: visible;
+  }
+  .recipe-list li.empty {
+    color: var(--ink-faint);
+    font-style: italic;
+    cursor: default;
+    background: transparent;
+    text-align: center;
+  }
+  .recipe-list li.empty:hover {
+    background: transparent;
+  }
+
+  .progress-counter {
+    background: var(--accent-soft);
+    color: var(--accent-deep);
+    padding: 10px 12px;
+    border-radius: 8px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+  .progress-counter strong {
+    font-size: 18px;
+    display: block;
+    margin-bottom: 2px;
+  }
+
+  /* Main form */
+  main.form-area {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    padding: 26px 28px;
+  }
+  main.form-area h2.recipe-title {
+    margin: 0 0 4px;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+  main.form-area .recipe-subtitle {
+    color: var(--ink-soft);
+    font-size: 13px;
+    margin-bottom: 22px;
+  }
+
+  fieldset {
+    border: none;
+    padding: 0;
+    margin: 0 0 24px;
+  }
+  fieldset legend {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--accent);
+    font-weight: 600;
+    padding: 0;
+    margin-bottom: 10px;
+    display: block;
+  }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    gap: 12px;
+    margin-bottom: 8px;
+    align-items: center;
+  }
+  .form-row > label {
+    font-size: 13px;
+    color: var(--ink-soft);
+  }
+  .form-row.col {
+    grid-template-columns: 1fr;
+    margin-bottom: 6px;
+  }
+  .form-row.col > label {
+    margin-bottom: 4px;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  input[type="text"],
+  input[type="number"],
+  select,
+  textarea {
+    border: 1px solid var(--line);
+    background: var(--panel);
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 13.5px;
+    color: var(--ink);
+    font-family: inherit;
+    width: 100%;
+    transition: border-color 0.1s, box-shadow 0.1s;
+  }
+  input[type="text"]:focus,
+  input[type="number"]:focus,
+  select:focus,
+  textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px rgba(138, 122, 60, 0.12);
+  }
+  input[type="number"] {
+    font-variant-numeric: tabular-nums;
+  }
+  input.small {
+    width: 90px;
+  }
+
+  label.checkbox {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--ink-soft);
+    cursor: pointer;
+  }
+
+  label.radio {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13.5px;
+    color: var(--ink);
+    cursor: pointer;
+    padding: 9px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    flex: 1;
+  }
+  label.radio:has(input:checked) {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent-deep);
+    font-weight: 500;
+  }
+
+  .ing-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 8px;
+  }
+  .ing-table thead th {
+    text-align: left;
+    font-size: 10.5px;
+    color: var(--ink-faint);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    font-weight: 600;
+    padding: 4px 6px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .ing-table thead th.num { text-align: right; }
+  .ing-table tbody td {
+    padding: 5px 6px;
+    border-bottom: 1px solid var(--line-soft);
+    vertical-align: middle;
+  }
+  .ing-table tbody td input {
+    border: 1px solid transparent;
+    background: transparent;
+    padding: 7px 9px;
+  }
+  .ing-table tbody td input:hover {
+    background: var(--bg-soft);
+  }
+  .ing-table tbody td input:focus {
+    background: var(--panel);
+    border-color: var(--accent);
+  }
+  .ing-table tbody td.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .ing-table tbody td.computed {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--accent-deep);
+    padding-right: 12px;
+  }
+  .ing-table tbody td.flour-cell {
+    text-align: center;
+  }
+  .ing-table tbody td.del {
+    text-align: center;
+    width: 36px;
+  }
+  .ing-table tbody td.del button {
+    background: transparent;
+    border: none;
+    color: var(--ink-faint);
+    cursor: pointer;
+    font-size: 14px;
+    padding: 4px 6px;
+    border-radius: 4px;
+  }
+  .ing-table tbody td.del button:hover {
+    background: var(--bad-soft);
+    color: var(--bad);
+  }
+  .ing-table tbody tr.ref-row td {
+    background: var(--voorbereiding-soft);
+  }
+  .ing-table tbody tr.ref-row td input {
+    background: transparent;
+  }
+  .ing-table tbody tr.ref-row td:first-child {
+    border-left: 3px solid var(--voorbereiding);
+  }
+
+  .ing-name-col {
+    width: 40%;
+  }
+  .ing-pct-col {
+    width: 90px;
+  }
+  .ing-cat-col {
+    width: 130px;
+  }
+
+  .add-row-btn {
+    background: transparent;
+    border: 1px dashed var(--line);
+    color: var(--accent);
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    margin-right: 6px;
+    margin-top: 4px;
+  }
+  .add-row-btn:hover {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+  }
+
+  /* Voorbereiding / Afwerking blocks */
+  .sub-block {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    margin-bottom: 14px;
+    background: var(--bg-soft);
+    border-left: 4px solid var(--voorbereiding);
+  }
+  .sub-block.afwerking {
+    border-left-color: var(--afwerking);
+  }
+  .sub-block .sub-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .sub-block .sub-header .name-input {
+    font-weight: 600;
+    font-size: 15px;
+    border: 1px solid transparent;
+    background: transparent;
+    padding: 4px 8px;
+    flex: 1;
+  }
+  .sub-block .sub-header .name-input:hover {
+    background: var(--panel);
+    border-color: var(--line);
+  }
+  .sub-block .sub-meta {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 12px;
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+  .sub-block .sub-meta input {
+    width: 70px;
+    padding: 5px 8px;
+    font-size: 12.5px;
+  }
+  .sub-block .sub-meta select {
+    padding: 5px 8px;
+    font-size: 12.5px;
+  }
+  .sub-block .delete-block {
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--ink-faint);
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    cursor: pointer;
+  }
+  .sub-block .delete-block:hover {
+    background: var(--bad-soft);
+    border-color: var(--bad);
+    color: var(--bad);
+  }
+
+  .add-block-btn {
+    background: var(--panel);
+    border: 1px dashed var(--line);
+    color: var(--accent);
+    padding: 12px 18px;
+    border-radius: var(--radius);
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+    width: 100%;
+    margin-top: 6px;
+  }
+  .add-block-btn:hover {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+  }
+
+  /* Right preview panel */
+  aside.preview {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    padding: 18px 20px;
+    position: sticky;
+    top: 18px;
+  }
+  aside.preview h2 {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--ink-faint);
+    font-weight: 600;
+    margin: 0 0 10px;
+  }
+
+  .stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 12px 14px;
+    background: var(--bg-soft);
+    border-radius: 8px;
+    margin-bottom: 8px;
+  }
+  .stat .num {
+    font-size: 22px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.015em;
+  }
+  .stat .num .u {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-soft);
+    margin-left: 4px;
+  }
+  .stat .label {
+    font-size: 11px;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+  }
+  .stat-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .stat-grid .stat .num { font-size: 17px; }
+
+  .verification-section {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+  }
+  .verification-section h3 {
+    font-size: 12px;
+    margin: 0 0 6px;
+    color: var(--ink);
+  }
+  .verification-section p {
+    font-size: 11.5px;
+    color: var(--ink-soft);
+    margin: 0 0 12px;
+    line-height: 1.45;
+  }
+  .verify-row {
+    display: grid;
+    grid-template-columns: 1fr 90px;
+    gap: 6px;
+    align-items: center;
+    margin-bottom: 5px;
+  }
+  .verify-row label {
+    font-size: 11.5px;
+    color: var(--ink-soft);
+  }
+  .verify-row input {
+    padding: 6px 9px;
+    font-size: 12px;
+    text-align: right;
+  }
+
+  .match-banner {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    text-align: center;
+    font-weight: 600;
+  }
+  .match-banner.match {
+    background: var(--good-soft);
+    color: var(--good);
+  }
+  .match-banner.mismatch {
+    background: var(--bad-soft);
+    color: var(--bad);
+  }
+  .match-banner.unknown {
+    background: var(--bg-soft);
+    color: var(--ink-faint);
+  }
+
+  .actions-bar {
+    display: flex;
+    gap: 10px;
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+  }
+  .btn {
+    border: 1px solid var(--line);
+    background: var(--panel);
+    padding: 11px 18px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--ink);
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .btn.primary {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .btn.primary:hover { background: var(--accent-deep); }
+  .btn.danger {
+    color: var(--bad);
+    border-color: var(--bad-soft);
+  }
+  .btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .export-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(40,30,10,0.4);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .export-modal.open {
+    display: flex;
+  }
+  .export-modal-inner {
+    background: var(--panel);
+    border-radius: var(--radius);
+    padding: 28px;
+    max-width: 800px;
+    width: 100%;
+    max-height: 90vh;
+    overflow: auto;
+    box-shadow: 0 16px 48px rgba(0,0,0,0.2);
+  }
+  .export-modal-inner h2 {
+    margin: 0 0 12px;
+    font-size: 18px;
+  }
+  .export-modal-inner p {
+    color: var(--ink-soft);
+    font-size: 13px;
+    margin: 0 0 14px;
+  }
+  .export-modal-inner textarea {
+    width: 100%;
+    height: 320px;
+    font-family: "SF Mono", Menlo, monospace;
+    font-size: 11.5px;
+    line-height: 1.5;
+  }
+  .export-modal-inner .modal-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+    justify-content: flex-end;
+  }
+
+  .role-tag {
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 3px;
+    margin-left: 6px;
+  }
+  .role-tag.voorbereiding { background: var(--voorbereiding-soft); color: #7e5b1c; }
+  .role-tag.afwerking { background: var(--afwerking-soft); color: #2d6975; }
+  .role-tag.basisdeeg { background: var(--basisdeeg-soft); color: #4a6534; }
+
+  .help-text {
+    font-size: 11.5px;
+    color: var(--ink-faint);
+    margin-top: 4px;
+    line-height: 1.45;
+  }
+
+  .info-banner {
+    background: var(--accent-soft);
+    border: 1px solid #e3d8a8;
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    margin-bottom: 22px;
+    font-size: 13px;
+    color: #4a3a10;
+    line-height: 1.55;
+  }
+  .info-banner strong { font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="app">
+
+<header class="page">
+  <div class="eyebrow">Recepten golden-input &middot; verificatie & export</div>
+  <h1>10 vertrouwde recepten invullen voor de golden tests</h1>
+  <p class="lede">
+    Vul je recepten één voor één in. De form berekent live de doorberekening zodat je extern
+    in je bakkerij-spreadsheet kan verifi&euml;ren of het klopt. Als alle 10 recepten ingevuld en
+    geverifi&euml;eerd zijn, exporteer je &eacute;&eacute;n JSON-bestand dat ik gebruik om de golden-tests
+    te genereren. Tussentijds opgeslagen in localStorage zodat je niks kwijtraakt.
+  </p>
+</header>
+
+<div class="info-banner">
+  <strong>Tip voor wrapper-recepten</strong> (zoals Pain Cereales op basis van Tarwewit):
+  vul de hoofddeeg-ingredients in alsof het een normaal recept is &mdash; kopieer ze van het
+  basisdeeg. Vink onderaan "dit recept is gebaseerd op een ander recept" aan zodat ik weet
+  dat de golden ook de wrapper-koppeling moet vastleggen.
+</div>
+
+<div class="layout">
+  <!-- LEFT SIDEBAR: saved recipes list -->
+  <aside class="sidebar">
+    <div class="progress-counter">
+      <strong id="progress-count">0 / 10</strong>
+      recepten verifi&euml;eerd
+    </div>
+    <h2>Recepten</h2>
+    <ul class="recipe-list" id="recipe-list">
+      <li class="empty">Nog geen recepten</li>
+    </ul>
+    <button class="btn" id="new-recipe-btn" style="width:100%;margin-top:8px">+ Nieuw recept</button>
+    <button class="btn primary" id="export-btn" style="width:100%;margin-top:8px" disabled>
+      Exporteer alles
+    </button>
+    <button class="btn danger" id="reset-all-btn" style="width:100%;margin-top:8px">
+      Wis alles
+    </button>
+  </aside>
+
+  <!-- MAIN: form -->
+  <main class="form-area" id="form-area">
+    <h2 class="recipe-title" id="title-display">Nieuw recept</h2>
+    <div class="recipe-subtitle" id="subtitle-display">Vul de velden in en zie live de doorberekening rechts.</div>
+
+    <fieldset>
+      <legend>Naam en categorie</legend>
+      <div class="form-row">
+        <label for="f-name">Naam</label>
+        <input type="text" id="f-name" placeholder="bv. Tarwewit" />
+      </div>
+      <div class="form-row">
+        <label for="f-category">Categorie</label>
+        <input type="text" id="f-category" placeholder="bv. Brood / Gebak / Zoet" />
+      </div>
+      <div class="form-row">
+        <label for="f-notes">Notitie</label>
+        <textarea id="f-notes" rows="2" placeholder="Optioneel &mdash; ter referentie"></textarea>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Settings &mdash; bepaalt het target deeggewicht</legend>
+      <div class="form-row" style="align-items:center;gap:14px">
+        <label style="flex:0 0 auto;min-width:120px">Invoer-modus</label>
+        <label class="radio" style="display:inline-flex;gap:5px;align-items:center">
+          <input type="radio" name="f-input-mode" value="gram" checked />
+          Grammen
+        </label>
+        <label class="radio" style="display:inline-flex;gap:5px;align-items:center">
+          <input type="radio" name="f-input-mode" value="pct" />
+          Percentages
+        </label>
+      </div>
+      <div class="help-text" style="margin-top:-4px;margin-bottom:10px">
+        Kies hoe je ingredients intypt. In gram-modus rekent de form percentages uit op basis van bloem.
+      </div>
+      <div class="grid-2">
+        <div class="form-row col">
+          <label for="f-stuksgewicht">Stuksgewicht (g)</label>
+          <input type="number" id="f-stuksgewicht" placeholder="780" />
+        </div>
+        <div class="form-row col">
+          <label for="f-aantal">Aantal stuks</label>
+          <input type="number" id="f-aantal" placeholder="10" />
+        </div>
+        <div class="form-row col">
+          <label for="f-prod">Productieverlies (%)</label>
+          <input type="number" id="f-prod" placeholder="5" step="0.1" />
+        </div>
+        <div class="form-row col">
+          <label for="f-bak">Bakverlies (%)</label>
+          <input type="number" id="f-bak" placeholder="10" step="0.1" />
+        </div>
+      </div>
+      <div class="help-text" id="target-display">Target deeggewicht: &mdash;</div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Vorm &mdash; eigen receptuur of gebaseerd op ander recept</legend>
+      <div style="display:flex;gap:10px">
+        <label class="radio">
+          <input type="radio" name="f-vorm" value="eigen" checked />
+          Eigen receptuur
+        </label>
+        <label class="radio">
+          <input type="radio" name="f-vorm" value="wrapper" />
+          Gebaseerd op ander recept (wrapper)
+        </label>
+      </div>
+      <div id="wrapper-fields" style="display:none;margin-top:10px">
+        <div class="form-row">
+          <label for="f-basisdeeg-name">Basisdeeg recept</label>
+          <select id="f-basisdeeg-name">
+            <option value="">— kies een eerder ingevoerd recept —</option>
+          </select>
+        </div>
+        <div class="help-text">
+          Vul hieronder de hoofddeeg-ingredients in alsof het een normaal recept is.
+          De wrapper-koppeling wordt apart vastgelegd in de export.
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Hoofddeeg <span class="role-tag voorbereiding" style="background:var(--accent-soft);color:var(--accent-deep)">Eigen ingredients</span></legend>
+      <table class="ing-table">
+        <thead>
+          <tr>
+            <th class="ing-name-col">Naam</th>
+            <th class="num ing-pct-col th-col-input">Grammen</th>
+            <th class="ing-cat-col">Categorie</th>
+            <th>Flour?</th>
+            <th class="num th-col-computed">% van bloem</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="hoofddeeg-rows"></tbody>
+      </table>
+      <button type="button" class="add-row-btn" id="add-hoofd-ing">+ Eigen ingredient</button>
+      <button type="button" class="add-row-btn" id="add-hoofd-ref">+ Ref naar voorbereiding</button>
+    </fieldset>
+
+    <fieldset>
+      <legend>Voorbereidingen <span class="role-tag voorbereiding">Voorbereiding</span></legend>
+      <div id="voorbereidingen-list"></div>
+      <button type="button" class="add-block-btn" id="add-voorbereiding">+ Voorbereiding toevoegen</button>
+    </fieldset>
+
+    <fieldset>
+      <legend>Afwerkingen <span class="role-tag afwerking">Afwerking</span></legend>
+      <div id="afwerkingen-list"></div>
+      <button type="button" class="add-block-btn" id="add-afwerking">+ Afwerking toevoegen</button>
+    </fieldset>
+
+    <div class="actions-bar">
+      <button class="btn primary" id="save-recipe-btn">Bewaar recept</button>
+      <button class="btn" id="new-blank-btn">Wis form en begin opnieuw</button>
+    </div>
+  </main>
+
+  <!-- RIGHT: live preview + verification -->
+  <aside class="preview">
+    <h2>Live berekening</h2>
+    <div class="stat">
+      <div class="num" id="live-totaal-deeg">&mdash;<span class="u">g</span></div>
+      <div class="label">Totaal deeggewicht</div>
+    </div>
+    <div class="stat-grid">
+      <div class="stat">
+        <div class="num" id="live-bloem">&mdash;<span class="u">g</span></div>
+        <div class="label">Bloem</div>
+      </div>
+      <div class="stat">
+        <div class="num" id="live-hydratatie">&mdash;<span class="u">%</span></div>
+        <div class="label">Hydratatie</div>
+      </div>
+      <div class="stat">
+        <div class="num" id="live-voorgef">&mdash;<span class="u">%</span></div>
+        <div class="label">Voorgefermenteerd</div>
+      </div>
+      <div class="stat">
+        <div class="num" id="live-after-bake">&mdash;<span class="u">g</span></div>
+        <div class="label">Na bakken</div>
+      </div>
+    </div>
+
+    <div class="verification-section">
+      <h3>Sanity check</h3>
+      <p>
+        Vul het totale deeggewicht in dat je verwacht &mdash; alleen om een typefout van &eacute;&eacute;n
+        cijfer te vangen. Tolerantie 2 %. De rest van de getallen (bloem, hydratatie)
+        komt uit de form zelf.
+      </p>
+      <div class="verify-row">
+        <label>Totaal deeg (g)</label>
+        <input type="number" id="exp-totaal-deeg" />
+      </div>
+      <div class="form-row col" style="margin-top:10px">
+        <label for="exp-allergenen" style="font-size:11.5px;color:var(--ink-soft)">Allergenen (comma)</label>
+        <input type="text" id="exp-allergenen" placeholder="gluten, sesam" style="font-size:12px;padding:6px 9px" />
+      </div>
+
+      <div class="match-banner unknown" id="match-banner">
+        Wachten op invoer...
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- Export modal -->
+<div class="export-modal" id="export-modal">
+  <div class="export-modal-inner">
+    <h2>Exporteer recepten als JSON</h2>
+    <p>
+      Kopieer onderstaande JSON en plak in chat. Ik gebruik dit om de golden test fixtures te genereren.
+    </p>
+    <textarea id="export-json" readonly></textarea>
+    <div class="modal-actions">
+      <button class="btn" id="copy-json-btn">Kopieer naar klembord</button>
+      <button class="btn primary" id="close-modal-btn">Sluiten</button>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<script>
+// ============================================================
+// State management
+// ============================================================
+const STORAGE_KEY = 'recipes-golden-input-v1';
+
+let state = {
+  recipes: [],     // array of recipe objects
+  currentId: null, // id of recipe being edited (or null if none)
+};
+
+function loadState() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      state = JSON.parse(saved);
+    }
+  } catch (e) { console.error('load fail', e); }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) { console.error('save fail', e); }
+}
+
+function newRecipe() {
+  return {
+    id: 'r' + Date.now() + Math.floor(Math.random() * 999),
+    name: '',
+    category: '',
+    notes: '',
+    settings: {
+      stuksgewicht_g: null,
+      aantal_stuks: 1,
+      productieverlies_pct: 5,
+      bakverlies_pct: 10,
+      input_mode: 'gram',
+    },
+    vorm: 'eigen',
+    basisdeeg_name: '',
+    hoofddeeg_rows: [], // {kind: 'ing'|'ref', name, percentage, is_flour, category}
+    voorbereidingen: [], // {id, name, parent, prep_time_hours, rows: [{kind, name, percentage, is_flour, category}]}
+    afwerkingen: [],     // {id, name, component_percentage, rows: [{kind, name, percentage, category}]}
+    expected: {
+      totaal_deeg_g: null,
+      allergenen: '',
+    },
+    verified: false,
+  };
+}
+
+function getCurrentRecipe() {
+  if (!state.currentId) return null;
+  return state.recipes.find(r => r.id === state.currentId);
+}
+
+function selectRecipe(id) {
+  state.currentId = id;
+  saveState();
+  populateForm();
+  renderSidebar();
+}
+
+function deleteRecipe(id) {
+  if (!confirm('Verwijder dit recept?')) return;
+  state.recipes = state.recipes.filter(r => r.id !== id);
+  if (state.currentId === id) {
+    state.currentId = state.recipes.length > 0 ? state.recipes[0].id : null;
+  }
+  saveState();
+  populateForm();
+  renderSidebar();
+  recompute();
+}
+
+// ============================================================
+// Computation engine
+// ============================================================
+function num(v) {
+  if (v === null || v === undefined || v === '') return 0;
+  const n = parseFloat(v);
+  return isNaN(n) ? 0 : n;
+}
+
+function computeTarget(recipe) {
+  const s = recipe.settings;
+  return num(s.stuksgewicht_g) * num(s.aantal_stuks) *
+         (1 + num(s.productieverlies_pct) / 100) *
+         (1 + num(s.bakverlies_pct) / 100);
+}
+
+function buildTree(recipe) {
+  // Root: hoofddeeg
+  const root = {
+    name: 'Hoofddeeg',
+    rows: recipe.hoofddeeg_rows,
+    children: [],
+  };
+
+  // Add voorbereidingen as children of root or other voorbereidingen
+  function addChildren(parentName, parentNode) {
+    for (const v of recipe.voorbereidingen) {
+      if (v.parent === parentName) {
+        const child = {
+          name: v.name,
+          prep_time_hours: v.prep_time_hours,
+          rows: v.rows,
+          children: [],
+          is_voorbereiding: true,
+        };
+        addChildren(v.name, child);
+        parentNode.children.push(child);
+      }
+    }
+  }
+  addChildren('Hoofddeeg', root);
+  return root;
+}
+
+function computeNode(node, target) {
+  let total_pct = 0;
+  for (const row of node.rows || []) {
+    total_pct += num(row.percentage);
+  }
+
+  if (total_pct <= 0) {
+    return {
+      name: node.name,
+      target,
+      flour_weight: 0,
+      total_pct: 0,
+      rows: (node.rows || []).map(r => ({...r, grams: 0})),
+      children: [],
+      total_dough: 0,
+      total_flour: 0,
+      total_water: 0,
+      voorbereiding_flour: 0,
+    };
+  }
+
+  const flour_weight = target / (total_pct / 100);
+
+  // Compute grams for each own row
+  const rows_with_grams = (node.rows || []).map(row => ({
+    ...row,
+    grams: flour_weight * num(row.percentage) / 100,
+  }));
+
+  // Find ref-rows and recurse into matching children
+  const children_results = [];
+  for (const row of rows_with_grams) {
+    if (row.kind === 'ref') {
+      const child_node = (node.children || []).find(c => c.name === row.name);
+      if (child_node) {
+        children_results.push(computeNode(child_node, row.grams));
+      }
+    }
+  }
+
+  // Aggregate totals from this node + descendants
+  let total_dough = 0;
+  let total_flour = 0;
+  let total_water = 0;
+  let voorbereiding_flour = 0;
+
+  for (const row of rows_with_grams) {
+    if (row.kind !== 'ref') {
+      total_dough += row.grams;
+      if (row.is_flour) {
+        total_flour += row.grams;
+        if (node.is_voorbereiding) voorbereiding_flour += row.grams;
+      }
+      if (row.category === 'vloeistof') total_water += row.grams;
+    }
+  }
+
+  for (const cr of children_results) {
+    total_dough += cr.total_dough;
+    total_flour += cr.total_flour;
+    total_water += cr.total_water;
+    voorbereiding_flour += cr.voorbereiding_flour;
+    // Voorbereiding-children's flour also counts as voorbereiding flour
+    if (!node.is_voorbereiding) {
+      // we're at the root, so child's flour counts
+    }
+  }
+
+  return {
+    name: node.name,
+    is_voorbereiding: node.is_voorbereiding,
+    target,
+    flour_weight,
+    total_pct,
+    rows: rows_with_grams,
+    children: children_results,
+    total_dough,
+    total_flour,
+    total_water,
+    voorbereiding_flour,
+  };
+}
+
+// ------------------------------------------------------------
+// Gram-mode compute: user enters grams, we derive percentages.
+// Refs resolved bottom-up: a ref row's grams = that voorbereiding's total_dough.
+// ------------------------------------------------------------
+function computeGram(recipe) {
+  const vByName = {};
+  for (const v of (recipe.voorbereidingen || [])) {
+    if (v.name) vByName[v.name] = v;
+  }
+
+  // Topologically resolve each voorbereiding's total_dough (so refs can use it).
+  const vTotals = {};    // name -> total_dough (including nested refs)
+  const vLocalFlour = {}; // name -> local flour (own is_flour rows)
+  const visiting = new Set();
+
+  function resolveV(v) {
+    if (vTotals[v.name] !== undefined) return vTotals[v.name];
+    if (visiting.has(v.name)) return 0; // cycle guard
+    visiting.add(v.name);
+    let total = 0;
+    let localFlour = 0;
+    for (const row of (v.rows || [])) {
+      if (row.kind === 'ing') {
+        const g = num(row.grams);
+        total += g;
+        if (row.is_flour) localFlour += g;
+      } else if (row.kind === 'ref') {
+        const child = vByName[row.name];
+        if (child) {
+          const childTotal = resolveV(child);
+          row.grams = childTotal; // mutate so the input reflects it
+          total += childTotal;
+        }
+      }
+    }
+    visiting.delete(v.name);
+    vTotals[v.name] = total;
+    vLocalFlour[v.name] = localFlour;
+    return total;
+  }
+  for (const v of (recipe.voorbereidingen || [])) resolveV(v);
+
+  // Resolve hoofddeeg rows (also bottom-up now that voorbereidingen are known).
+  let hoofdTotal = 0;
+  for (const row of (recipe.hoofddeeg_rows || [])) {
+    if (row.kind === 'ing') {
+      hoofdTotal += num(row.grams);
+    } else if (row.kind === 'ref') {
+      const child = vByName[row.name];
+      if (child) {
+        row.grams = vTotals[child.name] || 0;
+        hoofdTotal += row.grams;
+      }
+    }
+  }
+
+  // Accumulate totals for the whole recipe.
+  let total_dough = hoofdTotal;
+  let total_flour = 0;
+  let total_water = 0;
+  let voorbereiding_flour = 0;
+
+  for (const row of (recipe.hoofddeeg_rows || [])) {
+    if (row.kind === 'ing') {
+      if (row.is_flour) total_flour += num(row.grams);
+      if (row.category === 'vloeistof') total_water += num(row.grams);
+    }
+  }
+  for (const v of (recipe.voorbereidingen || [])) {
+    for (const row of (v.rows || [])) {
+      if (row.kind === 'ing') {
+        if (row.is_flour) {
+          total_flour += num(row.grams);
+          voorbereiding_flour += num(row.grams);
+        }
+        if (row.category === 'vloeistof') total_water += num(row.grams);
+      }
+    }
+  }
+
+  // Derive display_pct per row.
+  // Hoofddeeg uses total_flour as denominator (baker's percentage convention).
+  // Voorbereiding uses its own local flour as denominator.
+  const hoofdRowsWithPct = (recipe.hoofddeeg_rows || []).map(row => ({
+    ...row,
+    grams: num(row.grams),
+    display_pct: total_flour > 0 ? (num(row.grams) / total_flour * 100) : 0,
+  }));
+
+  const children_results = [];
+  for (const v of (recipe.voorbereidingen || [])) {
+    // Only include voorbereidingen that hoofddeeg references directly (for the tree preview).
+    // For totals it doesn't matter, but for the breakdown used by updateCells we want the tree.
+    const referenced = (recipe.hoofddeeg_rows || []).some(r => r.kind === 'ref' && r.name === v.name);
+    if (!referenced) continue;
+    children_results.push(buildVoorbereidingResult(v, vByName, vLocalFlour));
+  }
+
+  // Afwerkingen: in gram mode we sum grams directly, ignoring component_percentage.
+  const afwerking_results = [];
+  for (const a of (recipe.afwerkingen || [])) {
+    const rows_with_grams = (a.rows || []).map(r => ({
+      ...r,
+      grams: num(r.grams),
+    }));
+    let weight = 0;
+    for (const r of rows_with_grams) weight += r.grams;
+    // Derive display_pct based on the afwerking's own weight.
+    for (const r of rows_with_grams) {
+      r.display_pct = weight > 0 ? (r.grams / weight * 100) : 0;
+    }
+    afwerking_results.push({
+      name: a.name,
+      component_percentage: weight > 0 && total_dough > 0 ? (weight / (total_dough - weight + weight) * 100) : 0,
+      target: weight,
+      rows: rows_with_grams,
+    });
+    for (const r of rows_with_grams) {
+      total_dough += r.grams;
+      if (r.category === 'vloeistof') total_water += r.grams;
+    }
+  }
+
+  return {
+    target: total_dough, // in gram mode the "target" is the sum itself
+    total_dough,
+    total_flour,
+    total_water,
+    voorbereiding_flour,
+    hydratatie: total_flour > 0 ? (total_water / total_flour * 100) : 0,
+    voorgefermenteerd: total_flour > 0 ? (voorbereiding_flour / total_flour * 100) : 0,
+    after_bake: total_dough / (1 + num(recipe.settings.bakverlies_pct) / 100),
+    breakdown: {
+      name: 'Hoofddeeg',
+      rows: hoofdRowsWithPct,
+      children: children_results,
+    },
+    afwerking_results,
+    gram_mode: true,
+  };
+}
+
+function buildVoorbereidingResult(v, vByName, vLocalFlour) {
+  const localFlour = vLocalFlour[v.name] || 0;
+  const rows = (v.rows || []).map(row => ({
+    ...row,
+    grams: num(row.grams),
+    display_pct: localFlour > 0 ? (num(row.grams) / localFlour * 100) : 0,
+  }));
+  const children = [];
+  for (const row of (v.rows || [])) {
+    if (row.kind === 'ref') {
+      const child = vByName[row.name];
+      if (child) children.push(buildVoorbereidingResult(child, vByName, vLocalFlour));
+    }
+  }
+  return {
+    name: v.name,
+    is_voorbereiding: true,
+    rows,
+    children,
+  };
+}
+
+function compute(recipe) {
+  const mode = (recipe.settings && recipe.settings.input_mode) || 'gram';
+  if (mode === 'gram') return computeGram(recipe);
+
+  const target = computeTarget(recipe);
+  if (target <= 0) {
+    return null;
+  }
+
+  let total_dough = 0;
+  let total_flour = 0;
+  let total_water = 0;
+  let voorbereiding_flour = 0;
+  let breakdown = null;
+
+  // Compute hoofddeeg + voorbereidingen subtree
+  const tree = buildTree(recipe);
+  if (recipe.vorm === 'eigen' || recipe.vorm === 'wrapper') {
+    // Note: in this form we treat both vorm A and vorm B identically
+    // (the wrapper case has its own ingredients copied in by the user)
+    breakdown = computeNode(tree, target);
+    total_dough += breakdown.total_dough;
+    total_flour += breakdown.total_flour;
+    total_water += breakdown.total_water;
+    voorbereiding_flour += breakdown.voorbereiding_flour;
+  }
+
+  // Add afwerkingen (proportional, top-level)
+  // Note: afwerkingen with component_percentage would need special handling
+  // but for simplicity we treat their internal percentages as proportional
+  // and use the user's component_percentage to scale them.
+  // For now: compute target = target * component_pct / 100
+  const afwerking_results = [];
+  for (const a of (recipe.afwerkingen || [])) {
+    const cp = num(a.component_percentage);
+    if (cp <= 0) continue;
+    let internal_total = 0;
+    for (const r of (a.rows || [])) internal_total += num(r.percentage);
+    if (internal_total <= 0) continue;
+
+    // Afwerking weight = target * component_pct / 100
+    // (this is a simplification; the real engine puts it in the virtual root pool)
+    const afwerking_weight = target * cp / 100;
+    const flour_weight_local = afwerking_weight / (internal_total / 100);
+    const computed_rows = (a.rows || []).map(r => ({
+      ...r,
+      grams: flour_weight_local * num(r.percentage) / 100,
+    }));
+    afwerking_results.push({
+      name: a.name,
+      component_percentage: cp,
+      target: afwerking_weight,
+      rows: computed_rows,
+    });
+    for (const r of computed_rows) {
+      total_dough += r.grams;
+      if (r.category === 'vloeistof') total_water += r.grams;
+    }
+  }
+
+  return {
+    target,
+    total_dough,
+    total_flour,
+    total_water,
+    voorbereiding_flour,
+    hydratatie: total_flour > 0 ? (total_water / total_flour * 100) : 0,
+    voorgefermenteerd: total_flour > 0 ? (voorbereiding_flour / total_flour * 100) : 0,
+    after_bake: total_dough / (1 + num(recipe.settings.bakverlies_pct) / 100),
+    breakdown,
+    afwerking_results,
+  };
+}
+
+// ============================================================
+// Form rendering
+// ============================================================
+function populateForm() {
+  const recipe = getCurrentRecipe();
+  if (!recipe) {
+    document.getElementById('title-display').textContent = 'Geen recept geselecteerd';
+    document.getElementById('subtitle-display').textContent = 'Klik op "+ Nieuw recept" of selecteer een bestaand recept.';
+    return;
+  }
+
+  document.getElementById('title-display').textContent = recipe.name || 'Nieuw recept';
+  document.getElementById('subtitle-display').textContent = recipe.category || 'Vul de velden in';
+
+  document.getElementById('f-name').value = recipe.name;
+  document.getElementById('f-category').value = recipe.category;
+  document.getElementById('f-notes').value = recipe.notes;
+
+  document.getElementById('f-stuksgewicht').value = recipe.settings.stuksgewicht_g ?? '';
+  document.getElementById('f-aantal').value = recipe.settings.aantal_stuks ?? '';
+  document.getElementById('f-prod').value = recipe.settings.productieverlies_pct ?? '';
+  document.getElementById('f-bak').value = recipe.settings.bakverlies_pct ?? '';
+
+  const mode = recipe.settings.input_mode || 'gram';
+  const modeRadio = document.querySelector(`input[name="f-input-mode"][value="${mode}"]`);
+  if (modeRadio) modeRadio.checked = true;
+
+  document.querySelector(`input[name="f-vorm"][value="${recipe.vorm}"]`).checked = true;
+  document.getElementById('wrapper-fields').style.display = recipe.vorm === 'wrapper' ? 'block' : 'none';
+  populateBasisdeegOptions();
+  document.getElementById('f-basisdeeg-name').value = recipe.basisdeeg_name || '';
+
+  renderHoofddeegRows();
+  renderVoorbereidingen();
+  renderAfwerkingen();
+
+  document.getElementById('exp-totaal-deeg').value = recipe.expected.totaal_deeg_g ?? '';
+  document.getElementById('exp-allergenen').value = recipe.expected.allergenen || '';
+
+  recompute();
+}
+
+function populateBasisdeegOptions() {
+  const recipe = getCurrentRecipe();
+  const select = document.getElementById('f-basisdeeg-name');
+  select.innerHTML = '<option value="">— kies een eerder ingevoerd recept —</option>';
+  for (const r of state.recipes) {
+    if (recipe && r.id === recipe.id) continue;
+    if (!r.name) continue;
+    const opt = document.createElement('option');
+    opt.value = r.name;
+    opt.textContent = r.name;
+    select.appendChild(opt);
+  }
+}
+
+function updateTableHeaders() {
+  const recipe = getCurrentRecipe();
+  const mode = (recipe && recipe.settings.input_mode) || 'gram';
+  document.querySelectorAll('.th-col-input').forEach(el => {
+    // Afwerking tables have their own label "% van afwerking" in pct mode.
+    const isAfwerking = el.closest('.sub-block.afwerking') !== null;
+    if (mode === 'gram') {
+      el.textContent = 'Grammen';
+    } else {
+      el.textContent = isAfwerking ? '% van afwerking' : '% van bloem';
+    }
+  });
+  document.querySelectorAll('.th-col-computed').forEach(el => {
+    const isAfwerking = el.closest('.sub-block.afwerking') !== null;
+    if (mode === 'gram') {
+      el.textContent = isAfwerking ? '% van afwerking' : '% van bloem';
+    } else {
+      el.textContent = 'Grammen';
+    }
+  });
+}
+
+function renderHoofddeegRows() {
+  const recipe = getCurrentRecipe();
+  if (!recipe) return;
+  const tbody = document.getElementById('hoofddeeg-rows');
+  tbody.innerHTML = '';
+  for (let i = 0; i < recipe.hoofddeeg_rows.length; i++) {
+    tbody.appendChild(renderRow(recipe.hoofddeeg_rows[i], i, 'hoofddeeg', null));
+  }
+  updateTableHeaders();
+}
+
+function renderRow(row, index, location, parentVoorbId) {
+  const recipe = getCurrentRecipe();
+  const mode = (recipe && recipe.settings.input_mode) || 'gram';
+  const keyPrefix = `${location}-${parentVoorbId || 'root'}-${index}`;
+
+  const tr = document.createElement('tr');
+  if (row.kind === 'ref') tr.className = 'ref-row';
+
+  const tdName = document.createElement('td');
+  if (row.kind === 'ref') {
+    const select = document.createElement('select');
+    select.style.background = 'transparent';
+    select.style.border = '1px solid transparent';
+    const empty = document.createElement('option');
+    empty.value = '';
+    empty.textContent = '— kies voorbereiding —';
+    select.appendChild(empty);
+    for (const v of (recipe.voorbereidingen || [])) {
+      // Don't show self or descendants — but for simplicity, show all
+      const opt = document.createElement('option');
+      opt.value = v.name;
+      opt.textContent = '↪ ' + (v.name || '(naamloos)');
+      if (row.name === v.name) opt.selected = true;
+      select.appendChild(opt);
+    }
+    select.addEventListener('change', e => {
+      row.name = e.target.value;
+      saveCurrent();
+      recompute();
+    });
+    tdName.appendChild(select);
+  } else {
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.value = row.name || '';
+    input.placeholder = 'bv. Tarwebloem';
+    input.addEventListener('input', e => { row.name = e.target.value; saveCurrent(); });
+    tdName.appendChild(input);
+  }
+  tr.appendChild(tdName);
+
+  // ---- Input column (column 2) ----
+  // In gram-mode this is the grams input; in pct-mode this is the percentage input.
+  // Ref rows in gram mode are read-only (computed from child voorbereiding total).
+  const tdInput = document.createElement('td');
+  tdInput.className = 'num';
+  const inputEl = document.createElement('input');
+  inputEl.type = 'number';
+  inputEl.step = '0.01';
+  inputEl.id = `input-${keyPrefix}`;
+  inputEl.style.textAlign = 'right';
+  inputEl.style.width = '80px';
+  if (mode === 'gram') {
+    inputEl.value = row.grams != null ? row.grams : '';
+    if (row.kind === 'ref') {
+      inputEl.readOnly = true;
+      inputEl.style.background = 'transparent';
+      inputEl.style.border = '1px dashed var(--line-soft, #ddd)';
+      inputEl.style.color = 'var(--ink-soft, #666)';
+      inputEl.title = 'Automatisch berekend uit voorbereiding';
+    } else {
+      inputEl.addEventListener('input', e => {
+        row.grams = e.target.value === '' ? null : parseFloat(e.target.value);
+        saveCurrent();
+        recompute();
+      });
+    }
+  } else {
+    inputEl.value = row.percentage != null ? row.percentage : '';
+    inputEl.addEventListener('input', e => {
+      row.percentage = e.target.value === '' ? null : parseFloat(e.target.value);
+      saveCurrent();
+      recompute();
+    });
+  }
+  tdInput.appendChild(inputEl);
+  tr.appendChild(tdInput);
+
+  const tdCat = document.createElement('td');
+  if (row.kind === 'ing') {
+    const sel = document.createElement('select');
+    const cats = ['', 'bloem', 'vloeistof', 'vet', 'zout', 'gist_desem', 'overig'];
+    for (const c of cats) {
+      const opt = document.createElement('option');
+      opt.value = c;
+      opt.textContent = c || '— categorie —';
+      if (row.category === c) opt.selected = true;
+      sel.appendChild(opt);
+    }
+    sel.style.background = 'transparent';
+    sel.style.border = '1px solid transparent';
+    sel.addEventListener('change', e => { row.category = e.target.value; saveCurrent(); recompute(); });
+    tdCat.appendChild(sel);
+  } else {
+    tdCat.style.color = 'var(--ink-faint)';
+    tdCat.style.fontStyle = 'italic';
+    tdCat.style.fontSize = '11.5px';
+    tdCat.textContent = '(ref)';
+  }
+  tr.appendChild(tdCat);
+
+  const tdFlour = document.createElement('td');
+  tdFlour.className = 'flour-cell';
+  if (row.kind === 'ing') {
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.checked = !!row.is_flour;
+    checkbox.addEventListener('change', e => { row.is_flour = e.target.checked; saveCurrent(); recompute(); });
+    tdFlour.appendChild(checkbox);
+  } else {
+    tdFlour.textContent = '—';
+    tdFlour.style.color = 'var(--ink-faint)';
+  }
+  tr.appendChild(tdFlour);
+
+  const tdComputed = document.createElement('td');
+  tdComputed.className = 'computed';
+  tdComputed.id = `computed-${keyPrefix}`;
+  tdComputed.textContent = mode === 'gram' ? '— %' : '— g';
+  tr.appendChild(tdComputed);
+
+  const tdDel = document.createElement('td');
+  tdDel.className = 'del';
+  const delBtn = document.createElement('button');
+  delBtn.type = 'button';
+  delBtn.textContent = '✕';
+  delBtn.addEventListener('click', () => {
+    const recipe = getCurrentRecipe();
+    if (location === 'hoofddeeg') {
+      recipe.hoofddeeg_rows.splice(index, 1);
+      renderHoofddeegRows();
+    } else if (location === 'voorbereiding') {
+      const v = recipe.voorbereidingen.find(v => v.id === parentVoorbId);
+      if (v) {
+        v.rows.splice(index, 1);
+        renderVoorbereidingen();
+      }
+    } else if (location === 'afwerking') {
+      const a = recipe.afwerkingen.find(a => a.id === parentVoorbId);
+      if (a) {
+        a.rows.splice(index, 1);
+        renderAfwerkingen();
+      }
+    }
+    saveCurrent();
+    recompute();
+  });
+  tdDel.appendChild(delBtn);
+  tr.appendChild(tdDel);
+
+  return tr;
+}
+
+function renderVoorbereidingen() {
+  const recipe = getCurrentRecipe();
+  if (!recipe) return;
+  const list = document.getElementById('voorbereidingen-list');
+  list.innerHTML = '';
+  for (const v of recipe.voorbereidingen) {
+    list.appendChild(renderVoorbereidingBlock(v));
+  }
+  updateTableHeaders();
+}
+
+function renderVoorbereidingBlock(v) {
+  const recipe = getCurrentRecipe();
+  const div = document.createElement('div');
+  div.className = 'sub-block';
+
+  const header = document.createElement('div');
+  header.className = 'sub-header';
+  const nameInput = document.createElement('input');
+  nameInput.type = 'text';
+  nameInput.className = 'name-input';
+  nameInput.value = v.name || '';
+  nameInput.placeholder = 'bv. Tarwe Voordeeg';
+  // 'input' just stores the value — no re-render (that would steal focus).
+  // 'blur' re-renders so other ref-dropdowns pick up the new name.
+  nameInput.addEventListener('input', e => {
+    v.name = e.target.value;
+    saveCurrent();
+  });
+  nameInput.addEventListener('blur', () => {
+    renderVoorbereidingen();
+    renderHoofddeegRows();
+    recompute();
+  });
+  header.appendChild(nameInput);
+  const delBtn = document.createElement('button');
+  delBtn.type = 'button';
+  delBtn.className = 'delete-block';
+  delBtn.textContent = 'Verwijder';
+  delBtn.addEventListener('click', () => {
+    if (!confirm('Verwijder deze voorbereiding?')) return;
+    recipe.voorbereidingen = recipe.voorbereidingen.filter(x => x.id !== v.id);
+    saveCurrent();
+    renderVoorbereidingen();
+    renderHoofddeegRows();
+    recompute();
+  });
+  header.appendChild(delBtn);
+  div.appendChild(header);
+
+  const meta = document.createElement('div');
+  meta.className = 'sub-meta';
+  meta.innerHTML = '<label>Parent:</label>';
+  const parentSelect = document.createElement('select');
+  const hOpt = document.createElement('option');
+  hOpt.value = 'Hoofddeeg';
+  hOpt.textContent = 'Hoofddeeg';
+  parentSelect.appendChild(hOpt);
+  for (const other of recipe.voorbereidingen) {
+    if (other.id === v.id) continue;
+    const opt = document.createElement('option');
+    opt.value = other.name;
+    opt.textContent = other.name || '(naamloos)';
+    parentSelect.appendChild(opt);
+  }
+  parentSelect.value = v.parent || 'Hoofddeeg';
+  parentSelect.addEventListener('change', e => { v.parent = e.target.value; saveCurrent(); recompute(); });
+  meta.appendChild(parentSelect);
+
+  meta.innerHTML += '<label style="margin-left:14px">Prep tijd (u):</label>';
+  const prepInput = document.createElement('input');
+  prepInput.type = 'number';
+  prepInput.value = v.prep_time_hours ?? '';
+  prepInput.placeholder = '8';
+  prepInput.addEventListener('input', e => {
+    v.prep_time_hours = e.target.value === '' ? null : parseInt(e.target.value);
+    saveCurrent();
+  });
+  meta.appendChild(prepInput);
+  div.appendChild(meta);
+
+  // Ingredient table
+  const table = document.createElement('table');
+  table.className = 'ing-table';
+  table.innerHTML = `
+    <thead>
+      <tr>
+        <th class="ing-name-col">Naam</th>
+        <th class="num ing-pct-col th-col-input">Grammen</th>
+        <th class="ing-cat-col">Categorie</th>
+        <th>Flour?</th>
+        <th class="num th-col-computed">% van bloem</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  `;
+  const tbody = table.querySelector('tbody');
+  for (let i = 0; i < v.rows.length; i++) {
+    tbody.appendChild(renderRow(v.rows[i], i, 'voorbereiding', v.id));
+  }
+  div.appendChild(table);
+
+  const addIng = document.createElement('button');
+  addIng.type = 'button';
+  addIng.className = 'add-row-btn';
+  addIng.textContent = '+ Eigen ingredient';
+  addIng.addEventListener('click', () => {
+    v.rows.push({kind: 'ing', name: '', percentage: null, is_flour: false, category: ''});
+    saveCurrent();
+    renderVoorbereidingen();
+    recompute();
+  });
+  div.appendChild(addIng);
+
+  const addRef = document.createElement('button');
+  addRef.type = 'button';
+  addRef.className = 'add-row-btn';
+  addRef.textContent = '+ Ref naar voorbereiding';
+  addRef.addEventListener('click', () => {
+    v.rows.push({kind: 'ref', name: '', percentage: null});
+    saveCurrent();
+    renderVoorbereidingen();
+    recompute();
+  });
+  div.appendChild(addRef);
+
+  return div;
+}
+
+function renderAfwerkingen() {
+  const recipe = getCurrentRecipe();
+  if (!recipe) return;
+  const list = document.getElementById('afwerkingen-list');
+  list.innerHTML = '';
+  for (const a of recipe.afwerkingen) {
+    list.appendChild(renderAfwerkingBlock(a));
+  }
+  updateTableHeaders();
+}
+
+function renderAfwerkingBlock(a) {
+  const recipe = getCurrentRecipe();
+  const div = document.createElement('div');
+  div.className = 'sub-block afwerking';
+
+  const header = document.createElement('div');
+  header.className = 'sub-header';
+  const nameInput = document.createElement('input');
+  nameInput.type = 'text';
+  nameInput.className = 'name-input';
+  nameInput.value = a.name || '';
+  nameInput.placeholder = 'bv. Cereales Soaker';
+  nameInput.addEventListener('input', e => { a.name = e.target.value; saveCurrent(); });
+  header.appendChild(nameInput);
+  const delBtn = document.createElement('button');
+  delBtn.type = 'button';
+  delBtn.className = 'delete-block';
+  delBtn.textContent = 'Verwijder';
+  delBtn.addEventListener('click', () => {
+    if (!confirm('Verwijder deze afwerking?')) return;
+    recipe.afwerkingen = recipe.afwerkingen.filter(x => x.id !== a.id);
+    saveCurrent();
+    renderAfwerkingen();
+    recompute();
+  });
+  header.appendChild(delBtn);
+  div.appendChild(header);
+
+  const mode = (recipe.settings && recipe.settings.input_mode) || 'gram';
+  if (mode === 'pct') {
+    const meta = document.createElement('div');
+    meta.className = 'sub-meta';
+    meta.innerHTML = '<label>Component % (van totaal):</label>';
+    const cpInput = document.createElement('input');
+    cpInput.type = 'number';
+    cpInput.step = '0.01';
+    cpInput.value = a.component_percentage ?? '';
+    cpInput.placeholder = '5';
+    cpInput.addEventListener('input', e => {
+      a.component_percentage = e.target.value === '' ? null : parseFloat(e.target.value);
+      saveCurrent();
+      recompute();
+    });
+    meta.appendChild(cpInput);
+    div.appendChild(meta);
+  }
+
+  const table = document.createElement('table');
+  table.className = 'ing-table';
+  table.innerHTML = `
+    <thead>
+      <tr>
+        <th class="ing-name-col">Naam</th>
+        <th class="num ing-pct-col th-col-input">Grammen</th>
+        <th class="ing-cat-col">Categorie</th>
+        <th>Flour?</th>
+        <th class="num th-col-computed">% van afwerking</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  `;
+  const tbody = table.querySelector('tbody');
+  for (let i = 0; i < a.rows.length; i++) {
+    tbody.appendChild(renderRow(a.rows[i], i, 'afwerking', a.id));
+  }
+  div.appendChild(table);
+
+  const addIng = document.createElement('button');
+  addIng.type = 'button';
+  addIng.className = 'add-row-btn';
+  addIng.textContent = '+ Ingredient';
+  addIng.addEventListener('click', () => {
+    a.rows.push({kind: 'ing', name: '', percentage: null, is_flour: false, category: ''});
+    saveCurrent();
+    renderAfwerkingen();
+    recompute();
+  });
+  div.appendChild(addIng);
+
+  return div;
+}
+
+function renderSidebar() {
+  const list = document.getElementById('recipe-list');
+  list.innerHTML = '';
+  if (state.recipes.length === 0) {
+    const empty = document.createElement('li');
+    empty.className = 'empty';
+    empty.textContent = 'Nog geen recepten';
+    list.appendChild(empty);
+  } else {
+    for (const r of state.recipes) {
+      const li = document.createElement('li');
+      if (r.id === state.currentId) li.className = 'active';
+      const labelSpan = document.createElement('span');
+      labelSpan.textContent = r.name || '(naamloos)';
+      li.appendChild(labelSpan);
+      const right = document.createElement('span');
+      if (r.verified) {
+        const check = document.createElement('span');
+        check.className = 'check-mark';
+        check.textContent = '✓';
+        right.appendChild(check);
+      }
+      const del = document.createElement('span');
+      del.className = 'delete-recipe';
+      del.textContent = '✕';
+      del.addEventListener('click', e => { e.stopPropagation(); deleteRecipe(r.id); });
+      right.appendChild(del);
+      li.appendChild(right);
+      li.addEventListener('click', () => selectRecipe(r.id));
+      list.appendChild(li);
+    }
+  }
+
+  // Update progress counter
+  const verified = state.recipes.filter(r => r.verified).length;
+  document.getElementById('progress-count').textContent = `${verified} / 10`;
+
+  // Enable export only if at least one recipe verified
+  document.getElementById('export-btn').disabled = verified === 0;
+}
+
+// ============================================================
+// Save / compute / verify
+// ============================================================
+function saveCurrent() {
+  const recipe = getCurrentRecipe();
+  if (!recipe) return;
+
+  recipe.name = document.getElementById('f-name').value;
+  recipe.category = document.getElementById('f-category').value;
+  recipe.notes = document.getElementById('f-notes').value;
+  recipe.settings.stuksgewicht_g = num(document.getElementById('f-stuksgewicht').value);
+  recipe.settings.aantal_stuks = num(document.getElementById('f-aantal').value);
+  recipe.settings.productieverlies_pct = num(document.getElementById('f-prod').value);
+  recipe.settings.bakverlies_pct = num(document.getElementById('f-bak').value);
+  recipe.vorm = document.querySelector('input[name="f-vorm"]:checked').value;
+  recipe.basisdeeg_name = document.getElementById('f-basisdeeg-name').value;
+  recipe.expected.totaal_deeg_g = num(document.getElementById('exp-totaal-deeg').value);
+  recipe.expected.allergenen = document.getElementById('exp-allergenen').value;
+
+  saveState();
+
+  // Update title and subtitle
+  document.getElementById('title-display').textContent = recipe.name || 'Nieuw recept';
+  document.getElementById('subtitle-display').textContent = recipe.category || 'Vul de velden in';
+}
+
+function recompute() {
+  const recipe = getCurrentRecipe();
+  if (!recipe) {
+    document.getElementById('live-totaal-deeg').innerHTML = '—<span class="u">g</span>';
+    document.getElementById('live-bloem').innerHTML = '—<span class="u">g</span>';
+    document.getElementById('live-hydratatie').innerHTML = '—<span class="u">%</span>';
+    document.getElementById('live-voorgef').innerHTML = '—<span class="u">%</span>';
+    document.getElementById('live-after-bake').innerHTML = '—<span class="u">g</span>';
+    return;
+  }
+
+  const targetFromSettings = computeTarget(recipe);
+  const inputMode = recipe.settings.input_mode || 'gram';
+  if (inputMode === 'gram') {
+    document.getElementById('target-display').textContent = targetFromSettings > 0
+      ? `Referentie (uit settings): ${targetFromSettings.toFixed(0)} g — in gram-modus zijn de ingrediënten de waarheid.`
+      : 'Gram-modus: settings zijn optioneel, de ingrediënten bepalen het totaal.';
+  } else {
+    document.getElementById('target-display').textContent = targetFromSettings > 0
+      ? `Target deeggewicht: ${targetFromSettings.toFixed(0)} g`
+      : 'Target deeggewicht: — (vul de settings in)';
+  }
+
+  const result = compute(recipe);
+  if (!result || result.target <= 0) {
+    document.getElementById('live-totaal-deeg').innerHTML = '—<span class="u">g</span>';
+    document.getElementById('live-bloem').innerHTML = '—<span class="u">g</span>';
+    document.getElementById('live-hydratatie').innerHTML = '—<span class="u">%</span>';
+    document.getElementById('live-voorgef').innerHTML = '—<span class="u">%</span>';
+    document.getElementById('live-after-bake').innerHTML = '—<span class="u">g</span>';
+    document.getElementById('match-banner').className = 'match-banner unknown';
+    document.getElementById('match-banner').textContent = 'Wachten op invoer...';
+    return;
+  }
+
+  document.getElementById('live-totaal-deeg').innerHTML = `${result.total_dough.toFixed(0)}<span class="u">g</span>`;
+  document.getElementById('live-bloem').innerHTML = `${result.total_flour.toFixed(0)}<span class="u">g</span>`;
+  document.getElementById('live-hydratatie').innerHTML = `${result.hydratatie.toFixed(1)}<span class="u">%</span>`;
+  document.getElementById('live-voorgef').innerHTML = `${result.voorgefermenteerd.toFixed(1)}<span class="u">%</span>`;
+  document.getElementById('live-after-bake').innerHTML = `${result.after_bake.toFixed(0)}<span class="u">g</span>`;
+
+  // Update computed cells in tables. In gram mode the computed column shows the
+  // derived percentage; in pct mode it shows the derived grams.
+  const mode = recipe.settings.input_mode || 'gram';
+  function updateRowCells(row, prefix) {
+    const cell = document.getElementById(`computed-${prefix}`);
+    if (cell) {
+      if (mode === 'gram') {
+        const pct = row.display_pct;
+        cell.textContent = (pct != null && !isNaN(pct)) ? `${pct.toFixed(2)}%` : '— %';
+      } else {
+        cell.textContent = `${(row.grams || 0).toFixed(0)} g`;
+      }
+    }
+    // In gram mode, ref rows have a read-only gram input that needs to reflect
+    // the computed total of the referenced voorbereiding.
+    if (mode === 'gram' && row.kind === 'ref') {
+      const inputEl = document.getElementById(`input-${prefix}`);
+      if (inputEl && document.activeElement !== inputEl) {
+        inputEl.value = row.grams ? row.grams.toFixed(0) : '';
+      }
+    }
+  }
+  if (result.breakdown) {
+    for (let i = 0; i < result.breakdown.rows.length; i++) {
+      updateRowCells(result.breakdown.rows[i], `hoofddeeg-root-${i}`);
+    }
+    function recurseChildren(node) {
+      for (const child of node.children || []) {
+        const v = recipe.voorbereidingen.find(x => x.name === child.name);
+        if (v) {
+          for (let i = 0; i < child.rows.length; i++) {
+            updateRowCells(child.rows[i], `voorbereiding-${v.id}-${i}`);
+          }
+        }
+        recurseChildren(child);
+      }
+    }
+    recurseChildren(result.breakdown);
+    // In gram mode, voorbereidingen that aren't referenced by hoofddeeg are not
+    // in breakdown.children, but their rows still need cell updates.
+    if (mode === 'gram') {
+      for (const v of recipe.voorbereidingen) {
+        const inTree = (function hasNode(n) {
+          if (n.name === v.name) return true;
+          for (const c of (n.children || [])) if (hasNode(c)) return true;
+          return false;
+        })(result.breakdown);
+        if (inTree) continue;
+        // Not in breakdown tree → build a local result and update.
+        const vByName = {};
+        for (const other of recipe.voorbereidingen) if (other.name) vByName[other.name] = other;
+        let localFlour = 0;
+        for (const r of (v.rows || [])) {
+          if (r.kind === 'ing' && r.is_flour) localFlour += num(r.grams);
+        }
+        for (let i = 0; i < v.rows.length; i++) {
+          const r = v.rows[i];
+          const display_pct = localFlour > 0 ? (num(r.grams) / localFlour * 100) : 0;
+          updateRowCells({...r, grams: num(r.grams), display_pct}, `voorbereiding-${v.id}-${i}`);
+        }
+      }
+    }
+  }
+  for (const ar of result.afwerking_results) {
+    const a = recipe.afwerkingen.find(x => x.name === ar.name);
+    if (a) {
+      for (let i = 0; i < ar.rows.length; i++) {
+        updateRowCells(ar.rows[i], `afwerking-${a.id}-${i}`);
+      }
+    }
+  }
+
+  // Sanity check — alleen totaal deeggewicht, 2% tolerantie.
+  const exp = recipe.expected;
+  const banner = document.getElementById('match-banner');
+  if (!exp.totaal_deeg_g) {
+    banner.className = 'match-banner unknown';
+    banner.textContent = 'Vul totaal deeggewicht in voor de sanity check';
+    recipe.verified = false;
+  } else {
+    const diffPct = Math.abs((result.total_dough - exp.totaal_deeg_g) / exp.totaal_deeg_g * 100);
+    if (diffPct <= 2.0) {
+      banner.className = 'match-banner match';
+      banner.textContent = `✓ Totaal klopt (${result.total_dough.toFixed(0)} g, verwacht ${exp.totaal_deeg_g} g, ${diffPct.toFixed(1)}% verschil)`;
+      recipe.verified = true;
+    } else {
+      banner.className = 'match-banner mismatch';
+      banner.textContent = `✗ Totaal wijkt af: ${result.total_dough.toFixed(0)} g vs verwacht ${exp.totaal_deeg_g} g (${diffPct.toFixed(1)}% verschil — check op typefout)`;
+      recipe.verified = false;
+    }
+  }
+
+  saveState();
+  renderSidebar();
+}
+
+// ============================================================
+// Event listeners
+// ============================================================
+function attachListeners() {
+  // Field-level listeners that just save
+  ['f-name', 'f-category', 'f-notes', 'f-stuksgewicht', 'f-aantal', 'f-prod', 'f-bak',
+   'exp-totaal-deeg', 'exp-allergenen'].forEach(id => {
+    document.getElementById(id).addEventListener('input', () => { saveCurrent(); recompute(); });
+  });
+
+  // Vorm radios
+  document.querySelectorAll('input[name="f-vorm"]').forEach(r => {
+    r.addEventListener('change', () => {
+      const recipe = getCurrentRecipe();
+      if (!recipe) return;
+      recipe.vorm = r.value;
+      document.getElementById('wrapper-fields').style.display = recipe.vorm === 'wrapper' ? 'block' : 'none';
+      saveCurrent();
+      populateBasisdeegOptions();
+    });
+  });
+
+  // Input-mode radios (gram vs percentage)
+  document.querySelectorAll('input[name="f-input-mode"]').forEach(r => {
+    r.addEventListener('change', () => {
+      const recipe = getCurrentRecipe();
+      if (!recipe) return;
+      recipe.settings.input_mode = r.value;
+      saveState();
+      renderHoofddeegRows();
+      renderVoorbereidingen();
+      renderAfwerkingen();
+      recompute();
+    });
+  });
+
+  document.getElementById('f-basisdeeg-name').addEventListener('change', e => {
+    const recipe = getCurrentRecipe();
+    if (recipe) { recipe.basisdeeg_name = e.target.value; saveCurrent(); }
+  });
+
+  // Add buttons
+  document.getElementById('add-hoofd-ing').addEventListener('click', () => {
+    const recipe = getCurrentRecipe();
+    if (!recipe) return;
+    recipe.hoofddeeg_rows.push({kind: 'ing', name: '', percentage: null, is_flour: false, category: ''});
+    saveCurrent();
+    renderHoofddeegRows();
+    recompute();
+  });
+
+  document.getElementById('add-hoofd-ref').addEventListener('click', () => {
+    const recipe = getCurrentRecipe();
+    if (!recipe) return;
+    recipe.hoofddeeg_rows.push({kind: 'ref', name: '', percentage: null});
+    saveCurrent();
+    renderHoofddeegRows();
+    recompute();
+  });
+
+  document.getElementById('add-voorbereiding').addEventListener('click', () => {
+    const recipe = getCurrentRecipe();
+    if (!recipe) return;
+    recipe.voorbereidingen.push({
+      id: 'v' + Date.now() + Math.floor(Math.random()*999),
+      name: '',
+      parent: 'Hoofddeeg',
+      prep_time_hours: null,
+      rows: [],
+    });
+    saveCurrent();
+    renderVoorbereidingen();
+    recompute();
+  });
+
+  document.getElementById('add-afwerking').addEventListener('click', () => {
+    const recipe = getCurrentRecipe();
+    if (!recipe) return;
+    recipe.afwerkingen.push({
+      id: 'a' + Date.now() + Math.floor(Math.random()*999),
+      name: '',
+      component_percentage: null,
+      rows: [],
+    });
+    saveCurrent();
+    renderAfwerkingen();
+    recompute();
+  });
+
+  // New recipe
+  document.getElementById('new-recipe-btn').addEventListener('click', () => {
+    const r = newRecipe();
+    state.recipes.push(r);
+    state.currentId = r.id;
+    saveState();
+    populateForm();
+    renderSidebar();
+  });
+
+  // Save (just emphasizes save)
+  document.getElementById('save-recipe-btn').addEventListener('click', () => {
+    saveCurrent();
+    recompute();
+    alert('Opgeslagen ✓');
+  });
+
+  document.getElementById('new-blank-btn').addEventListener('click', () => {
+    if (!confirm('Wis dit recept en begin opnieuw?')) return;
+    const recipe = getCurrentRecipe();
+    if (recipe) {
+      const fresh = newRecipe();
+      fresh.id = recipe.id;
+      Object.assign(recipe, fresh);
+      saveState();
+      populateForm();
+      renderSidebar();
+      recompute();
+    }
+  });
+
+  // Export
+  document.getElementById('export-btn').addEventListener('click', () => {
+    const exportData = {
+      version: 1,
+      generated_at: new Date().toISOString(),
+      recipes: state.recipes.map(r => ({
+        name: r.name,
+        category: r.category,
+        notes: r.notes,
+        settings: r.settings,
+        vorm: r.vorm,
+        basisdeeg_name: r.basisdeeg_name,
+        hoofddeeg_rows: r.hoofddeeg_rows,
+        voorbereidingen: r.voorbereidingen,
+        afwerkingen: r.afwerkingen,
+        expected: r.expected,
+        verified: r.verified,
+      })),
+    };
+    document.getElementById('export-json').value = JSON.stringify(exportData, null, 2);
+    document.getElementById('export-modal').classList.add('open');
+  });
+
+  document.getElementById('close-modal-btn').addEventListener('click', () => {
+    document.getElementById('export-modal').classList.remove('open');
+  });
+
+  document.getElementById('copy-json-btn').addEventListener('click', () => {
+    const ta = document.getElementById('export-json');
+    ta.select();
+    document.execCommand('copy');
+    document.getElementById('copy-json-btn').textContent = '✓ Gekopieerd';
+    setTimeout(() => { document.getElementById('copy-json-btn').textContent = 'Kopieer naar klembord'; }, 1500);
+  });
+
+  // Reset all
+  document.getElementById('reset-all-btn').addEventListener('click', () => {
+    if (!confirm('Weet je zeker dat je ALLE recepten wilt wissen? Dit kan niet ongedaan gemaakt worden.')) return;
+    state.recipes = [];
+    state.currentId = null;
+    saveState();
+    populateForm();
+    renderSidebar();
+    recompute();
+  });
+}
+
+// ============================================================
+// Boot
+// ============================================================
+loadState();
+attachListeners();
+
+// If no recipe is selected and we have recipes, select the first
+if (!state.currentId && state.recipes.length > 0) {
+  state.currentId = state.recipes[0].id;
+}
+// If no recipes at all, create a blank one to start
+if (state.recipes.length === 0) {
+  const r = newRecipe();
+  state.recipes.push(r);
+  state.currentId = r.id;
+  saveState();
+}
+
+populateForm();
+renderSidebar();
+recompute();
+</script>
+</body>
+</html>

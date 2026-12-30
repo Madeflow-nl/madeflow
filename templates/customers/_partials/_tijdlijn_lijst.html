@@ -1,0 +1,66 @@
+{% comment %} Klant-tijdlijn: één pagina rijen, per dag gegroepeerd, nieuwste boven.
+   Geladen door customers:timeline (los verzoek) in de Tijdlijn-tab. Alles via
+   autoescape, nooit |safe. Een rij die misging is rood omlijnd én zegt het in woorden.
+   Elke stap is standaard ingeklapt tot een korte kop (rij.titel); een klik klapt hem open
+   met de hele zin, het mandje, de producten en de link (native <details>, geen JS). Een
+   stap zonder meer inhoud is een vaste regel zonder pijltje.
+   Een beoordeling kan de bakker weghalen (klant vulde zich vergist): de knop zet alleen
+   het id klaar, het verwijderen loopt via customers:beoordeling_verwijderen (POST) in
+   static/js/customer-tijdlijn.js.
+   Context: customer, tijdlijn, filters, soorten, gefilterd.
+{% endcomment %}
+{% load i18n %}
+{% if tijdlijn.dagen %}
+    {% for dag in tijdlijn.dagen %}
+        <h3 class="tl-dag">{{ dag.label }}</h3>
+        <ul class="tl-rijen">
+            {% for rij in dag.rijen %}
+                <li class="tl-rij{% if rij.misging %} tl-rij--misging{% endif %}">
+                    {% if rij.heeft_inhoud %}
+                        <details class="tl-stap">
+                            <summary class="tl-kop">{% include "customers/_partials/_tijdlijn_kop.html" %}</summary>
+                            <div class="tl-inhoud">
+                                {% if rij.zin != rij.titel %}<p>{{ rij.zin }}</p>{% endif %}
+                                {% if rij.detail %}<p>{{ rij.detail }}</p>{% endif %}
+                                {% if rij.producten %}
+                                    <ul class="tl-producten">
+                                        {% for product in rij.producten %}<li>{{ product }}</li>{% endfor %}
+                                    </ul>
+                                {% endif %}
+                                {% if rij.link %}<a class="tl-link" href="{{ rij.link }}">{{ rij.link_label }}</a>{% endif %}
+                                {% if rij.subsoort == "beoordeling" and rij.bron_id %}
+                                    <button type="button"
+                                            class="bo-btn bo-btn-ghost bo-btn-sm tl-verwijder"
+                                            data-beoordeling-verwijderen="{{ rij.bron_id }}"
+                                            data-beoordeling-naam="{{ rij.titel }}">
+                                        {% translate "Beoordeling verwijderen" %}
+                                    </button>
+                                {% endif %}
+                            </div>
+                        </details>
+                    {% else %}
+                        <div class="tl-kop tl-kop--vast">{% include "customers/_partials/_tijdlijn_kop.html" %}</div>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    {% endfor %}
+    {% if tijdlijn.pagina > 1 or tijdlijn.heeft_volgende %}
+        <div class="tl-paginering">
+            {% if tijdlijn.pagina > 1 %}
+                <button type="button"
+                        class="bo-btn bo-btn-secondary bo-btn-sm"
+                        data-tijdlijn-pagina="{{ tijdlijn.pagina|add:-1 }}">{% translate "Nieuwer" %}</button>
+            {% endif %}
+            {% if tijdlijn.heeft_volgende %}
+                <button type="button"
+                        class="bo-btn bo-btn-secondary bo-btn-sm"
+                        data-tijdlijn-pagina="{{ tijdlijn.pagina|add:1 }}">{% translate "Ouder" %}</button>
+            {% endif %}
+        </div>
+    {% endif %}
+{% elif gefilterd %}
+    <p class="tl-melding">{% translate "Niets gevonden met dit filter." %}</p>
+{% else %}
+    <p class="tl-melding">{% translate "Nog niets gebeurd met deze klant." %}</p>
+{% endif %}

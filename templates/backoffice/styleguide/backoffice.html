@@ -1,0 +1,436 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title_prefix %}Styleguide ·{% endblock %}
+{% block content %}
+    {# products-form.css wordt niet door base.html geladen; zelfde patroon als form.html #}
+    <link rel="stylesheet"
+          href="{% static 'css/backoffice/products-form.css' %}">
+    {# orders-cards.css voor het bestellingen-kaart-rij-specimen #}
+    <link rel="stylesheet"
+          href="{% static 'css/backoffice/orders-cards.css' %}">
+    <style>
+    /* Smalle layout-wrapper voor de styleguide-pagina (geen component-CSS;
+       alle specimens gebruiken bestaande classes). Eigen prefix .sgd-. */
+    .sgd-wrap { max-width: 1000px; margin: 0 auto; padding: 24px 20px 64px; }
+    .sgd-head h1 { margin: 0 0 4px; }
+    .sgd-lead { color: var(--color-text-light); max-width: 660px; margin: 0; }
+    .sgd-section { margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--color-border-light); }
+    .sgd-section > h2 { font: 600 14px var(--font-ui); color: var(--color-text); margin: 0 0 4px; }
+    .sgd-section > p { color: var(--color-text-light); font-size: 13px; margin: 0 0 16px; }
+    .sgd-specimen { padding: 16px; background: var(--color-surface); border: 1px solid var(--color-border-light); border-radius: var(--radius-md); margin-bottom: 12px; }
+    .sgd-specimen-label { display: block; font: 600 11px var(--font-ui); text-transform: uppercase; letter-spacing: 0.4px; color: var(--color-text-light); margin-bottom: 10px; }
+    .sgd-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    .sgd-stack { display: flex; flex-direction: column; gap: 14px; max-width: 440px; }
+    .sgd-stack-wide { max-width: none; }
+    .sgd-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 14px; }
+    .sgd-swatch { font: 400 11px var(--font-ui); color: var(--color-text-light); }
+    .sgd-swatch code { font-size: 10px; color: var(--color-text); }
+    .sgd-chip { height: 46px; border-radius: var(--radius-sm); border: 1px solid var(--color-border-light); margin-bottom: 5px; }
+    .sgd-chip-accent { background: var(--color-accent); }
+    .sgd-chip-accent-light { background: var(--color-accent-light); }
+    .sgd-chip-text-accent { background: var(--color-text-accent); }
+    .sgd-chip-background { background: var(--color-background); }
+    .sgd-chip-background-dark { background: var(--color-background-dark); }
+    .sgd-chip-surface { background: var(--color-surface); }
+    .sgd-chip-text { background: var(--color-text); }
+    .sgd-chip-text-light { background: var(--color-text-light); }
+    .sgd-chip-border { background: var(--color-border); }
+    .sgd-chip-button { background: var(--color-button); }
+    .sgd-chip-success { background: var(--color-success); }
+    .sgd-chip-warning { background: var(--color-warning); }
+    .sgd-chip-warning-bg { background: var(--color-warning-bg); }
+    .sgd-chip-warning-text { background: var(--color-warning-text); }
+    .sgd-chip-error { background: var(--color-error); }
+    .sgd-type-label { font: 600 11px var(--font-ui); color: var(--color-text-light); }
+    .sgd-rules { margin: 0; padding-left: 18px; color: var(--color-text); font-size: 13px; line-height: 1.75; }
+    .sgd-rules li { margin-bottom: 6px; }
+    /* Filterpaneel-specimen: toon het paneel statisch i.p.v. absoluut/verborgen. */
+    .sgd-fp-demo .orders-filter-panel { position: static; width: 236px; }
+    </style>
+    <div class="sgd-wrap">
+        <header class="sgd-head" data-specimen="head">
+            <h1>Styleguide — Backoffice</h1>
+            <p class="sgd-lead">
+                Het kantoor van de bakker: rustig en compact. Alles hieronder gebruikt de echte component-CSS en de runtime-tokens van deze tenant — verandert een component, dan verandert dit specimen mee. De lat is het productdetail-scherm.
+            </p>
+        </header>
+        <!-- Knoppen -->
+        <section class="sgd-section" data-specimen="buttons">
+            <h2>Knoppen</h2>
+            <p>De .bo-btn-familie. Primair voor de hoofdactie, secundair ernaast, danger voor verwijderen.</p>
+            <div class="sgd-specimen">
+                <span class="sgd-specimen-label">.bo-btn-*</span>
+                <div class="sgd-row">
+                    <button type="button" class="bo-btn bo-btn-primary">Bewaren</button>
+                    <button type="button" class="bo-btn bo-btn-secondary">Annuleren</button>
+                    <button type="button" class="bo-btn bo-btn-danger">Verwijderen</button>
+                    <button type="button" class="bo-btn bo-btn-primary bo-btn-sm">Klein</button>
+                    <button type="button" class="bo-btn bo-btn-primary" disabled>Disabled</button>
+                </div>
+            </div>
+        </section>
+        <!-- Form-velden -->
+        <section class="sgd-section" data-specimen="inputs">
+            <h2>Form-velden</h2>
+            <p>Label, invoer, hint en de foutstaat (.is-error + .form-error).</p>
+            <div class="sgd-specimen">
+                <span class="sgd-specimen-label">.form-label / .form-input</span>
+                <div class="sgd-stack">
+                    <div class="form-group">
+                        <label class="form-label" for="sgd-default">Naam</label>
+                        <input type="text"
+                               id="sgd-default"
+                               class="form-input"
+                               value="Desembrood wit">
+                        <span class="form-hint">Wordt automatisch gegenereerd als je dit leeg laat.</span>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="sgd-error">Met fout</label>
+                        <input type="text"
+                               id="sgd-error"
+                               class="form-input is-error"
+                               value="Ongeldige waarde">
+                        <span class="form-error">Vul een geldig getal in.</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <!-- Toggle -->
+        <section class="sgd-section" data-specimen="toggle">
+            <h2>Toggle</h2>
+            <p>Eén toggle-soort voor aan/uit: de .qvp-toggle. Aan, uit en uitgeschakeld.</p>
+            <div class="sgd-specimen">
+                <span class="sgd-specimen-label">.qvp-toggle</span>
+                <div class="sgd-row">
+                    <button type="button" class="qvp-toggle is-on" aria-label="Aan">
+                        <span class="qvp-toggle-track"><span class="qvp-toggle-thumb"></span></span>
+                    </button>
+                    <button type="button" class="qvp-toggle" aria-label="Uit">
+                        <span class="qvp-toggle-track"><span class="qvp-toggle-thumb"></span></span>
+                    </button>
+                    <button type="button" class="qvp-toggle" aria-label="Uitgeschakeld" disabled>
+                        <span class="qvp-toggle-track"><span class="qvp-toggle-thumb"></span></span>
+                    </button>
+                </div>
+            </div>
+        </section>
+        <!-- Pills -->
+        <section class="sgd-section" data-specimen="pills">
+            <h2>Pills (meerkeuze)</h2>
+            <p>Meerdere keuzes naast elkaar zijn pills, met één duidelijke geselecteerde staat (.is-selected).</p>
+            <div class="sgd-specimen">
+                <span class="sgd-specimen-label">.pf-allergen-pill</span>
+                <div class="pf-allergen-pills">
+                    <button type="button" class="pf-allergen-pill">Gluten</button>
+                    <button type="button" class="pf-allergen-pill is-selected">Ei</button>
+                    <button type="button" class="pf-allergen-pill is-selected">Melk</button>
+                    <button type="button" class="pf-allergen-pill">Noten</button>
+                    <button type="button" class="pf-allergen-pill">Soja</button>
+                </div>
+            </div>
+        </section>
+        <!-- Prijsrij -->
+        <section class="sgd-section" data-specimen="price-row">
+            <h2>Prijsrij</h2>
+            <p>De prijs-per-categorie-rij uit het productformulier (.pf-price-row). Uitgeschakelde categorie: .is-off.</p>
+            <div class="sgd-specimen">
+                <span class="sgd-specimen-label">.pf-price-row</span>
+                <div class="pf-prijzen-section">
+                    <div class="pf-price-rows">
+                        <div class="pf-price-row">
+                            <span class="pf-price-cat">Winkel</span>
+                            <span class="pf-toggle-wrap">
+                                <button type="button"
+                                        class="qvp-toggle is-on"
+                                        aria-label="Actief voor Winkel">
+                                    <span class="qvp-toggle-track"><span class="qvp-toggle-thumb"></span></span>
+                                </button>
+                                <span class="pf-toggle-label">actief</span>
+                            </span>
+                            <div class="pf-price-inputs">
+                                <div class="form-group pf-price-field">
+                                    <label class="form-label-sm">incl. BTW</label>
+                                    <input type="text"
+                                           class="form-input pf-price-input"
+                                           value="4,25"
+                                           inputmode="decimal">
+                                </div>
+                                <div class="form-group pf-price-field">
+                                    <label class="form-label-sm">excl. BTW</label>
+                                    <input type="text"
+                                           class="form-input pf-price-input"
+                                           value="3,90"
+                                           inputmode="decimal">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="pf-price-row is-off">
+                            <span class="pf-price-cat">Horeca</span>
+                            <span class="pf-toggle-wrap">
+                                <button type="button" class="qvp-toggle" aria-label="Actief voor Horeca">
+                                    <span class="qvp-toggle-track"><span class="qvp-toggle-thumb"></span></span>
+                                </button>
+                                <span class="pf-toggle-label">uit</span>
+                            </span>
+                            <div class="pf-price-inputs">
+                                <div class="form-group pf-price-field">
+                                    <label class="form-label-sm">incl. BTW</label>
+                                    <input type="text"
+                                           class="form-input pf-price-input"
+                                           value="3,50"
+                                           inputmode="decimal">
+                                </div>
+                                <div class="form-group pf-price-field">
+                                    <label class="form-label-sm">excl. BTW</label>
+                                    <input type="text"
+                                           class="form-input pf-price-input"
+                                           value="3,21"
+                                           inputmode="decimal">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <!-- Badges -->
+        <section class="sgd-section" data-specimen="badges">
+            <h2>Badges</h2>
+            <p>Statuslabels: goud (merk), succes (groen), waarschuwing (amber), fout (rood).</p>
+            <div class="sgd-specimen">
+                <span class="sgd-specimen-label">.badge</span>
+                <div class="sgd-row">
+                    <span class="badge badge-gold">Nieuw</span>
+                    <span class="badge badge-success">Betaald</span>
+                    <span class="badge badge-warning">Bijna op</span>
+                    <span class="badge badge-error">Uitverkocht</span>
+                </div>
+            </div>
+        </section>
+        <!-- Bestellingen kaart-rij -->
+        <section class="sgd-section" data-specimen="orders-cards">
+            <h2>Bestellingen-lijst: kaart-rij</h2>
+            <p>
+                Het lijst-patroon van het bestellingenoverzicht (iPad-fit): gegroepeerd per ophaaldag, één ruime rij op elke breedte, even-brede badges rechts, een vaste opmerking-chip vóór de badge, losse chips erná, acties achter het kebab-menu. Classes: .orders-row, .orders-chip, .orders-row-badge, .orders-kebab uit orders-cards.css. Tweede gebruiker sinds sep 2026: het herhalingen-overzicht (/herhalingen/), zonder dag-groepering en zonder bulk-acties; op een muis-desktop hoort de .orders-row-date-cel er altijd bij, anders schuiven de kolommen op.
+            </p>
+            <div class="sgd-specimen">
+                <span class="sgd-specimen-label">.orders-cards / .orders-day-head / .orders-row</span>
+                <div class="orders-cards">
+                    <div class="orders-day-head is-today">
+                        <span class="orders-today-tag">Vandaag</span>
+                        <span>wo 18 jun</span><span class="orders-day-count">· 2</span>
+                    </div>
+                    <div class="orders-row is-new">
+                        <div class="orders-row-check">
+                            <input type="checkbox" class="chk">
+                        </div>
+                        <div class="orders-row-main">
+                            <div class="orders-row-nameline">
+                                <span class="orders-row-unseen"></span>
+                                <span class="orders-row-name">Bakkerij De Korenbloem</span>
+                            </div>
+                            <div class="orders-row-loc">
+                                <span class="orders-row-time">09:00</span> · Afhalen winkel
+                            </div>
+                        </div>
+                        <div class="orders-opmslot"></div>
+                        <div class="orders-row-badge">
+                            <span class="badge--success">Klaar</span>
+                        </div>
+                        <div class="orders-postchips"></div>
+                        <div class="orders-row-actions">
+                            <button type="button" class="orders-kebab" aria-label="Acties">
+                                <span class="orders-kebab-dot"></span><span class="orders-kebab-dot"></span><span class="orders-kebab-dot"></span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="orders-row has-remark">
+                        <div class="orders-row-check">
+                            <input type="checkbox" class="chk">
+                        </div>
+                        <div class="orders-row-main">
+                            <div class="orders-row-nameline">
+                                <span class="orders-row-name">Fam. Jansen</span>
+                            </div>
+                            <div class="orders-row-loc">
+                                <span class="orders-row-time">10:30</span> · Bezorgen
+                            </div>
+                        </div>
+                        <div class="orders-opmslot">
+                            <span class="orders-chip is-remark">!</span>
+                        </div>
+                        <div class="orders-row-badge">
+                            <span class="badge--warning">In behandeling</span>
+                        </div>
+                        <div class="orders-postchips">
+                            <span class="orders-splitchip">1/2</span>
+                        </div>
+                        <div class="orders-row-actions">
+                            <button type="button" class="orders-kebab" aria-label="Acties">
+                                <span class="orders-kebab-dot"></span><span class="orders-kebab-dot"></span><span class="orders-kebab-dot"></span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="sgd-specimen">
+                <span class="sgd-specimen-label">.orders-filter-panel (toggles, live) — afwijking: meerkeuze via toggles</span>
+                <div class="sgd-fp-demo">
+                    <div class="orders-filter-panel is-open">
+                        <div class="ofp-sec">
+                            <div class="ofp-label">
+                                <span>Sorteer op <span class="ofp-hint">kies er één</span></span>
+                                <button type="button" class="ofp-clear">Wissen</button>
+                            </div>
+                            <div class="ofp-row is-on">
+                                <span>Datum</span><span class="ofp-check">&check;</span>
+                            </div>
+                            <div class="ofp-row">
+                                <span>Klant</span><span class="ofp-check">&check;</span>
+                            </div>
+                        </div>
+                        <div class="ofp-sec">
+                            <div class="ofp-label">
+                                <span>Status</span>
+                            </div>
+                            <div class="ofp-row is-on">
+                                <span>In behandeling</span><span class="ofp-toggle is-on"></span>
+                            </div>
+                            <div class="ofp-row">
+                                <span>Klaar voor afhaal</span><span class="ofp-toggle"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <!-- Kleurstalen -->
+        <section class="sgd-section" data-specimen="swatches">
+            <h2>Kleurstalen (runtime-tokens)</h2>
+            <p>
+                Live uit de tokens van deze tenant — geen losse hexcodes. Inclusief het warning-callout-paar uit de palette-engine.
+            </p>
+            <div class="sgd-specimen">
+                <span class="sgd-specimen-label">--color-*</span>
+                <div class="sgd-swatches">
+                    <div class="sgd-swatch">
+                        <div class="sgd-chip sgd-chip-accent"></div>
+                        <code>--color-accent</code>
+                    </div>
+                    <div class="sgd-swatch">
+                        <div class="sgd-chip sgd-chip-accent-light"></div>
+                        <code>--color-accent-light</code>
+                    </div>
+                    <div class="sgd-swatch">
+                        <div class="sgd-chip sgd-chip-text-accent"></div>
+                        <code>--color-text-accent</code>
+                    </div>
+                    <div class="sgd-swatch">
+                        <div class="sgd-chip sgd-chip-background"></div>
+                        <code>--color-background</code>
+                    </div>
+                    <div class="sgd-swatch">
+                        <div class="sgd-chip sgd-chip-background-dark"></div>
+                        <code>--color-background-dark</code>
+                    </div>
+                    <div class="sgd-swatch">
+                        <div class="sgd-chip sgd-chip-surface"></div>
+                        <code>--color-surface</code>
+                    </div>
+                    <div class="sgd-swatch">
+                        <div class="sgd-chip sgd-chip-text"></div>
+                        <code>--color-text</code>
+                    </div>
+                    <div class="sgd-swatch">
+                        <div class="sgd-chip sgd-chip-text-light"></div>
+                        <code>--color-text-light</code>
+                    </div>
+                    <div class="sgd-swatch">
+                        <div class="sgd-chip sgd-chip-border"></div>
+                        <code>--color-border</code>
+                    </div>
+                    <div class="sgd-swatch">
+                        <div class="sgd-chip sgd-chip-button"></div>
+                        <code>--color-button</code>
+                    </div>
+                    <div class="sgd-swatch">
+                        <div class="sgd-chip sgd-chip-success"></div>
+                        <code>--color-success</code>
+                    </div>
+                    <div class="sgd-swatch">
+                        <div class="sgd-chip sgd-chip-warning"></div>
+                        <code>--color-warning</code>
+                    </div>
+                    <div class="sgd-swatch">
+                        <div class="sgd-chip sgd-chip-warning-bg"></div>
+                        <code>--color-warning-bg</code>
+                    </div>
+                    <div class="sgd-swatch">
+                        <div class="sgd-chip sgd-chip-warning-text"></div>
+                        <code>--color-warning-text</code>
+                    </div>
+                    <div class="sgd-swatch">
+                        <div class="sgd-chip sgd-chip-error"></div>
+                        <code>--color-error</code>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <!-- Typografie -->
+        <section class="sgd-section" data-specimen="typography">
+            <h2>Typografie-schaal</h2>
+            <p>Koppen in de tenant-kopletter, lopende tekst in de body-letter.</p>
+            <div class="sgd-specimen">
+                <span class="sgd-specimen-label">h1 / h2 / h3 / body</span>
+                <div class="sgd-stack sgd-stack-wide">
+                    <div>
+                        <span class="sgd-type-label">h1</span>
+                        <h1>Desembrood wit</h1>
+                    </div>
+                    <div>
+                        <span class="sgd-type-label">h2</span>
+                        <h2>Prijzen per categorie</h2>
+                    </div>
+                    <div>
+                        <span class="sgd-type-label">h3</span>
+                        <h3>Beschikbaarheid</h3>
+                    </div>
+                    <div>
+                        <span class="sgd-type-label">body</span>
+                        <p>Langgerezen desembrood van tarwebloem met een krokante korst.</p>
+                    </div>
+                    <div>
+                        <span class="sgd-type-label">.form-hint</span><span class="form-hint">Kleine toelichting onder een veld.</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <!-- Kernregels -->
+        <section class="sgd-section" data-specimen="kernregels">
+            <h2>De zes kernregels</h2>
+            <p>Het contract waar backoffice-UI langs gelegd wordt.</p>
+            <div class="sgd-specimen">
+                <ol class="sgd-rules">
+                    <li>
+                        <strong>Kaart per onderwerp.</strong> Elk onderwerp krijgt een eigen kaart (Basisgegevens, Prijzen, Instellingen) en elke kaart een eigen template-partial. Geen alles-in-een-formulieren.
+                    </li>
+                    <li>
+                        <strong>Eigen pagina-CSS met prefix.</strong> Een pagina krijgt een eigen stylesheet met eigen prefix (zoals .pf-* voor het productformulier). Nooit globale styling overschrijven om een lokaal probleem op te lossen.
+                    </li>
+                    <li>
+                        <strong>Alleen tokens, nooit losse hexcodes.</strong> Elke kleur, radius en afstand komt uit het tenant-tokenbestand. Zo kleurt de hele backoffice automatisch mee met de huisstijl van elke bakkerij.
+                    </li>
+                    <li>
+                        <strong>Eén toggle-soort, pills voor meerkeuze.</strong> Aan/uit is altijd de .qvp-toggle (het schuifje hierboven). Meerdere keuzes naast elkaar zijn pills, met één duidelijke geselecteerde staat. <em>Bewuste uitzondering: het bestellingen-filterpaneel (hierboven) gebruikt meerkeuze-tóggles i.p.v. pills — gekozen voor een compacte verticale keuzelijst die in één oogopslag te scannen is; de pills-variant is bewaard als docs/mockups/bestellingen_ipad_filter_pills_2026-06-18.html.</em>
+                    </li>
+                    <li>
+                        <strong>Sticky actiebalk onderaan, fouten bovenaan.</strong> Opslaan en Annuleren plakken onderaan in beeld; een foutoverzicht verschijnt bovenaan het formulier en wijst naar het veld.
+                    </li>
+                    <li>
+                        <strong>Uitklappen in plaats van popups.</strong> Bewerken gebeurt in een uitklappend paneel op de plek zelf (zoals de variant-editor), niet in een popup die de context wegneemt.
+                    </li>
+                </ol>
+            </div>
+        </section>
+    </div>
+{% endblock %}

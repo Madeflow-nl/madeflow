@@ -1,0 +1,57 @@
+/* Kaart bij de dag als het mandje niet past (docs/features/uitverkocht-duidelijk.md, A).
+   Bouwt op .date-rechoose (zachte notice, geen fout); alleen de inhoud en de knoppen
+   zijn nieuw. Knoppen minimaal 44px hoog. */
+.uitverkocht-kaart {
+    text-align: left;
+    padding: 14px 16px;
+    color: var(--color-text);
+}
+.uitverkocht-kaart:focus { outline: none; }
+.uitverkocht-wat {
+    font: 600 15px/1.35 var(--font-ui);
+    color: var(--color-text);
+    margin: 0 0 4px;
+}
+.uitverkocht-keuzes {
+    display: grid;
+    gap: 8px;
+    margin-top: 12px;
+}
+.btn-pay.uitverkocht-hoofd {
+    height: auto;
+    min-height: 48px;
+    padding: 10px 12px;
+    white-space: normal;
+    line-height: 1.25;
+}
+.uitverkocht-sub {
+    display: block;
+    font-weight: 500;
+    font-size: 12px;
+    opacity: 0.85;
+    letter-spacing: 0;
+    margin-top: 2px;
+}
+.uitverkocht-tweede {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--color-accent);
+    border-radius: 8px;
+    background: var(--color-background-light);
+    color: var(--color-accent);
+    font: 600 13px/1.25 var(--font-ui);
+    cursor: pointer;
+}
+.uitverkocht-link {
+    justify-self: center;
+    min-height: 44px;
+    padding: 4px 12px;
+    border: none;
+    background: none;
+    font: 600 13px var(--font-ui);
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}

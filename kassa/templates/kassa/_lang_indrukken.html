@@ -1,0 +1,19 @@
+{% load i18n %}
+{% comment %}
+Menu na lang indrukken op een producttegel (handheld, PLAN_KASSA_HANDHELD COMMIT_13b): Extra's of zonder
+(het keuzeblad open, ook als niets verplicht is), 2x-5x op de bon, Annuleer. Gedrag in
+static/js/kassa/lang_indrukken.js; stijl in static/css/kassa/handheld_verkoop.css.
+{% endcomment %}
+<div class="hh-menu-dek" data-k-langmenu hidden>
+    <div class="hh-menu" role="dialog" aria-modal="true">
+        <b class="hh-menu-naam" data-k-langmenu-naam></b>
+        <button type="button" class="hh-menu-hoofd" data-a="keuzes">{% translate "Extra's of zonder" %}</button>
+        <div class="hh-menu-rij" data-k-langmenu-aantal>
+            <button type="button" data-a="2">2×</button>
+            <button type="button" data-a="3">3×</button>
+            <button type="button" data-a="4">4×</button>
+            <button type="button" data-a="5">5×</button>
+        </div>
+        <button type="button" data-a="weg">{% translate "Annuleer" %}</button>
+    </div>
+</div>

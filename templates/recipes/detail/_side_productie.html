@@ -1,0 +1,137 @@
+{# Zijpaneel-kaart 1: Productie. Inputs via het bestaande production-update- #}
+{# pad; de ene Opslaan-knop (saveAll) bedient structuur en productie samen. #}
+{% load i18n %}
+{% blocktranslate asvar t_standaard with pct="%(pct)s" %}Bakkerij-standaard {{ pct }}% - leeg veld volgt de standaard{% endblocktranslate %}
+{% blocktranslate asvar t_weekwater_niet with gram="%(gram)s" %}{{ gram }} g weekwater niet meegeteld{% endblocktranslate %}
+<div class="card">
+    <div class="card-header">
+        <span>{% translate "Productie" %}</span>
+    </div>
+    <div class="card-body">
+        {# Per stuk / per batch kies je boven de ingrediënten (rekenanker, PLAN_RECEPT_VERSIES A3). #}
+        {# Batchgrootte: verborgen voor een verbruik-artikel in batch-modus (1 batch = het batchgewicht). #}
+        {# Het aantal staat in het blok "Wat maak je per keer": met producten per batch op de #}
+        {# bovenste regel zonder eigen getal, zonder product als eigen vak (ook bij een nieuw recept). #}
+        <div class="rd-prod-field"
+             x-show="!isVerbruikBatch() && !(maakAan() && maakSoort() !== 'zitin')">
+            <span class="rd-prod-field__label">{% translate "Batchgrootte" %}</span>
+            <span class="rd-prod-field__input-wrap">
+                <input type="text"
+                       class="rd-prod-field__input"
+                       aria-label="{% translate "Batchgrootte in stuks" %}"
+                       :value="kommaVeld(quantity)"
+                       @change="onProdInput('quantity', $event.target.value)">
+                <span class="rd-prod-field__unit">{% translate "st" context "eenheid stuks" %}</span>
+            </span>
+        </div>
+        {# Per stuk: het batchgewicht is invoer, het stuksgewicht volgt (R16e, G5: alles naar rato). #}
+        {# Alleen bij een opgeslagen recept: bij aanmaken zijn de getypte grammen de batch. #}
+        <div class="rd-prod-field"
+             x-show="recipeId && !batchInvoer && !(maakAan() && maakSoort() !== 'zitin')">
+            <span class="rd-prod-field__label">{% translate "Batchgewicht" %}</span>
+            <span class="rd-prod-field__input-wrap">
+                <input type="text"
+                       class="rd-prod-field__input"
+                       aria-label="{% translate "Batchgewicht in gram" %}"
+                       :value="kommaVeld(batchVeld())"
+                       @change="onProdInput('batchG', $event.target.value)">
+                <span class="rd-prod-field__unit">g</span>
+            </span>
+        </div>
+        {# Per batch (verkoop): eerst het batchgewicht (wat de bakker typt); het afgeleide #}
+        {# stuksgewicht alleen bij meer dan 1 stuk per batch. Bij 1 stuk was het de hele batch #}
+        {# ("17130,43 g, 19700 g deeg / 1 stuks"; klikronde productowner 8 dec 2026: "raar"). #}
+        <template x-if="batchInvoer && !isVerbruikBatch() && !(maakAan() && maakSoort() === 'producten')">
+            <div>
+                <div class="rd-prod-field">
+                    <span class="rd-prod-field__label">{% translate "Batchgewicht" %}</span>
+                    <span class="rd-prod-field__input-wrap">
+                        <span class="rd-prod-field__value"
+                              aria-label="{% translate "Batchgewicht in gram" %}"
+                              x-text="batchGramsDisplay()"></span>
+                        <span class="rd-prod-field__unit">g</span>
+                    </span>
+                </div>
+                <div class="rd-prod-field" x-show="batchStuksTonen()">
+                    <span class="rd-prod-field__label">{% translate "Stuksgewicht (na bakken)" %}</span>
+                    <span class="rd-prod-field__input-wrap">
+                        <span class="rd-prod-field__value"
+                              aria-label="{% translate "Afgeleid stuksgewicht in gram" %}"
+                              x-text="batchDerived() != null ? kommaVeld(batchDerived()) : '-'"></span>
+                        <span class="rd-prod-field__unit">g</span>
+                    </span>
+                </div>
+                <p class="rd-derived-note"
+                   x-show="batchStuksTonen()"
+                   x-text="batchDerivedLabel()"></p>
+            </div>
+        </template>
+        {# Per batch (verbruik): geen stuksgewicht, wel het batchgewicht (de getypte grammen). #}
+        <template x-if="isVerbruikBatch()">
+            <div>
+                <div class="rd-prod-field">
+                    <span class="rd-prod-field__label">{% translate "Batchgewicht" %}</span>
+                    <span class="rd-prod-field__input-wrap">
+                        <span class="rd-prod-field__value"
+                              aria-label="{% translate "Batchgewicht in gram" %}"
+                              x-text="batchGramsDisplay()"></span>
+                        <span class="rd-prod-field__unit">g</span>
+                    </span>
+                </div>
+                <p class="rd-derived-note" x-text="batchGewichtLabel()"></p>
+            </div>
+        </template>
+        <div class="rd-prod-field">
+            <span class="rd-prod-field__label">{% translate "Productieverlies" %}</span>
+            <span class="rd-prod-field__input-wrap">
+                <input type="text"
+                       class="rd-prod-field__input"
+                       aria-label="{% translate "Productieverlies in procenten" %}"
+                       :value="kommaVeld(productionLoss)"
+                       :placeholder="kommaVeld(tenantProductionLoss)"
+                       :title="'{{ t_standaard|escapejs }}'.split('%(pct)s').join(kommaVeld(tenantProductionLoss))"
+                       @change="onProdInput('productionLoss', $event.target.value)">
+                <span class="rd-prod-field__unit">%</span>
+            </span>
+        </div>
+        {# Bakverlies: verborgen voor een verbruik-artikel in batch-modus (mockup kaart 4, niet gebakken). #}
+        <div class="rd-prod-field" x-show="!isVerbruikBatch()">
+            <span class="rd-prod-field__label">{% translate "Bakverlies" %}</span>
+            <span class="rd-prod-field__input-wrap">
+                <input type="text"
+                       class="rd-prod-field__input"
+                       aria-label="{% translate "Bakverlies in procenten" %}"
+                       :value="kommaVeld(bakeLoss)"
+                       :placeholder="kommaVeld(tenantBakeLoss)"
+                       :title="'{{ t_standaard|escapejs }}'.split('%(pct)s').join(kommaVeld(tenantBakeLoss))"
+                       @change="onProdInput('bakeLoss', $event.target.value)">
+                <span class="rd-prod-field__unit">%</span>
+            </span>
+        </div>
+        <template x-if="sideHydration()">
+            <div class="rd-prod-field">
+                <span class="rd-prod-field__label"
+                      title="{% translate "water gedeeld door meel, totaal-formule over hoofddeeg plus subrecepten" %}">
+                    {% translate "Hydratatie (excl. weekwater)" %}
+                </span>
+                <span class="rd-prod-field__input-wrap">
+                    <span class="rd-prod-field__value" x-text="hydratatieTekst()"></span>
+                    <span class="rd-prod-field__unit">%</span>
+                </span>
+            </div>
+        </template>
+        <template x-if="sideHydration() && sideHydration().has_weekwater">
+            <p class="rd-side-note"
+               x-text="'{{ t_weekwater_niet|escapejs }}'.split('%(gram)s').join(sideHydration().weekwater_grams)"></p>
+        </template>
+        {# Per batch zijn de grammen de invoer. Per stuk geen noot: daar is geen batch (eindproef #}
+        {# 9 dec, de productowner "4a"; de oude zin "live berekend op deze batch" klopte niet meer). Per batch #}
+        {# de noot met het stuksgewicht alleen als dat er staat (klikronde 8 dec, batchStuksTonen). #}
+        <p class="rd-side-note" x-show="batchInvoer && batchStuksTonen()">
+            {% translate "de grammen in de structuur zijn 1 batch; pas ze aan en het stuksgewicht volgt" %}
+        </p>
+        <p class="rd-side-note" x-show="batchInvoer && !batchStuksTonen()">
+            {% translate "de grammen in de structuur zijn 1 batch" %}
+        </p>
+    </div>
+</div>

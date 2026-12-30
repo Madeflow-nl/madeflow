@@ -1,0 +1,124 @@
+{% load static i18n %}
+{% comment %}
+Cadeaucode in de gewone checkout (docs/features/broodje-als-cadeautje.md).
+Leest de gedeelde store $store.gift uit checkout-gift-state.js, dus formulier,
+samenvatting en onderbalk tonen hetzelfde. Twee delen:
+- part="line": de vaste cadeauregel in samenvatting (checkout()) en mandjelade
+  (mobileCartDrawer()), dezelfde als in het assortiment (_gift_cart_line.html).
+- zonder part: het blok bovenaan het formulier met code invoeren, toepassen,
+  verwijderen, bezig en foutstatus. Alleen binnen checkout() (applyGift/removeGift).
+{% endcomment %}
+{% translate "Cadeaucode" as t_cadeaucode %}
+{% translate "Je cadeautje staat klaar" as t_staat_klaar %}
+{% translate "Je cadeaucode" as t_je_cadeaucode %}
+{% blocktranslate asvar t_kies_ophalen with datum="%(datum)s" %}Kies hieronder wanneer je het ophaalt. Je code is geldig tot en met {{ datum }}.{% endblocktranslate %}
+{% translate "Cadeaucode wordt gecontroleerd" as t_wordt_gecontroleerd %}
+{% blocktranslate asvar t_toegepast with product="%(product)s" %}Cadeaucode toegepast: 1 × {{ product }}, gratis{% endblocktranslate %}
+{% if part == "line" %}
+    {% include "webshop/includes/_gift_cart_line.html" %}
+{% else %}
+    <section class="checkout-gift"
+             :class="{ 'is-applied': $store.gift.applied }"
+             aria-label="{{ t_cadeaucode }}">
+        <template x-if="$store.gift.active">
+            <div class="checkout-gift-card"
+                 :aria-busy="$store.gift.pending ? 'true' : 'false'">
+                <template x-if="$store.gift.quote && $store.gift.quote.image">
+                    <img class="checkout-gift-photo"
+                         :src="$store.gift.quote.image"
+                         @error.once="$el.src = '{% static "img/gifts/broodje-gouden-strik.webp" %}'"
+                         alt="">
+                </template>
+                <template x-if="!($store.gift.quote && $store.gift.quote.image)">
+                    <span class="checkout-gift-photo checkout-gift-thumb" aria-hidden="true">
+                        <svg width="24"
+                             height="24"
+                             viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="1.8"
+                             stroke-linecap="round"
+                             stroke-linejoin="round">
+                            <rect x="3" y="8" width="18" height="4" rx="1"></rect>
+                            <path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5">
+                            </path>
+                        </svg>
+                    </span>
+                </template>
+                <div class="checkout-gift-body">
+                    <p class="checkout-gift-kicker"
+                       x-text="$store.gift.applied ? '{{ t_staat_klaar|escapejs }}' : '{{ t_je_cadeaucode|escapejs }}'">
+                    </p>
+                    <p class="checkout-gift-title" x-show="$store.gift.applied">
+                        <span x-text="'1 × ' + $store.gift.productName"></span>
+                        <span class="checkout-gift-free">{% translate "Gratis" context "prijs" %}</span>
+                    </p>
+                    <p class="checkout-gift-hint"
+                       x-show="$store.gift.applied && !$store.gift.pending"
+                       x-text="'{{ t_kies_ophalen|escapejs }}'.split('%(datum)s').join($store.gift.validUntilLabel)">
+                    </p>
+                    <p class="checkout-gift-hint" x-show="$store.gift.pending">{% translate "We controleren je cadeaucode..." %}</p>
+                    <p class="checkout-gift-error"
+                       id="gift-card-error"
+                       x-show="$store.gift.error && !$store.gift.pending"
+                       x-text="$store.gift.error"></p>
+                    <button type="button"
+                            class="checkout-gift-link"
+                            x-show="$store.gift.reason === 'network' && !$store.gift.pending"
+                            @click="$store.gift.requote(giftContext(), true)">
+                        {% translate "Opnieuw proberen" %}
+                    </button>
+                </div>
+                <button type="button"
+                        class="checkout-gift-remove"
+                        @click="removeGift()"
+                        aria-label="{% translate "Cadeaucode verwijderen" %}">{% translate "Verwijderen" %}</button>
+            </div>
+        </template>
+        <template x-if="!$store.gift.active">
+            <div>
+                <button type="button"
+                        class="checkout-gift-toggle"
+                        aria-controls="gift-code-field"
+                        :aria-expanded="$store.gift.open || !!$store.gift.error ? 'true' : 'false'"
+                        @click="$store.gift.open = !$store.gift.open; if ($store.gift.open) $nextTick(() => document.getElementById('gift-code-input')?.focus())">
+                    {% translate "Heb je een cadeaucode?" %}
+                </button>
+                <div class="checkout-gift-field"
+                     id="gift-code-field"
+                     x-show="$store.gift.open || $store.gift.error">
+                    <label class="field-label" for="gift-code-input">{{ t_cadeaucode }}</label>
+                    <div class="checkout-gift-row">
+                        <input type="text"
+                               id="gift-code-input"
+                               class="field-input"
+                               :class="{ 'invalid': $store.gift.error }"
+                               autocomplete="off"
+                               autocapitalize="characters"
+                               autocorrect="off"
+                               inputmode="text"
+                               spellcheck="false"
+                               maxlength="32"
+                               placeholder="{% if tenant.order_prefix %}{{ tenant.order_prefix|upper }}-{% endif %}XXXX-XXXX"
+                               x-model="$store.gift.input"
+                               :aria-invalid="$store.gift.error ? 'true' : 'false'"
+                               :aria-describedby="$store.gift.error ? 'gift-code-error' : null"
+                               @keydown.enter.prevent="applyGift()">
+                        <button type="button"
+                                class="checkout-gift-apply"
+                                :disabled="$store.gift.pending"
+                                @click="applyGift()">{% translate "Toepassen" %}</button>
+                    </div>
+                    <p class="field-error show"
+                       id="gift-code-error"
+                       x-show="$store.gift.error"
+                       x-text="$store.gift.error"></p>
+                </div>
+            </div>
+        </template>
+        <p class="checkout-gift-status"
+           aria-live="polite"
+           x-text="$store.gift.pending ? '{{ t_wordt_gecontroleerd|escapejs }}' : ($store.gift.applied ? '{{ t_toegepast|escapejs }}'.split('%(product)s').join($store.gift.productName) : $store.gift.error)">
+        </p>
+    </section>
+{% endif %}

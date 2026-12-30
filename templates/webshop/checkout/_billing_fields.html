@@ -1,0 +1,102 @@
+{% load i18n %}
+{% comment %}
+Factuuradresvelden binnen de checkout()-component. visible_expr is de
+Alpine-variabele die het blok opent: wantInvoice (afhalen) of differentBilling
+(bezorgen). Alleen vanuit de template zelf gezet, nooit uit invoer.
+{% endcomment %}
+<div class="delivery-fields" :class="{ 'visible': {{ visible_expr }} }">
+    <p class="section-label">{% translate "Factuuradres" %}</p>
+    <div class="field">
+        <label class="field-label">
+            {% translate "Bedrijfsnaam" %} <span class="field-optional">{% translate "(optioneel)" %}</span>
+        </label>
+        <input type="text"
+               class="field-input"
+               autocomplete="billing organization"
+               x-model="billingCompany">
+    </div>
+    <div class="field" :class="{ 'has-error': fieldError('billingName') }">
+        <label class="field-label">{% translate "Naam *" %}</label>
+        <div class="field-wrap">
+            <input type="text"
+                   class="field-input"
+                   :class="{ 'valid': fieldValid('billingName'), 'invalid': fieldError('billingName') }"
+                   autocomplete="billing name"
+                   x-model="billingName"
+                   @blur="touched.billingName = true; validateField('billingName')"
+                   @input="if (touched.billingName) validateField('billingName')">
+            <span class="field-check" x-show="fieldValid('billingName')">✓</span>
+        </div>
+        <p class="field-error"
+           :class="{ 'show': fieldError('billingName') }"
+           x-text="fieldError('billingName')"></p>
+    </div>
+    <div class="field" :class="{ 'has-error': fieldError('billingAddress') }">
+        <label class="field-label">{% translate "Adres *" %}</label>
+        <div class="field-wrap">
+            <input type="text"
+                   class="field-input"
+                   :class="{ 'valid': fieldValid('billingAddress'), 'invalid': fieldError('billingAddress') }"
+                   autocomplete="billing address-line1"
+                   x-model="billingAddress"
+                   @blur="touched.billingAddress = true; validateField('billingAddress')"
+                   @input="if (touched.billingAddress) validateField('billingAddress')">
+            <span class="field-check" x-show="fieldValid('billingAddress')">✓</span>
+        </div>
+        <p class="field-error"
+           :class="{ 'show': fieldError('billingAddress') }"
+           x-text="fieldError('billingAddress')"></p>
+    </div>
+    <div class="field-row">
+        <div class="field" :class="{ 'has-error': fieldError('billingPostcode') }">
+            <label class="field-label">{% translate "Postcode *" %}</label>
+            <div class="field-wrap">
+                <input type="text"
+                       class="field-input"
+                       :class="{ 'valid': fieldValid('billingPostcode'), 'invalid': fieldError('billingPostcode') }"
+                       autocomplete="billing postal-code"
+                       x-model="billingPostcode"
+                       @blur="touched.billingPostcode = true; validateField('billingPostcode')"
+                       @input="if (touched.billingPostcode) validateField('billingPostcode')">
+                <span class="field-check" x-show="fieldValid('billingPostcode')">✓</span>
+            </div>
+            <p class="field-error"
+               :class="{ 'show': fieldError('billingPostcode') }"
+               x-text="fieldError('billingPostcode')"></p>
+        </div>
+        <div class="field" :class="{ 'has-error': fieldError('billingCity') }">
+            <label class="field-label">{% translate "Plaats *" %}</label>
+            <div class="field-wrap">
+                <input type="text"
+                       class="field-input"
+                       :class="{ 'valid': fieldValid('billingCity'), 'invalid': fieldError('billingCity') }"
+                       autocomplete="billing address-level2"
+                       x-model="billingCity"
+                       @blur="touched.billingCity = true; validateField('billingCity')"
+                       @input="if (touched.billingCity) validateField('billingCity')">
+                <span class="field-check" x-show="fieldValid('billingCity')">✓</span>
+            </div>
+            <p class="field-error"
+               :class="{ 'show': fieldError('billingCity') }"
+               x-text="fieldError('billingCity')"></p>
+        </div>
+    </div>
+    <div class="field">
+        <label class="field-label">
+            {% translate "BTW-id" %} <span class="field-optional">{% translate "(optioneel)" %}</span>
+        </label>
+        <input type="text"
+               class="field-input"
+               x-model="billingVatId"
+               placeholder="NL123456789B01">
+    </div>
+    <div class="field">
+        <label class="field-label">
+            {% translate "KvK-nummer" %} <span class="field-optional">{% translate "(optioneel)" %}</span>
+        </label>
+        <input type="text"
+               class="field-input"
+               x-model="billingKvkNumber"
+               placeholder="12345678">
+    </div>
+</div>

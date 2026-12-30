@@ -1,0 +1,218 @@
+/* Klant-tijdlijn (tab Tijdlijn op de klantpagina).
+   Templates: customers/_partials/_tab_tijdlijn.html + _tijdlijn_lijst.html.
+   Mobile-also: één kolom, tijd links, zin rechts; geen horizontale scroll.
+   Alleen tokens; radius volgens de ladder (8px rij, 6px icoon). */
+
+.tl-body {
+  padding: var(--space-sm) 14px var(--space-md);
+}
+
+.tl-melding {
+  margin: var(--space-md) 0;
+  color: var(--color-text-light);
+}
+
+.tl-dag {
+  margin: var(--space-md) 0 var(--space-xs);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+}
+
+.tl-rijen {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tl-rij {
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  line-height: 1.5;
+}
+
+.tl-rij--misging {
+  margin: 4px 0;
+  border-color: var(--color-error);
+  background: var(--color-error-light-bg);
+}
+
+/* Ingeklapte stap: tijd, icoon, korte kop (mag over twee regels), pijltje. */
+.tl-kop {
+  display: grid;
+  grid-template-columns: 44px 22px minmax(0, 1fr) 16px;
+  gap: 10px;
+  align-items: center;
+  min-height: 36px;
+  padding: 4px var(--space-sm);
+  border-radius: var(--radius-md);
+  list-style: none;
+  cursor: pointer;
+}
+
+.tl-kop--vast {
+  cursor: default;
+}
+
+.tl-kop::-webkit-details-marker {
+  display: none;
+}
+
+summary.tl-kop:hover {
+  background: var(--color-hover-tint);
+}
+
+.tl-tijd {
+  color: var(--color-text-light);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.tl-icoon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-sm);
+  background: var(--color-background-dark);
+  color: var(--color-text-light);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.tl-icoon--misging {
+  background: var(--color-error);
+  color: var(--color-surface);
+  font-weight: 700;
+}
+
+.tl-zin {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.tl-pijl {
+  color: var(--color-text-light);
+  font-size: 11px;
+  transition: transform var(--transition-fast);
+}
+
+/* Opengeklapt: de hele zin en de inhoud onder de kop. */
+.tl-stap[open] .tl-pijl {
+  transform: rotate(180deg);
+}
+
+.tl-inhoud {
+  padding: 0 var(--space-sm) var(--space-sm) calc(44px + 22px + 20px + var(--space-sm));
+  overflow-wrap: anywhere;
+}
+
+.tl-inhoud p {
+  margin: 0 0 4px;
+}
+
+.tl-link {
+  color: var(--color-text-accent);
+}
+
+/* Weghalen van een beoordeling staat naast "Bekijk bestelling", niet erboven: het is
+   een uitzondering (de klant vergiste zich), geen dagelijkse handeling. */
+.tl-verwijder {
+  margin-left: var(--space-md);
+}
+
+.tl-producten {
+  margin: 0 0 4px;
+  padding-left: 18px;
+}
+
+.tl-paginering {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-sm);
+  margin-top: var(--space-md);
+}
+
+@media (max-width: 768px) {
+  /* Mobiel: geen tijdkolom; icoon links, kop over de volle breedte, tijd klein eronder,
+     dunne lijn tussen de stappen. Geeft lucht op 375px. */
+  .tl-body {
+    padding: var(--space-xs) 0 var(--space-md);
+  }
+
+  .tl-dag {
+    margin: var(--space-lg) var(--space-md) var(--space-xs);
+  }
+
+  .tl-rij {
+    border-radius: 0;
+    border-bottom-color: var(--color-border-light);
+  }
+
+  .tl-rij--misging {
+    margin: 6px var(--space-sm);
+    border-radius: var(--radius-md);
+    border-color: var(--color-error);
+  }
+
+  .tl-kop {
+    grid-template-columns: 26px minmax(0, 1fr) 14px;
+    grid-template-areas:
+      "icoon zin pijl"
+      "icoon tijd pijl";
+    column-gap: 12px;
+    row-gap: 2px;
+    align-items: start;
+    min-height: 44px;
+    padding: 10px var(--space-md);
+    border-radius: 0;
+  }
+
+  .tl-icoon {
+    grid-area: icoon;
+    width: 26px;
+    height: 26px;
+    margin-top: 1px;
+  }
+
+  .tl-zin {
+    grid-area: zin;
+    line-height: 1.35;
+  }
+
+  .tl-tijd {
+    grid-area: tijd;
+    font-size: 12px;
+    text-align: left;
+  }
+
+  .tl-pijl {
+    grid-area: pijl;
+    align-self: center;
+  }
+
+  /* Opengeklapt vak gebruikt de hele breedte: niet inspringen tot onder de kop. */
+  .tl-inhoud {
+    padding: 2px var(--space-md) 12px;
+    line-height: 1.45;
+  }
+
+  .tl-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .tl-verwijder {
+    display: block;
+    margin-left: 0;
+    min-height: 44px;
+  }
+
+  .tl-paginering .bo-btn {
+    min-height: 44px;
+  }
+}

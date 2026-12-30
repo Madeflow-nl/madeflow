@@ -1,0 +1,166 @@
+{% extends "emails/base_email.html" %}
+{% load i18n mail_taal %}
+{# Vaste bestelling bevestigd na de eerste betaling; kern in de mailtaal (78T014), hulpdeel "Je regelt het verder zelf" (78T015). #}
+{% block preheader %}{{ preheader }}{% endblock %}
+{% block status_banner %}
+    {% mailtaal %}
+        {% translate "Je vaste bestelling loopt" as t_banner %}
+    {% endmailtaal %}
+    {% include "emails/components/_status_banner.html" with banner_text=t_banner banner_color=success banner_tint=success_tint %}
+{% endblock %}
+{% block content %}
+    {% mailtaal %}
+        {% blocktranslate asvar t_hoi with naam=voornaam %}Hoi {{ naam }},{% endblocktranslate %}
+        {% translate "Je betaling is ontvangen en je machtiging is bevestigd." as t_ontvangen %}
+        {% if fulfilment_type == "delivery" %}
+            {% if eerste_afhaaldag %}
+                {% blocktranslate asvar t_ritme with ritme=ritme_label adres=bezorgadres_regel datum=eerste_afhaaldag %}{{ ritme }} bezorgen we je bestelling op <strong>{{ adres }}</strong>, de eerste keer op <strong>{{ datum }}</strong>.{% endblocktranslate %}
+            {% else %}
+                {% blocktranslate asvar t_ritme with ritme=ritme_label adres=bezorgadres_regel %}{{ ritme }} bezorgen we je bestelling op <strong>{{ adres }}</strong>.{% endblocktranslate %}
+            {% endif %}
+        {% else %}
+            {% if eerste_afhaaldag %}
+                {% blocktranslate asvar t_ritme with ritme=ritme_label locatie=pickup_location_name datum=eerste_afhaaldag %}{{ ritme }} ligt je bestelling voor je klaar bij <strong>{{ locatie }}</strong>, de eerste keer op <strong>{{ datum }}</strong>.{% endblocktranslate %}
+            {% else %}
+                {% blocktranslate asvar t_ritme with ritme=ritme_label locatie=pickup_location_name %}{{ ritme }} ligt je bestelling voor je klaar bij <strong>{{ locatie }}</strong>.{% endblocktranslate %}
+            {% endif %}
+        {% endif %}
+        {% blocktranslate asvar t_factuur with periode=period_label bedrag=period_total|mailbedrag:"spatie" %}Eens per maand krijg je een factuur, twee dagen daarna schrijven we het bedrag automatisch af. {{ periode }} gaat het om {{ bedrag }}. Je hoeft verder niets te doen.{% endblocktranslate %}
+        {% translate "We hebben een account voor je klaargezet. Stel hieronder een wachtwoord in, dan kun je je bestellingen en facturen zelf bekijken." as t_account %}
+    {% endmailtaal %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">{{ t_hoi }}</h2>
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ t_ontvangen }} {{ t_ritme }}</p>
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ t_factuur }}</p>
+    {% if password_url %}
+        <p style="margin: 0;
+                  font-family: {{ font_body }};
+                  font-size: 14px;
+                  line-height: 1.6;
+                  color: {{ text }}">{{ t_account }}</p>
+    {% endif %}
+{% endblock %}
+{% block cta %}
+    {% if password_url %}
+        {% mailtaal %}
+            {% translate "Stel je wachtwoord in" as t_wachtwoord %}
+        {% endmailtaal %}
+        {% include "emails/components/_cta_button.html" with cta_url=password_url cta_text=t_wachtwoord %}
+    {% endif %}
+{% endblock %}
+{% block extra_content %}
+    {% mailtaal %}
+        {% translate "Je regelt het verder zelf" as t_zelf %}
+        {% if herhalingen_url %}
+            {% blocktranslate asvar t_staat with url=herhalingen_url kleur=text_accent %}Je vaste bestelling staat in je account onder <a href="{{ url }}" style="color: {{ kleur }}">Mijn bestellingen</a>.{% endblocktranslate %}
+        {% else %}
+            {% translate "Je vaste bestelling staat in je account onder Mijn bestellingen." as t_staat %}
+        {% endif %}
+        {% translate "Aanpassen, toevoegen, pauzeren of stoppen kan altijd:" as t_kan %}
+        {% translate "Wijzig" as t_wijzig %}
+        {% translate "Sla over" as t_overslaan %}
+        {% translate "Pauzeer" as t_pauzeer %}
+        {% translate "Stoppen" as t_stoppen %}
+        {% translate "wat erin zit en wanneer." context "uitleg knop" as u_wijzig %}
+        {% translate "één keer overslaan." context "uitleg knop" as u_overslaan %}
+        {% translate "tot een datum die je kiest." context "uitleg knop" as u_pauzeer %}
+        {% translate "beëindigen." context "uitleg knop" as u_stoppen %}
+        {% blocktranslate asvar t_alt_kaart with wijzig=t_wijzig overslaan=t_overslaan pauzeer=t_pauzeer stoppen=t_stoppen %}Je vaste bestelling met de knoppen {{ wijzig }}, {{ overslaan }}, {{ pauzeer }} en {{ stoppen }}{% endblocktranslate %}
+        {% if fulfilment_type == "delivery" %}
+            {% blocktranslate asvar t_achter with knop=t_wijzig %}Achter <strong>{{ knop }}</strong> stel je ritme, dag en producten in. Wat je aanpast geldt vanaf de eerstvolgende keer. Je bezorgadres pas je aan op je gegevens-pagina.{% endblocktranslate %}
+        {% else %}
+            {% blocktranslate asvar t_achter with knop=t_wijzig %}Achter <strong>{{ knop }}</strong> stel je ritme, dag, afhaalpunt en producten in. Wat je aanpast geldt vanaf de eerstvolgende keer.{% endblocktranslate %}
+        {% endif %}
+        {% translate "Het scherm waarin je ritme, datum, afhaalpunt en producten aanpast" as t_alt_wijzigen %}
+    {% endmailtaal %}
+    <h3 style="margin: 24px 0 8px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 17px;
+               color: {{ text_accent }}">{{ t_zelf }}</h3>
+    <p style="margin: 0 0 12px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">
+        {{ t_staat }}
+        {{ t_kan }}
+    </p>
+    <ul style="margin: 0 0 12px 0;
+               padding: 0 0 0 22px;
+               font-family: {{ font_body }};
+               font-size: 14px;
+               line-height: 1.6;
+               color: {{ text }}">
+        <li style="margin: 0 0 6px 0">
+            <strong>{{ t_wijzig }}</strong>: {{ u_wijzig }}
+        </li>
+        <li style="margin: 0 0 6px 0">
+            <strong>{{ t_overslaan }}</strong>: {{ u_overslaan }}
+        </li>
+        <li style="margin: 0 0 6px 0">
+            <strong>{{ t_pauzeer }}</strong>: {{ u_pauzeer }}
+        </li>
+        <li style="margin: 0 0 6px 0">
+            <strong>{{ t_stoppen }}</strong>: {{ u_stoppen }}
+        </li>
+    </ul>
+    {% if beeld_kaart_url %}
+        <img src="{{ beeld_kaart_url }}"
+             alt="{{ t_alt_kaart }}"
+             width="560"
+             style="width: 100%;
+                    max-width: 560px;
+                    height: auto;
+                    border: 1px solid {{ border_light }};
+                    border-radius: 8px;
+                    margin: 0 0 16px 0">
+    {% endif %}
+    <p style="margin: 0 0 12px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ t_achter }}</p>
+    {% if beeld_wijzigen_url %}
+        <img src="{{ beeld_wijzigen_url }}"
+             alt="{{ t_alt_wijzigen }}"
+             width="560"
+             style="width: 100%;
+                    max-width: 560px;
+                    height: auto;
+                    border: 1px solid {{ border_light }};
+                    border-radius: 8px;
+                    margin: 0 0 16px 0">
+    {% endif %}
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 13px;
+              line-height: 1.6;
+              color: {{ text_light }}">
+        {% mailtaal %}
+            {% translate "Stop je, dan stopt de incasso vanzelf mee. Kom je er niet uit, mail ons gerust." %}
+        {% endmailtaal %}
+    </p>
+    {% include "emails/components/_contact_block.html" %}
+{% endblock %}
+{% block email_footer_reason %}
+    {% mailtaal %}
+        {% blocktranslate with bakkerij=bakkerij_naam %}Je ontvangt deze e-mail omdat je een vaste bestelling bij {{ bakkerij }} hebt bevestigd.{% endblocktranslate %}
+    {% endmailtaal %}
+{% endblock %}
+{% block email_footer_actions %}
+    {% if not password_url %}
+        {% include "emails/components/_footer_actions.html" %}
+    {% endif %}
+{% endblock %}

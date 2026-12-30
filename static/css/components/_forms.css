@@ -1,0 +1,449 @@
+/* ========================================
+   Forms component (form-group, form-label, form-input, form-select, etc.)
+
+   Moved from static/css/main.css (regels 1323-1741, sectie "13. Forms")
+   als onderdeel van PLAN_FRONTEND_GODFILES COMMIT_8d.
+
+   Globaal geladen via templates/base.html.
+   ======================================== */
+
+/* ========================================
+   13. Forms
+   ======================================== */
+
+.form-group {
+  margin-bottom: var(--space-lg);
+}
+
+.form-group:last-child {
+  margin-bottom: 0;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-lg);
+  margin-bottom: var(--space-lg);
+}
+
+.form-label {
+  display: block;
+  margin-bottom: var(--space-sm);
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+.form-label.highlight {
+  color: var(--color-text-accent);
+  font-weight: 600;
+}
+
+.form-label-sm {
+  display: block;
+  font: 400 11px var(--font-ui);
+  color: var(--color-text-light);
+  margin-bottom: 2px;
+}
+
+.highlight {
+  color: var(--color-text-accent);
+  font-weight: 600;
+}
+
+.form-input,
+.form-select,
+.form-textarea {
+  width: 100%;
+  padding: var(--space-sm) var(--space-md);
+  font-size: 1rem;
+  font-family: var(--font-ui);
+  color: var(--color-text);
+  background-color: var(--color-background-light);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  transition: var(--transition-base);
+}
+
+.form-input:focus,
+.form-select:focus,
+.form-textarea:focus {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--color-hover-tint);
+}
+
+.form-input::placeholder {
+  color: var(--color-text-light);
+}
+
+.form-input.is-error {
+  border-color: var(--color-error);
+}
+
+/* Tenant-styled checkboxen + radios (custom render met duidelijke border + accent-vink).
+   Toggles (.toggle, .qvp-toggle, .cat-toggle, .wm-toggle, .bo-file-input) verbergen hun
+   native input met position:absolute + opacity:0 — daar heeft deze styling geen visueel effect. */
+input[type="checkbox"],
+input[type="radio"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--color-border);
+  background: var(--color-background-light);
+  cursor: pointer;
+  vertical-align: middle;
+  position: relative;
+  margin: 0 6px 0 0;
+  flex-shrink: 0;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+input[type="checkbox"] { border-radius: var(--radius-sm); }
+input[type="radio"] { border-radius: 50%; }
+input[type="checkbox"]:checked,
+input[type="radio"]:checked {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+input[type="checkbox"]:checked::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 1px;
+  width: 5px;
+  height: 10px;
+  border: solid var(--color-text-button, #fff);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+input[type="radio"]:checked::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-text-button, #fff);
+}
+input[type="checkbox"]:focus-visible,
+input[type="radio"]:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* File-upload knop fallback: tenant-kleur op native ::file-selector-button (voor inputs zonder wrap) */
+.form-input[type="file"] {
+  padding: 4px 8px;
+  cursor: pointer;
+  line-height: 1.4;
+}
+.form-input[type="file"]::file-selector-button {
+  padding: 6px 14px;
+  margin-right: 12px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--color-accent);
+  color: var(--color-text-button, #fff);
+  font: 500 12px var(--font-ui);
+  cursor: pointer;
+  transition: opacity 150ms ease;
+}
+.form-input[type="file"]::file-selector-button:hover {
+  opacity: 0.9;
+}
+
+/* Wrap-label voor file-upload met geforceerde Nederlandse tekst (verbergt native input + filename).
+   Look-and-feel als .form-input: border, padding, radius — past in het rij-grid van form-velden. */
+.bo-file-input {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  padding: 6px 8px 6px 6px;
+  background: var(--color-background-light);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  width: 100%;
+  position: relative;
+  box-sizing: border-box;
+}
+.bo-file-input:focus-within {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--color-hover-tint);
+}
+.bo-file-input input[type="file"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.bo-file-input__btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 6px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--color-accent);
+  color: var(--color-text-button, #fff);
+  font: 500 12px var(--font-ui);
+  cursor: pointer;
+  transition: opacity 150ms ease;
+  white-space: nowrap;
+}
+.bo-file-input:hover .bo-file-input__btn { opacity: 0.9; }
+.bo-file-input__preview {
+  margin-left: auto;
+  max-height: 32px;
+  max-width: 64px;
+  border-radius: var(--radius-xs);
+  object-fit: cover;
+  flex-shrink: 0;
+}
+.bo-file-input__name {
+  font-size: 12px;
+  color: var(--color-text-light);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+
+/* Draai-balk onder de foto-preview (niveau 1, familie B). */
+.rotate-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0;
+}
+.rotate-bar__label {
+  font-size: 12px;
+  color: var(--color-text-light);
+}
+
+.form-textarea {
+  resize: vertical;
+  min-height: 60px;
+}
+
+select.form-input {
+  cursor: pointer;
+}
+
+.form-input:disabled,
+.form-textarea:disabled {
+  background: var(--color-background-dark);
+  color: var(--color-text-light);
+  cursor: not-allowed;
+  border-color: var(--color-border-light);
+}
+
+.form-input[readonly] {
+  background: var(--color-background-dark);
+  cursor: default;
+}
+
+.form-checkbox {
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+  accent-color: var(--color-accent);
+}
+
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-size: 1rem;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.form-hint-list {
+  padding-left: var(--space-lg);
+  margin: var(--space-xs) 0 var(--space-md);
+}
+
+.form-hint-list li {
+  margin-bottom: var(--space-xs);
+}
+
+.form-actions {
+  display: flex;
+  gap: var(--space-md);
+  margin-top: var(--space-lg);
+}
+
+.form-errors {
+  background: var(--color-background-light);
+  border: 1px solid var(--color-error);
+  border-radius: var(--radius-md);
+  padding: var(--space-md);
+  margin-bottom: var(--space-md);
+}
+
+.errorlist {
+  color: var(--color-error);
+  font-size: 0.875rem;
+  margin-top: var(--space-xs);
+  list-style: none;
+  padding: 0;
+}
+
+/* Customer search autocomplete */
+.customer-search-wrapper {
+  position: relative;
+}
+
+.customer-search-input {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: 1rem;
+}
+
+.customer-search-results {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: var(--color-background-light);
+  border: 1px solid var(--color-border);
+  border-top: none;
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  max-height: 250px;
+  overflow-y: auto;
+  z-index: 100;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.search-result-item {
+  padding: 0.75rem;
+  cursor: pointer;
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.search-result-item:last-child {
+  border-bottom: none;
+}
+
+.search-result-item:hover {
+  background: var(--color-background-dark);
+}
+
+.search-result-item strong {
+  display: block;
+  color: var(--color-text);
+}
+
+.search-result-email,
+.search-result-phone {
+  font-size: 0.85rem;
+  color: var(--color-text-light);
+  margin-right: var(--space-sm);
+}
+
+.search-no-results {
+  padding: 0.75rem;
+  color: var(--color-text-light);
+  font-style: italic;
+}
+
+.selected-customer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem;
+  background: var(--color-background-dark);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-sm);
+  margin-top: var(--space-sm);
+}
+
+.selected-customer-info strong {
+  display: block;
+  color: var(--color-text);
+}
+
+.selected-customer-info span {
+  font-size: 0.85rem;
+  color: var(--color-text-light);
+}
+
+/* Spec-conforme formulieren (spec 5.9) */
+.form-label-spec {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--color-text-light);
+  font-weight: 600;
+  margin-bottom: 6px;
+  display: block;
+  font-family: var(--font-ui);
+}
+
+.form-input-spec,
+.form-select-spec {
+  height: 40px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  padding: 0 12px;
+  font-size: 13px;
+  font-family: var(--font-ui);
+  background: var(--color-background-light);
+  color: var(--color-text);
+  width: 100%;
+}
+
+.form-input-spec:focus,
+.form-select-spec:focus {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--color-accent-light);
+}
+
+.form-row-spec {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+
+/* Periode-selector (spec 5.10) */
+.period-group {
+  display: flex;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  overflow: hidden;
+  width: fit-content;
+}
+
+.period-btn {
+  padding: 7px 14px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--color-background-light);
+  color: var(--color-text-light);
+  border: none;
+  border-right: 1px solid var(--color-border);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.period-btn:last-child {
+  border-right: none;
+}
+
+.period-btn:hover {
+  background: var(--color-background-dark);
+  color: var(--color-text);
+}
+
+.period-btn.active {
+  background: var(--color-accent);
+  color: var(--color-text-button);
+}

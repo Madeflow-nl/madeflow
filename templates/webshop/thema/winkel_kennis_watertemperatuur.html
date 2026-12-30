@@ -1,0 +1,221 @@
+{% extends basis|default:"webshop/thema/base.html" %}
+{% load static %}
+{% comment %}
+Rekenhulp watertemperatuur (docs/features/winkelpaginas.md, "Rekenhulp watertemperatuur").
+GET-formulier: rekent zonder JavaScript; rekenhulp.js rekent live mee met dezelfde regel.
+{% endcomment %}
+{% block extra_head %}
+    <link rel="stylesheet"
+          href="{% static 'css/webshop/winkel.css' %}?v={{ static_version }}">
+    <link rel="stylesheet"
+          href="{% static 'css/webshop/rekenhulp.css' %}?v={{ static_version }}">
+    <script type="application/ld+json">{{ jsonld|safe }}</script>
+{% endblock %}
+{% block content %}
+    <div class="wrap kennis rh">
+        <nav class="kruimel" aria-label="Kruimelpad">
+            <ol>
+                <li>
+                    <a href="{% url 'shop-home' %}">{{ tenant_name }}</a>
+                </li>
+                <li>
+                    <a href="{% url 'shop-winkel' %}">Winkel</a>
+                </li>
+                <li aria-current="page">Watertemperatuur</li>
+            </ol>
+        </nav>
+        <article>
+            <span class="rh__eyebrow">Rekenhulp</span>
+            <h1>Hoe warm moet het water in je deeg?</h1>
+            <p class="kennis__intro">
+                Een desemdeeg wil na het kneden rond 24 °C zijn. Je meel, je keuken en het kneden bepalen mee hoe warm het wordt. Het water is het enige dat je makkelijk kunt sturen: vul in wat je meet en je ziet hoe warm het water moet zijn.
+            </p>
+            <form method="get"
+                  class="rh__kaart"
+                  data-rekenhulp
+                  data-wrijving-hand="{{ kneden.hand.1 }}"
+                  data-wrijving-machine="{{ kneden.machine.1 }}">
+                <div class="rh__velden">
+                    <div class="rh__veld">
+                        <label class="rh__label" for="rh-meel">Temperatuur van je meel</label>
+                        <div class="rh__invoer">
+                            <input id="rh-meel"
+                                   name="meel"
+                                   type="number"
+                                   inputmode="decimal"
+                                   step="0.5"
+                                   required
+                                   value="{{ invoer.meel|default_if_none:'' }}">
+                            <span>°C</span>
+                        </div>
+                        <small class="rh__hint">Steek een thermometer in de zak.</small>
+                    </div>
+                    <div class="rh__veld">
+                        <label class="rh__label" for="rh-ruimte">Temperatuur van je keuken</label>
+                        <div class="rh__invoer">
+                            <input id="rh-ruimte"
+                                   name="ruimte"
+                                   type="number"
+                                   inputmode="decimal"
+                                   step="0.5"
+                                   value="{{ invoer.ruimte }}">
+                            <span>°C</span>
+                        </div>
+                        <small class="rh__hint">Waar je kneedt, niet bij de kachel.</small>
+                    </div>
+                    <div class="rh__veld">
+                        <label class="rh__label" for="rh-deeg">Gewenste deegtemperatuur</label>
+                        <div class="rh__invoer">
+                            <input id="rh-deeg"
+                                   name="deeg"
+                                   type="number"
+                                   inputmode="decimal"
+                                   step="0.5"
+                                   value="{{ invoer.deeg }}">
+                            <span>°C</span>
+                        </div>
+                        <small class="rh__hint">24 °C voor desembrood. Laat staan als je twijfelt.</small>
+                    </div>
+                </div>
+                <hr class="rh__scheiding">
+                <details class="rh__meer"
+                         {% if invoer.kneden != "hand" or invoer.desem is not None %}open{% endif %}>
+                    <summary>Kneden en desem</summary>
+                    <fieldset class="rh__kneden">
+                        <legend>Hoe kneed je?</legend>
+                        <label class="rh__radio">
+                            <input type="radio"
+                                   name="kneden"
+                                   value="hand"
+                                   {% if invoer.kneden == "hand" %}checked{% endif %}>
+                            Met de hand <small>± {{ kneden.hand.1 }} °C wrijving</small>
+                        </label>
+                        <label class="rh__radio">
+                            <input type="radio"
+                                   name="kneden"
+                                   value="machine"
+                                   {% if invoer.kneden == "machine" %}checked{% endif %}>
+                            Met een machine <small>± {{ kneden.machine.1 }} °C</small>
+                        </label>
+                        <label class="rh__radio">
+                            <input type="radio"
+                                   name="kneden"
+                                   value="eigen"
+                                   {% if invoer.kneden == "eigen" %}checked{% endif %}>
+                            Eigen wrijving
+                        </label>
+                        <div class="rh__invoer rh__invoer--klein">
+                            <input id="rh-wrijving"
+                                   name="wrijving"
+                                   type="number"
+                                   inputmode="decimal"
+                                   step="0.5"
+                                   aria-label="Eigen wrijving in graden"
+                                   value="{% if invoer.kneden == 'eigen' %}{{ invoer.wrijving }}{% endif %}">
+                            <span>°C</span>
+                        </div>
+                    </fieldset>
+                    <div class="rh__velden">
+                        <div class="rh__veld">
+                            <label class="rh__label" for="rh-desem">Temperatuur van je desem of voordeeg</label>
+                            <div class="rh__invoer">
+                                <input id="rh-desem"
+                                       name="desem"
+                                       type="number"
+                                       inputmode="decimal"
+                                       step="0.5"
+                                       value="{{ invoer.desem|default_if_none:'' }}">
+                                <span>°C</span>
+                            </div>
+                            <small class="rh__hint">Leeg laten als je geen desem gebruikt.</small>
+                        </div>
+                        <div class="rh__veld">
+                            <label class="rh__label" for="rh-aandeel">Hoeveel desem, op het meel</label>
+                            <div class="rh__invoer">
+                                <input id="rh-aandeel"
+                                       name="aandeel"
+                                       type="number"
+                                       inputmode="decimal"
+                                       step="1"
+                                       value="{% if invoer.aandeel %}{{ invoer.aandeel|floatformat:'-1' }}{% endif %}">
+                                <span>%</span>
+                            </div>
+                            <small class="rh__hint">400 g voordeeg op 1.600 g meel is 25 %.</small>
+                        </div>
+                    </div>
+                </details>
+                <button type="submit" class="rh__knop">Reken uit</button>
+                <div class="rh__tegel{% if not invoer.uitkomst or invoer.uitkomst.te_koud %} rh__tegel--leeg{% endif %}"
+                     aria-live="polite"
+                     data-rekenhulp-uitkomst>
+                    <span class="rh__tegel-label">Watertemperatuur</span>
+                    {% if invoer.uitkomst and not invoer.uitkomst.te_koud %}
+                        <span class="rh__getal">{{ invoer.uitkomst.water }} °C</span>
+                        <p class="rh__tegel-sub">
+                            Zo komt je deeg uit op <strong>{{ invoer.deeg|floatformat:"-1" }} °C</strong>.
+                        </p>
+                    {% else %}
+                        <span class="rh__getal">... °C</span>
+                        <p class="rh__tegel-sub">Vul de temperatuur van je meel in.</p>
+                    {% endif %}
+                </div>
+                <div class="rh__meldingen" data-rekenhulp-meldingen>
+                    {% for melding in invoer.uitkomst.meldingen %}<p class="rh__melding">{{ melding }}</p>{% endfor %}
+                </div>
+            </form>
+            <section class="rh__uitleg">
+                <h2>De regel</h2>
+                <p class="rh__formule">water = 3 × deegtemperatuur − meel − keuken − wrijving</p>
+                <p>
+                    Drie dingen bepalen hoe warm je deeg wordt: het meel, het water en de ruimte, elk ongeveer even zwaar. Daarbij komt de warmte van het kneden, de wrijving. Wil je deeg op 24 °C, dan moeten die samen 3 × 24 = 72 graden halen. Meel van 13 °C in een keuken van 20 °C, met de hand gekneed: 72 − 13 − 20 − 2 = 37 °C water.
+                </p>
+                <p>
+                    Gebruik je een desem of voordeeg, dan telt die mee naar hoeveel je ervan gebruikt: is hij kouder dan je deeg, dan moet het water dat goedmaken. Reken erbij: (deegtemperatuur − desem) × zijn aandeel op het meel.
+                </p>
+                <h2>Waarom 24 °C</h2>
+                <p>
+                    Bij 24 °C werken de gist en de melkzuurbacteriën in je desem in balans: het deeg rijst op tijd en krijgt een milde, volle smaak. Kouder gaat traag en wordt zuurder van smaak, warmer gaat snel en is lastig bij te houden.
+                </p>
+                <h2>Je eigen wrijving</h2>
+                <p>
+                    Elke manier van kneden geeft andere warmte. Wil je het precies weten: maak een deeg zonder desem, noteer de temperatuur van meel, keuken en water, en meet het deeg direct na het kneden. Jouw wrijving is dan 3 × deeg − meel − keuken − water. Vul hem in bij Eigen wrijving.
+                </p>
+                <h2>Voorbeelden</h2>
+                <p>Bij een deeg van 24 °C, een keuken van 20 °C en met de hand gekneed:</p>
+                <table class="vgl rh__voorbeelden">
+                    <thead>
+                        <tr>
+                            <th scope="col">Meel</th>
+                            <th scope="col">Water</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for meel, water in voorbeelden %}
+                            <tr>
+                                <td>{{ meel }} °C</td>
+                                <td>{{ water }} °C</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% if recepten %}
+                    <h2>Hiermee bakken</h2>
+                    <ul class="recepten">
+                        {% for recept in recepten %}
+                            <li>
+                                <a href="{% url 'shop-winkel-product' recept.slug %}">{{ recept.name }}</a>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+                <p class="rh__bron">
+                    Methode: de gewenste deegtemperatuur, zoals bakkers die gebruiken (King Arthur Baking, "Dough temperature"; Wordloaf, "Desired dough temperature").
+                </p>
+            </section>
+        </article>
+    </div>
+{% endblock content %}
+{% block extra_scripts %}
+    <script src="{% static 'js/webshop/rekenhulp.js' %}?v={{ static_version }}"
+            defer></script>
+{% endblock %}

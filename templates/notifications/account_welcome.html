@@ -1,0 +1,354 @@
+{% extends "emails/base_email.html" %}
+{% load i18n mail_taal %}
+{# Bevat een wachtwoord-set-link: geen e-mailvoorkeuren-/afmeld-knop (footer-matrix). #}
+{% block email_footer_actions %}{% endblock %}
+{% block email_footer_reason %}
+    {% if is_signup %}
+        {% mailtaal %}
+            {% blocktranslate trimmed with bakkerij=bakkerij_naam %}
+                Je ontvangt deze e-mail omdat er bij {{ bakkerij }} een account is aangevraagd
+                voor dit e-mailadres.
+            {% endblocktranslate %}
+        {% endmailtaal %}
+    {% else %}
+        {{ block.super }}
+    {% endif %}
+{% endblock %}
+{% block preheader %}{{ preheader|default:"Stel je wachtwoord in om te beginnen" }}{% endblock %}
+{% block content %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">
+        {% mailtaal %}
+            {% if voornaam %}
+                {% blocktranslate with naam=voornaam %}Hoi {{ naam }},{% endblocktranslate %}
+            {% else %}
+                {% translate "Hoi," %}
+            {% endif %}
+        {% endmailtaal %}
+    </h2>
+    {% if is_migration %}
+        <p style="margin: 0 0 16px 0;
+                  font-family: {{ font_body }};
+                  font-size: 14px;
+                  line-height: 1.6;
+                  color: {{ text }}">
+            {% mailtaal %}
+                {% blocktranslate trimmed with bakkerij=bakkerij_naam %}
+                    Goed nieuws: {{ bakkerij }} werkt vanaf nu met een gloednieuw bestelsysteem.
+                    Omdat je al klant bij ons bent, hebben we alvast een account voor je klaargezet.
+                {% endblocktranslate %}
+            {% endmailtaal %}
+        </p>
+    {% elif is_signup %}
+        <p style="margin: 0 0 16px 0;
+                  font-family: {{ font_body }};
+                  font-size: 14px;
+                  line-height: 1.6;
+                  color: {{ text }}">
+            {% mailtaal %}
+                {% translate "Leuk dat je erbij bent!" %}
+            {% endmailtaal %}
+        </p>
+        <p style="margin: 0 0 16px 0;
+                  font-family: {{ font_body }};
+                  font-size: 14px;
+                  line-height: 1.6;
+                  color: {{ text }}">
+            {% mailtaal %}
+                {% blocktranslate trimmed with bakkerij=bakkerij_naam %}
+                    Je hebt bij {{ bakkerij }} een account aangevraagd. Klik op de knop hieronder
+                    om je account aan te maken.
+                {% endblocktranslate %}
+            {% endmailtaal %}
+        </p>
+        <p style="margin: 0 0 16px 0;
+                  font-family: {{ font_body }};
+                  font-size: 14px;
+                  line-height: 1.6;
+                  color: {{ text }}">
+            {% mailtaal %}
+                {% translate "Heb je dit niet zelf gedaan? Dan hoef je niets te doen!" %}
+            {% endmailtaal %}
+        </p>
+    {% elif is_invite %}
+        <p style="margin: 0 0 16px 0;
+                  font-family: {{ font_body }};
+                  font-size: 14px;
+                  line-height: 1.6;
+                  color: {{ text }}">
+            {% mailtaal %}
+                {% blocktranslate trimmed with bakkerij=bakkerij_naam %}
+                    Leuk dat je erbij bent! Je hebt bij {{ bakkerij }} een account aangevraagd.
+                    Nog een stap: kies hieronder je wachtwoord, dan staat je account klaar.
+                    Heb je dit niet zelf gedaan? Dan hoef je niets te doen, zonder deze link
+                    gebeurt er niets.
+                {% endblocktranslate %}
+            {% endmailtaal %}
+        </p>
+    {% else %}
+        <p style="margin: 0 0 16px 0;
+                  font-family: {{ font_body }};
+                  font-size: 14px;
+                  line-height: 1.6;
+                  color: {{ text }}">
+            {% mailtaal %}
+                {% blocktranslate trimmed with bakkerij=bakkerij_naam %}
+                    Leuk dat je erbij bent! Er is een account voor je aangemaakt bij {{ bakkerij }}.
+                    Hiermee kun je eenvoudig bestellen via onze webshop.
+                {% endblocktranslate %}
+            {% endmailtaal %}
+        </p>
+    {% endif %}
+    {% if not is_invite and not is_signup %}
+        <!-- Account details -->
+        <table role="presentation"
+               width="100%"
+               cellspacing="0"
+               cellpadding="0"
+               border="0"
+               style="margin: 0 0 24px 0;
+                      border: 1px solid {{ border_light }};
+                      border-radius: 8px">
+            <tr>
+                <td style="padding: 16px 20px;">
+                    <p style="margin: 0 0 12px 0;
+                              font-family: {{ font_body }};
+                              font-size: 14px;
+                              font-weight: 600;
+                              color: {{ text_accent }}">
+                        {% mailtaal %}
+                            {% translate "Je accountgegevens" %}
+                        {% endmailtaal %}
+                    </p>
+                    <table role="presentation"
+                           cellspacing="0"
+                           cellpadding="0"
+                           border="0"
+                           style="width: 100%">
+                        <tr>
+                            <td style="padding: 4px 0;
+                                       font-family: {{ font_body }};
+                                       font-size: 14px;
+                                       color: {{ text_light }};
+                                       width: 140px">
+                                {% mailtaal %}
+                                    {% translate "Inloggen met" %}
+                                {% endmailtaal %}
+                            </td>
+                            <td style="padding: 4px 0;
+                                       font-family: {{ font_body }};
+                                       font-size: 14px;
+                                       font-weight: 600;
+                                       color: {{ text }}">{{ login_email }}</td>
+                        </tr>
+                        {% if login_url %}
+                            <tr>
+                                <td style="padding: 4px 0;
+                                           font-family: {{ font_body }};
+                                           font-size: 14px;
+                                           color: {{ text_light }};
+                                           width: 140px">
+                                    {% mailtaal %}
+                                        {% translate "Inlogpagina" %}
+                                    {% endmailtaal %}
+                                </td>
+                                <td style="padding: 4px 0; font-family: {{ font_body }}; font-size: 14px">
+                                    <a href="{{ login_url }}"
+                                       style="color: {{ accent }};
+                                              text-decoration: underline;
+                                              font-weight: 600">{{ login_url_display }}</a>
+                                </td>
+                            </tr>
+                        {% endif %}
+                        {% if price_category %}
+                            <tr>
+                                <td style="padding: 4px 0;
+                                           font-family: {{ font_body }};
+                                           font-size: 14px;
+                                           color: {{ text_light }};
+                                           width: 140px">
+                                    {% mailtaal %}
+                                        {% translate "Prijscategorie" %}
+                                    {% endmailtaal %}
+                                </td>
+                                <td style="padding: 4px 0;
+                                           font-family: {{ font_body }};
+                                           font-size: 14px;
+                                           color: {{ text }}">{{ price_category }}</td>
+                            </tr>
+                        {% endif %}
+                        {% if allows_on_account %}
+                            <tr>
+                                <td style="padding: 4px 0;
+                                           font-family: {{ font_body }};
+                                           font-size: 14px;
+                                           color: {{ text_light }};
+                                           width: 140px">
+                                    {% mailtaal %}
+                                        {% translate "Betaling" %}
+                                    {% endmailtaal %}
+                                </td>
+                                <td style="padding: 4px 0;
+                                           font-family: {{ font_body }};
+                                           font-size: 14px;
+                                           color: {{ text }}">
+                                    {% mailtaal %}
+                                        {% blocktranslate trimmed count dagen=payment_term_days|default:0|add:0 %}
+                                            Op rekening, {{ dagen }} dag betaaltermijn
+                                        {% plural %}
+                                            Op rekening, {{ dagen }} dagen betaaltermijn
+                                        {% endblocktranslate %}
+                                    {% endmailtaal %}
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </table>
+                </td>
+            </tr>
+        </table>
+    {% endif %}
+    {% if not is_signup %}
+        <p style="margin: 0 0 24px 0;
+                  font-family: {{ font_body }};
+                  font-size: 14px;
+                  line-height: 1.6;
+                  color: {{ text }}">
+            {% mailtaal %}
+                {% if is_invite %}
+                    {% blocktranslate trimmed %}
+                        Zodra je account klaarstaat kun je je bestelgeschiedenis terugzien, een eerdere
+                        bestelling met een klik herhalen en een herinnering instellen op je vaste dag.
+                    {% endblocktranslate %}
+                {% else %}
+                    {% blocktranslate trimmed %}
+                        Klik op de knop hieronder om je wachtwoord in te stellen. Daarna kun je inloggen
+                        via de knop "Inloggen" rechtsboven op de webshop.
+                    {% endblocktranslate %}
+                {% endif %}
+            {% endmailtaal %}
+        </p>
+    {% endif %}
+{% endblock %}
+{% block cta %}
+    {% mailtaal %}
+        {% translate "Wachtwoord instellen" as t_instellen %}
+    {% endmailtaal %}
+    {% include "emails/components/_cta_button.html" with cta_url=password_set_url cta_text=cta_text|default:t_instellen %}
+{% endblock %}
+{% block extra_content %}
+    {% if not is_invite and not is_signup %}
+        <!-- Wat kun je met je account -->
+        <table role="presentation"
+               width="100%"
+               cellspacing="0"
+               cellpadding="0"
+               border="0"
+               style="margin: 0 0 24px 0;
+                      border: 1px solid {{ border_light }};
+                      border-radius: 8px">
+            <tr>
+                <td style="padding: 16px 20px;">
+                    <p style="margin: 0 0 12px 0;
+                              font-family: {{ font_body }};
+                              font-size: 14px;
+                              font-weight: 600;
+                              color: {{ text_accent }}">
+                        {% mailtaal %}
+                            {% translate "Wat kun je met je account?" %}
+                        {% endmailtaal %}
+                    </p>
+                    <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                        {% for regel in account_voordelen %}
+                            <tr>
+                                <td style="padding: 3px 0;
+                                           font-family: {{ font_body }};
+                                           font-size: 14px;
+                                           line-height: 1.5;
+                                           color: {{ text }}">&#x2713;&ensp;{{ regel }}</td>
+                            </tr>
+                        {% endfor %}
+                    </table>
+                </td>
+            </tr>
+        </table>
+    {% endif %}
+    {% if is_migration and webshop_url %}
+        <table role="presentation"
+               width="100%"
+               cellspacing="0"
+               cellpadding="0"
+               border="0"
+               style="margin: 0 0 24px 0;
+                      border: 1px solid {{ border_light }};
+                      border-radius: 8px">
+            <tr>
+                <td style="padding: 16px 20px;">
+                    <p style="margin: 0 0 8px 0;
+                              font-family: {{ font_body }};
+                              font-size: 14px;
+                              font-weight: 600;
+                              color: {{ text_accent }}">
+                        {% mailtaal %}
+                            {% translate "Wat verandert er?" %}
+                        {% endmailtaal %}
+                    </p>
+                    <p style="margin: 0;
+                              font-family: {{ font_body }};
+                              font-size: 14px;
+                              line-height: 1.6;
+                              color: {{ text }}">
+                        {% mailtaal %}
+                            {% translate "Je kunt voortaan bestellen via onze nieuwe webshop:" %}
+                        {% endmailtaal %}
+                        <a href="{{ webshop_url }}"
+                           style="color: {{ accent }};
+                                  text-decoration: underline;
+                                  font-weight: 600">{{ webshop_url }}</a>.
+                        {% mailtaal %}
+                            {% translate "Je bestelgeschiedenis en facturen vind je daar ook terug." %}
+                        {% endmailtaal %}
+                    </p>
+                </td>
+            </tr>
+        </table>
+    {% endif %}
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 13px;
+              line-height: 1.5;
+              color: {{ text_light }}">
+        {% if is_signup %}
+            {% mailtaal %}
+                {% blocktranslate trimmed with uren=token_expiry_hours %}
+                    Deze link is {{ uren }} uur geldig. Is hij verlopen, vraag dan
+                    een nieuwe aan op
+                {% endblocktranslate %}
+            {% endmailtaal %}
+            <a href="{{ signup_url }}"
+               style="color: {{ accent }};
+                      text-decoration: underline">{{ signup_url_display }}</a>.
+        {% elif is_invite %}
+            {% mailtaal %}
+                {% blocktranslate trimmed with uren=token_expiry_hours %}
+                    Deze link is {{ uren }} uur geldig. Is hij verlopen, vraag dan een
+                    nieuwe aan op de bevestigingspagina van je bestelling; die link staat in je
+                    bestelbevestiging.
+                {% endblocktranslate %}
+            {% endmailtaal %}
+        {% else %}
+            {% mailtaal %}
+                {% blocktranslate trimmed with uren=token_expiry_hours %}
+                    Deze link is {{ uren }} uur geldig. Daarna kun je via
+                    "Wachtwoord vergeten" op de webshop een nieuwe link aanvragen.
+                {% endblocktranslate %}
+            {% endmailtaal %}
+        {% endif %}
+    </p>
+    {% mailtaal %}
+        {% translate "Vragen? We helpen je graag!" as t_contact %}
+    {% endmailtaal %}
+    {% include "emails/components/_contact_block.html" with contact_header=t_contact %}
+{% endblock %}

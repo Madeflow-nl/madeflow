@@ -1,0 +1,316 @@
+{% load i18n %}
+{% translate "Ma" context "weekdag kort" as t_ma %}{% translate "Di" context "weekdag kort" as t_di %}{% translate "Wo" context "weekdag kort" as t_wo %}{% translate "Do" context "weekdag kort" as t_do %}{% translate "Vr" context "weekdag kort" as t_vr %}{% translate "Za" context "weekdag kort" as t_za %}{% translate "Zo" context "weekdag kort" as t_zo %}
+{% blocktranslate asvar t_limiet_parent with aantal="%(aantal)s" %}Limiet: overgenomen van parent ({{ aantal }}/dag){% endblocktranslate %}
+<!-- Card 6: Beschikbaarheid -->
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">{% translate "Beschikbaarheid" %}</h2>
+    </div>
+    <div class="card-body">
+        <div class="connected-btn-group pf-mb-12">
+            <button type="button"
+                    class="connected-btn-group__btn"
+                    :class="{ 'is-active': availabilityMode === 'always' }"
+                    @click="setAvailabilityMode('always')">{% translate "Altijd" %}</button>
+            <button type="button"
+                    class="connected-btn-group__btn"
+                    :class="{ 'is-active': availabilityMode === 'days' }"
+                    @click="setAvailabilityMode('days')">{% translate "Bepaalde dagen" %}</button>
+            <button type="button"
+                    class="connected-btn-group__btn"
+                    :class="{ 'is-active': availabilityMode === 'season' }"
+                    @click="setAvailabilityMode('season')">{% translate "Seizoensartikel" %}</button>
+        </div>
+        <!-- Weekdag-pills (days + season+days) -->
+        <div x-show="availabilityMode === 'days' || (availabilityMode === 'season' && seasonDaysEnabled)"
+             x-cloak
+             class="pf-allergen-pills pf-day-pills pf-mb-12">
+            <template x-for="d in [{n:1,l:'{{ t_ma|escapejs }}'},{n:2,l:'{{ t_di|escapejs }}'},{n:3,l:'{{ t_wo|escapejs }}'},{n:4,l:'{{ t_do|escapejs }}'},{n:5,l:'{{ t_vr|escapejs }}'},{n:6,l:'{{ t_za|escapejs }}'},{n:7,l:'{{ t_zo|escapejs }}'}]"
+                      :key="d.n">
+                <button type="button"
+                        class="pf-allergen-pill"
+                        :class="{ 'is-selected': product.available_days.indexOf(d.n) !== -1 }"
+                        @click="toggleDay(d.n)"
+                        x-text="d.l"></button>
+            </template>
+        </div>
+        <!-- Seizoensvelden -->
+        <template x-if="availabilityMode === 'season'">
+            <div>
+                <div class="form-row pf-mb-8">
+                    <div class="form-group">
+                        <label class="form-label">{% translate "Beschikbaar vanaf" %}</label>
+                        <input type="date" class="form-input" x-model="product.available_from">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">{% translate "Beschikbaar tot en met" %}</label>
+                        <input type="date" class="form-input" x-model="product.available_until">
+                    </div>
+                </div>
+                <div class="pf-setting-row">
+                    <div>
+                        <span class="pf-setting-label">{% translate "Alleen op bepaalde dagen" %}</span>
+                        <span class="pf-setting-hint">{% translate "Beperk tot gekozen weekdagen binnen de periode." %}</span>
+                    </div>
+                    <button type="button"
+                            class="qvp-toggle"
+                            :class="{ 'is-on': seasonDaysEnabled }"
+                            aria-label="{% translate "Alleen op bepaalde dagen" %}"
+                            @click="seasonDaysEnabled = !seasonDaysEnabled">
+                        <span class="qvp-toggle-track">
+                            <span class="qvp-toggle-thumb"></span>
+                        </span>
+                    </button>
+                </div>
+                <!-- Schakelaar 1: verberg buiten de beschikbare periode -->
+                <div class="pf-setting-row">
+                    <div>
+                        <span class="pf-setting-label">{% translate "Verberg buiten de beschikbare periode" %}</span>
+                        <span class="pf-setting-hint">{% translate "Uit (standaard): het product blijft het hele jaar in de winkel staan, buiten zijn periode grijs met een badge. Aan: het product is alleen tijdens zijn beschikbare periode in de winkel te zien." %}</span>
+                    </div>
+                    <button type="button"
+                            class="qvp-toggle"
+                            :class="{ 'is-on': product.hide_outside_availability }"
+                            aria-label="{% translate "Verberg buiten de beschikbare periode" %}"
+                            @click="product.hide_outside_availability = !product.hide_outside_availability">
+                        <span class="qvp-toggle-track">
+                            <span class="qvp-toggle-thumb"></span>
+                        </span>
+                    </button>
+                </div>
+            </div>
+        </template>
+        <!-- Statusregel -->
+        <div class="pf-avail-status">
+            <span class="pf-avail-dot"
+                  :style="'width:7px;height:7px;border-radius:6px;display:inline-block;background:' + (availabilityMode === 'always' ? 'var(--color-success)' : 'var(--color-warning)')"></span>
+            <span x-text="availabilityStatusText"></span>
+        </div>
+        <!-- Limieten (alleen parent/standalone) -->
+        <template x-if="!product.parent">
+            <div class="pf-avail-section">
+                <div class="pf-subsection-title pf-mb-4">{% translate "Limieten" %}</div>
+                <span class="form-hint pf-hint-block pf-mb-10">{% translate "Stel in hoeveel je van dit product maximaal verkoopt. Je kunt limieten combineren; de strengste bepaalt wat de klant nog kan bestellen." %}</span>
+                <div class="pf-setting-row">
+                    <div>
+                        <span class="pf-setting-label">{% translate "Beperk het aantal per dag" %}</span>
+                        <span class="pf-setting-hint">{% translate "Elke dag begint de teller opnieuw." %}</span>
+                    </div>
+                    <button type="button"
+                            class="qvp-toggle"
+                            :class="{ 'is-on': hasDailyCapacity }"
+                            aria-label="{% translate "Beperk het aantal per dag" %}"
+                            @click="toggleDailyCapacity()">
+                        <span class="qvp-toggle-track">
+                            <span class="qvp-toggle-thumb"></span>
+                        </span>
+                    </button>
+                </div>
+                <div x-show="hasDailyCapacity" x-cloak>
+                    <div class="form-row pf-mb-8">
+                        <div class="form-group">
+                            <label class="form-label">{% translate "Maximaal per dag" %}</label>
+                            <input type="number"
+                                   class="form-input"
+                                   x-model.number="product.daily_capacity"
+                                   min="1"
+                                   placeholder="{% translate "bijv. 20" %}">
+                        </div>
+                        <div class="form-group" data-error-field="low_stock_threshold">
+                            <label class="form-label">{% translate "'Bijna op' vanaf" %}</label>
+                            <input type="number"
+                                   class="form-input"
+                                   :class="{ 'is-error': errors.low_stock_threshold }"
+                                   x-model.number="product.low_stock_threshold"
+                                   min="1"
+                                   placeholder="3">
+                            <span class="form-error"
+                                  x-show="errors.low_stock_threshold"
+                                  x-text="errorText('low_stock_threshold')"></span>
+                        </div>
+                    </div>
+                    <span class="form-hint">{% translate "Als de limiet bereikt is voor een ophaaldag, kunnen klanten dit product niet meer bestellen." %}</span>
+                </div>
+                <!-- Wekelijkse limiet -->
+                <div class="pf-limit-group">
+                    <div class="pf-setting-row">
+                        <div>
+                            <span class="pf-setting-label">{% translate "Beperk het aantal per week" %}</span>
+                            <span class="pf-setting-hint">{% translate "Maandag tot en met zondag, over alle ophaaldagen samen." %}</span>
+                        </div>
+                        <button type="button"
+                                class="qvp-toggle"
+                                :class="{ 'is-on': hasWeeklyCapacity }"
+                                aria-label="{% translate "Beperk het aantal per week" %}"
+                                @click="toggleWeeklyCapacity()">
+                            <span class="qvp-toggle-track">
+                                <span class="qvp-toggle-thumb"></span>
+                            </span>
+                        </button>
+                    </div>
+                    <div x-show="hasWeeklyCapacity" x-cloak class="form-group pf-field-narrow">
+                        <label class="form-label">{% translate "Maximaal per week" %}</label>
+                        <input type="number"
+                               class="form-input"
+                               x-model.number="product.weekly_capacity"
+                               min="1"
+                               placeholder="{% translate "bijv. 50" %}">
+                        <span class="form-hint">{% translate "Het plafond voor een hele week, maandag tot en met zondag, over alle ophaaldagen samen. Op zondagnacht begint de teller weer op nul." %}</span>
+                    </div>
+                </div>
+                <!-- Eenmalige limiet voor een periode -->
+                <div class="pf-limit-group">
+                    <div class="pf-subsection-title pf-mb-8">{% translate "Eenmalige limiet voor een periode" %}</div>
+                    <template x-for="(pl, idx) in product.period_limits" :key="idx">
+                        <div class="pf-period-card">
+                            <div class="form-row pf-mb-8">
+                                <div class="form-group">
+                                    <label class="form-label">{% translate "Van" context "periode" %}</label>
+                                    <input type="date" class="form-input" x-model="pl.start_date">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">{% translate "Tot en met" %}</label>
+                                    <input type="date" class="form-input" x-model="pl.end_date">
+                                </div>
+                            </div>
+                            <div class="pf-period-row">
+                                <div class="form-group pf-period-cap">
+                                    <label class="form-label">{% translate "Maximaal in deze periode" %}</label>
+                                    <input type="number"
+                                           class="form-input"
+                                           x-model.number="pl.capacity"
+                                           min="0"
+                                           placeholder="{% translate "bijv. 30" %}">
+                                </div>
+                                <button type="button"
+                                        class="bo-btn bo-btn-danger bo-btn-sm"
+                                        @click="removePeriodLimit(idx)">{% translate "Verwijderen" %}</button>
+                            </div>
+                        </div>
+                    </template>
+                    <button type="button"
+                            class="bo-btn bo-btn-secondary bo-btn-sm"
+                            @click="addPeriodLimit()">{% translate "+ Periode toevoegen" %}</button>
+                    <span class="form-hint pf-hint-block pf-mt-6">{% translate "Een tijdelijk plafond voor een drukke periode, bijvoorbeeld een feestweekend. Geldt alleen tussen de twee datums en verdwijnt daarna vanzelf." %}</span>
+                </div>
+                <!-- Voorraad: het fysieke dak. Een laag van dezelfde soort als de
+                     limieten erboven, met een verschil: die tellen per dag of per
+                     week opnieuw af, de voorraad telt door tot de bakker bijvult.
+                     Heeft het product varianten, dan telt elke variant apart (in
+                     de variant-editor): het hoofdproduct wordt niet los verkocht. -->
+                <div class="pf-setting-row"
+                     x-show="voorraadActief && variants.length > 0"
+                     x-cloak>
+                    <div>
+                        <span class="pf-setting-label">{% translate "Voorraad" %}</span>
+                        <span class="pf-setting-hint">{% translate 'Voorraad houd je per variant bij: klik bij Varianten op "bewerk". Elke variant heeft zijn eigen stand.' %}</span>
+                        <span class="pf-setting-hint" x-show="product.houd_voorraad" x-cloak>{% translate "Dit hoofdproduct houdt zelf nog voorraad bij (van voor de varianten). Zet dat hier uit." %}</span>
+                    </div>
+                    <button type="button"
+                            class="qvp-toggle is-on"
+                            x-show="product.houd_voorraad"
+                            x-cloak
+                            aria-label="{% translate "Voorraad op het hoofdproduct uitzetten" %}"
+                            @click="product.houd_voorraad = false">
+                        <span class="qvp-toggle-track">
+                            <span class="qvp-toggle-thumb"></span>
+                        </span>
+                    </button>
+                </div>
+                <div class="pf-limit-group"
+                     x-show="voorraadActief && variants.length === 0"
+                     x-cloak>
+                    <div class="pf-setting-row">
+                        <div>
+                            <span class="pf-setting-label">{% translate "Houd voorraad bij" %}</span>
+                            <span class="pf-setting-hint">{% translate "Voor artikelen die je inkoopt en die op kunnen: messen, plankjes, cadeaubonnen. Telt door tot je bijvult, ook aan de kassa." %}</span>
+                        </div>
+                        <button type="button"
+                                class="qvp-toggle"
+                                :class="{ 'is-on': product.houd_voorraad }"
+                                aria-label="{% translate "Houd voorraad bij" %}"
+                                @click="toggleVoorraad()">
+                            <span class="qvp-toggle-track">
+                                <span class="qvp-toggle-thumb"></span>
+                            </span>
+                        </button>
+                    </div>
+                    <div x-show="product.houd_voorraad" x-cloak class="pf-mt-10">
+                        <div class="pf-stock-body">
+                            <div class="form-group pf-field-narrow pf-mb-0">
+                                <label class="form-label">{% translate "Op voorraad" %}</label>
+                                <input type="number"
+                                       class="form-input pf-input-narrow"
+                                       x-model.number="voorraadStand"
+                                       min="0"
+                                       placeholder="{% translate "bijv. 5" %}">
+                            </div>
+                            <div class="pf-stock-stand"
+                                 x-show="voorraadBeschikbaar !== null"
+                                 :class="voorraadStandClass">
+                                <b x-text="voorraadBeschikbaar"></b>
+                                <span x-text="voorraadStandSuffix"></span>
+                            </div>
+                        </div>
+                        <span class="form-hint pf-hint-block pf-mt-10">{% translate "Op nul kunnen klanten dit product niet meer bestellen in de webshop. Tel je in de winkel en klopt het niet, dan zet je hier gewoon de goede stand neer." %}</span>
+                    </div>
+                </div>
+                <!-- Schakelaar 2: verberg als uitverkocht -->
+                <div class="pf-setting-row">
+                    <div>
+                        <span class="pf-setting-label">{% translate "Verberg als uitverkocht" %}</span>
+                        <span class="pf-setting-hint">{% translate "Uit (standaard): een uitverkocht product blijft zichtbaar, grijs met een badge 'Uitverkocht'. Aan: zodra het op is verdwijnt het uit de winkel, en het komt vanzelf terug zodra er weer ruimte is." %}</span>
+                    </div>
+                    <button type="button"
+                            class="qvp-toggle"
+                            :class="{ 'is-on': product.hide_when_sold_out }"
+                            aria-label="{% translate "Verberg als uitverkocht" %}"
+                            @click="product.hide_when_sold_out = !product.hide_when_sold_out">
+                        <span class="qvp-toggle-track">
+                            <span class="qvp-toggle-thumb"></span>
+                        </span>
+                    </button>
+                </div>
+            </div>
+        </template>
+        <!-- Besteltijd-ondergrens (alleen parent/standalone) -->
+        <template x-if="!product.parent">
+            <div class="pf-avail-section">
+                <div class="pf-subsection-title pf-mb-8">{% translate "Besteltijd" %}</div>
+                <div class="form-group pf-mb-8" data-error-field="min_order_cutoff_days">
+                    <label class="form-label">{% translate "Minimale besteltijd voor dit product" %}</label>
+                    <div class="pf-inline-row">
+                        <input type="number"
+                               class="form-input pf-input-narrow"
+                               :class="{ 'is-error': errors.min_order_cutoff_days }"
+                               x-model.number="product.min_order_cutoff_days"
+                               min="0"
+                               max="30"
+                               placeholder="{% translate "bijv. 7" %}">
+                        <span class="pf-unit-text">{% translate "dagen" %}</span>
+                    </div>
+                    <span class="form-error"
+                          x-show="errors.min_order_cutoff_days"
+                          x-text="errorText('min_order_cutoff_days')"></span>
+                    <span class="form-hint">{% translate "Hoeveel dagen van tevoren klanten dit product ten vroegste kunnen bestellen. Het uiterlijke tijdstip komt van de algemene instelling. Leeg = volgt de algemene besteltijd, verkort nooit." %}</span>
+                </div>
+                <!-- Effectief-preview: zelfde concrete voorbeeld als in de klant-modal -->
+                <div x-show="product.min_order_cutoff_days"
+                     x-cloak
+                     class="pf-cutoff-preview"
+                     x-text="cutoffPreviewText"></div>
+            </div>
+        </template>
+        <!-- Variant: limiet-info van parent -->
+        <template x-if="product.parent">
+            <div class="pf-variant-limit-info">
+                <template x-if="product.daily_capacity != null">
+                    <span x-text="'{{ t_limiet_parent|escapejs }}'.split('%(aantal)s').join(product.daily_capacity)"></span>
+                </template>
+                <template x-if="product.daily_capacity == null">
+                    <span>{% translate "Geen dagelijkse limiet" %}</span>
+                </template>
+            </div>
+        </template>
+    </div>
+</div>

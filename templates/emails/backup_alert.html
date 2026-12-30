@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="nl">
+    <head>
+        <meta charset="utf-8">
+        <title>{{ subject }}</title>
+    </head>
+    <body style="font-family: -apple-system, sans-serif;
+                 color: #1a1a1a;
+                 max-width: 600px;
+                 margin: 0 auto">
+        {% if recovered %}
+            <h2 style="color: #15803d;">Backup hersteld</h2>
+            <p>De nieuwste database-dump is weer vers. Het incident is voorbij; geen actie nodig.</p>
+        {% else %}
+            <h2 style="color: #b91c1c;">Backup-alarm</h2>
+            <p>
+                De versheid-check op de database-backups is ongezond: {{ status.reason }}.
+                Zonder verse dump is er geen recent herstelpunt.
+            </p>
+        {% endif %}
+        <p>
+            <strong>Nieuwste dump:</strong> {{ status.newest_file|default:"geen" }}
+            {% if status.age_hours is not None %}({{ status.age_hours|floatformat:1 }} uur oud){% endif %}
+        </p>
+        {% if not recovered %}
+            <h3>Volgende stappen</h3>
+            <ul>
+                <li>
+                    Check <code>/app/logs/backup.log</code> in de cron-container op prod.
+                </li>
+                <li>
+                    Draait de cron-container? <code>docker compose ps</code> op de server.
+                </li>
+                <li>
+                    Schijf vol? <code>df -h</code> op de server.
+                </li>
+                <li>
+                    Herstelprocedure: <code>docs/runbooks/backup-restore.md</code>.
+                </li>
+            </ul>
+            <p style="color: #6b7280; font-size: 0.9em; margin-top: 24px;">
+                <small>Eén alarm per incident; je krijgt automatisch een mail zodra het hersteld is.</small>
+            </p>
+        {% endif %}
+    </body>
+</html>

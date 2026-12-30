@@ -1,0 +1,157 @@
+.orders-page { padding: 24px 16px 80px; max-width: 900px; margin: 0 auto; }
+.orders-container { width: 100%; }
+.orders-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+.orders-title { font-family: var(--font-heading); font-size: 24px; font-weight: 700; margin: 0; }
+/* Account nav */
+.account-nav { display: flex; gap: 4px; margin-bottom: 24px; flex-wrap: wrap; }
+.account-nav-link { padding: 8px 16px; border-radius: 8px; font-size: 14px; font-weight: 600; text-decoration: none; color: var(--color-text-light); background: transparent; transition: background .15s; }
+.account-nav-link:hover { background: var(--color-surface); color: var(--color-text); }
+.account-nav-link--active { background: var(--color-surface); color: var(--color-text); }
+/* Account info */
+.account-info-section { background: var(--color-surface); border-radius: 10px; padding: 20px; margin-bottom: 24px; }
+.account-info-list { margin: 0; }
+.account-info-row { display: flex; padding: 8px 0; border-bottom: 1px solid var(--color-border, #e5e7eb); }
+.account-info-row:last-child { border-bottom: none; }
+.account-info-row dt { font-size: 14px; color: var(--color-text-light); width: 160px; flex-shrink: 0; }
+.account-info-row dd { font-size: 14px; font-weight: 600; margin: 0; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+
+/* Reminder banner */
+.reminder-banner { background: var(--color-accent-light, #f0f9ff); border: 1px solid var(--color-accent, #3b82f6); border-radius: 10px; padding: 20px; margin-bottom: 24px; }
+.reminder-banner-text { margin: 0 0 12px; font-size: 15px; color: var(--color-text); }
+.reminder-banner-actions { display: flex; gap: 8px; }
+.reminder-btn { padding: 8px 20px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; border: none; transition: opacity .15s; }
+.reminder-btn:hover { opacity: .85; }
+.reminder-btn-accept { background: var(--color-button); color: var(--color-text-button); }
+.reminder-btn-dismiss { background: var(--color-surface); color: var(--color-text-light); border: 1px solid var(--color-border, #e5e7eb); }
+
+/* Nieuwe producten */
+.new-products-section { margin-bottom: 32px; }
+.section-heading { font-family: var(--font-heading); font-size: 18px; font-weight: 700; margin: 0 0 16px; }
+.new-products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px; }
+.new-product-tile { background: var(--color-surface); border-radius: 10px; padding: 12px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+.new-product-img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; margin-bottom: 8px; }
+.new-product-name { font-size: 14px; font-weight: 600; margin: 0 0 4px; }
+.new-product-price { font-size: 13px; color: var(--color-text-light); margin: 0 0 8px; }
+.new-product-price::before { content: "\20AC\00A0"; }
+.new-product-add { width: 100%; padding: 6px; background: var(--color-button); color: var(--color-text-button); border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.new-product-add:hover { opacity: .9; }
+
+/* Account orders card-stack */
+.account-orders-stack { display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; }
+/* Reden in plaats van de knop: hele breedte in de actierij, rustige tekstkleur. */
+.order-card-recurring-reason { flex-basis: 100%; margin: 0; font-size: 13px; line-height: 1.4; color: var(--color-text-light); }
+
+/* Reminder toggle */
+.reminder-toggle-section { display: flex; align-items: center; gap: 12px; padding: 16px; background: var(--color-surface); border-radius: 10px; margin-bottom: 24px; }
+.reminder-toggle-text { margin: 0; font-size: 14px; flex: 1; }
+
+/* Empty state */
+.orders-empty { text-align: center; padding: 60px 16px; }
+.orders-empty-icon { color: var(--color-text-light); opacity: .4; margin-bottom: 16px; }
+.orders-empty-title { font-family: var(--font-heading); font-size: 20px; margin: 0 0 8px; }
+.orders-empty-text { font-size: 15px; color: var(--color-text-light); margin: 0 0 24px; max-width: 400px; margin-left: auto; margin-right: auto; }
+.orders-empty-cta { display: inline-block; padding: 12px 32px; background: var(--color-button); color: var(--color-text-button); border-radius: 8px; font-weight: 700; text-decoration: none; font-size: 15px; }
+.orders-empty-cta:hover { opacity: .9; }
+
+/* Fun fact */
+.fun-fact-card { margin-top: 40px; padding: 24px; background: var(--color-surface); border-radius: 10px; max-width: 440px; margin-left: auto; margin-right: auto; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+.fun-fact-emoji { font-size: 32px; display: block; margin-bottom: 8px; }
+.fun-fact-text { font-size: 14px; color: var(--color-text); line-height: 1.6; margin: 0 0 8px; }
+.fun-fact-source { font-size: 12px; color: var(--color-text-light); text-decoration: underline; }
+
+/* Toast */
+.orders-toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--color-text); color: var(--color-background, #fff); padding: 12px 24px; border-radius: 8px; font-size: 14px; font-weight: 600; z-index: 1000; box-shadow: 0 4px 16px rgba(0,0,0,.15); }
+
+/* Welcome modal */
+.wm-overlay { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.wm-card { position: relative; background: var(--color-background, #fff); border-radius: 10px; max-width: 480px; width: 100%; box-shadow: 0 8px 32px rgba(0,0,0,.18); overflow: hidden; }
+.wm-close { position: absolute; top: 12px; right: 12px; background: none; border: none; cursor: pointer; color: var(--color-text-light); padding: 4px; }
+.wm-close:hover { color: var(--color-text); }
+.wm-body { padding: 32px 28px 28px; }
+.wm-heading { font-family: var(--font-heading); font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+.wm-text { font-size: 15px; color: var(--color-text-light); line-height: 1.5; margin: 0 0 16px; }
+.wm-divider { border: none; border-top: 1px solid var(--color-border, #e5e7eb); margin: 0 0 16px; }
+.wm-reminder { margin-bottom: 20px; }
+.wm-toggle-row { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.wm-toggle-track { position: relative; width: 44px; height: 24px; border-radius: 4px; background: var(--color-border, #e5e7eb); transition: background .2s; flex-shrink: 0; }
+.wm-toggle-track--on { background: var(--color-accent); }
+.wm-toggle-thumb { position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 4px; background: #fff; transition: transform .2s; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+.wm-toggle-thumb--on { transform: translateX(20px); }
+.wm-toggle-label { font-size: 15px; color: var(--color-text); }
+.wm-toggle-sub { font-size: 13px; color: var(--color-text-light); margin: 6px 0 0 56px; }
+.wm-cta { display: block; width: 100%; padding: 12px; background: var(--color-button); color: var(--color-text-button); border: none; border-radius: 8px; font-size: 15px; font-weight: 700; cursor: pointer; text-align: center; }
+.wm-cta:hover { opacity: .9; }
+
+@media (max-width: 640px) {
+    .orders-page { padding: 16px 12px 80px; }
+    .orders-title { font-size: 20px; }
+    /* Account info: smallere label-kolom */
+    .account-info-row dt { width: 110px; }
+    /* Card-stack: kleinere padding, knoppen full-width gestapeld */
+    .account-order-card { padding: 14px; gap: 6px 12px; }
+    .aoc-amount { font-size: 16px; }
+    .aoc-actions { flex-direction: column; align-items: stretch; }
+    .aoc-actions .reorder-btn { width: 100%; }
+    .aoc-recurring-trigger { width: 100%; }
+    .aoc-recurring-trigger > .reorder-btn { width: 100%; }
+    /* Upsell en Nieuwe producten: op de telefoon te dominant boven de bestellingen */
+    .new-products-section { display: none; }
+    /* Welcome modal */
+    .wm-body { padding: 24px 20px 20px; }
+    .wm-heading { font-size: 20px; }
+}
+
+/* Herhaling label op order rij (Spoor 2) */
+
+/* Group-koppen voor 'Actieve bestellingen' / 'Eerdere bestellingen' */
+.group-head { display: flex; align-items: baseline; justify-content: space-between; margin: 24px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--color-border-light, #e5e7eb); }
+.group-head:first-of-type { margin-top: 0; }
+.group-title { font-family: var(--font-heading); font-size: 17px; font-weight: 600; color: var(--color-text); margin: 0; }
+.group-count { font-size: 12px; color: var(--color-text-light); font-family: var(--font-mono, 'SF Mono', Menlo, monospace); }
+
+/* Variant B card-header: datum prominent + relatief-pill + locatie + ordernummer */
+
+/* Past-card modifier: dempt achtergrond en tekstkleur zodat de hierarchie
+   duidelijk leesbaar is. Transparante overlay werkt op elk tenant-theme. */
+.account-order-card.is-past {
+    background: rgba(0, 0, 0, 0.04);
+    border-color: var(--color-border, #d4c5b0);
+}
+.account-order-card.is-past .oc-date-strong,
+.account-order-card.is-past .aoc-amount,
+.account-order-card.is-past .oc-location,
+.account-order-card.is-past .oc-location strong { color: var(--color-text-light); }
+.account-order-card.is-past .oc-sub { color: var(--color-text-light); opacity: .85; }
+.account-order-card.is-past .reorder-btn--primary {
+    background: var(--color-text-light);
+    border-color: var(--color-text-light);
+}
+.account-order-card.is-past .reorder-btn--primary:hover {
+    background: var(--color-text);
+    border-color: var(--color-text);
+    opacity: 1;
+}
+
+/* Lege-staat actief (geen lopende bestellingen, wel eerdere) */
+.empty-active { background: var(--color-surface); border: 1px dashed var(--color-border, #e5e7eb); border-radius: 10px; padding: 24px; text-align: center; margin-bottom: 16px; }
+.empty-active p { color: var(--color-text-light); margin: 0 0 14px; font-size: 14px; line-height: 1.5; }
+.empty-active .cta { display: inline-block; padding: 10px 18px; background: var(--color-button); color: var(--color-text-button); border-radius: 8px; text-decoration: none; font-size: 13px; font-weight: 700; }
+.empty-active .cta:hover { opacity: .9; }
+
+/* "Meer tonen"-knop onder eerdere groep */
+.show-more { margin-top: 12px; text-align: center; }
+.show-more button { padding: 8px 16px; background: transparent; border: 1px solid var(--color-border, #e5e7eb); border-radius: 8px; font-size: 12px; font-weight: 600; color: var(--color-text); cursor: pointer; font-family: inherit; }
+.show-more button:hover { background: var(--color-surface); }
+
+/* Modal voor de nieuwe-schedule knop (gedupliceerd uit herhalingen.html zodat beide pagina's hun page-specifieke styling houden) */
+.rec-modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 1000; }
+.rec-modal-card { background: #fff; border-radius: 10px; padding: 24px; max-width: 420px; width: 100%; box-shadow: 0 10px 40px rgba(0,0,0,.2); }
+.rec-modal-title { font-family: var(--font-heading); font-size: 18px; font-weight: 700; margin: 0 0 16px; }
+.rec-modal-label { display: block; font-size: 13px; font-weight: 600; color: var(--color-text-light); margin: 12px 0 6px; }
+.rec-modal-input { width: 100%; padding: 10px 12px; border: 1px solid var(--color-border, #e5e7eb); border-radius: 8px; font-size: 14px; box-sizing: border-box; }
+.rec-modal-error { color: #b91c1c; font-size: 13px; margin: 8px 0 0; }
+.rec-modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.rec-modal-weekdays { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 8px; }
+.rec-weekday-chip { width: 40px; height: 40px; border-radius: 6px; border: 2px solid var(--color-border, #e5e7eb); background: #fff; color: var(--color-text); font-size: 13px; font-weight: 600; cursor: pointer; transition: all .15s; }
+.rec-weekday-chip:hover { border-color: var(--color-accent); }
+.rec-weekday-chip--active { background: var(--color-button); color: var(--color-text-button); border-color: var(--color-button); }

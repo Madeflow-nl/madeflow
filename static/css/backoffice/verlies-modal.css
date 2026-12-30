@@ -1,0 +1,79 @@
+/* Verlies-standaard modal: diff-rijen per afwijkend recept.
+ *
+ * Het modal-frame (bo-modal-*) komt uit de gedeelde bo-modal.css; dit bestand
+ * styelt alleen de content (de recept-rij met checkbox + de diff eigen -> nieuw).
+ * Alleen geladen op het Recepturen-instellingen-tab, niet op de klant-pagina's.
+ * Kleuren via design-tokens (geen hardcoded hex).
+ */
+
+.vm-intro {
+  font-size: 13px;
+  color: var(--color-text-light);
+  margin: 0 0 14px;
+}
+
+.vm-rec {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 10px 0;
+  border-top: 1px solid var(--color-border-light);
+}
+
+.vm-rec:first-of-type {
+  border-top: none;
+}
+
+.vm-check {
+  margin-top: 3px;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--color-success);
+}
+
+.vm-body {
+  flex: 1;
+}
+
+.vm-name {
+  font-weight: 600;
+  font-size: 14px;
+  margin: 0 0 4px;
+}
+
+.vm-diff {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+
+.vm-diff-item {
+  color: var(--color-text);
+}
+
+.vm-diff-value {
+  margin-left: 4px;
+}
+
+.vm-diff-label {
+  color: var(--color-text-light);
+}
+
+.vm-old {
+  color: var(--color-text-light);
+}
+
+.vm-arrow {
+  color: var(--color-text-light);
+  margin: 0 4px;
+}
+
+.vm-new {
+  color: var(--color-success);
+  font-weight: 600;
+}
+
+.vm-same {
+  color: var(--color-text-light);
+}

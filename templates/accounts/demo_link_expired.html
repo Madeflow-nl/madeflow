@@ -1,0 +1,102 @@
+{% load support_tags %}
+<!DOCTYPE html>
+<html lang="nl">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Demo-link verlopen - {{ brandkit_app_title }}</title>
+        <meta name="robots" content="noindex, nofollow">
+        <link rel="stylesheet"
+              href="{% url 'branding:brandkit_css' %}?v={{ brandkit_updated_at|date:'U' }}">
+        <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: var(--font-sans, system-ui, sans-serif);
+            background-color: var(--color-background, #f5f5f5);
+            color: var(--color-text, #333);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .login-container { width: 100%; max-width: 400px; }
+
+        .login-card {
+            background-color: var(--color-surface, #fff);
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            padding: 2rem;
+            text-align: center;
+        }
+
+        .login-logo {
+            max-height: 80px;
+            max-width: 200px;
+            margin-bottom: 1.5rem;
+        }
+
+        .login-title {
+            font-family: var(--font-serif, var(--font-sans, system-ui, sans-serif));
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--color-text, #333);
+            margin-bottom: 1rem;
+        }
+
+        .expired-text {
+            font-size: 1rem;
+            line-height: 1.5;
+            color: var(--color-text, #333);
+            margin-bottom: 1.5rem;
+        }
+
+        .login-footer { margin-top: 1.5rem; text-align: center; }
+
+        .login-footer a {
+            font-size: 0.875rem;
+            color: var(--color-accent, #007bff);
+            text-decoration: none;
+        }
+
+        .login-footer a:hover { text-decoration: underline; }
+
+        .powered-by {
+            text-align: center;
+            margin-top: 1.5rem;
+            font-size: 0.8rem;
+            color: var(--color-text-light, #999);
+        }
+
+        .powered-by a {
+            color: var(--color-text-light, #666);
+            text-decoration: none;
+            font-weight: 500;
+        }
+        </style>
+    </head>
+    <body>
+        <div class="login-container">
+            <div class="login-card">
+                {% if brandkit_logo %}
+                    <img src="{{ brandkit_logo.url }}"
+                         alt="{{ brandkit_app_title }}"
+                         class="login-logo">
+                {% endif %}
+                <h1 class="login-title">Deze demo-link is verlopen of ongeldig</h1>
+                <p class="expired-text">Demo-links zijn 7 dagen geldig. Vraag een nieuwe link aan om verder te gaan.</p>
+                {% platform_contact as pc %}
+                {% if pc.support_email %}
+                    <div class="login-footer">
+                        <a href="mailto:{{ pc.support_email }}">Vraag een nieuwe demo-link aan</a>
+                    </div>
+                {% endif %}
+            </div>
+            <p class="powered-by">
+                powered by <a href="https://madeflow.nl" target="_blank" rel="noopener">MadeFlow</a>
+            </p>
+        </div>
+    </body>
+</html>

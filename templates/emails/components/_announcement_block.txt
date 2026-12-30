@@ -1,0 +1,4 @@
+{% for ann in announcements %}{{ ann.title }}
+{{ ann.body }}
+
+{% endfor %}

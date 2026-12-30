@@ -1,0 +1,113 @@
+{% comment %}
+Actiecode in de checkout (docs/features/actiecodes.md). Leest de gedeelde store
+$store.promo uit checkout-promo-state.js, dus samenvatting, mobiele lade en blok
+Betalen tonen hetzelfde. Alleen ge-include als de bakkerij een actieve code heeft
+(promo_field_visible, state 1: anders staat het veld niet in de HTML).
+- Zonder toegepaste code: veld "Actiecode" + "Toepassen" met de melding (states 2-7).
+- Toegepast: het veld klapt in tot "Actiecode WELKOMSTCODE" + Verwijderen, met
+  daaronder het cadeau als regel met de maten van een mandregel (foto, naam,
+  doorgestreepte prijs, € 0,00). Dit is de enige plek van het cadeau;
+  een losse regel tussen de mandregels is er niet.
+- Korting (euro, procent, sats): zelfde plek, de regel "Actiekorting CODE" met het
+  bedrag met minteken; bij sats "(2100 sats, bij betalen met bitcoin)". Sats met een
+  andere betaalmethode: de regel staat grijs en telt niet mee (melding eronder).
+Parameter scope (sidebar, drawer of pay) voor unieke id's; alleen in de samenvatting
+(scope sidebar) koppelt x-init de mand van checkout().
+{% endcomment %}
+{% load i18n %}
+{% translate "Actiecode" as t_actiecode %}
+{% translate "Je actiecode wordt gecontroleerd..." as t_wordt_gecontroleerd %}
+{% blocktranslate asvar t_actiekorting with code="%(code)s" %}Actiekorting {{ code }}{% endblocktranslate %}
+{% blocktranslate asvar t_sats_bitcoin with sats="%(sats)s" %}({{ sats }} sats, bij betalen met bitcoin){% endblocktranslate %}
+<section class="checkout-promo checkout-promo--{{ scope }}"
+         aria-label="{{ t_actiecode }}"
+         {% if scope == "sidebar" %}x-init="initPromo && initPromo()"{% endif %}
+         x-effect="if ($store.promo.focusScope === '{{ scope }}') $store.promo.focusAfterToggle($el, $store.promo.held)">
+    <div x-show="!$store.promo.held">
+        <label class="checkout-promo-label" for="promo-code-{{ scope }}">{{ t_actiecode }}</label>
+        <div class="checkout-promo-row">
+            <input type="text"
+                   id="promo-code-{{ scope }}"
+                   class="field-input checkout-promo-input"
+                   :class="{ 'invalid': $store.promo.tone === 'fout' }"
+                   autocomplete="off"
+                   autocapitalize="characters"
+                   autocorrect="off"
+                   spellcheck="false"
+                   maxlength="40"
+                   x-model="$store.promo.input"
+                   aria-describedby="promo-msg-{{ scope }}"
+                   :aria-invalid="$store.promo.tone === 'fout' ? 'true' : 'false'"
+                   @keydown.enter.prevent="$store.promo.focusScope = '{{ scope }}'; $store.promo.apply()">
+            <button type="button"
+                    class="checkout-promo-apply"
+                    :disabled="$store.promo.pending"
+                    @click="$store.promo.focusScope = '{{ scope }}'; $store.promo.apply()">
+                {% translate "Toepassen" %}
+            </button>
+        </div>
+    </div>
+    <div class="checkout-promo-applied" x-show="$store.promo.held" x-cloak>
+        <p class="checkout-promo-chip">
+            {{ t_actiecode }} <strong x-text="$store.promo.code"></strong>
+        </p>
+        <button type="button"
+                class="checkout-promo-remove"
+                @click="$store.promo.focusScope = '{{ scope }}'; $store.promo.remove()">
+            {% translate "Verwijderen" %}
+        </button>
+    </div>
+    <p class="checkout-promo-msg"
+       id="promo-msg-{{ scope }}"
+       aria-live="polite"
+       :class="'is-' + $store.promo.tone + ($store.promo.applied && !$store.promo.pending ? ' is-stil' : '')"
+       x-show="$store.promo.pending || $store.promo.message"
+       x-text="$store.promo.pending ? '{{ t_wordt_gecontroleerd|escapejs }}' : $store.promo.message"></p>
+    <template x-if="$store.promo.held && $store.promo.isDiscount">
+        <div class="checkout-promo-card checkout-promo-korting"
+             :class="{ 'is-uit': $store.promo.otherMethod }">
+            <div class="item-row-top">
+                <p class="item-name">
+                    <span x-text="'{{ t_actiekorting|escapejs }}'.split('%(code)s').join($store.promo.code)"></span>
+                    <span class="checkout-promo-sats"
+                          x-show="$store.promo.discountSats"
+                          x-text="'{{ t_sats_bitcoin|escapejs }}'.split('%(sats)s').join($store.promo.discountSats)"></span>
+                </p>
+                <span class="item-line-total"
+                      x-show="$store.promo.discountAmount > 0"
+                      x-text="'- ' + $store.promo.euro($store.promo.discountAmount)"></span>
+            </div>
+        </div>
+    </template>
+    <template x-if="$store.promo.applied && !$store.promo.isDiscount">
+        {# Zelfde maten als een mandregel; prijs op dezelfde regel als de naam. #}
+        <div class="checkout-promo-card">
+            <div class="item-row-top">
+                <template x-if="$store.promo.image">
+                    <img class="item-thumb" :src="$store.promo.image" alt="">
+                </template>
+                <template x-if="!$store.promo.image">
+                    <span class="item-thumb item-thumb-placeholder"
+                          x-text="$store.promo.productName.charAt(0)"></span>
+                </template>
+                <p class="item-name">
+                    <span x-text="$store.promo.productName"></span><span class="checkout-promo-sr">{% translate ", cadeau" context "schermlezer" %}</span>
+                </p>
+                <s class="item-unit-price"
+                   x-show="$store.promo.normalPrice"
+                   x-text="$store.promo.euro($store.promo.normalPrice)"></s>
+                <span class="item-line-total" x-text="$store.promo.euro(0)">€ 0,00</span>
+            </div>
+        </div>
+    </template>
+    <div class="checkout-promo-bar"
+         x-show="$store.promo.below && !$store.promo.pending"
+         aria-hidden="true">
+        <span class="checkout-promo-bar-fill"
+              :style="'width:' + $store.promo.progress + '%'"></span>
+    </div>
+    <button type="button"
+            class="checkout-promo-remove"
+            x-show="($store.promo.active || $store.promo.error) && !$store.promo.held"
+            @click="$store.promo.remove()">{% translate "Code verwijderen" %}</button>
+</section>

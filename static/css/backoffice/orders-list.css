@@ -1,0 +1,970 @@
+/* ========================================
+   Orders list + shared list-table styling
+
+   Moved from static/css/main.css (regels 3593-4647) als onderdeel van
+   PLAN_FRONTEND_GODFILES COMMIT_5.
+
+   LET OP: file naam is "orders-list" maar bevat ook shared list-table
+   styling (.r-body, .mobile-rows, badges, tabs, kebab) die door
+   customer-list, account-list, product-list, recipe-list, matrix, etc.
+   gebruikt wordt. Alle list-pages laden daarom dit bestand. COMMIT_8
+   zal de shared component-blokken extraheren naar
+   static/css/components/ en deze file uitkleden tot puur orders-specific.
+
+   Templates die dit bestand laden (via inline <link> in {% block content %}):
+   - templates/orders/order_list.html (de hoofdpage)
+   - templates/orders/dashboard.html
+   - templates/orders/reports.html
+   - templates/customers/customer_list.html
+   - templates/accounts/account_list.html
+   - templates/backoffice/products/list.html
+   - templates/recipes/recipe_list.html
+   - templates/production/matrix_v2.html
+   - templates/webshop/order_status.html (gebruikt .order-card)
+   ======================================== */
+
+/* ========================================
+   15o. Orders list — UI Kit restyling
+   ======================================== */
+
+/* Filled BEM-badges (.badge--accent/warning/danger/success/success-light/neutral/info)
+   verhuisd naar components/_badges.css (globaal) zodat klantprofiel ze ook gebruikt. */
+.badge--recurring {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: var(--color-button);
+  color: var(--color-text-button);
+  font-size: 14px;
+  font-weight: 700;
+  flex-shrink: 0;
+  margin-left: 4px;
+}
+
+.badge--customtext {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: #c97a8e;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  flex-shrink: 0;
+  margin-left: 4px;
+}
+
+/* Reden-badge in de Niet-verstuurd-tab: spatie t.o.v. de status-badge. */
+.badge--reason {
+  margin-left: 4px;
+}
+
+/* Tooltip-helper [data-tooltip] -> static/css/components/tooltip.css (in base.html geladen). */
+
+/* Quickview-strip: badge + inline tekst boven de hero. */
+.qv-recurring-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: var(--color-surface-alt, #f9fafb);
+  border-bottom: 1px solid var(--color-border-light, #e5e7eb);
+  font-size: 13px;
+  color: var(--color-text, #111827);
+}
+.qv-recurring-strip .qv-recurring-text { font-weight: 500; }
+
+/* --- OPM (opmerking) tag --- */
+.opm-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border: 1px solid rgba(0,0,0,0.15);
+  border-radius: var(--radius-sm);
+  font: 700 9px var(--font-ui);
+  background: var(--opm-color, #d07030);
+  color: #fff;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  flex-shrink: 0;
+}
+
+/* Tabbalk: static/css/components/_tabs.css (PLAN_BACKOFFICE_OPRUIMEN COMMIT_12). */
+.tab-count--opm {
+  background: var(--opm-color, #d07030);
+  color: #fff;
+}
+.tab-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 8px;
+  flex-shrink: 0;
+  border-left: 1px solid var(--color-border-light);
+  align-self: stretch;
+  position: relative;
+}
+.tab-bar-search {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  max-width: 0;
+  opacity: 0;
+  transition: max-width 250ms ease, opacity 150ms ease;
+}
+.tab-bar.is-searching .tab-bar-search {
+  max-width: 180px;
+  opacity: 1;
+}
+.search-input {
+  width: 100%;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  padding: 6px 12px;
+  font: 400 13px var(--font-body);
+  color: var(--color-text);
+  background: var(--color-background-light);
+  outline: none;
+}
+.search-input:focus { border-color: var(--color-accent) }
+.search-input::placeholder { color: var(--color-border) }
+.tab-icon-btn {
+  width: 36px;
+  height: 36px;
+  border: none;
+  background: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-light);
+  transition: all 120ms;
+}
+.tab-icon-btn:hover {
+  background: var(--color-background-dark);
+  color: var(--color-text);
+}
+.tab-icon-btn svg { width: 18px; height: 18px }
+
+/* Sort popover */
+.sort-popover {
+  display: none;
+  position: absolute;
+  right: 8px;
+  top: 100%;
+  min-width: 180px;
+  background: var(--color-background-light);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 8px 28px rgba(58,50,38,0.12), 0 2px 6px rgba(58,50,38,0.06);
+  z-index: 100;
+  padding: 4px;
+  flex-direction: column;
+  gap: 2px;
+}
+.sort-popover.is-open { display: flex }
+.sort-option {
+  display: block;
+  width: 100%;
+  padding: 9px 14px;
+  border: none;
+  background: none;
+  font: 400 13px var(--font-ui);
+  color: var(--color-text);
+  cursor: pointer;
+  text-align: left;
+  transition: all 100ms;
+  border-radius: var(--radius-md);
+}
+.sort-option:hover { background: var(--color-background-dark) }
+.sort-option.is-active {
+  background: var(--color-background-dark);
+  font-weight: 600;
+  color: var(--color-accent);
+}
+.sort-dir {
+  font-size: 11px;
+  color: var(--color-text-light);
+  margin-left: 2px;
+}
+.sort-option.is-active .sort-dir { color: var(--color-accent) }
+
+/* --- Mobile rows (card view) --- */
+.mobile-rows .row {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border-bottom: 1px solid var(--color-border-light);
+  cursor: pointer;
+  transition: background 120ms;
+  position: relative;
+}
+.mobile-rows .row:last-child { border-bottom: none }
+.mobile-rows .row:active { background: rgba(90,138,74,0.08) }
+.mobile-rows .totals-row {
+  border-top: 2px solid var(--color-border);
+  margin-top: 4px;
+  padding-top: 12px;
+}
+.mobile-rows .totals-row .row-title,
+.mobile-rows .totals-row .row-amount {
+  font-weight: 600;
+}
+.mobile-rows .row.is-new { box-shadow: inset 3px 0 0 var(--color-accent) }
+.mobile-rows .row.has-remark { background: rgba(208,112,48,0.06) }
+.mobile-rows .row.is-cancelled { opacity: 0.5 }
+.mobile-rows .row.is-selected { background: rgba(90,138,74,0.08) }
+.r-check {
+  width: 36px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.chk {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  position: relative;
+  background: var(--color-background-light);
+  transition: all 120ms;
+  flex-shrink: 0;
+}
+.chk:checked {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+.chk:checked::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 0;
+  width: 5px;
+  height: 9px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.r-date {
+  width: 46px;
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--color-text-light);
+  font-family: var(--font-ui);
+  font-weight: 500;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+.r-date .day-name {
+  display: block;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+.r-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 6px;
+  overflow: hidden;
+}
+.r-name {
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
+  min-width: 0;
+}
+.mobile-rows .row.is-new .r-name {
+  font-weight: 600;
+  color: var(--color-text-accent);
+}
+.r-body .badge--accent,
+.r-body .badge--warning,
+.r-body .badge--danger,
+.r-body .badge--success,
+.r-body .badge--neutral,
+.r-body .badge--info { width: 72px; justify-content: center }
+.r-amount {
+  width: 68px;
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  padding-right: 4px;
+}
+.mobile-rows .row.is-cancelled .r-amount { text-decoration: line-through }
+
+/* --- Kebab menu --- */
+.r-kebab {
+  width: 36px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.kebab-btn {
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-light);
+  transition: all 120ms;
+}
+.kebab-btn:hover {
+  background: var(--color-background-dark);
+  color: var(--color-text);
+}
+.kebab-btn svg { width: 16px; height: 16px }
+
+/* Action menu (desktop dropdown from kebab) */
+.action-menu {
+  display: none;
+  position: absolute;
+  right: 8px;
+  top: calc(100% + 4px);
+  min-width: 190px;
+  background: var(--color-background-light);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 8px 28px rgba(58,50,38,0.12), 0 2px 6px rgba(58,50,38,0.06);
+  z-index: 100;
+  padding: 6px;
+  flex-direction: column;
+  gap: 4px;
+}
+.action-menu.is-open { display: flex }
+.action-menu-primary {
+  display: block;
+  width: 100%;
+  padding: 9px 14px;
+  border: 1px solid var(--color-accent);
+  background: var(--color-background-dark);
+  color: var(--color-accent);
+  font: 600 13px var(--font-ui);
+  cursor: pointer;
+  text-align: left;
+  transition: all 100ms;
+  border-radius: var(--radius-md);
+}
+.action-menu-primary:hover {
+  background: var(--color-accent);
+  color: var(--color-text-button);
+}
+.action-menu-item {
+  display: block;
+  width: 100%;
+  padding: 9px 14px;
+  border: 1px solid var(--color-border-light);
+  background: var(--color-background-dark);
+  color: var(--color-text);
+  font: 400 13px var(--font-ui);
+  cursor: pointer;
+  text-align: left;
+  transition: all 100ms;
+  border-radius: var(--radius-md);
+}
+.action-menu-item:hover {
+  background: var(--color-accent);
+  color: var(--color-text-button);
+  border-color: var(--color-accent);
+}
+.action-menu-item--success {
+  color: var(--color-success);
+  border-color: rgba(46,125,50,0.3);
+  font-weight: 600;
+}
+.action-menu-item--success:hover {
+  background: var(--color-success);
+  color: #fff;
+  border-color: var(--color-success);
+}
+.action-menu-item--danger {
+  color: var(--color-error);
+  border-color: rgba(179,61,53,0.3);
+}
+.action-menu-item--danger:hover {
+  background: var(--color-error);
+  color: #fff;
+  border-color: var(--color-error);
+}
+
+/* --- Desktop table (>= 768px) --- */
+@media (min-width: 768px) {
+  .mobile-rows { display: none }
+  .desktop-table { display: table; width: 100%; border-collapse: collapse }
+  .desktop-table thead th {
+    font: 600 11px var(--font-ui);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--color-text-light);
+    text-align: left;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--color-border-light);
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+  }
+  /* Koppen met text-right rechts uitlijnen zodat ze boven hun (rechts
+     uitgelijnde) getallen staan; de utility-class wint anders niet van
+     bovenstaande regel. */
+  .desktop-table thead th.text-right { text-align: right }
+  .desktop-table thead th:hover { color: var(--color-text) }
+  .sort-tri {
+    display: inline-block;
+    width: 0; height: 0;
+    vertical-align: middle;
+    margin-left: 4px;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 5px solid currentColor;
+    opacity: 0.25;
+    transition: opacity 100ms;
+  }
+  .desktop-table thead th:hover .sort-tri { opacity: 0.5 }
+  .desktop-table thead th.is-sorted { color: var(--color-accent) }
+  .desktop-table thead th.is-sorted .sort-tri { opacity: 1 }
+  .desktop-table thead th.is-sorted.sort-asc .sort-tri {
+    border-top: none;
+    border-bottom: 5px solid currentColor;
+  }
+  .desktop-table tbody tr {
+    border-bottom: 1px solid var(--color-border-light);
+    cursor: pointer;
+    transition: background 120ms;
+    position: relative;
+  }
+  .desktop-table tbody tr:last-child { border-bottom: none }
+  .desktop-table tbody tr:hover { background: rgba(90,138,74,0.04) }
+  .desktop-table tbody tr.is-new { box-shadow: inset 3px 0 0 var(--color-accent) }
+  .desktop-table tbody tr.has-remark { background: rgba(208,112,48,0.06) }
+  .desktop-table tbody tr.is-cancelled { opacity: 0.5 }
+  .desktop-table tbody td {
+    padding: 11px 14px;
+    font-size: 13px;
+    vertical-align: middle;
+  }
+  .dt-check { width: 40px; text-align: center }
+  .dt-date { width: 110px; color: var(--color-text-light); font-size: 12px }
+  .dt-customer { font-weight: 500 }
+  .desktop-table tbody tr.is-new .dt-customer { font-weight: 600; color: var(--color-text-accent) }
+  .dt-location { color: var(--color-text-light); font-size: 12px }
+  .dt-type { width: 76px; color: var(--color-text-light); font-size: 12px }
+  .dt-opm { width: 46px; text-align: center }
+  .dt-status { width: 86px }
+  .dt-amount { width: 90px; text-align: right; font-weight: 500; font-variant-numeric: tabular-nums }
+  .dt-phone { width: 120px; color: var(--color-text-light); font-size: 12px }
+  .dt-actions { width: 140px; text-align: right }
+  /* Desktop: kebab on hover */
+  .dt-kebab { opacity: 0; transition: opacity 120ms }
+  .desktop-table tbody tr:hover .dt-kebab { opacity: 1 }
+  .desktop-table tfoot tr {
+    border-top: 2px solid var(--color-border);
+  }
+  .desktop-table tfoot td {
+    padding: 12px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    vertical-align: middle;
+    color: var(--color-text);
+  }
+  .tab-bar.is-searching .tab-bar-search { max-width: 220px }
+}
+@media (max-width: 767px) {
+  .desktop-table { display: none }
+}
+
+/* --- Mobile action sheet --- */
+.action-sheet-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(58,50,38,0.3);
+  z-index: 400;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms;
+}
+.action-sheet-overlay.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+.action-sheet {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--color-background-light);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  z-index: 401;
+  transform: translateY(100%);
+  transition: transform 300ms cubic-bezier(0.4,0,0.2,1);
+  padding: 4px 6px env(safe-area-inset-bottom, 20px);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.action-sheet.is-open { transform: translateY(0) }
+.action-sheet-handle {
+  width: 36px;
+  height: 4px;
+  background: var(--color-border);
+  border-radius: 2px;
+  margin: 8px auto;
+}
+.action-sheet-title {
+  padding: 2px 16px 12px;
+  font: 700 16px var(--font-heading);
+  color: var(--color-text-accent);
+}
+.action-sheet-primary {
+  display: block;
+  padding: 12px 16px;
+  border: 1px solid var(--color-accent);
+  background: var(--color-background-dark);
+  color: var(--color-accent);
+  font: 600 14px var(--font-ui);
+  cursor: pointer;
+  text-align: left;
+  border-radius: var(--radius-md);
+}
+.action-sheet-primary:active {
+  background: var(--color-accent);
+  color: var(--color-text-button);
+}
+.action-sheet-item {
+  display: block;
+  padding: 12px 16px;
+  border: 1px solid var(--color-border-light);
+  background: var(--color-background-dark);
+  color: var(--color-text);
+  font: 400 14px var(--font-ui);
+  width: 100%;
+  cursor: pointer;
+  text-align: left;
+  transition: all 100ms;
+  border-radius: var(--radius-md);
+}
+.action-sheet-item:active {
+  background: var(--color-accent);
+  color: var(--color-text-button);
+  border-color: var(--color-accent);
+}
+.action-sheet-item--success {
+  color: var(--color-success);
+  border-color: rgba(46,125,50,0.3);
+  font-weight: 600;
+}
+.action-sheet-item--success:active {
+  background: var(--color-success);
+  color: #fff;
+  border-color: var(--color-success);
+}
+.action-sheet-item--danger {
+  color: var(--color-error);
+  border-color: rgba(179,61,53,0.3);
+}
+.action-sheet-item--danger:active {
+  background: var(--color-error);
+  color: #fff;
+  border-color: var(--color-error);
+}
+.action-sheet-cancel {
+  padding: 12px 16px;
+  border: 1px solid var(--color-border-light);
+  font: 500 14px var(--font-ui);
+  color: var(--color-text-light);
+  text-align: center;
+  cursor: pointer;
+  width: 100%;
+  background: var(--color-background-light);
+  border-radius: var(--radius-md);
+}
+
+/* --- Bulk bar (fixed bottom) --- */
+.orders-bulk-bar {
+  position: fixed;
+  bottom: -80px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--color-text-accent);
+  color: #fff;
+  border-radius: 8px;
+  box-shadow: 0 -4px 24px rgba(0,0,0,0.15);
+  font-size: 12px;
+  font-family: var(--font-ui);
+  font-weight: 500;
+  z-index: 200;
+  transition: bottom 350ms cubic-bezier(0.34,1.56,0.64,1);
+  white-space: nowrap;
+}
+.orders-bulk-bar.is-visible { bottom: 20px }
+.orders-bulk-bar button {
+  background: rgba(255,255,255,0.15);
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: var(--radius-md);
+  padding: 5px 10px;
+  font-size: 11px;
+  font-family: var(--font-ui);
+  font-weight: 500;
+  color: #fff;
+  cursor: pointer;
+}
+.orders-bulk-bar .bulk-x {
+  background: none;
+  border: none;
+  padding: 2px;
+  color: rgba(255,255,255,0.5);
+  cursor: pointer;
+  display: flex;
+}
+
+/* --- Orders toolbar --- */
+.orders-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  margin-bottom: var(--space-md);
+  flex-wrap: wrap;
+}
+
+.header-count {
+  font: 400 12px var(--font-ui);
+  color: var(--color-text-light);
+}
+
+
+.orders-empty-cta {
+  margin-top: var(--space-md);
+}
+
+/* (COMMIT_2 kaart-rij) .column-filter-select + .row-actions/.row-action-btn*
+   verwijderd: enkel door de oude bestellingen-tabel gebruikt (0 ander template),
+   vervangen door het filterpaneel + kebab-menu (orders-cards.css). */
+
+/* --- Order row states --- */
+/* Klaar voor afhaal blijft vol zichtbaar (actief werk); alleen afgerond/
+   geannuleerd wordt gedimd. */
+.order-row-done { opacity: 0.25; }
+.order-row-selected { background: var(--color-accent-light); }
+.desktop-table tbody tr.order-row-selected:hover { background: var(--color-accent-light); }
+
+/* (COMMIT_2 kaart-rij) .unseen-dot, .opm-dot en het complete .order-card*-blok
+   verwijderd: enkel door de oude bestellingen-lijst gebruikt (0 ander template;
+   de webshop heeft een eigen .order-card en laadt dit bestand niet). Vervangen
+   door .orders-row-unseen / .orders-chip.is-remark / .orders-row in orders-cards.css. */
+
+/* --- Table footer (load more) --- */
+.table-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  font-size: 12px;
+  color: var(--color-text-light);
+  font-family: var(--font-ui);
+}
+.load-more {
+  background: none;
+  border: none;
+  color: var(--color-accent);
+  font-weight: 600;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* --- Filter rows (two-row layout) --- */
+.filter-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.filter-select {
+  min-width: 140px;
+  height: 38px;
+  padding: 0 12px;
+  font: 500 13px var(--font-ui);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  background: var(--color-background-light);
+  color: var(--color-text);
+}
+.filter-check-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 400 13px var(--font-ui);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+/* Periodeknoppen: static/css/components/_segment.css (PLAN_BACKOFFICE_OPRUIMEN COMMIT_13). */
+
+/* Desktop: presets wrapper is transparent (connected button group) */
+.date-filter-presets { display: contents }
+
+/* --- Orders date filter: mobile override --- */
+@media (max-width: 767px) {
+  /* Page-header niet laten overlopen: titel op regel 1, knop full-width eronder. */
+  .orders-page .page-header {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+  .orders-page .page-header .bo-btn-primary {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .orders-toolbar .date-filter {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border: none;
+    background: none;
+    border-radius: 0;
+    height: auto;
+    overflow: visible;
+  }
+  .orders-toolbar .date-filter .date-filter-presets {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 6px;
+  }
+  /* 5 knoppen in 4 kolommen liet "Periode" alleen op rij 2 hangen. De 4 vaste
+     presets staan op rij 1, "Periode" (de custom-opener) vult de breedte eronder. */
+  .orders-toolbar .date-filter .date-filter-presets .date-filter-btn:last-child {
+    grid-column: 1 / -1;
+  }
+  .orders-toolbar .date-filter .date-filter-btn {
+    padding: 7px 0;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-md);
+    text-align: center;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 34px;
+  }
+  .orders-toolbar .date-filter .date-filter-btn.is-active {
+    border-color: var(--color-accent);
+  }
+  .orders-toolbar .date-filter .date-filter-range {
+    /* alleen tonen bij de "Periode"-preset (is-open), niet altijd */
+    display: none;
+    align-items: center;
+    gap: 6px;
+    max-width: none;
+    padding: 0;
+    opacity: 1;
+    overflow: visible;
+    transition: none;
+  }
+  .orders-toolbar .date-filter .date-filter-range.is-open {
+    display: flex;
+  }
+  .orders-toolbar .date-filter .date-filter-range input[type="date"] {
+    flex: 1;
+    height: 34px;
+    min-width: 0;
+    font-size: 13px;
+    padding: 0 8px;
+  }
+}
+
+/* ========================================
+   Responsive overrides (uit main.css sectie 20, verhuisd in COMMIT_11
+   PLAN_CSS_SHELL_OPRUIMEN)
+   ======================================== */
+
+@media (max-width: 900px) {
+  /* Orders page filters */
+  .orders-page__filters-row-selects {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .orders-page__custom-dates {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .orders-page__filters-actions {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .orders-page__filters-actions-left,
+  .orders-page__filters-actions-right {
+    flex-wrap: wrap;
+  }
+
+  /* Bulk actions */
+  .orders-actions-bar {
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+  }
+
+  /* Col-pickup verborgen op mobiel */
+  .col-pickup {
+    display: none;
+  }
+
+  /* Sub-inbox responsive */
+  .sub-inbox-header {
+    padding: 14px 16px;
+    flex-wrap: wrap;
+  }
+
+  .sub-inbox-actions {
+    width: 100%;
+    margin-top: 8px;
+    overflow-x: auto;
+  }
+
+  .inbox-table-header,
+  .bulk-bar {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+
+@media (max-width: 768px) {
+  .orders-page__filters-row-selects {
+    grid-template-columns: 1fr;
+  }
+
+  .orders-page__custom-dates {
+    grid-template-columns: 1fr;
+  }
+
+  .orders-page__filters-actions {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .orders-page__filters-actions-right {
+    width: 100%;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .orders-actions-bar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-md);
+  }
+
+  .orders-actions-left,
+  .orders-actions-right {
+    width: 100%;
+  }
+
+  .orders-page__bulk-actions {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* Afhaal-tijdslot: subtiel pilletje onder de datum (V3, geen los streepje). */
+.order-time-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--color-text-light);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.order-time-pill::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  flex-shrink: 0;
+}
+
+/* Allergeen-controle-paneel: ongecontroleerde ingredienten oplossen vanaf het kruisje */
+.alg-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.3);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 1000;
+}
+
+.alg-overlay.is-open {
+  display: flex;
+}
+
+.alg-card {
+  background: var(--color-background-light);
+  border-radius: 10px;
+  padding: 20px;
+  width: 100%;
+  max-width: 440px;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+
+.alg-title {
+  font-weight: 600;
+  font-size: 16px;
+  margin-bottom: 8px;
+}
+
+.alg-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.alg-actions {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Uitbetalingen: opmaak die eerst inline stond (uitleg bij lege staat, kolomkoppen). */
+.empty-state-desc.po-empty-desc { margin-bottom: 16px }
+.desktop-table thead th.po-th-datum { width: 110px }
+.desktop-table thead th.po-th-status { width: 200px }

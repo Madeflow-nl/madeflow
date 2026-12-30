@@ -1,0 +1,61 @@
+{% comment %}
+Productkaart op de winkelpagina's in het webshopjasje (ADR-0016): dezelfde opmaak als de kaart in
+het assortiment (webshop/products/_kaart.html, stijl .winkel .card in _winkel.css), maar
+server-gerenderd als gewone link naar de productpagina. Staat binnen een .winkel-blok of
+.winkel-rij. Context: kaart (shop.services.winkeloverzicht.Kaart).
+{% endcomment %}
+{% load i18n static core_tags %}
+<a class="card wp-kaartje"
+   href="{% url 'shop-winkel-product' kaart.product.slug %}">
+    <div class="card-img-wrap">
+        {% if kaart.product.image %}
+            <img class="card-img"
+                 src="{{ kaart.product.image_small_url }}"
+                 alt="{{ kaart.product.name }}"
+                 width="360"
+                 height="360"
+                 loading="lazy"
+                 decoding="async">
+        {% else %}
+            <div class="card-img-placeholder">{{ kaart.product.name }}</div>
+        {% endif %}
+    </div>
+    <div class="card-body">
+        <h3 class="card-name">{{ kaart.naam_afbreek }}</h3>
+        {% if kaart.product.effective_short_description %}
+            <p class="card-desc">{{ kaart.product.effective_short_description }}</p>
+        {% endif %}
+    </div>
+    <div class="card-buy">
+        <div class="price-row">
+            <span>
+                {% if kaart.prijs is not None %}
+                    <span class="price">
+                        {% if kaart.vanaf %}
+                            {% blocktranslate with prijs=kaart.prijs|bedrag %}Vanaf {{ prijs }}{% endblocktranslate %}
+                        {% else %}
+                            {{ kaart.prijs|bedrag }}
+                        {% endif %}
+                    </span>
+                {% endif %}
+            </span>
+            {% if brandkit.keurmerk_aan and kaart.product.biologisch %}
+                <img class="card-bio"
+                     src="{% static 'img/eu-biologo.jpg' %}"
+                     alt="EU-biologo"
+                     width="21"
+                     height="14">
+            {% endif %}
+            {% if kaart.kilo %}<span class="card-kilo">{{ kaart.kilo }}</span>{% endif %}
+        </div>
+        <div class="buy-row">
+            <span class="btn-order">
+                {% if kaart.keuze %}
+                    {% translate "Kies" %}
+                {% else %}
+                    {% translate "Bekijk" %}
+                {% endif %}
+            </span>
+        </div>
+    </div>
+</a>

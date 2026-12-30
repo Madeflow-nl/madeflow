@@ -1,0 +1,82 @@
+# Geplande taken van een eigen installatie (cron-container in docker-compose.yml).
+#
+# Dit is de crontab van de MadeFlow-installatie zonder de taken die bij MadeFlow-beheer
+# horen: private apps (code-audit, superaudit, LinkedIn), de versleutelde offsite-backup
+# met versheidscontrole, de platformdigest en het verversen van de publieke demo.
+# tests/test_zelf_installeren.py bewaakt dat beide lijsten verder gelijk blijven.
+# Een backup maak je zelf met `make backup`.
+#
+# Taken zonder instelling (Mollie, boekhouding, Google, IndexNow) doen niets.
+TZ=Europe/Amsterdam
+
+# Minutenrooster (21 dec 2026): op het hele uur startten ~13 Django-processen tegelijk en de
+# cron-container (1,5 GB) liep vol; de kernel schoot taken af (rc 137). Daarom heeft elke
+# kwartier-, halfuur- en uurtaak een eigen minuut, en starten er per minuut hooguit drie
+# (tests/test_cron_stapeling.py telt dat). Bezet: kwartier op 1/3/4/6/8/11/13 (+15/30/45),
+# halfuur op 2/9/17/24 (+30), uur op 7/12/14/20. Nieuwe herhaaltaak? Kies een vrije minuut.
+# Daarnaast laat run_cron_command.sh hooguit CRON_MAX_TEGELIJK taken tegelijk draaien.
+1-59/15 * * * * /app/scripts/run_cron_command.sh send_order_reminders >> /app/logs/cron.log 2>&1
+0 18 * * * /app/scripts/run_cron_command.sh send_baking_reminders >> /app/logs/cron.log 2>&1
+0 10 * * * /app/scripts/run_cron_command.sh send_review_requests >> /app/logs/cron.log 2>&1
+5 10 * * * /app/scripts/run_cron_command.sh send_gift_forward_mails >> /app/logs/cron.log 2>&1
+10 3 * * * /app/scripts/run_cron_command.sh cleanup_unconfirmed_gift_grants >> /app/logs/cron.log 2>&1
+30 7 * * * /app/scripts/run_cron_command.sh send_order_reminders_accounts >> /app/logs/cron.log 2>&1
+0 3 * * * /app/scripts/run_cron_command.sh cancel_expired_orders >> /app/logs/cron.log 2>&1
+5 3 * * * /app/scripts/run_cron_command.sh rond_interne_bestellingen_af >> /app/logs/cron.log 2>&1
+24-59/30 * * * * /app/scripts/run_cron_command.sh opschonen_verlaten_pin_orders >> /app/logs/cron.log 2>&1
+17-59/30 * * * * /app/scripts/run_cron_command.sh reconcile_btcpay_invoices >> /app/logs/cron.log 2>&1
+3-59/15 * * * * /app/scripts/run_cron_command.sh check_pending_payments >> /app/logs/cron.log 2>&1
+4 * * * * /app/scripts/run_cron_command.sh generate_recurring_orders >> /app/logs/cron.log 2>&1
+5 6 * * * /app/scripts/run_cron_command.sh generate_invoices >> /app/logs/cron.log 2>&1
+
+# Controle na de factuurrun (06:05): liet de run klanten of facturen liggen, dan een melding
+# in de backoffice, Sentry en platformmail. Vangt ook een kill waarna de wrapper zelf niet
+# meer kon melden (21 dec 2026).
+35 6 * * * /app/scripts/run_cron_command.sh controleer_factuurrun >> /app/logs/cron.log 2>&1
+0 7 * * * /app/scripts/run_cron_command.sh expire_mandate_requests >> /app/logs/cron.log 2>&1
+20 * * * * /app/scripts/run_cron_command.sh process_recurring_activations >> /app/logs/cron.log 2>&1
+30 6 * * 1 /app/scripts/run_cron_command.sh check_billable_stranded >> /app/logs/cron.log 2>&1
+40 6 * * * /app/scripts/run_cron_command.sh check_biocertificaten >> /app/logs/cron.log 2>&1
+7 * * * * /app/scripts/run_cron_command.sh ping_indexnow >> /app/logs/cron.log 2>&1
+30 8 * * * /app/scripts/run_cron_command.sh sync_accounting_paid >> /app/logs/cron.log 2>&1
+45 8 * * * /app/scripts/run_cron_command.sh reconcile_invoice_payments >> /app/logs/cron.log 2>&1
+0 9 * * * /app/scripts/run_cron_command.sh send_invoice_reminders >> /app/logs/cron.log 2>&1
+0 22 * * * /app/scripts/run_cron_command.sh retry_accounting_syncs >> /app/logs/cron.log 2>&1
+15 22 * * * /app/scripts/run_cron_command.sh batch_sync_accounting >> /app/logs/cron.log 2>&1
+6-59/15 * * * * /app/scripts/run_cron_command.sh sync_accounting_payments >> /app/logs/cron.log 2>&1
+30 22 * * * /app/scripts/run_cron_command.sh generate_daily_revenue >> /app/logs/cron.log 2>&1
+0 23 * * * /app/scripts/run_cron_command.sh check_accounting_drift >> /app/logs/cron.log 2>&1
+
+# Thuis-controle: bestellingen en facturen zonder boeking melden - elke dag 23:20
+# (na dagomzet 22:30 en drift-controle 23:00; zie docs/features/afrekenkeuze-bij-afronden.md)
+20 23 * * * /app/scripts/run_cron_command.sh check_boeking_thuis >> /app/logs/cron.log 2>&1
+15 23 * * * /app/scripts/run_cron_command.sh sync_mollie_payouts >> /app/logs/cron.log 2>&1
+8-59/15 * * * * /app/scripts/run_cron_command.sh process_bounce_retries >> /app/logs/cron.log 2>&1
+11-59/15 * * * * /app/scripts/run_cron_command.sh confirm_pending_bounce_alerts >> /app/logs/cron.log 2>&1
+0 11 * * * /app/scripts/run_cron_command.sh check_tenant_heartbeat >> /app/logs/cron.log 2>&1
+0 17 * * * /app/scripts/run_cron_command.sh check_tenant_heartbeat >> /app/logs/cron.log 2>&1
+30 5 * * * /app/scripts/run_cron_command.sh check_pakbon_print_runs >> /app/logs/cron.log 2>&1
+30 6 * * * /app/scripts/run_cron_command.sh check_pakbon_print_runs >> /app/logs/cron.log 2>&1
+12 * * * * /app/scripts/run_cron_command.sh cleanup_expired_pending_modifications >> /app/logs/cron.log 2>&1
+0 5 * * * /app/scripts/run_cron_command.sh sync_google_business >> /app/logs/cron.log 2>&1
+30 3 1 * * /app/scripts/run_cron_command.sh cleanup_old_activity_logs --apply >> /app/logs/cron.log 2>&1
+
+# Agent-oproeplog ouder dan 180 dagen opruimen - elke nacht 03:40 (ADR-0018 Regel 6).
+40 3 * * * /app/scripts/run_cron_command.sh agent_oproeplog_opruimen >> /app/logs/cron.log 2>&1
+# Agent-logboek (ADR-0019): anker om 00:00 (de digest van 00:05 neemt het controlegetal mee), controle om 04:00
+0 0 * * * /app/scripts/run_cron_command.sh agent_logboek_anker >> /app/logs/cron.log 2>&1
+0 4 * * * /app/scripts/run_cron_command.sh agent_logboek_controleer >> /app/logs/cron.log 2>&1
+30 2 * * * /app/scripts/run_cron_command.sh purge_recipe_import_files >> /app/logs/cron.log 2>&1
+0 4 * * * /app/scripts/run_cron_command.sh opschonen_held_carts >> /app/logs/cron.log 2>&1
+0 5 1 * * /app/scripts/run_cron_command.sh archiveer_massabalans_periode >> /app/logs/cron.log 2>&1
+0 2 * * * /app/scripts/run_cron_command.sh recompute_forecasts >> /app/logs/cron.log 2>&1
+0 8 1 5 * /app/scripts/run_cron_command.sh check_schoolvakantie_data >> /app/logs/cron.log 2>&1
+
+# Receptversies: geplande versies op hun ingangsdatum in gebruik nemen - elke dag 00:05 (idempotent; alleen bakkerijen met receptversies_aan)
+5 0 * * * /app/scripts/run_cron_command.sh recept_versies_activeren >> /app/logs/cron.log 2>&1
+
+# Winkelpot: baktotaal vastleggen zodra het deeg van een bereidingsdag vastligt - elk kwartier (idempotent; alleen bakkerijen met een bereidingsgroep)
+13-59/15 * * * * /app/scripts/run_cron_command.sh leg_bereiding_vast >> /app/logs/cron.log 2>&1
+
+# Winkelpot: vrij restant van de dag als derving boeken, een uur na sluitingstijd van de winkel - elk half uur (idempotent; handmatige dagafsluiting wint)
+9-59/30 * * * * /app/scripts/run_cron_command.sh sluit_winkeldag >> /app/logs/cron.log 2>&1

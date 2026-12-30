@@ -1,0 +1,729 @@
+{% extends "base.html" %}
+{% load static i18n core_tags %}
+{% block title_prefix %}{{ invoice.invoice_number }} -{% endblock %}
+{% block header_title %}{{ invoice.invoice_number }}{% endblock %}
+{% block breadcrumbs %}
+    <nav class="breadcrumbs" aria-label="{% translate "Kruimelpad" %}">
+        <a href="{% url 'orders:invoice_list' %}">{% translate "Facturen" %}</a>
+        <span class="sep" aria-hidden="true">›</span>
+        <span class="current" aria-current="page">{{ invoice.invoice_number }}</span>
+    </nav>
+{% endblock %}
+{% block content %}
+    {% blocktranslate asvar t_mollie with bedrag="%(bedrag)s" %}€ {{ bedrag }} wordt automatisch teruggestort via Mollie.{% endblocktranslate %}
+    {% blocktranslate asvar t_zelf_over with bedrag="%(bedrag)s" %}U maakt € {{ bedrag }} zelf over naar de klant.{% endblocktranslate %}
+    {% blocktranslate asvar t_eerder with eerder="%(eerder)s" bedrag="%(bedrag)s" %}Let op: op deze betaling is al € {{ eerder }} teruggestort (bijvoorbeeld aan de kassa of bij een annulering). Deze creditfactuur betaalt € {{ bedrag }} extra terug.{% endblocktranslate %}
+    {% translate "Maak creditfactuur en stort terug" as t_maak_terug %}
+    {% translate "Maak creditfactuur" as t_maak %}
+    {% translate "Bijv: 1 baguette niet geleverd" as t_voorbeeld %}
+    {% translate "1 herinnering verstuurd" as t_herinn_1 %}
+    {% blocktranslate asvar t_herinn_n with aantal="%(aantal)s" %}{{ aantal }} herinneringen verstuurd{% endblocktranslate %}
+    {% csrf_token %}
+    {{ invoice.line_items|json_script:"line-items-raw" }}
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">
+                {{ invoice.invoice_number }}
+                <span class="badge--accent {{ status_badge_class }}"
+                      style="vertical-align:middle;
+                             margin-left:8px">{{ status_label }}</span>
+                {% if invoice.accounting_sync_status == "synced" %}
+                    <span class="badge--success inv-detail-badge">{% translate "Gesynct" %}</span>
+                {% elif invoice.accounting_sync_status == "failed" or invoice.accounting_sync_status == "failed_permanent" %}
+                    <span class="badge--danger inv-detail-badge">{% translate "Sync mislukt" %}</span>
+                {% elif invoice.via_dagomzet %}
+                    <span class="badge--success inv-detail-badge">{% translate "Voldaan, via dagomzet" %}</span>
+                {% endif %}
+                {% if invoice.accounting_payment_status == "pending" %}
+                    <span class="badge--warning inv-detail-badge">{% translate "Betaling in wachtrij" %}</span>
+                {% elif invoice.accounting_payment_status == "synced" %}
+                    <span class="badge--success inv-detail-badge">{% translate "Betaling geboekt" %}</span>
+                {% elif invoice.accounting_payment_status == "failed" or invoice.accounting_payment_status == "failed_permanent" %}
+                    <span class="badge--danger inv-detail-badge">{% translate "Betaling boeken mislukt" %}</span>
+                {% elif invoice.accounting_payment_status == "self_booked" %}
+                    <span class="badge--warning inv-detail-badge">{% translate "Betaling zelf boeken" %}</span>
+                {% endif %}
+            </h1>
+            <p class="page-subtitle">
+                {{ invoice.invoice_date|date:"j F Y" }}
+                &middot; {% blocktranslate with datum=invoice.due_date|date:"j F Y" %}Vervaldatum {{ datum }}{% endblocktranslate %}
+                {% if invoice.sent_at %}
+                    &middot; {% blocktranslate with datum=invoice.sent_at|date:"j F Y" %}Verstuurd op {{ datum }}{% endblocktranslate %}
+                {% endif %}
+            </p>
+            {% if accounting_sync_error %}
+                <p style="margin-top:var(--space-xs);
+                          color:var(--color-text-light);
+                          max-width:60ch">
+                    <strong>{% translate "Sync mislukt" %}</strong> &middot; {% translate "Reden:" %} {{ accounting_sync_error }}
+                </p>
+            {% endif %}
+        </div>
+    </div>
+    <!-- Credit note banner -->
+    {% if invoice.is_credit_note and credit_for %}
+        <div class="card" style="border-left:4px solid var(--color-error)">
+            <div class="card-body">
+                <strong>{% translate "Creditfactuur" %}</strong> — {% translate "Correctie op" %}
+                <a href="{% url 'orders:invoice_detail' credit_for.pk %}">{{ credit_for.invoice_number }}</a>
+                {% if invoice.correction_reason %}
+                    <div style="margin-top:var(--space-xs);color:var(--color-text-light)">{{ invoice.correction_reason }}</div>
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+    <!-- Aanvullende factuur: banner heen en terug -->
+    {% if aanvulling_op %}
+        <div class="card inv-detail-aanvulling" data-aanvulling-op>
+            <div class="card-body">
+                <strong>{% translate "Aanvullende factuur" %}</strong> · {% translate "Aanvulling op" %}
+                <a href="{% url 'orders:invoice_detail' aanvulling_op.pk %}">{{ aanvulling_op.invoice_number }}</a>
+                <div class="inv-detail-muted-top">{% translate "Voor wat de klant na de factuur bij de bestelling bestelde." %}</div>
+            </div>
+        </div>
+    {% endif %}
+    {% if aanvullingen %}
+        <div class="card inv-detail-aanvulling" data-aanvullingen>
+            <div class="card-body">
+                <strong>{% translate "Aanvullingen" %}</strong> ·
+                {% for aanvulling in aanvullingen %}
+                    <a href="{% url 'orders:invoice_detail' aanvulling.pk %}">{{ aanvulling.invoice_number }}</a>
+                    {% if not forloop.last %},{% endif %}
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+    <!-- Klantblok -->
+    {% if recipient %}
+        <div class="card">
+            <div class="card-header">{% translate "Klant" %}</div>
+            <div class="card-body">
+                {% if recipient.company %}<div style="font-weight:700">{{ recipient.company }}</div>{% endif %}
+                {% if recipient.person %}<div>{{ recipient.person }}</div>{% endif %}
+                {% for line in recipient.address_lines %}<div>{{ line }}</div>{% endfor %}
+                {% if recipient.vat_id %}
+                    <div class="inv-detail-muted-top">
+                        {% blocktranslate with id=recipient.vat_id %}BTW-ID: {{ id }}{% endblocktranslate %}
+                    </div>
+                {% endif %}
+                {% if recipient.kvk_number %}
+                    <div class="text-muted">
+                        {% blocktranslate with nummer=recipient.kvk_number %}KVK: {{ nummer }}{% endblocktranslate %}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+    <!-- Factuurregels -->
+    {% if is_multi_order and order_groups %}
+        <!-- Gegroepeerd per bestelling (verzamelfactuur) -->
+        {% for group in order_groups %}
+            <div class="card">
+                <div class="card-header"
+                     style="display:flex;
+                            justify-content:space-between;
+                            align-items:center">
+                    <span>
+                        {% for order in orders %}
+                            {% if order.order_number == group.order_number %}
+                                <a href="{% url 'orders:detail' order.id %}" class="btn-text">{% blocktranslate with nummer=group.order_number %}Bestelling #{{ nummer }}{% endblocktranslate %}</a>
+                            {% endif %}
+                        {% endfor %}
+                        {% if not orders %}
+                            {% blocktranslate with nummer=group.order_number %}Bestelling #{{ nummer }}{% endblocktranslate %}
+                        {% endif %}
+                        <span style="color:var(--color-text-light);margin-left:var(--space-xs)">{{ group.order_date }}</span>
+                    </span>
+                    <span style="font-weight:700">&euro;{{ group.order_total }}</span>
+                </div>
+                <div class="card-body" style="padding:0">
+                    <table class="desktop-table" style="margin:0">
+                        <thead>
+                            <tr>
+                                <th>{% translate "Product" %}</th>
+                                <th class="inv-detail-th-right">{% translate "Aantal" %}</th>
+                                <th class="inv-detail-th-right">{% translate "Stukprijs excl. BTW" %}</th>
+                                <th class="inv-detail-th-right">{% translate "BTW" %}</th>
+                                <th class="inv-detail-th-right">{% translate "Totaal" %}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in group.items %}
+                                <tr>
+                                    <td>{{ item.product_name }}</td>
+                                    <td style="text-align:right">{{ item.quantity }}</td>
+                                    <td style="text-align:right">&euro;{{ item.unit_price }}</td>
+                                    <td style="text-align:right">{{ item.tax_rate_display }}</td>
+                                    <td style="text-align:right">&euro;{{ item.line_total }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        {% endfor %}
+    {% else %}
+        <!-- Enkele bestelling (backwards compatible) -->
+        <div class="card">
+            <div class="card-header">{% translate "Factuurregels" %}</div>
+            <div class="card-body" style="padding:0">
+                <table class="desktop-table" style="margin:0">
+                    <thead>
+                        <tr>
+                            <th>{% translate "Product" %}</th>
+                            <th class="inv-detail-th-right">{% translate "Aantal" %}</th>
+                            <th class="inv-detail-th-right">{% translate "Stukprijs excl. BTW" %}</th>
+                            <th class="inv-detail-th-right">{% translate "BTW" %}</th>
+                            <th class="inv-detail-th-right">{% translate "Totaal" %}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in line_items %}
+                            <tr>
+                                <td>{{ item.product_name }}</td>
+                                <td style="text-align:right">{{ item.quantity }}</td>
+                                <td style="text-align:right">&euro;{{ item.unit_price }}</td>
+                                <td style="text-align:right">{{ item.tax_rate_display }}</td>
+                                <td style="text-align:right">&euro;{{ item.line_total }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="5" class="inv-detail-leeg">{% translate "Geen regels" %}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% endif %}
+    <!-- BTW-uitsplitsing & Totalen -->
+    <div class="card">
+        <div class="card-header">{% translate "Totalen" %}</div>
+        <div class="card-body">
+            <div class="qvc-contact">
+                <div class="qvc-contact-row">
+                    <span>{% translate "Subtotaal excl. BTW" %}</span>
+                    <span>{{ invoice.total_excl_vat|bedrag }}</span>
+                </div>
+                {% for vat in vat_breakdown %}
+                    <div class="qvc-contact-row">
+                        <span>{% blocktranslate with tarief=vat.rate_display basis=vat.base %}BTW {{ tarief }} over €{{ basis }}{% endblocktranslate %}</span>
+                        <span>&euro;{{ vat.amount }}</span>
+                    </div>
+                {% endfor %}
+                <div class="qvc-contact-row"
+                     style="font-weight:700;
+                            border-top:1px solid var(--color-border);
+                            padding-top:var(--space-xs);
+                            margin-top:var(--space-xs)">
+                    <span>{% translate "Totaal incl. BTW" %}</span>
+                    <span>{{ invoice.total_incl_vat|bedrag }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Gerelateerde orders -->
+    {% if orders %}
+        <div class="card">
+            <div class="card-header">{% translate "Gerelateerde bestellingen" %}</div>
+            <div class="card-body">
+                {% for order in orders %}
+                    <a href="{% url 'orders:detail' order.id %}"
+                       class="btn-text"
+                       style="margin-right:var(--space-sm)">#{{ order.order_number|default:order.id }}</a>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+    <!-- Actieknoppen + Correctie formulier -->
+    <div x-data="correctionForm()">
+        {% if status == "sent" or status == "overdue" %}
+            <!-- Herinnering info-blok -->
+            <div x-show="reminderCount > 0"
+                 x-cloak
+                 style="margin-bottom:var(--space-sm);
+                        color:var(--color-text-light);
+                        font-size:var(--font-sm)">
+                <span x-text="reminderCount > 1 ? '{{ t_herinn_n|escapejs }}'.split('%(aantal)s').join(reminderCount) : '{{ t_herinn_1|escapejs }}'"></span>
+                <span x-show="lastReminderDate">&middot; {% translate "Laatste:" %} <span x-text="lastReminderDate"></span></span>
+            </div>
+            {% if invoice.is_dunning_ready %}
+                <div class="invoice-dunning-note">
+                    {% blocktranslate trimmed with datum=invoice.dunning_ready_at|date:"j F Y" %}
+                        De aanmaning staat klaar sinds {{ datum }}. Controleer of er echt niets betaald is en verstuur hem dan zelf.
+                    {% endblocktranslate %}
+                </div>
+            {% elif invoice.dunning_sent_at %}
+                <div class="invoice-dunning-note">
+                    {% blocktranslate with datum=invoice.dunning_sent_at|date:"j F Y" %}Aanmaning verstuurd op {{ datum }}.{% endblocktranslate %}
+                </div>
+            {% endif %}
+        {% endif %}
+        {% if credit_refund %}
+            <div class="invoice-credit-note" data-credit-refund-line>{{ credit_refund.line }}</div>
+        {% endif %}
+        <div class="qv-action-grid{% if invoice.is_credit_note %} qv-action-grid--stack{% endif %}">
+            {% if invoice.is_credit_note %}
+                {% if "terugbetaald" in credit_refund.actions %}
+                    <button class="qv-action-btn qv-action-btn--tile"
+                            onclick="creditRefund('terugbetaald')">{% translate "Terugbetaald" %}</button>
+                {% endif %}
+                {% if "opnieuw" in credit_refund.actions %}
+                    <button class="qv-action-btn qv-action-btn--tile"
+                            onclick="creditRefund('opnieuw')">{% translate "Opnieuw proberen" %}</button>
+                {% endif %}
+                {% if "zelf_overgemaakt" in credit_refund.actions %}
+                    <button class="qv-action-btn qv-action-btn--tile"
+                            onclick="creditRefund('terugbetaald')">{% translate "Zelf overgemaakt" %}</button>
+                {% endif %}
+                {% if "verversen" in credit_refund.actions %}
+                    <button class="qv-action-btn qv-action-btn--tile"
+                            onclick="refreshCreditRefund()">{% translate "Status verversen" %}</button>
+                {% endif %}
+                {% if not invoice.sent_at %}
+                    <button class="qv-action-btn qv-action-btn--tile" onclick="sendInvoice()">{% translate "Versturen" %}</button>
+                {% endif %}
+                <a href="{% url 'orders:invoice_pdf' invoice.pk %}"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   class="qv-action-btn qv-action-btn--tile">{% translate "PDF downloaden" %}</a>
+            {% elif status == "draft" or status == "final" %}
+                <button class="qv-action-btn qv-action-btn--tile" onclick="sendInvoice()">{% translate "Versturen" %}</button>
+                {% if first_order_id %}
+                    <a href="{% url 'orders:order_invoice' first_order_id %}"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="qv-action-btn qv-action-btn--tile">{% translate "PDF downloaden" %}</a>
+                {% endif %}
+                {% if not invoice.is_credit_note %}
+                    <button class="qv-action-btn qv-action-btn--tile"
+                            style="color:var(--color-error)"
+                            onclick="deleteDraft()">{% translate "Concept verwijderen" %}</button>
+                {% endif %}
+            {% elif status == "sent" or status == "overdue" %}
+                <button class="qv-action-btn qv-action-btn--tile" onclick="markPaid()">{% translate "Markeer als betaald" %}</button>
+                {% if invoice.sent_at %}
+                    <button class="qv-action-btn qv-action-btn--tile" @click="doSendReminder()">
+                        {% translate "Herinnering sturen" %}
+                    </button>
+                {% else %}
+                    <button class="qv-action-btn qv-action-btn--tile" onclick="sendInvoice()">{% translate "Versturen" %}</button>
+                {% endif %}
+                {% if pay_page_url %}
+                    <button class="qv-action-btn qv-action-btn--tile"
+                            data-pay-url="{{ pay_page_url }}"
+                            onclick="copyPayLink(this)">{% translate "Betaallink kopiëren" %}</button>
+                {% endif %}
+                {% if invoice.is_dunning_ready %}
+                    <button class="qv-action-btn qv-action-btn--tile qv-action-btn--danger"
+                            @click="doSendDunning()">{% translate "Aanmaning versturen" %}</button>
+                {% endif %}
+                <button class="qv-action-btn qv-action-btn--tile" @click="startCorrection()">{% translate "Correctie maken" %}</button>
+                {% if first_order_id %}
+                    <a href="{% url 'orders:order_invoice' first_order_id %}"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="qv-action-btn qv-action-btn--tile">{% translate "PDF downloaden" %}</a>
+                {% endif %}
+            {% elif status == "paid" %}
+                <button class="qv-action-btn qv-action-btn--tile" @click="startCorrection()">{% translate "Correctie maken" %}</button>
+                {% if first_order_id %}
+                    <a href="{% url 'orders:order_invoice' first_order_id %}"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="qv-action-btn qv-action-btn--tile">{% translate "PDF downloaden" %}</a>
+                {% endif %}
+            {% endif %}
+        </div>
+        <!-- Correctie formulier -->
+        <div x-show="showCorrection"
+             x-cloak
+             class="card"
+             style="margin-top:var(--space-md)">
+            <div class="card-header">{% translate "Correctie maken" %}</div>
+            <div class="card-body" style="padding:0">
+                <table class="desktop-table" style="margin:0">
+                    <thead>
+                        <tr>
+                            <th>{% translate "Product" %}</th>
+                            <th class="inv-detail-th-right">{% translate "Origineel" %}</th>
+                            <th class="inv-detail-th-nieuw">{% translate "Nieuw" %}</th>
+                            <th class="inv-detail-th-right">{% translate "Verschil" %}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <template x-for="(item, idx) in corrections" :key="idx">
+                            <tr>
+                                <td x-text="item.product_name"></td>
+                                <td style="text-align:right" x-text="item.original_qty"></td>
+                                <td style="text-align:right">
+                                    <input type="number"
+                                           x-model.number="item.new_qty"
+                                           :min="0"
+                                           :max="item.original_qty"
+                                           step="1"
+                                           style="width:70px;
+                                                  text-align:right;
+                                                  padding:var(--space-xs)">
+                                </td>
+                                <td style="text-align:right">
+                                    <span x-show="item.original_qty - item.new_qty > 0"
+                                          style="color:var(--color-error);
+                                                 font-weight:600"
+                                          x-text="'-' + (item.original_qty - item.new_qty)"></span>
+                                    <span x-show="item.original_qty - item.new_qty === 0"
+                                          style="color:var(--color-text-light)">&ndash;</span>
+                                </td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-body" style="border-top:1px solid var(--color-border)">
+                <div style="display:flex;
+                            justify-content:space-between;
+                            align-items:center;
+                            margin-bottom:var(--space-sm)">
+                    <span class="inv-detail-bold">{% translate "Te crediteren" context "factuurscherm" %}</span>
+                    <span style="font-weight:700;
+                                 color:var(--color-error)"
+                          x-text="route ? '€ ' + route.amount_display : ''"></span>
+                </div>
+                <div class="invoice-credit-note" x-show="route" x-cloak>
+                    <template x-if="route && route.is_mollie">
+                        <div>
+                            <strong x-text="'{{ t_mollie|escapejs }}'.split('%(bedrag)s').join(route.amount_display)"></strong>
+                            <div>{% translate "Op de rekening waarmee de klant betaalde. U hoeft niets te doen." %}</div>
+                        </div>
+                    </template>
+                    <template x-if="route && !route.is_mollie">
+                        <div>
+                            <strong x-text="'{{ t_zelf_over|escapejs }}'.split('%(bedrag)s').join(route.amount_display)"></strong>
+                            <div>{% translate 'MadeFlow zet een taak in de factuurlijst. Klik daarna op "Terugbetaald".' %}</div>
+                        </div>
+                    </template>
+                    <template x-if="route && route.earlier_refunded_display">
+                        <div class="invoice-credit-earlier"
+                             x-text="'{{ t_eerder|escapejs }}'.split('%(eerder)s').join(route.earlier_refunded_display).split('%(bedrag)s').join(route.amount_display)">
+                        </div>
+                    </template>
+                </div>
+                <textarea x-model="correctionReason"
+                          placeholder="{{ t_voorbeeld }}"
+                          rows="2"
+                          style="width:100%;
+                                 resize:vertical;
+                                 margin-bottom:var(--space-sm)"></textarea>
+                <div x-show="error"
+                     style="color:var(--color-error);
+                            margin-bottom:var(--space-sm)"
+                     x-text="error"></div>
+                <label class="invoice-credit-mail">
+                    <input type="checkbox" x-model="sendMail" :disabled="!hasEmail">
+                    <span>{% translate "Creditfactuur nu naar de klant mailen" %}</span>
+                    <span class="invoice-credit-mail-hint" x-show="!hasEmail">{% translate "Geen e-mailadres bekend" %}</span>
+                </label>
+                <div style="display:flex;gap:var(--space-sm)">
+                    <button class="bo-btn bo-btn-primary"
+                            :disabled="!hasChanges || submitting"
+                            @click="submitCorrection()">
+                        <span x-show="!submitting"
+                              x-text="route && route.is_mollie ? '{{ t_maak_terug|escapejs }}' : '{{ t_maak|escapejs }}'"></span>
+                        <span x-show="submitting">{% translate "Bezig..." %}</span>
+                    </button>
+                    <button class="bo-btn bo-btn-secondary"
+                            @click="cancelCorrection()"
+                            :disabled="submitting">{% translate "Annuleren" %}</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Terug link -->
+    <div style="margin-top:var(--space-lg)">
+        <a href="{% url 'orders:invoice_list' %}" class="btn-text">&larr; {% translate "Terug naar facturen" %}</a>
+    </div>
+{% endblock %}
+{% block extra_js %}
+    {% translate "Factuur markeren als betaald?" as t_markeerVraag %}
+    {% translate "Factuur gemarkeerd als betaald" as t_betaaldToast %}
+    {% translate "Actie mislukt." as t_actieMislukt %}
+    {% translate "Gekopieerd" as t_gekopieerd %}
+    {% blocktranslate asvar t_kopieerMislukt with link="%(link)s" %}Kopiëren lukte niet. De link is: {{ link }}{% endblocktranslate %}
+    {% translate "Dit concept wordt verwijderd. Je kunt daarna de bestelling aanpassen en opnieuw een factuur aanmaken." as t_verwijderVraag %}
+    {% translate "Er ging iets mis." as t_misgegaan %}
+    {% translate "Er ging iets mis bij het verwijderen." as t_verwijderMislukt %}
+    {% blocktranslate asvar t_alVerstuurd with datum="%(datum)s" %}Deze factuur is al verstuurd op {{ datum }}. Opnieuw versturen?{% endblocktranslate %}
+    {% blocktranslate asvar t_verstuurdNaar with email="%(email)s" %}Factuur verstuurd naar {{ email }}{% endblocktranslate %}
+    {% translate "Versturen mislukt." as t_versturenMislukt %}
+    {% translate "Heeft u het bedrag overgemaakt naar de klant?" as t_overgemaaktVraag %}
+    {% translate "Verversen mislukt." as t_verversenMislukt %}
+    {% blocktranslate asvar t_herinneringVraag with email="%(email)s" nummer="%(nummer)s" %}Herinnering sturen naar {{ email }}? Dit wordt herinnering #{{ nummer }}.{% endblocktranslate %}
+    {% blocktranslate asvar t_herinneringVerstuurd with nummer="%(nummer)s" %}Herinnering verstuurd ({{ nummer }}e){% endblocktranslate %}
+    {% translate "Herinnering mislukt." as t_herinneringMislukt %}
+    {% blocktranslate asvar t_aanmaningVraag with naam="%(naam)s" bedrag="%(bedrag)s" %}Aanmaning versturen aan {{ naam }} voor EUR {{ bedrag }}?{% endblocktranslate %}
+    {% translate "Controleer eerst of er echt niets betaald is." as t_aanmaningControle %}
+    {% translate "Aanmaning verstuurd" as t_aanmaningVerstuurd %}
+    {% translate "Aanmaning mislukt." as t_aanmaningMislukt %}
+    {% translate "deze klant" as t_dezeKlant %}
+    <script>
+        var T = {
+            markeerVraag: '{{ t_markeerVraag|escapejs }}',
+            betaaldToast: '{{ t_betaaldToast|escapejs }}',
+            actieMislukt: '{{ t_actieMislukt|escapejs }}',
+            gekopieerd: '{{ t_gekopieerd|escapejs }}',
+            kopieerMislukt: '{{ t_kopieerMislukt|escapejs }}',
+            verwijderVraag: '{{ t_verwijderVraag|escapejs }}',
+            misgegaan: '{{ t_misgegaan|escapejs }}',
+            verwijderMislukt: '{{ t_verwijderMislukt|escapejs }}',
+            alVerstuurd: '{{ t_alVerstuurd|escapejs }}',
+            verstuurdNaar: '{{ t_verstuurdNaar|escapejs }}',
+            versturenMislukt: '{{ t_versturenMislukt|escapejs }}',
+            overgemaaktVraag: '{{ t_overgemaaktVraag|escapejs }}',
+            verversenMislukt: '{{ t_verversenMislukt|escapejs }}',
+            herinneringVraag: '{{ t_herinneringVraag|escapejs }}',
+            herinneringVerstuurd: '{{ t_herinneringVerstuurd|escapejs }}',
+            herinneringMislukt: '{{ t_herinneringMislukt|escapejs }}',
+            aanmaningVraag: '{{ t_aanmaningVraag|escapejs }}',
+            aanmaningControle: '{{ t_aanmaningControle|escapejs }}',
+            aanmaningVerstuurd: '{{ t_aanmaningVerstuurd|escapejs }}',
+            aanmaningMislukt: '{{ t_aanmaningMislukt|escapejs }}',
+        };
+        function _zin(fmt, waarden) {
+            return fmt.replace(/%\((\w+)\)s/g, function (_, k) { return waarden[k]; });
+        }
+        var _locale = {en: 'en-GB', de: 'de-DE', fr: 'fr-FR'}[(document.documentElement.getAttribute('lang') || 'nl').slice(0, 2)] || 'nl-NL';
+        function _csrf() {
+            var el = document.querySelector('[name=csrfmiddlewaretoken]');
+            if (el) return el.value;
+            var m = document.cookie.match(/csrftoken=([^;]+)/);
+            return m ? m[1] : '';
+        }
+        function _post(url) {
+            return fetch(url, {
+                method: 'POST',
+                headers: {'X-CSRFToken': _csrf(), 'Content-Type': 'application/json'},
+                credentials: 'same-origin'
+            }).then(function(resp) {
+                return resp.json().then(function(data) { return {ok: resp.ok, data: data}; });
+            });
+        }
+        function markPaid() {
+            if (!confirm(T.markeerVraag)) return;
+            _post('{% url "orders:invoice_mark_paid" invoice.pk %}').then(function(r) {
+                if (r.ok) {
+                    showToast('success', T.betaaldToast);
+                    setTimeout(function() { window.location.reload(); }, 1000);
+                } else {
+                    showToast('error', r.data.error || T.actieMislukt);
+                }
+            }).catch(function() { showToast('error', T.actieMislukt); });
+        }
+        function copyPayLink(btn) {
+            // Backoffice-JS mag modern: Clipboard API. Faalt hij (oude browser,
+            // geen https), dan tonen we de link zodat de bakker 'm kan overtikken.
+            var url = btn.dataset.payUrl;
+            navigator.clipboard.writeText(url).then(function() {
+                var origineel = btn.textContent;
+                btn.textContent = T.gekopieerd;
+                setTimeout(function() { btn.textContent = origineel; }, 2000);
+            }).catch(function() {
+                showToast('error', _zin(T.kopieerMislukt, {link: url}));
+            });
+        }
+        function deleteDraft() {
+            if (!confirm(T.verwijderVraag)) return;
+            _post('{% url "orders:invoice_delete_draft" invoice.pk %}').then(function(r) {
+                if (r.ok) window.location.href = r.data.redirect_url;
+                else alert(r.data.error || T.misgegaan);
+            }).catch(function() { alert(T.verwijderMislukt); });
+        }
+        function sendInvoice(force) {
+            var url = '{% url "orders:invoice_send" invoice.pk %}';
+            if (force) url += '?force=true';
+            _post(url).then(function(r) {
+                if (r.ok && r.data.already_sent) {
+                    if (confirm(_zin(T.alVerstuurd, {datum: new Date(r.data.sent_at).toLocaleDateString(_locale)}))) {
+                        sendInvoice(true);
+                    }
+                    return;
+                }
+                if (r.ok && r.data.success) {
+                    showToast('success', _zin(T.verstuurdNaar, {email: r.data.recipient_email || ''}));
+                    setTimeout(function() { window.location.reload(); }, 1000);
+                } else {
+                    showToast('error', r.data.error || T.versturenMislukt);
+                }
+            }).catch(function() { showToast('error', T.versturenMislukt); });
+        }
+        var creditRefundBusy = false;
+        function creditRefund(action) {
+            // Eén verzoek tegelijk: een dubbelklik mag nooit twee keer terugstorten.
+            if (creditRefundBusy) return;
+            if (action === 'terugbetaald' && !confirm(T.overgemaaktVraag)) return;
+            creditRefundBusy = true;
+            fetch('{% url "orders:credit_refund_action" invoice.pk %}', {
+                method: 'POST',
+                headers: {'X-CSRFToken': _csrf(), 'Content-Type': 'application/json'},
+                credentials: 'same-origin',
+                body: JSON.stringify({action: action})
+            }).then(function(resp) {
+                return resp.json().then(function(data) { return {ok: resp.ok, data: data}; });
+            }).then(function(r) {
+                if (r.ok) {
+                    showToast('success', r.data.status_label);
+                    setTimeout(function() { window.location.reload(); }, 800);
+                } else {
+                    creditRefundBusy = false;
+                    showToast('error', r.data.error || T.actieMislukt);
+                }
+            }).catch(function() {
+                creditRefundBusy = false;
+                showToast('error', T.actieMislukt);
+            });
+        }
+        function refreshCreditRefund() {
+            _post('{% url "orders:credit_refund_refresh" invoice.pk %}').then(function(r) {
+                if (r.ok) window.location.reload();
+                else showToast('error', r.data.error || T.verversenMislukt);
+            }).catch(function() { showToast('error', T.verversenMislukt); });
+        }
+        function correctionForm() {
+            return {
+                reminderCount: {{ invoice.reminder_count|default:"0" }},
+                lastReminderDate: {% if invoice.last_reminder_sent_at %}'{{ invoice.last_reminder_sent_at|date:"j M Y" }}'{% else %}null{% endif %},
+                doSendReminder() {
+                    var self = this;
+                    var count = this.reminderCount;
+                    if (!confirm(_zin(T.herinneringVraag, {email: '{{ recipient.email|escapejs }}', nummer: count + 1}))) return;
+                    _post('{% url "orders:invoice_send_reminder" invoice.pk %}').then(function(r) {
+                        if (r.ok && r.data.success) {
+                            self.reminderCount = r.data.reminder_count;
+                            if (r.data.last_reminder_sent_at) {
+                                var d = new Date(r.data.last_reminder_sent_at);
+                                self.lastReminderDate = d.toLocaleDateString(_locale, { day: 'numeric', month: 'short', year: 'numeric' });
+                            }
+                            showToast('success', _zin(T.herinneringVerstuurd, {nummer: r.data.reminder_count}));
+                        } else {
+                            showToast('error', r.data.error || T.herinneringMislukt);
+                        }
+                    }).catch(function() { showToast('error', T.herinneringMislukt); });
+                },
+                doSendDunning() {
+                    // Klantnaam en bedrag in de bevestiging: dit is de zwaarste mail
+                    // die het systeem stuurt, dus je bevestigt niet "ja" maar "ja, aan
+                    // deze klant, voor dit bedrag".
+                    if (!confirm(_zin(T.aanmaningVraag, {naam: '{{ recipient.name|default:t_dezeKlant|escapejs }}', bedrag: '{{ invoice.total_incl_vat }}'}) + '\n\n' + T.aanmaningControle)) return;
+                    _post('{% url "orders:invoice_send_dunning" invoice.pk %}').then(function(r) {
+                        if (r.ok && r.data.success) {
+                            showToast('success', T.aanmaningVerstuurd);
+                            setTimeout(function() { window.location.reload(); }, 1000);
+                        } else {
+                            showToast('error', r.data.error || T.aanmaningMislukt);
+                        }
+                    }).catch(function() { showToast('error', T.aanmaningMislukt); });
+                },
+                showCorrection: false,
+                route: null,
+                routeKey: '',
+                changedCorrections() {
+                    return this.corrections
+                        .filter(function(c) { return c.new_qty !== c.original_qty; })
+                        .map(function(c) { return {line_index: c.line_index, new_quantity: c.new_qty}; });
+                },
+                hasEmail: {% if recipient.email %}true{% else %}false{% endif %},
+                sendMail: {% if recipient.email %}true{% else %}false{% endif %},
+                corrections: [],
+                correctionReason: '',
+                error: '',
+                submitting: false,
+                startCorrection() {
+                    var raw = JSON.parse(document.getElementById('line-items-raw').textContent);
+                    this.corrections = raw.map(function(item, idx) {
+                        return {
+                            line_index: idx,
+                            product_name: item.product_name || '',
+                            original_qty: item.quantity || 0,
+                            new_qty: item.quantity || 0,
+                            unit_price: parseFloat(item.unit_price) || 0,
+                            tax_rate: parseFloat(item.tax_rate) || 0
+                        };
+                    });
+                    this.correctionReason = '';
+                    this.error = '';
+                    this.route = null;
+                    this.showCorrection = true;
+                    var self = this;
+                    this.$watch('totalCredit', function () { self.refreshRoute(); });
+                },
+                // Route vooraf: Mollie of zelf overmaken. Server beslist (preview,
+                // geen netwerk); bij aanmaken kan Mollie alsnog handmatig worden.
+                refreshRoute() {
+                    var self = this;
+                    var changed = this.changedCorrections();
+                    if (!changed.length) { this.route = null; return; }
+                    var key = JSON.stringify(changed);
+                    this.routeKey = key;
+                    fetch('{% url "orders:credit_note_route_preview" invoice.pk %}', {
+                        method: 'POST',
+                        headers: {'X-CSRFToken': _csrf(), 'Content-Type': 'application/json'},
+                        credentials: 'same-origin',
+                        body: JSON.stringify({corrections: changed})
+                    })
+                    .then(function(resp) { return resp.ok ? resp.json() : null; })
+                    .then(function(data) {
+                        // Alleen het antwoord op de laatste wijziging telt.
+                        if (self.routeKey === key) self.route = data;
+                    })
+                    .catch(function() { self.route = null; });
+                },
+                cancelCorrection() {
+                    this.showCorrection = false;
+                    this.corrections = [];
+                    this.correctionReason = '';
+                    this.error = '';
+                },
+                get hasChanges() {
+                    return this.corrections.some(function(c) { return c.new_qty !== c.original_qty; });
+                },
+                get totalCredit() {
+                    var total = 0;
+                    this.corrections.forEach(function(c) {
+                        var d = c.original_qty - c.new_qty;
+                        if (d > 0) {
+                            var lineTotal = d * c.unit_price;
+                            var lineTax = Math.round(lineTotal * c.tax_rate * 100) / 100;
+                            total += lineTotal + lineTax;
+                        }
+                    });
+                    return total.toFixed(2);
+                },
+                submitCorrection() {
+                    if (this.submitting) return;
+                    this.submitting = true;
+                    this.error = '';
+                    var changed = this.changedCorrections();
+                    var self = this;
+                    fetch('{% url "orders:invoice_create_credit_note" invoice.pk %}', {
+                        method: 'POST',
+                        headers: {'X-CSRFToken': _csrf(), 'Content-Type': 'application/json'},
+                        credentials: 'same-origin',
+                        body: JSON.stringify({corrections: changed, reason: this.correctionReason, send_mail: this.sendMail && this.hasEmail})
+                    })
+                    .then(function(resp) { return resp.json().then(function(data) { return {ok: resp.ok, data: data}; }); })
+                    .then(function(r) {
+                        if (r.ok && r.data.success) {
+                            window.location.href = r.data.credit_note_url;
+                        } else {
+                            self.error = r.data.error || T.misgegaan;
+                            self.submitting = false;
+                        }
+                    })
+                    .catch(function() {
+                        self.error = T.misgegaan;
+                        self.submitting = false;
+                    });
+                }
+            };
+        }
+    </script>
+{% endblock %}

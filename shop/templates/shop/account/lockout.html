@@ -1,0 +1,137 @@
+{% extends "webshop/base.html" %}
+{% load static i18n %}
+{% block title %}
+    {% blocktranslate trimmed with bakkerij=tenant_name %}
+        Tijdelijk geblokkeerd - {{ bakkerij }}
+    {% endblocktranslate %}
+{% endblock %}
+{% block meta_tags %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block logo_banner %}{% endblock %}
+{% block header %}{% endblock %}
+{% block main_layout %}
+    <main id="main" class="auth-page">
+        <div class="auth-card">
+            <a href="{% url 'shop-home' %}" class="auth-logo-link">
+                {% if brandkit_logo %}
+                    <img src="{{ brandkit_logo.url }}"
+                         alt="{{ tenant_name }}"
+                         class="auth-logo">
+                {% else %}
+                    <span class="auth-logo-text">{{ tenant_name }}</span>
+                {% endif %}
+            </a>
+            <div class="lockout-icon" aria-hidden="true">
+                <svg width="48"
+                     height="48"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.5"
+                     stroke-linecap="round"
+                     stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+            </div>
+            <h1 class="auth-title">{% translate "Tijdelijk geblokkeerd" %}</h1>
+            <p class="lockout-text">
+                {% blocktranslate trimmed count minuten=minutes_remaining %}
+                    Te veel inlogpogingen achter elkaar. Probeer het over <strong>{{ minuten }} minuut</strong> opnieuw.
+                {% plural %}
+                    Te veel inlogpogingen achter elkaar. Probeer het over <strong>{{ minuten }} minuten</strong> opnieuw.
+                {% endblocktranslate %}
+            </p>
+            <p class="lockout-hint">
+                {% translate "Wachtwoord vergeten? Vraag een herstel-link aan zodra de blokkade is opgeheven." %}
+            </p>
+            <div class="auth-links">
+                <a href="{% url 'shop-password-forgot' %}">{% translate "Wachtwoord vergeten" %}</a>
+                <span class="auth-links-sep">·</span>
+                <a href="{% url 'shop-home' %}">{% translate "Terug naar webshop" %}</a>
+            </div>
+        </div>
+    </main>
+{% endblock %}
+{% block footer %}
+    {% include "webshop/includes/_herroepen_voetregel.html" %}
+{% endblock %}
+{% block extra_css %}
+    <style>
+        .auth-page {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 16px;
+            background: var(--color-background);
+        }
+        .auth-card {
+            width: 100%;
+            max-width: 400px;
+            background: var(--color-surface);
+            border-radius: 10px;
+            padding: 40px 32px;
+            box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 4px 24px rgba(0,0,0,.04);
+            text-align: center;
+        }
+        .auth-logo-link {
+            display: block;
+            text-decoration: none;
+            margin-bottom: 24px;
+        }
+        .auth-logo {
+            max-height: 48px;
+            max-width: 180px;
+        }
+        .auth-logo-text {
+            font-family: var(--font-heading);
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--color-text);
+        }
+        .lockout-icon {
+            color: var(--color-accent);
+            margin-bottom: 16px;
+            display: flex;
+            justify-content: center;
+        }
+        .auth-title {
+            font-family: var(--font-heading);
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--color-text);
+            margin: 0 0 16px;
+        }
+        .lockout-text {
+            font-size: 15px;
+            color: var(--color-text);
+            line-height: 1.5;
+            margin: 0 0 16px;
+        }
+        .lockout-text strong {
+            color: var(--color-accent);
+            font-weight: 700;
+        }
+        .lockout-hint {
+            font-size: 13px;
+            color: var(--color-text-light);
+            line-height: 1.5;
+            margin: 0 0 24px;
+        }
+        .auth-links {
+            text-align: center;
+            margin-top: 8px;
+        }
+        .auth-links a {
+            font-size: 13px;
+            color: var(--color-text-light);
+            text-decoration: underline;
+        }
+        .auth-links a:hover { color: var(--color-text); }
+        .auth-links-sep {
+            display: inline-block;
+            margin: 0 6px;
+            color: var(--color-text-light);
+        }
+    </style>
+{% endblock %}

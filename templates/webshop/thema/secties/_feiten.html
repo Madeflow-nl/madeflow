@@ -1,0 +1,30 @@
+{% comment %}
+Rij kaarten in de winkelopmaak: één smal paneel met de kaarten naast elkaar, gescheiden door
+een lijn ("Ophalen in Korendorp · Per post · Vragen?"). Een kop staat er alleen als die is
+ingevuld.
+{% endcomment %}
+<section class="section section--tight">
+    <div class="wrap">
+        {% if sectie.heading %}
+            <div class="section__head">
+                {% if sectie.kicker %}<span class="kicker">{{ sectie.kicker }}</span>{% endif %}
+                <h2>{{ sectie.heading }}</h2>
+                <span class="lijn" aria-hidden="true"></span>
+            </div>
+        {% endif %}
+        <div class="feiten">
+            {% for item in blok.items %}
+                <div class="feit">
+                    <h3>
+                        {% if item.link_url %}
+                            <a href="{{ item.link_url }}">{{ item.title }}</a>
+                        {% else %}
+                            {{ item.title }}
+                        {% endif %}
+                    </h3>
+                    {{ item.body|safe }}
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>

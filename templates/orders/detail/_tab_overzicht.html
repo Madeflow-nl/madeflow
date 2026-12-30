@@ -1,0 +1,43 @@
+{% comment %}
+R7.3: Compacte 3-blok layout voor Overzicht-tab.
+
+Blok 1 (top-grid): info-card links, status-card rechts in 280px-kolom.
+Blok 2: opmerkingen.
+Blok 3: bestelregels.
+Blok 4: betaling + prijsopbouw gecombineerd.
+
+Op viewports <= 768px stapelt het top-grid verticaal.
+
+Bestelregels-tab is verwijderd (overbodig sinds R7.2 alles op Overzicht
+staat). 3 tabs: Overzicht / Communicatie / Logs.
+{% endcomment %}
+<div class="order-detail-tab-body"
+     data-tab="overzicht"
+     x-show="activeTab === 'overzicht'"
+     x-cloak>
+    <div class="order-detail-top-grid">
+        <div class="order-detail-top-grid__main">
+            {% if is_intern %}
+                {% include "orders/detail/_overzicht_info_card_intern.html" %}
+            {% else %}
+                {% include "orders/detail/_overzicht_info_card.html" %}
+            {% endif %}
+        </div>
+        <div class="order-detail-top-grid__side">
+            {% if zending_blok %}
+                {# Post: één kaart Verzending in plaats van het statusblok (verzendkoppeling.md). #}
+                {% include "orders/detail/_zending.html" with bewaak_regels=True %}
+            {% else %}
+                {% include "orders/detail/_status_track.html" %}
+            {% endif %}
+        </div>
+    </div>
+    {% include "orders/detail/_herroeping.html" %}
+    {% include "orders/detail/_pickup_card.html" %}
+    {% include "orders/detail/_retour.html" %}
+    {% include "orders/detail/_order_remarks.html" %}
+    {% include "orders/detail/_order_lines.html" %}
+    {% if not is_intern %}
+        {% include "orders/detail/_overzicht_payment_card.html" %}
+    {% endif %}
+</div>

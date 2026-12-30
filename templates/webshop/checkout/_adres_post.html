@@ -1,0 +1,78 @@
+{% load i18n %}
+{% translate "Vul je straat in" as t_straat %}
+{# Post: eerst postcode, huisnummer en toevoeging; straat en plaats vullen zich in (checkout-adres.js, docs/features/checkout-post.md punt 6). #}
+<div>
+    <div class="field-row checkout-adres-pc">
+        <div class="field"
+             :class="{ 'has-error': fieldError('shippingPostcode') }">
+            <label class="field-label" for="checkout-postcode">{% translate "Postcode *" %}</label>
+            <input type="text"
+                   id="checkout-postcode"
+                   class="field-input"
+                   :class="{ 'invalid': fieldError('shippingPostcode') }"
+                   autocomplete="shipping postal-code"
+                   autocapitalize="characters"
+                   maxlength="10"
+                   x-model="shippingPostcode"
+                   @input="zoekAdres(); if (touched.shippingPostcode) validateField('shippingPostcode')"
+                   @blur="touched.shippingPostcode = true; validateField('shippingPostcode')">
+        </div>
+        <div class="field"
+             :class="{ 'has-error': fieldError('shippingHouseNumber') }">
+            <label class="field-label" for="checkout-huisnummer">{% translate "Huisnr. *" %}</label>
+            <input type="text"
+                   id="checkout-huisnummer"
+                   class="field-input"
+                   :class="{ 'invalid': fieldError('shippingHouseNumber') }"
+                   inputmode="numeric"
+                   autocomplete="off"
+                   maxlength="5"
+                   x-model="shippingHouseNumber"
+                   @input="zoekAdres(); if (touched.shippingHouseNumber) validateField('shippingHouseNumber')"
+                   @blur="touched.shippingHouseNumber = true; validateField('shippingHouseNumber')">
+        </div>
+        <div class="field">
+            <label class="field-label" for="checkout-toevoeging">{% translate "Toev." %}</label>
+            <input type="text"
+                   id="checkout-toevoeging"
+                   class="field-input"
+                   autocomplete="off"
+                   maxlength="10"
+                   x-model="shippingHouseSuffix">
+        </div>
+    </div>
+    <p class="field-error"
+       :class="{ 'show': fieldError('shippingPostcode') || fieldError('shippingHouseNumber') }"
+       x-text="fieldError('shippingPostcode') || fieldError('shippingHouseNumber')"></p>
+    <div class="field" :class="{ 'has-error': fieldError('shippingAddress') }">
+        <label class="field-label" for="checkout-straat">{% translate "Straat *" %}</label>
+        <input type="text"
+               id="checkout-straat"
+               class="field-input"
+               :class="{ 'invalid': fieldError('shippingAddress') }"
+               autocomplete="shipping address-line1"
+               maxlength="200"
+               x-model="shippingAddress"
+               @blur="touched.shippingAddress = true; validateField('shippingAddress')">
+        <p class="field-error"
+           :class="{ 'show': fieldError('shippingAddress') }"
+           x-text="fieldError('shippingAddress') ? '{{ t_straat|escapejs }}' : ''"></p>
+    </div>
+    <div class="field" :class="{ 'has-error': fieldError('shippingCity') }">
+        <label class="field-label" for="checkout-plaats">{% translate "Plaats *" %}</label>
+        <input type="text"
+               id="checkout-plaats"
+               class="field-input"
+               :class="{ 'invalid': fieldError('shippingCity') }"
+               autocomplete="shipping address-level2"
+               maxlength="100"
+               x-model="shippingCity"
+               @blur="touched.shippingCity = true; validateField('shippingCity')">
+        <p class="field-error"
+           :class="{ 'show': fieldError('shippingCity') }"
+           x-text="fieldError('shippingCity')"></p>
+        <p class="checkout-adres-hint"
+           aria-live="polite"
+           x-text="adresZoekTekst"></p>
+    </div>
+</div>

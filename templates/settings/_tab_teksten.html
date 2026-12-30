@@ -1,0 +1,465 @@
+{% load i18n %}
+{% translate "Weet je zeker dat je deze kaart wilt verwijderen?" as t_kaart_verwijderen %}
+<form method="post" enctype="multipart/form-data" class="settings-form">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="save_texts">
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Bestelpagina" %}</h2>
+        </div>
+        <div class="card-body">
+            <p class="form-hint st-margin-bottom-1rem">
+                {% translate "Deze teksten verschijnen op de bestelpagina waar klanten hun locatie en datum kiezen." %}
+            </p>
+            <div class="form-group">
+                <label class="form-label" for="order_welcome_line1">{% translate "Welkomstgroet" %}</label>
+                <input type="text"
+                       id="order_welcome_line1"
+                       name="order_welcome_line1"
+                       value="{{ brandkit.order_welcome_line1 }}"
+                       class="form-input"
+                       placeholder="Fijn dat je bij ons bestelt!">
+                <span class="form-hint">{% translate "Cursieve openingszin, groot weergegeven." %}</span>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="order_welcome_line2">{% translate "Uitleg" %}</label>
+                <input type="text"
+                       id="order_welcome_line2"
+                       name="order_welcome_line2"
+                       value="{{ brandkit.order_welcome_line2 }}"
+                       class="form-input"
+                       placeholder="Kies hieronder je afhaallocatie en een dag, dan stellen we het assortiment voor je samen.">
+                <span class="form-hint">{% translate "Instructietekst, kleiner weergegeven." %}</span>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="order_welcome_line3">{% translate "Ondertitel" %}</label>
+                <input type="text"
+                       id="order_welcome_line3"
+                       name="order_welcome_line3"
+                       value="{{ brandkit.order_welcome_line3 }}"
+                       class="form-input"
+                       placeholder="Alles vers, alles met liefde gebakken.">
+                <span class="form-hint">{% translate "Korte belofte, klein en cursief." %}</span>
+            </div>
+            {% include "components/_image_upload_field.html" with field_name="welcome_image" label=_("Welkomstfoto") current_image=brandkit.welcome_image clear_name="clear_welcome_image" hint=_("Persoonlijke foto bij de bestelstart. Als je dit leeg laat wordt de Over Ons foto gebruikt.") %}
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Webshop teksten" %}</h2>
+        </div>
+        <div class="card-body">
+            <div class="form-group">
+                <label class="form-label" for="hero_title">{% translate "Hero titel" %}</label>
+                <input type="text"
+                       id="hero_title"
+                       name="hero_title"
+                       value="{{ brandkit.hero_title }}"
+                       class="form-input"
+                       placeholder="{{ tenant.name }}">
+                <span class="form-hint">{% translate "Titel bovenaan je homepage. Laat leeg om je bakkerijnaam te gebruiken." %}</span>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="about_text">{% translate "Over ons tekst" %}</label>
+                <textarea id="about_text"
+                          name="about_text"
+                          class="form-textarea"
+                          rows="5"
+                          placeholder="Wij bakken al sinds...">{{ brandkit.about_text }}</textarea>
+                <span class="form-hint">{% translate "Verschijnt in de 'Over ons' sectie op je homepage en op de Over ons pagina. Laat leeg om de sectie te verbergen." %}</span>
+            </div>
+            {% include "components/_image_upload_field.html" with field_name="about_image" label=_("Over ons foto") current_image=brandkit.about_image clear_name="clear_about_image" hint=_("Foto voor de 'Over ons' sectie op je homepage.") %}
+            <div class="form-group">
+                <label class="form-label" for="about_photo_caption">{% translate "Foto-onderschrift" %}</label>
+                <input type="text"
+                       id="about_photo_caption"
+                       name="about_photo_caption"
+                       value="{{ brandkit.about_photo_caption }}"
+                       class="form-input"
+                       placeholder="Sinds 1987">
+                <span class="form-hint">{% translate "Korte tekst onder de foto (bijv. 'Sinds 1987')." %}</span>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="about_heading">{% translate "Over ons heading" %}</label>
+                <input type="text"
+                       id="about_heading"
+                       name="about_heading"
+                       value="{{ brandkit.about_heading }}"
+                       class="form-input"
+                       placeholder="Wij bakken brood zoals het hoort">
+                <span class="form-hint">{% translate "Titel naast de foto in de 'Over ons' sectie." %}</span>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" for="about_link_url">{% translate "Over ons link URL" %}</label>
+                    <input type="url"
+                           id="about_link_url"
+                           name="about_link_url"
+                           value="{{ brandkit.about_link_url }}"
+                           class="form-input"
+                           placeholder="https://...">
+                    <span class="form-hint">{% translate "Optionele link onder de tekst." %}</span>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="about_link_text">{% translate "Link tekst" %}</label>
+                    <input type="text"
+                           id="about_link_text"
+                           name="about_link_text"
+                           value="{{ brandkit.about_link_text }}"
+                           class="form-input"
+                           placeholder="Meer over onze werkwijze">
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "De bakker" %}</h2>
+        </div>
+        <div class="card-body">
+            <div class="form-group">
+                <label class="form-label" for="bakker_naam">{% translate "Naam van de bakker" %}</label>
+                <input type="text"
+                       id="bakker_naam"
+                       name="bakker_naam"
+                       value="{{ brandkit.bakker_naam }}"
+                       class="form-input"
+                       maxlength="60"
+                       placeholder="Sanne">
+                <span class="form-hint">{% translate "Staat bij je portret in de webshop en op het welkomstscherm." %}</span>
+            </div>
+            {% include "components/_image_upload_field.html" with field_name="bakker_portret" label=_("Portret van de bakker") current_image=brandkit.bakker_portret clear_name="clear_bakker_portret" hint=_("Een vierkante foto van jezelf. Verschijnt rond in de webshop, bijvoorbeeld als een klant iets niet vindt.") %}
+            <div class="form-group">
+                <label class="toggle">
+                    <input type="checkbox"
+                           name="tip_aan"
+                           {% if brandkit.tip_aan %}checked{% endif %}>
+                    <span class="toggle-knob"></span>
+                    <span class="toggle-label">{% translate "Tip van de bakker tonen" %}</span>
+                </label>
+                <span class="form-hint">{% translate "Bij producten met een tip verschijnt je portret met een ballonnetje in het productvenster, en één tip in de bevestigingsmail. De tip vul je per product in." %}</span>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="tip_kop">{% translate "Kop boven de tip" %}</label>
+                <input type="text"
+                       id="tip_kop"
+                       name="tip_kop"
+                       value="{{ brandkit.tip_kop }}"
+                       class="form-input"
+                       maxlength="60"
+                       placeholder="Tip van de bakker">
+            </div>
+            {% if tenant.welcome_screen_enabled %}
+                <div class="form-group">
+                    <label class="form-label" for="welkom_intro">{% translate "Introzin op het welkomstscherm" %}</label>
+                    <textarea id="welkom_intro"
+                              name="welkom_intro"
+                              class="form-textarea"
+                              rows="2"
+                              maxlength="300"
+                              placeholder="{{ welkom_standaard.intro }}">{{ brandkit.welkom_intro }}</textarea>
+                    <span class="form-hint">{% translate "Na 'Mijn naam is' en je naam. Leeg = de zin in het voorbeeld." %}</span>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="welkom_bestel_uitleg">{% translate "Uitleg bij 'Bestel van tevoren'" %}</label>
+                    <textarea id="welkom_bestel_uitleg"
+                              name="welkom_bestel_uitleg"
+                              class="form-textarea"
+                              rows="2"
+                              maxlength="300"
+                              placeholder="{{ welkom_standaard.bestel_uitleg }}">{{ brandkit.welkom_bestel_uitleg }}</textarea>
+                    <span class="form-hint">{% translate "De kop erboven noemt vanzelf het aantal dagen uit je bestelinstellingen. Leeg = de zin in het voorbeeld." %}</span>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="maandbericht_tekst">{% translate "Zin bij de keuze voor het maandbericht" %}</label>
+                    <textarea id="maandbericht_tekst"
+                              name="maandbericht_tekst"
+                              class="form-textarea"
+                              rows="2"
+                              maxlength="300"
+                              placeholder="{{ welkom_standaard.maandbericht }}">{{ brandkit.maandbericht_tekst }}</textarea>
+                    <span class="form-hint">{% translate "Klanten kiezen bij hun nieuwe account of ze dit bericht willen. Leeg = de zin in het voorbeeld." %}</span>
+                </div>
+            {% endif %}
+            <div class="form-group">
+                <label class="form-label" for="verkooppunten_intro">{% translate "Introzin op de verkooppuntenpagina" %}</label>
+                <textarea id="verkooppunten_intro"
+                          name="verkooppunten_intro"
+                          class="form-textarea"
+                          rows="2"
+                          maxlength="300"
+                          placeholder="{{ verkoop_intro_standaard }}">{{ brandkit.verkooppunten_intro }}</textarea>
+                <span class="form-hint">{% translate "Bijvoorbeeld waar klanten je brood zelf ophalen. Leeg = de zin in het voorbeeld." %}</span>
+            </div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Backoffice branding" %}</h2>
+        </div>
+        <div class="card-body">
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" for="app_title">{% translate "Webshop naam (browser tab)" %}</label>
+                    <input type="text"
+                           id="app_title"
+                           name="app_title"
+                           value="{{ brandkit.app_title }}"
+                           class="form-input"
+                           placeholder="{{ tenant.name }}">
+                    <span class="form-hint">{% translate "De naam die in het browser-tabblad verschijnt. Laat leeg om je bakkerijnaam te gebruiken." %}</span>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="tagline">{% translate "Tagline" %}</label>
+                    <input type="text"
+                           id="tagline"
+                           name="tagline"
+                           value="{{ brandkit.tagline }}"
+                           class="form-input"
+                           placeholder="Ambachtelijk brood">
+                    <span class="form-hint">{% translate "Verschijnt in de hero sectie en footer op je webshop" %}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "E-mail teksten" %}</h2>
+        </div>
+        <div class="card-body">
+            <div class="form-group">
+                <label class="form-label" for="cancellation_message">{% translate "Annuleringstekst" %}</label>
+                <textarea id="cancellation_message"
+                          name="cancellation_message"
+                          class="form-textarea"
+                          rows="3"
+                          placeholder="Bijv: Neem contact op als je vragen hebt over de annulering.">{{ tenant.cancellation_message }}</textarea>
+                <span class="form-hint">{% translate "Optioneel. Wordt toegevoegd aan de annuleringsmail naar de klant." %}</span>
+            </div>
+        </div>
+    </div>
+    <div class="form-actions">
+        <button type="submit" class="bo-btn bo-btn-primary">{% translate "Opslaan" %}</button>
+        <a href="{% url 'core:settings_tab' tab='teksten' %}"
+           class="bo-btn bo-btn-secondary">{% translate "Annuleren" %}</a>
+    </div>
+</form>
+<!-- Uit de bakkerij: Showcase kaarten -->
+<div class="card st-margin-top-1-5rem">
+    <div class="card-header">
+        <h2 class="card-title">{% translate "Uit de bakkerij" %}</h2>
+        <span class="form-hint st-margin-left-auto">{% blocktranslate with aantal=showcase_cards|length max=showcase_max %}{{ aantal }}/{{ max }} kaarten{% endblocktranslate %}</span>
+    </div>
+    <div class="card-body">
+        <p class="form-hint st-margin-bottom-1rem">
+            {% blocktranslate trimmed %}
+                Foto's en teksten voor de "Uit de bakkerij" sectie op je homepage.
+            {% endblocktranslate %}
+            {% if showcase_cards|length >= showcase_max %}
+                <strong>{% translate "Maximum bereikt." %}</strong>
+            {% endif %}
+        </p>
+        {% if showcase_cards %}
+            <div class="showcase-admin-list">
+                {% for card in showcase_cards %}
+                    <div class="showcase-admin-card">
+                        <div class="showcase-admin-card__preview">
+                            {% if card.image %}
+                                <img src="{{ card.image.url }}"
+                                     alt="{{ card.caption }}"
+                                     class="st-showcase-thumb">
+                            {% endif %}
+                        </div>
+                        <div class="showcase-admin-card__info">
+                            <div class="showcase-admin-card__quote">{{ card.quote|truncatewords:15 }}</div>
+                            {% if card.caption %}<div class="form-hint">{{ card.caption }}</div>{% endif %}
+                            {% if card.signature %}<div class="form-hint">{{ card.signature }}</div>{% endif %}
+                            {% if not card.is_active %}
+                                <span class="badge badge--muted">{% translate "Inactief" %}</span>
+                            {% endif %}
+                        </div>
+                        <div class="showcase-admin-card__actions">
+                            {% if not forloop.first %}
+                                <form method="post" class="st-display-inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="reorder_showcase">
+                                    <input type="hidden" name="showcase_id" value="{{ card.pk }}">
+                                    <input type="hidden" name="direction" value="up">
+                                    <button type="submit"
+                                            class="bo-btn bo-btn-ghost bo-btn-sm"
+                                            title="{% translate "Omhoog" %}">&uarr;</button>
+                                </form>
+                            {% endif %}
+                            {% if not forloop.last %}
+                                <form method="post" class="st-display-inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="reorder_showcase">
+                                    <input type="hidden" name="showcase_id" value="{{ card.pk }}">
+                                    <input type="hidden" name="direction" value="down">
+                                    <button type="submit"
+                                            class="bo-btn bo-btn-ghost bo-btn-sm"
+                                            title="{% translate "Omlaag" %}">&darr;</button>
+                                </form>
+                            {% endif %}
+                            <button type="button"
+                                    class="bo-btn bo-btn-secondary bo-btn-sm"
+                                    onclick="document.getElementById('edit-showcase-{{ card.pk }}').toggleAttribute('hidden')">
+                                {% translate "Bewerken" %}
+                            </button>
+                            <form method="post"
+                                  class="st-display-inline"
+                                  onsubmit="return confirm('{{ t_kaart_verwijderen|escapejs }}')">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="delete_showcase">
+                                <input type="hidden" name="showcase_id" value="{{ card.pk }}">
+                                <button type="submit" class="bo-btn bo-btn-danger bo-btn-sm">
+                                    {% translate "Verwijderen" context "definitief verwijderen" %}
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                    <form method="post"
+                          enctype="multipart/form-data"
+                          id="edit-showcase-{{ card.pk }}"
+                          hidden
+                          class="showcase-admin-edit">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="edit_showcase">
+                        <input type="hidden" name="showcase_id" value="{{ card.pk }}">
+                        <div class="form-row">
+                            {% with cid=card.pk|stringformat:"s" %}
+                                {% include "components/_image_upload_field.html" with field_name="showcase_image" label=_("Nieuwe afbeelding (optioneel)") current_image=card.image input_id="showcase_image_"|add:cid %}
+                            {% endwith %}
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">{% translate "Tekst" %}</label>
+                                <textarea name="showcase_quote" class="form-textarea" rows="3" required>{{ card.quote }}</textarea>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">{% translate "Foto-onderschrift" %}</label>
+                                <input type="text"
+                                       name="showcase_caption"
+                                       value="{{ card.caption }}"
+                                       class="form-input"
+                                       maxlength="80">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">{% translate "Ondertekening" %}</label>
+                                <input type="text"
+                                       name="showcase_signature"
+                                       value="{{ card.signature }}"
+                                       class="form-input"
+                                       maxlength="60"
+                                       placeholder="- Sanne">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">
+                                    <input type="checkbox"
+                                           name="showcase_active"
+                                           {% if card.is_active %}checked{% endif %}>
+                                    {% translate "Actief" %}
+                                </label>
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="bo-btn bo-btn-primary bo-btn-sm">{% translate "Opslaan" %}</button>
+                            <button type="button"
+                                    class="bo-btn bo-btn-secondary bo-btn-sm"
+                                    onclick="document.getElementById('edit-showcase-{{ card.pk }}').setAttribute('hidden', '')">
+                                {% translate "Annuleren" %}
+                            </button>
+                        </div>
+                    </form>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="form-hint">{% translate "Nog geen kaarten. Voeg hieronder je eerste toe." %}</p>
+        {% endif %}
+        {% if showcase_cards|length < showcase_max %}
+            <div class="st-blok-boven-lijn">
+                <h3 class="st-kop-klein">{% translate "Kaart toevoegen" %}</h3>
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="add_showcase">
+                    <div class="form-row">
+                        {% include "components/_image_upload_field.html" with field_name="showcase_image" label=_("Afbeelding") input_id="showcase_image_add" required="1" hint=_("Max 5 MB. Wordt automatisch verkleind naar max 800px.") %}
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">{% translate "Tekst" %}</label>
+                            <textarea name="showcase_quote"
+                                      class="form-textarea"
+                                      rows="3"
+                                      required
+                                      placeholder="Het deeg heeft de hele nacht de tijd gehad..."></textarea>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">{% translate "Foto-onderschrift" %}</label>
+                            <input type="text"
+                                   name="showcase_caption"
+                                   class="form-input"
+                                   maxlength="80"
+                                   placeholder="Pain d'Epi">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">{% translate "Ondertekening" %}</label>
+                            <input type="text"
+                                   name="showcase_signature"
+                                   class="form-input"
+                                   maxlength="60"
+                                   placeholder="- Sanne">
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="bo-btn bo-btn-primary">{% translate "Toevoegen" %}</button>
+                    </div>
+                </form>
+            </div>
+        {% endif %}
+    </div>
+</div>
+<style>
+    .showcase-admin-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+    .showcase-admin-card {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 0.75rem;
+        border: 1px solid var(--color-border-light, #eee);
+        border-radius: 6px;
+    }
+    .showcase-admin-card__info {
+        flex: 1;
+        min-width: 0;
+    }
+    .showcase-admin-card__quote {
+        font-weight: 500;
+        margin-bottom: 0.25rem;
+    }
+    .showcase-admin-card__actions {
+        display: flex;
+        gap: 0.25rem;
+        align-items: center;
+        flex-shrink: 0;
+    }
+    .showcase-admin-edit {
+        padding: 1rem;
+        margin-top: -0.5rem;
+        margin-bottom: 0.5rem;
+        border: 1px solid var(--color-border-light, #eee);
+        border-top: none;
+        border-radius: 0 0 6px 6px;
+        background: var(--color-background-light, #fafafa);
+    }
+</style>

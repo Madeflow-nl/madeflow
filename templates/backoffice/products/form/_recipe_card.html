@@ -1,0 +1,160 @@
+{% load i18n %}
+<!-- Card 3: Recepturen -->
+{% blocktranslate asvar t_ingr_aantal with aantal="%(aantal)s" %}{{ aantal }} ingrediënten{% endblocktranslate %}
+{% translate "1 ingrediënt" as t_ingr_een %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">{% translate "Recept" %}</h2>
+    </div>
+    <div class="card-body">
+        <div class="pf-stale-banner"
+             x-show="product.recipe && isRecipeStale"
+             x-cloak>
+            <span class="pf-stale-banner__text">{% translate "Het gekoppelde recept is gewijzigd sinds de laatste sync." %}</span>
+            <button type="button"
+                    class="bo-btn bo-btn-secondary bo-btn-sm"
+                    @click="openResyncDialog()">{% translate "Opnieuw synchroniseren" %}</button>
+        </div>
+        <template x-if="product.recipe_name">
+            <div class="pf-recipe-linked">
+                <span class="pf-recipe-name" x-text="product.recipe_name"></span>
+                <button type="button" class="pf-recipe-unlink" @click="unlinkRecipe()">{% translate "Ontkoppelen" %}</button>
+            </div>
+        </template>
+        {# Recept per stuk zonder productgewicht: het aantal stuks volgt uit het gewicht van het #}
+        {# product, dus het koppelen vraagt erom (besluit productowner 9 dec, 1a; de server weigert zonder). #}
+        <div class="form-group"
+             data-error-field="weight_grams"
+             x-show="gewichtBijKoppelenTonen()"
+             x-cloak>
+            <label class="form-label" for="pf-koppel-gewicht">{% translate "Gewicht (gram)" %}</label>
+            <input type="number"
+                   id="pf-koppel-gewicht"
+                   class="form-input pf-price-input"
+                   :class="{ 'is-error': errors.weight_grams }"
+                   x-model.number="product.weight_grams"
+                   placeholder="{% translate "Bijv. 780" %}"
+                   min="0"
+                   aria-describedby="pf-koppel-gewicht-hint">
+            <span class="form-hint"
+                  id="pf-koppel-gewicht-hint"
+                  x-show="!errors.weight_grams">{% translate "Vul het gewicht van het product in: het recept rekent het aantal stuks uit dit gewicht." %}</span>
+            <span class="form-error"
+                  x-show="errors.weight_grams"
+                  x-text="errorText('weight_grams')"></span>
+        </div>
+        {# Recept per batch: hoeveel stuks van dit product één keer het recept oplevert. Bij koppelen #}
+        {# zonder productgewicht is het de vraag, want het gewicht volgt eruit (productowner 9 dec, "1a"). #}
+        <div class="form-group"
+             data-error-field="stuks_per_batch"
+             x-show="product.recipe_name && (product.recept_per_batch || stuksBijKoppelenTonen())"
+             x-cloak>
+            <label class="form-label" for="pf-stuks-per-batch">{% translate "Stuks per batch" %}</label>
+            <input type="text"
+                   id="pf-stuks-per-batch"
+                   class="form-input pf-price-input"
+                   :class="{ 'is-error': errors.stuks_per_batch }"
+                   x-model="product.stuks_per_batch"
+                   :readonly="product.volgt_recept"
+                   :placeholder="product.recept_per_batch ? product.recept_per_batch.aantal : ''"
+                   inputmode="numeric"
+                   aria-describedby="pf-stuks-per-batch-hint">
+            <span class="form-hint"
+                  id="pf-stuks-per-batch-hint"
+                  x-show="!stuksBijKoppelenTonen()">{% translate "Hoeveel stuks van dit product één keer het recept oplevert. Leeg = het aantal van het recept." %}</span>
+            <span class="form-hint"
+                  x-show="stuksBijKoppelenTonen() && !errors.stuks_per_batch"
+                  x-cloak>{% translate "Hoeveel stuks komen er uit één batch? Het gewicht van het product volgt daaruit." %}</span>
+            <span class="form-error"
+                  x-show="errors.stuks_per_batch"
+                  x-text="errorText('stuks_per_batch')"></span>
+            {# Alleen-lezen zolang het product het recept volgt (besluit productowner 6 dec 2026); de link brengt #}
+            {# de bakker in één klik naar het recept (klikproef 11 dec 2026, punt 10). #}
+            <span class="form-hint" x-show="product.volgt_recept" x-cloak>{% translate "Volgt het recept: wijzig dit in een proef van het recept." %}
+                <a class="pf-recept-link"
+                   x-show="product.recipe"
+                   :href="'{% url "recipes:recipe_detail" 999999 %}'.replace('999999', product.recipe)">{% translate "Open recept" %}</a>
+            </span>
+        </div>
+        {# Batch en productgewicht passen niet bij elkaar: de bakker kiest, niets verandert stil #}
+        {# (productowner 10 dec 2026). #}
+        <div class="form-group"
+             data-error-field="gewicht_keuze"
+             data-gewicht-keuze
+             x-show="gewichtKeuze()"
+             x-cloak>
+            <p class="form-error" x-text="gewichtKeuzeVraag()"></p>
+            <button type="button"
+                    class="bo-btn bo-btn-secondary bo-btn-sm"
+                    data-keuze="batch"
+                    x-text="gewichtKeuzeBatch()"
+                    @click="kiesGewicht('batch')"></button>
+            <button type="button"
+                    class="bo-btn bo-btn-secondary bo-btn-sm"
+                    data-keuze="stuk"
+                    x-text="gewichtKeuzeStuk()"
+                    @click="kiesGewicht('stuk')"></button>
+        </div>
+        <p class="form-hint"
+           data-gewicht-gekozen
+           x-show="gewichtKeuzeGekozen"
+           x-text="gewichtKeuzeGekozen"
+           x-cloak></p>
+        <template x-if="!product.recipe_name">
+            <div class="pf-recipe-search" @click.outside="closeRecipeDropdown()">
+                <div class="form-group">
+                    <label class="form-label" for="pf-recipe-q">{% translate "Recept zoeken" %}</label>
+                    <input type="text"
+                           id="pf-recipe-q"
+                           class="form-input"
+                           x-model="recipeQuery"
+                           @input="searchRecipe()"
+                           @focus="searchRecipe()"
+                           placeholder="{% translate "Zoek of kies een recept..." %}">
+                </div>
+                <div class="pf-recipe-results" x-show="recipeResults.length > 0">
+                    <template x-for="r in recipeResults" :key="r.id">
+                        <button type="button" class="pf-recipe-result" @click="selectRecipe(r)">
+                            <span x-text="r.name"></span>
+                            <span class="pf-recipe-meta"
+                                  x-text="r.ingredient_count === 1 ? '{{ t_ingr_een|escapejs }}' : '{{ t_ingr_aantal|escapejs }}'.split('%(aantal)s').join(r.ingredient_count)"></span>
+                        </button>
+                    </template>
+                </div>
+                <span class="form-hint">{% translate "Koppel een recept om ingrediënten en allergenen over te nemen." %}</span>
+            </div>
+        </template>
+        {# Doorverkochte grondstof (zak meel): telt in de massabalans als uitgang. Alleen zonder recept. #}
+        <div class="pf-grondstof" x-show="!product.recipe" x-cloak>
+            <span class="form-label" id="pf-grondstof-label">{% translate "Telt in de massabalans als" %}</span>
+            <template x-if="product.massabalans_ingredient">
+                <div class="pf-recipe-linked">
+                    <span class="pf-recipe-name" x-text="product.massabalans_ingredient_naam"></span>
+                    <button type="button" class="pf-recipe-unlink" @click="wisGrondstof()">{% translate "Wissen" %}</button>
+                </div>
+            </template>
+            <template x-if="!product.massabalans_ingredient">
+                <div class="pf-recipe-search" @click.outside="grondstofResults = []">
+                    <input type="text"
+                           class="form-input"
+                           aria-labelledby="pf-grondstof-label"
+                           aria-describedby="pf-grondstof-hint"
+                           x-model="grondstofQuery"
+                           @input="searchGrondstof()"
+                           placeholder="{% translate "Zoek een ingrediënt..." %}">
+                    <div class="pf-recipe-results" x-show="grondstofResults.length > 0">
+                        <template x-for="i in grondstofResults" :key="i.id">
+                            <button type="button" class="pf-recipe-result" @click="selectGrondstof(i)">
+                                <span x-text="i.name"></span>
+                            </button>
+                        </template>
+                    </div>
+                </div>
+            </template>
+            <span class="form-hint" id="pf-grondstof-hint">{% translate "Verkoop je dit product als grondstof, zoals een zak meel? Dan telt elke verkoop in de massabalans als uitgang: aantal maal het gewicht." %}</span>
+            <span class="form-hint pf-grondstof-waarschuwing"
+                  x-show="product.massabalans_ingredient && !product.weight_grams && !variants.length"
+                  x-cloak>{% translate "Vul het gewicht in, anders telt dit product niet mee." %}</span>
+        </div>
+    </div>
+</div>

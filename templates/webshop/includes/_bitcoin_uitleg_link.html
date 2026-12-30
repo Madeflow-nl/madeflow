@@ -1,0 +1,18 @@
+{% comment %}
+    Uitleg-link voor klanten die bitcoin niet kennen. Eén partial omdat hij op
+    twee plekken staat (checkout en factuur-betaalpagina); zo staat de URL op
+    één plek als hij ooit verandert.
+
+    Nieuw tabblad: een klant die midden in een bestelling of betaling zit mag
+    die niet kwijtraken door op uitleg te klikken. rel="noopener noreferrer"
+    hoort daarbij (de nieuwe pagina krijgt geen toegang tot deze).
+
+    De bestemming is een externe site die wij niet beheren. Puur educatief en
+    Nederlandstalig bij het inbouwen (14 aug 2026); af en toe nalopen of dat zo
+    blijft.
+{% endcomment %}
+{% load i18n %}
+<a href="https://l3and3r.org/"
+   target="_blank"
+   rel="noopener noreferrer"
+   class="bitcoin-uitleg-link">{% translate "Wat is Bitcoin?" %}</a>

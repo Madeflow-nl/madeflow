@@ -1,0 +1,29 @@
+/* Kassa: bitcoin-betaling (Lightning) aan de toonbank.
+
+   Eigen bestand naast cluster_b.css, dat aan zijn size-backstop zit. Alleen de
+   afwijkingen voor het drie-knoppen-rijtje; de knop zelf, het wachtscherm
+   (.k-qr*) en de spinner komen ongewijzigd uit de gedeelde kassa-CSS.
+
+   De dubbele-class-selector (.k-pay-trio .k-btn-pay) wint van de losse
+   .k-btn-pay uit de inline shell-<style>, ongeacht laadvolgorde. */
+
+/* Drie gelijkwaardige betaalknoppen (Contant / QR / Bitcoin). Icoon boven het
+   label, zodat drie labels in de breedte van het mandje-paneel passen zonder af
+   te breken. Alleen in gebruik als de tenant bitcoin aan heeft; anders blijft
+   het de duo hierboven. */
+.k-pay-trio {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-sm, 8px);
+    margin-top: var(--space-sm, 8px);
+}
+.k-pay-trio .k-btn-pay {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    font-size: 0.85rem;
+    padding: 10px 2px;
+}
+.k-pay-trio .k-btn-pay svg { width: 20px; height: 20px; }

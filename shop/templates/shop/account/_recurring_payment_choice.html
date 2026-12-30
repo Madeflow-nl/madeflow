@@ -1,0 +1,42 @@
+{% comment %}
+De betaalkeuze in de "Maak een vaste afspraak"-modal.
+
+Eén bestand, twee plekken: de wijzigpagina van een bestelling (`order_edit.html`)
+en de alleen-lezen-versie ervan (`_order_edit_readonly_actions.html`, sinds 13 nov
+2026 ook via deze include in plaats van een eigen kopie). Ze stonden apart, en dat
+ging mis: de lijst kreeg wel de knop maar niet dit blok, waardoor `payment_method`
+niet meegestuurd werd en de serializer met een 400 weigerde bij precies de klant
+voor wie de knop bedoeld was (die zonder rekening-account).
+
+Verwacht in de context: `direct_debit_available`, `customer_account` en
+`niets_te_betalen` (100% korting: geen incasso, geen keuze, de afspraak gaat op
+rekening; `paymentMethod` blijft leeg zodat er geen `direct_debit` mee gaat).
+{% endcomment %}
+{% load i18n %}
+{% if niets_te_betalen %}
+    <label class="rec-modal-label">{% translate "Betalen" context "kopje" %}</label>
+    <p class="rec-modal-input">{% translate "Je hoeft niets te betalen." %}</p>
+{% elif direct_debit_available %}
+    <label class="rec-modal-label">{% translate "Betalen" context "kopje" %}</label>
+    {% if customer_account.allows_on_account %}
+        <select x-model="paymentMethod" class="rec-modal-input">
+            <option value="">{% translate "Op rekening" %}</option>
+            <option value="direct_debit">{% translate "Automatische incasso" %}</option>
+        </select>
+    {% else %}
+        {% comment %}
+        Zonder rekening-account is incasso de enige weg. Een keuze tonen zou een
+        schijnkeuze zijn: "per keer" geeft dan een 400.
+
+        Let op de comment-vorm: de haakjes-hekje-variant mag maar een regel
+        beslaan. Liep hij over twee regels, dan herkende Django hem niet als
+        comment en las de klant hem gewoon in de modal. Dat stond zo op prod.
+        {% endcomment %}
+        <p class="rec-modal-input" x-init="paymentMethod = 'direct_debit'">{% translate "Automatische incasso" %}</p>
+    {% endif %}
+    <p class="rec-modal-hint"
+       x-show="paymentMethod === 'direct_debit'"
+       x-cloak>
+        {% translate "Je betaalt de eerste bestelling via iDEAL. Daarmee geef je toestemming voor automatische incasso. Daarna krijg je eens per maand een overzicht en wordt dat bedrag twee dagen later van je rekening afgeschreven." %}
+    </p>
+{% endif %}

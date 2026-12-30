@@ -1,0 +1,107 @@
+{% load i18n %}
+{% comment %}
+    Uitkomst van de laatste rechtencontrole (W2b) als kaart. ``can_recheck`` (alleen de wizard van
+    de eigenaar) zet "Opnieuw controleren" rechts in de kop; de boekhouderpagina (W9) toont hem zonder.
+{% endcomment %}
+<section class="card sw-panel" aria-labelledby="sw-rights-title">
+    <div class="card-header">
+        <h2 class="card-title" id="sw-rights-title">{% translate "Rechten in je pakket" %}</h2>
+        {% if can_recheck and rights.ok %}
+            <form method="post" action="{% url 'orders:setup_wizard_rights' %}">
+                {% csrf_token %}
+                <button type="submit" class="sw-head-action">
+                    {% if rights %}
+                        {% translate "Opnieuw controleren" %}
+                    {% else %}
+                        {% translate "Rechten controleren" %}
+                    {% endif %}
+                </button>
+            </form>
+        {% endif %}
+    </div>
+    <div class="card-body">
+        {% if not rights %}
+            <p class="sw-note">
+                {% translate "Nog niet gecontroleerd. MadeFlow kijkt of de gebruiker waarmee je koppelde mag boeken en dagboeken mag aanmaken." %}
+            </p>
+            {% if can_recheck %}
+                <form method="post" action="{% url 'orders:setup_wizard_rights' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="bo-btn bo-btn-secondary">{% translate "Rechten controleren" %}</button>
+                </form>
+            {% endif %}
+        {% elif rights.error %}
+            <p class="sw-warn">{{ rights.error }}</p>
+            {% if can_recheck %}
+                <form method="post" action="{% url 'orders:setup_wizard_rights' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="bo-btn bo-btn-secondary">{% translate "Opnieuw controleren" %}</button>
+                </form>
+            {% endif %}
+        {% elif rights.ok %}
+            <p class="sw-ok">
+                {% blocktranslate with moment=rights.checked_on %}In orde: de gebruiker mag alles wat MadeFlow doet (gecontroleerd {{ moment }}).{% endblocktranslate %}
+            </p>
+        {% else %}
+            <p class="sw-warn">
+                {% blocktranslate with moment=rights.checked_on %}De gebruiker waarmee je koppelde mist deze rechten (gecontroleerd {{ moment }}):{% endblocktranslate %}
+            </p>
+            <ul>
+                {% for label in rights.missing %}<li>{{ label }}</li>{% endfor %}
+            </ul>
+            {% for sentence in rights_help.consequences %}
+                <p>
+                    <strong>{{ sentence }}</strong>
+                </p>
+            {% endfor %}
+            <div class="sw-todo">
+                <p class="sw-todo-title">{% translate "Wat je nu doet" %}</p>
+                <p>
+                    {% if for_accountant %}
+                        {% translate "Zet deze rechten bij de gebruiker van de koppeling; in Exact staan ze bij de rollen van de gebruiker. MadeFlow kan ze niet zelf zetten." %}
+                    {% else %}
+                        {% translate "MadeFlow kan rechten niet zelf zetten. Vraag je boekhouder of beheerder ze aan deze gebruiker te geven; in Exact staan ze bij de rollen van de gebruiker." %}
+                    {% endif %}
+                    {% if can_recheck %}
+                        {% translate "Daarna controleer je opnieuw." %}
+                    {% endif %}
+                </p>
+                {% if rights_help.steps %}
+                    <ol>
+                        {% for step in rights_help.steps %}<li>{{ step }}</li>{% endfor %}
+                    </ol>
+                {% endif %}
+                {% if can_recheck and rights_request_form %}
+                    <form method="post"
+                          action="{% url 'orders:setup_wizard_rights_request' %}?step={{ number }}"
+                          class="sw-ask">
+                        {% csrf_token %}
+                        <label class="sw-ask-label" for="sw-ask-email">{% translate "Stuur je boekhouder de vraag" %}</label>
+                        <div class="sw-ask-row">
+                            <input type="email"
+                                   class="form-input"
+                                   name="email"
+                                   id="sw-ask-email"
+                                   value="{{ rights_request_form.email.value|default_if_none:'' }}"
+                                   autocomplete="email"
+                                   required>
+                            <button type="submit" class="bo-btn bo-btn-secondary">{% translate "Versturen" %}</button>
+                        </div>
+                        <details class="sw-ask-preview">
+                            <summary>{% translate "Wat je boekhouder krijgt" %}</summary>
+                            <p>
+                                {% translate "Een mail van jouw bakkerij met de rechten hierboven, en dat ze in Exact bij de rollen van de gebruiker van de koppeling staan. Daarna klik jij op Opnieuw controleren." %}
+                            </p>
+                        </details>
+                    </form>
+                {% endif %}
+                {% if can_recheck %}
+                    <form method="post" action="{% url 'orders:setup_wizard_rights' %}">
+                        {% csrf_token %}
+                        <button type="submit" class="bo-btn bo-btn-secondary">{% translate "Opnieuw controleren" %}</button>
+                    </form>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+</section>

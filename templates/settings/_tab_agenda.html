@@ -1,0 +1,51 @@
+{% load i18n %}
+<div class="locations-header">
+    <h2>{% translate "Agenda (website)" %}</h2>
+    <button type="button"
+            class="bo-btn bo-btn-primary bo-btn-sm"
+            onclick="document.getElementById('new-agenda-form').classList.toggle('hidden')">
+        {% translate "+ Activiteit toevoegen" %}
+    </button>
+</div>
+<p class="form-hint">
+    {% blocktranslate trimmed with pad=agenda_feed_path %}
+        Deze activiteiten verschijnen op de website via de feed <code>{{ pad }}</code>. Items in het verleden blijven bewaard als terugblik.
+    {% endblocktranslate %}
+</p>
+<form method="post"
+      enctype="multipart/form-data"
+      id="new-agenda-form"
+      class="card hidden">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="create">
+    <div class="card-header">
+        <h3 class="card-title">{% translate "Nieuwe activiteit" %}</h3>
+    </div>
+    <div class="card-body">{% include "settings/_agenda_fields.html" with item=None prefix="new" %}</div>
+    <div class="card-footer">
+        <button type="submit" class="bo-btn bo-btn-primary">{% translate "Aanmaken" %}</button>
+        <button type="button"
+                class="bo-btn bo-btn-secondary"
+                onclick="document.getElementById('new-agenda-form').classList.add('hidden')">
+            {% translate "Annuleren" %}
+        </button>
+    </div>
+</form>
+<h3>{% translate "Komend" %}</h3>
+<div class="locations-grid">
+    {% for item in agenda_upcoming %}
+        {% include "settings/_agenda_item.html" with item=item %}
+    {% empty %}
+        <div class="empty-state">
+            <p>{% translate "Geen komende activiteiten. Voeg er een toe, dan staat hij direct op de website." %}</p>
+        </div>
+    {% endfor %}
+</div>
+{% if agenda_past %}
+    <h3>{% translate "Geweest" %}</h3>
+    <div class="locations-grid">
+        {% for item in agenda_past %}
+            {% include "settings/_agenda_item.html" with item=item %}
+        {% endfor %}
+    </div>
+{% endif %}

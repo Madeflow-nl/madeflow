@@ -1,0 +1,364 @@
+{% load i18n %}
+{% load static %}
+<!DOCTYPE html>
+<html lang="{{ request.LANGUAGE_CODE|default:'nl' }}">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        {% include "components/language_head.html" %}
+        <title>{% translate "Kassatelling" %} - {{ brandkit_app_title }}</title>
+        {# brandkit_css = K5-tokens per tenant; pin_login.css = standalone account-kaart-familie. #}
+        <link rel="stylesheet"
+              href="{% url 'branding:brandkit_css' %}?v={{ brandkit_updated_at|date:'U' }}">
+        {% include "kassa/_head_fonts.html" %}
+        <link rel="stylesheet" href="{% static 'css/kassa/pin_login.css' %}">
+        <style>
+            /* Kassatelling: standalone kassa-kaart (pin_login.css-familie), breder dan
+               dagafsluiten omdat de vijftien coupures in twee kolommen op de iPad
+               moeten passen zonder scrollen. Alleen K5-tokens, geen hardcoded kleuren.
+               De "kt-"-prefix is nieuw en bestaat nergens anders. */
+            .kpin-card.kt-card { max-width: 860px; }
+            .kt { display: flex; flex-direction: column; gap: var(--space-md); width: 100%; text-align: left; }
+            .kt-back { align-self: flex-start; margin-top: 0; }
+            /* Twee keer snel tikken triggert anders de dubbeltik-zoom van iOS; die
+               staat hier extra in de weg omdat je tientallen keren achter elkaar op
+               dezelfde knop tikt. Zelfde patroon als de pin-toetsen. */
+            /* Op de hele pagina, niet alleen op de knoppen: een dubbeltik naast een
+               knop (op een label of de rand van de kaart) zoomde anders alsnog in. */
+            html, body, .kt button, .kt input, .kt a, .kt textarea { touch-action: manipulation; }
+            .kt-title { font-family: var(--font-heading); font-size: 1.3rem; font-weight: 700; color: var(--color-text-accent); }
+            .kt-melding { width: 100%; border-radius: var(--radius-md); padding: 10px 14px; font-size: 0.88rem; font-weight: 500; }
+            .kt-melding--goed { background: var(--color-success-light-bg); border: 1px solid var(--color-success); color: var(--color-success-dark); }
+            .kt-melding--fout { background: var(--color-error-light-bg); border: 1px solid var(--color-error); color: var(--color-error); }
+            .kt-melding--let-op { background: var(--color-warning-bg); border: 1px solid var(--color-warning); color: var(--color-text); margin-bottom: var(--space-md); }
+
+            /* Periode-strook: wat er geteld wordt en waar het startbedrag vandaan komt. */
+            .kt-periode-strip { display: flex; gap: var(--space-lg); width: 100%; margin-bottom: var(--space-lg); }
+            .kt-periode-blok { flex: 1; background: var(--color-background-dark); border-radius: var(--radius-md); padding: var(--space-sm) var(--space-md); }
+            .kt-periode-cap { display: block; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-text-light); font-weight: 700; }
+            .kt-periode-range { font-family: var(--font-heading); font-size: 1.1rem; font-weight: 700; color: var(--color-text); }
+            .kt-periode-sub { font-size: 0.78rem; color: var(--color-text-light); margin-top: 2px; }
+            .kt-startbedrag-amt { font-family: var(--font-heading); font-size: 1.1rem; font-weight: 700; color: var(--color-text); font-variant-numeric: tabular-nums; }
+
+            /* Coupures: twee kolommen (briefjes links, munten rechts). Bewust een
+               eigen grid-rij en niet de flex-rij van dagafsluiten: daar staan twee
+               elementen met space-between, hier drie (label, stepper, regelbedrag),
+               en dan zou de stepper meeschuiven met de labellengte en zouden de
+               bedragen niet op een kolom uitlijnen. */
+            .kt-coupures { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 var(--space-xl); width: 100%; margin-bottom: var(--space-md); }
+            .kt-groep-kop { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: var(--space-xs); padding-bottom: 4px; border-bottom: 2px solid var(--color-border-light); }
+            .kt-groep-titel { font-family: var(--font-heading); font-size: 0.95rem; font-weight: 700; color: var(--color-text-accent); }
+            .kt-groep-subtotaal { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--color-text); font-size: 0.9rem; }
+            .kt-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 82px; align-items: center; gap: var(--space-sm); padding: 4px 0; border-bottom: 1px solid var(--color-border-light); }
+            .kt-row:last-child { border-bottom: none; }
+            .kt-row.is-error { background: var(--color-error-light-bg); }
+            /* Kort zichtbaar label ("€ 500", "50 ct"): het voluit-label paste niet
+               naast de stepper en duwde de muntenkolom met de regelbedragen rechts
+               buiten beeld. Het voluit-label staat als aria-label op het veld. */
+            .kt-name { font-size: 1rem; font-weight: 600; color: var(--color-text); white-space: nowrap; font-variant-numeric: tabular-nums; }
+            .kt-bedrag-rij { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-text); font-size: 0.9rem; }
+            .kt-step { display: inline-flex; align-items: center; gap: 4px; }
+            /* 48px en niet de 44px van de rest van de kassa: je tikt deze knoppen
+               tientallen keren achter elkaar met een hand vol geld. */
+            .kt-step-btn { width: 48px; height: 48px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-background); color: var(--color-text-accent); font-size: 1.2rem; font-weight: 700; cursor: pointer; }
+            .kt-step-btn:active { background: var(--color-background-dark); }
+            .kt-step-input { width: 62px; height: 48px; text-align: center; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-background); color: var(--color-text); font: 600 1rem var(--font-ui); font-variant-numeric: tabular-nums; }
+            .kt-row-error { grid-column: 1 / -1; color: var(--color-error); font-size: 0.8rem; }
+
+            /* Voettotaal-balk: het meelopende totaal en de knop naar de uitkomst. */
+            .kt-footer { display: flex; margin-bottom: var(--space-md); align-items: center; justify-content: space-between; gap: var(--space-md); width: 100%; padding-top: var(--space-sm); border-top: 2px solid var(--color-border-light); }
+            .kt-footer-label { display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-text-light); font-weight: 700; }
+            .kt-footer-bedrag { font-family: var(--font-heading); font-size: 1.6rem; font-weight: 700; color: var(--color-text-accent); font-variant-numeric: tabular-nums; }
+
+            /* De uitkomst: het staffeltje, het verschil en wat er naar de bank gaat. */
+            .kt-uitkomst { width: 100%; border-top: 2px solid var(--color-border-light); padding-top: var(--space-md); }
+            /* De vastleg-knop is de hoofdactie en krijgt dezelfde breedte als de
+               telknop erboven; k-pin-submit is van zichzelf inhoud-breed. */
+            .kt-uitkomst .k-pin-submit { width: 100%; }
+            .kt-staffel { display: flex; flex-direction: column; gap: 6px; margin-bottom: var(--space-md); }
+            .kt-staffel-rij { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-md); font-size: 0.92rem; color: var(--color-text); }
+            .kt-staffel-rij--totaal { padding-top: 6px; border-top: 1px solid var(--color-border-light); font-weight: 700; }
+            .kt-bedrag { display: inline-block; min-width: 96px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+            .kt-bedrag--plus { color: var(--color-success-dark); }
+            .kt-verschil { border-radius: var(--radius-lg); padding: var(--space-md) var(--space-lg); text-align: center; margin-bottom: var(--space-md); background: var(--color-success-light-bg); border: 1px solid var(--color-success); }
+            .kt-verschil.is-boven-grens { background: var(--color-error-light-bg); border-color: var(--color-error); }
+            .kt-verschil-label { display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; color: var(--color-text-light); }
+            .kt-verschil-bedrag { display: block; font-family: var(--font-heading); font-size: 2.2rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.15; color: var(--color-success-dark); }
+            .kt-verschil.is-boven-grens .kt-verschil-bedrag { color: var(--color-error); }
+            .kt-verschil-uitleg { margin: 4px 0 0; font-size: 0.92rem; color: var(--color-text); }
+            .kt-reden { margin-bottom: var(--space-md); }
+            .kt-reden label { display: block; font-size: 0.88rem; font-weight: 600; color: var(--color-text); margin-bottom: 6px; }
+            .kt-verplicht { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: var(--radius-pill); background: var(--color-error-light-bg); color: var(--color-error); font-size: 0.7rem; font-weight: 700; text-transform: uppercase; }
+            .kt-textarea { width: 100%; min-height: 72px; border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 10px 12px; font: 400 1rem var(--font-ui); color: var(--color-text); background: var(--color-background); resize: vertical; }
+            .kt-veld { max-width: 260px; margin-bottom: var(--space-sm); }
+            .kt-la-keuze { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 16px; }
+            .kt-la-keuze label { font-weight: 600; }
+            .kt-la-keuze select { min-width: 0; max-width: 100%; }
+            .kt-veld label { display: block; font-size: 0.85rem; color: var(--color-text); margin-bottom: 6px; }
+            .kt-input-euro { display: flex; align-items: stretch; border: 1px solid var(--color-border); border-radius: var(--radius-md); overflow: hidden; background: var(--color-background); }
+            .kt-input-euro span { display: flex; align-items: center; padding: 0 10px; background: var(--color-background-dark); color: var(--color-text-light); font-size: 0.85rem; font-weight: 600; border-right: 1px solid var(--color-border); }
+            .kt-input { flex: 1; min-width: 0; height: 48px; border: none; padding: 0 12px; font: 600 1rem var(--font-ui); background: transparent; color: var(--color-text); font-variant-numeric: tabular-nums; }
+            .kt-restbedrag { display: flex; align-items: baseline; gap: var(--space-sm); flex-wrap: wrap; padding-top: var(--space-sm); border-top: 1px solid var(--color-border-light); margin-bottom: var(--space-md); }
+            .kt-restbedrag-label { font-size: 0.85rem; color: var(--color-text-light); }
+            .kt-restbedrag-bedrag { font-family: var(--font-heading); font-size: 1.25rem; font-weight: 700; color: var(--color-text-accent); font-variant-numeric: tabular-nums; }
+            .kt-restbedrag-sub { font-size: 0.78rem; color: var(--color-text-light); }
+            .kt-veldfout { color: var(--color-error); font-size: 0.82rem; margin-top: 4px; }
+
+            /* Datum en tijd naast elkaar bij een eerste telling. */
+            .kt-periode-eerste-rij { display: flex; gap: var(--space-sm); margin-top: 4px; }
+            .kt-periode-eerste-rij label { flex: 1; font-size: 0.78rem; color: var(--color-text-light); }
+            .kt-periode-eerste-rij .kt-input { border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-background); margin-top: 3px; width: 100%; }
+
+            /* Onder de 640px past het raster niet meer: alles onder elkaar. */
+            @media (max-width: 640px) {
+                .kt-coupures { grid-template-columns: 1fr; }
+                .kt-periode-strip { flex-direction: column; gap: var(--space-sm); }
+            }
+        </style>
+    </head>
+    <body class="kpin-page">
+        <div class="kpin-card kt-card">
+            <div class="kt">
+                <a class="k-pin-link kt-back" href="{% url 'profiel' %}">&larr; {% translate "Terug naar profiel" %}</a>
+                <a class="k-pin-link kt-back" href="{% url 'kastelling-lijst' %}">{% translate "Eerdere tellingen" %}</a>
+                <div class="k-pin-brand">
+                    {% if brandkit_logo %}
+                        <img class="k-pin-logo-img"
+                             src="{{ brandkit_logo.url }}"
+                             alt="{{ brandkit_app_title }}">
+                    {% else %}
+                        <span class="k-pin-logo" aria-hidden="true">{{ brandkit_app_title|default:tenant.name|first|upper }}</span>
+                    {% endif %}
+                    <span class="k-pin-brand-name">{{ brandkit_app_title|default:tenant.name }}</span>
+                </div>
+                {% for message in messages %}
+                    <div class="kt-melding {% if message.tags == 'error' %}kt-melding--fout{% else %}kt-melding--goed{% endif %}"
+                         role="{% if message.tags == 'error' %}alert{% else %}status{% endif %}"
+                         aria-live="polite">{{ message }}</div>
+                {% endfor %}
+                <h1 class="kt-title">{% translate "Kassatelling" %}</h1>
+                {% include "kastelling/_la_keuze.html" %}
+                <form method="post"
+                      id="kt-form"
+                      data-startbedrag="{{ startbedrag_js }}"
+                      data-kasgeld="{{ systeem_kasgeld_js }}"
+                      data-meldgrens="{{ meldgrens_js }}">
+                    {% csrf_token %}
+                    {% if gekozen_la %}<input type="hidden" name="la" value="{{ gekozen_la.pk }}">{% endif %}
+                    <input type="hidden"
+                           name="{{ form.vorige_telling_id.html_name }}"
+                           value="{{ form.vorige_telling_id.value|default_if_none:'' }}">
+                    <div class="kt-periode-strip">
+                        <div class="kt-periode-blok">
+                            <span class="kt-periode-cap">{% translate "Periode" %}</span>
+                            {% if is_eerste_telling %}
+                                <div class="kt-periode-range">{% translate "Vanaf het moment hiernaast" %}</div>
+                                <div class="kt-periode-sub">
+                                    {% blocktranslate trimmed %}
+                                        Nog geen eerdere telling. Kies vanaf wanneer MadeFlow moet meetellen;
+                                        stond je laatste telling ergens anders, neem dan dat moment over.
+                                    {% endblocktranslate %}
+                                </div>
+                                <div class="kt-periode-eerste-rij">
+                                    <label for="{{ form.begindatum.id_for_label }}">
+                                        {% translate "Datum" %}
+                                        <input class="kt-input"
+                                               type="date"
+                                               name="{{ form.begindatum.html_name }}"
+                                               id="{{ form.begindatum.id_for_label }}"
+                                               value="{{ form.begindatum.value|default_if_none:beginmoment_datum }}">
+                                    </label>
+                                    <label for="{{ form.begintijd.id_for_label }}">
+                                        {% translate "Tijd" %}
+                                        <input class="kt-input"
+                                               type="time"
+                                               name="{{ form.begintijd.html_name }}"
+                                               id="{{ form.begintijd.id_for_label }}"
+                                               value="{{ form.begintijd.value|default_if_none:beginmoment_tijd }}">
+                                    </label>
+                                </div>
+                                {% if form.begindatum.errors %}
+                                    <div class="kt-veldfout" data-veldfout role="alert">{{ form.begindatum.errors.0 }}</div>
+                                {% endif %}
+                                {% if form.begintijd.errors %}
+                                    <div class="kt-veldfout" data-veldfout role="alert">{{ form.begintijd.errors.0 }}</div>
+                                {% endif %}
+                            {% else %}
+                                <div class="kt-periode-range">
+                                    {% blocktranslate with start=periode_start|date:"j F" eind=periode_eind|date:"j F Y" %}{{ start }} t/m {{ eind }}{% endblocktranslate %}
+                                </div>
+                                <div class="kt-periode-sub">
+                                    {% blocktranslate count n=dagen %}{{ n }} dag, loopt door vanaf de vorige telling{% plural %}{{ n }} dagen, loopt door vanaf de vorige telling{% endblocktranslate %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="kt-periode-blok">
+                            <span class="kt-periode-cap">{% translate "Startbedrag" %}</span>
+                            {% if is_eerste_telling %}
+                                <div class="kt-input-euro">
+                                    <span>&euro;</span>
+                                    <input class="kt-input"
+                                           type="text"
+                                           inputmode="decimal"
+                                           name="{{ form.startbedrag.html_name }}"
+                                           id="{{ form.startbedrag.id_for_label }}"
+                                           value="{{ form.startbedrag.value|default_if_none:'' }}"
+                                           placeholder="0,00"
+                                           aria-label="{% translate "Startbedrag: wat er nu als wisselgeld in de kassalade ligt" %}">
+                                </div>
+                                <div class="kt-periode-sub">
+                                    {% translate "Nog geen eerdere telling. Vul zelf in wat er nu als wisselgeld in de kassalade ligt." %}
+                                </div>
+                                {% if form.startbedrag.errors %}
+                                    <div class="kt-veldfout" data-veldfout role="alert">{{ form.startbedrag.errors.0 }}</div>
+                                {% endif %}
+                            {% else %}
+                                <div class="kt-startbedrag-amt">&euro; {{ startbedrag }}</div>
+                                <div class="kt-periode-sub">{% translate "restbedrag van de vorige telling" %}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% if geen_omzet %}
+                        <div class="kt-melding kt-melding--let-op" role="status">
+                            {% if is_eerste_telling %}
+                                {% blocktranslate trimmed with tijd=venster_start|date:"j F H:i" %}
+                                    Vanaf {{ tijd }} zijn er nog geen contante verkopen.
+                                    Zet je het beginmoment eerder, dan tellen de verkopen vanaf dat moment mee en
+                                    zie je het definitieve bedrag zodra je vastlegt.
+                                {% endblocktranslate %}
+                            {% else %}
+                                {% blocktranslate trimmed %}
+                                    In deze periode zijn er geen contante verkopen geregistreerd. Het systeembedrag
+                                    is daardoor € 0,00, en alles boven je startbedrag verschijnt als verschil.
+                                {% endblocktranslate %}
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                    <div class="kt-coupures">
+                        {% for groep in coupure_groepen %}
+                            <div>
+                                <div class="kt-groep-kop">
+                                    <span class="kt-groep-titel">{{ groep.titel }}</span>
+                                    <span class="kt-groep-subtotaal" data-subtotaal="{{ groep.slug }}">&euro; 0,00</span>
+                                </div>
+                                {% for sleutel, veld in groep.rijen %}
+                                    <div class="kt-row{% if veld.errors %} is-error{% endif %}" data-rij>
+                                        <label class="kt-name" for="{{ veld.id_for_label }}">
+                                            {% if sleutel|length > 2 %}
+                                                &euro; {% widthratio sleutel 100 1 %}
+                                            {% else %}
+                                                {{ sleutel }} ct
+                                            {% endif %}
+                                        </label>
+                                        <span class="kt-step">
+                                            <button type="button"
+                                                    class="kt-step-btn"
+                                                    data-step="-1"
+                                                    aria-label="{% blocktranslate with label=veld.label|lower %}Minder, {{ label }}{% endblocktranslate %}">
+                                                &minus;
+                                            </button>
+                                            <input class="kt-step-input"
+                                                   type="number"
+                                                   inputmode="numeric"
+                                                   min="0"
+                                                   step="1"
+                                                   name="{{ veld.html_name }}"
+                                                   id="{{ veld.id_for_label }}"
+                                                   value="{{ veld.value|default:0 }}"
+                                                   data-centen="{{ sleutel }}"
+                                                   data-groep="{{ groep.slug }}"
+                                                   aria-label="{{ veld.label }}">
+                                            <button type="button"
+                                                    class="kt-step-btn"
+                                                    data-step="1"
+                                                    aria-label="{% blocktranslate with label=veld.label|lower %}Meer, {{ label }}{% endblocktranslate %}">
+                                                +
+                                            </button>
+                                        </span>
+                                        <span class="kt-bedrag-rij" data-regelbedrag>&euro; 0,00</span>
+                                        {% if veld.errors %}<div class="kt-row-error" data-veldfout role="alert">{{ veld.errors.0 }}</div>{% endif %}
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                    <div class="kt-footer">
+                        <div>
+                            <span class="kt-footer-label">{% translate "Totaal geteld" %}</span>
+                            <span class="kt-footer-bedrag" data-totaal>&euro; 0,00</span>
+                        </div>
+                        <button type="button" class="k-pin-submit" data-toon-uitkomst hidden>{% translate "Klaar met tellen" %}</button>
+                    </div>
+                    <div class="kt-uitkomst" id="kt-uitkomst">
+                        <div class="kt-staffel">
+                            <div class="kt-staffel-rij">
+                                <span>{% translate "Startbedrag" %}</span><span class="kt-bedrag" data-staffel-start>&euro; 0,00</span>
+                            </div>
+                            <div class="kt-staffel-rij">
+                                <span>
+                                    {% translate "Contant binnengekomen volgens MadeFlow" %}
+                                    {% if is_eerste_telling %}
+                                        <br>
+                                        <small>{% blocktranslate with tijd=venster_start|date:"j F H:i" %}vanaf {{ tijd }}{% endblocktranslate %}</small>
+                                    {% endif %}
+                                </span><span class="kt-bedrag kt-bedrag--plus">+ &euro; {{ systeem_kasgeld }}</span>
+                            </div>
+                            <div class="kt-staffel-rij kt-staffel-rij--totaal">
+                                <span>{% translate "Verwacht in de kassalade" %}</span><span class="kt-bedrag" data-staffel-verwacht>&euro; 0,00</span>
+                            </div>
+                            <div class="kt-staffel-rij">
+                                <span>{% translate "Werkelijk geteld" %}</span><span class="kt-bedrag" data-staffel-geteld>&euro; 0,00</span>
+                            </div>
+                        </div>
+                        <p class="kt-periode-sub">
+                            {% blocktranslate trimmed %}
+                                Het systeembedrag bevat alle contante verkopen tot dit moment. Wat er na het
+                                vastleggen nog binnenkomt, telt mee in de volgende telling.
+                            {% endblocktranslate %}
+                        </p>
+                        <div class="kt-verschil" data-verschil-blok>
+                            <span class="kt-verschil-label">{% translate "Verschil" %}</span>
+                            <span class="kt-verschil-bedrag" data-verschil>&euro; 0,00</span>
+                            <p class="kt-verschil-uitleg" data-verschil-uitleg>{% translate "Klopt met de kassa." %}</p>
+                        </div>
+                        <div class="kt-reden">
+                            <label for="{{ form.reden.id_for_label }}">
+                                {% translate "Reden voor het verschil" %}<span class="kt-verplicht" data-reden-verplicht hidden>{% translate "verplicht" %}</span>
+                            </label>
+                            <textarea class="kt-textarea"
+                                      name="{{ form.reden.html_name }}"
+                                      id="{{ form.reden.id_for_label }}"
+                                      placeholder="{% translate "Bijvoorbeeld: contant betaald aan een leverancier, verkeerd wisselgeld teruggegeven..." %}">{{ form.reden.value|default_if_none:'' }}</textarea>
+                            {% if form.reden.errors %}
+                                <div class="kt-veldfout" data-veldfout role="alert">{{ form.reden.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="kt-veld">
+                            <label for="{{ form.bankafdracht.id_for_label }}">{% translate "Nu naar de bank" %}</label>
+                            <div class="kt-input-euro">
+                                <span>&euro;</span>
+                                <input class="kt-input"
+                                       type="text"
+                                       inputmode="decimal"
+                                       name="{{ form.bankafdracht.html_name }}"
+                                       id="{{ form.bankafdracht.id_for_label }}"
+                                       value="{{ form.bankafdracht.value|default_if_none:'' }}"
+                                       placeholder="0,00">
+                            </div>
+                            {% if form.bankafdracht.errors %}
+                                <div class="kt-veldfout" data-veldfout role="alert">{{ form.bankafdracht.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="kt-restbedrag">
+                            <span class="kt-restbedrag-label">{% translate "Restbedrag" %}</span>
+                            <span class="kt-restbedrag-bedrag" data-restbedrag>&euro; 0,00</span>
+                            <span class="kt-restbedrag-sub">{% translate "wordt het startbedrag van de volgende telling" %}</span>
+                        </div>
+                        <button type="submit" class="k-pin-submit">{% translate "Telling vastleggen" %}</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <script src="{% static 'js/kassa/kastelling.js' %}"></script>
+    </body>
+</html>

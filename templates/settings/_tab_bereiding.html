@@ -1,0 +1,284 @@
+{% load i18n %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">{% translate "Bereidingsdagen" %}</h2>
+    </div>
+    <div class="card-body">
+        <p class="form-hint">
+            {% blocktranslate trimmed %}
+                Maak je op één dag deeg voor meerdere verkoopdagen, dan ligt dat deeg op een vast moment vast. Vanaf het vastlegmoment gaat een nieuwe bestelling van je winkel-extra af en blijft je baklijst gelijk. Zonder bereidingsdag verandert er niets.
+            {% endblocktranslate %}
+        </p>
+        <form method="post" class="settings-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="schakelaar">
+            <div class="form-group">
+                <label class="toggle {% if tenant.bereiding_actief %}on{% endif %}">
+                    <input type="checkbox"
+                           name="bereiding_actief"
+                           {% if tenant.bereiding_actief %}checked{% endif %}>
+                    <span class="toggle-knob"></span>
+                    <span class="toggle-label">{% translate "Bereidingsdagen gebruiken" %}</span>
+                </label>
+                <span class="form-hint">{% translate "Uit = geen enkele bereidingsdag hieronder telt mee." %}</span>
+            </div>
+            <div class="form-group">
+                <label class="toggle {% if tenant.vandaag_te_koop_publiek %}on{% endif %}">
+                    <input type="checkbox"
+                           name="vandaag_te_koop_publiek"
+                           {% if tenant.vandaag_te_koop_publiek %}checked{% endif %}>
+                    <span class="toggle-knob"></span>
+                    <span class="toggle-label">{% translate "Op de website tonen wat er vandaag nog te koop is" %}</span>
+                </label>
+                <span class="form-hint">{% translate "Klanten zien alleen de naam, de foto en het vrije aantal, en alleen als de winkel open is." %}</span>
+            </div>
+            <div class="form-group">
+                <label class="toggle {% if tenant.vandaag_reserveren %}on{% endif %}">
+                    <input type="checkbox"
+                           name="vandaag_reserveren"
+                           {% if tenant.vandaag_reserveren %}checked{% endif %}>
+                    <span class="toggle-knob"></span>
+                    <span class="toggle-label">{% translate "Klanten laten reserveren en direct betalen" %}</span>
+                </label>
+                <span class="form-hint">
+                    {% blocktranslate trimmed %}
+                        Alleen samen met de schakelaar hierboven. In het venster verschijnt 'Reserveer direct'; bellen en appen verdwijnen dan uit het venster. Een betaalde reservering komt als melding op de kassa.
+                    {% endblocktranslate %}
+                </span>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="reserveer_minuten">
+                    {% translate "Hoe lang ligt het brood vast terwijl de klant betaalt?" %}
+                </label>
+                <input class="form-input"
+                       type="number"
+                       id="reserveer_minuten"
+                       name="reserveer_minuten"
+                       min="1"
+                       max="30"
+                       value="{{ tenant.reserveer_minuten }}">
+                <span class="form-hint">{% translate "In minuten, 1 tot 30. Wie later betaalt terwijl het brood weg is, krijgt het geld automatisch terug." %}</span>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="bo-btn bo-btn-primary">{% translate "Opslaan" %}</button>
+            </div>
+        </form>
+    </div>
+</div>
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">{% translate "De winkel" %}</h2>
+    </div>
+    <div class="card-body">
+        <form method="post" class="settings-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="winkellocatie">
+            <div class="form-group">
+                <label class="form-label" for="winkellocatie">{% translate "Welke afhaallocatie is de winkel?" %}</label>
+                <select class="form-select" id="winkellocatie" name="locatie">
+                    <option value="">{% translate "Geen" %}</option>
+                    {% for locatie in locaties %}
+                        <option value="{{ locatie.id }}"
+                                {% if locatie.is_winkel %}selected{% endif %}>{{ locatie.name }}</option>
+                    {% endfor %}
+                </select>
+                <span class="form-hint">{% translate "De openingstijden van deze locatie bepalen wanneer de winkel open is. Zonder winkel telt hij altijd als dicht." %}</span>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="bo-btn bo-btn-primary">{% translate "Opslaan" %}</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% if volgt_deegpotten %}
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Wanneer ligt het deeg vast" %}</h2>
+        </div>
+        <div class="card-body">
+            <p class="form-hint">
+                {% blocktranslate trimmed %}
+                    De dagen komen uit je deegpotten en pas je daar aan. Hier kies je alleen het tijdstip waarop het deeg vastligt.
+                {% endblocktranslate %}
+            </p>
+            {% for rij in uit_deegpot %}
+                <form method="post" class="settings-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="vastlegtijd_opslaan">
+                    <input type="hidden" name="bereidingsweekdag" value="{{ rij.waarde }}">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="vastlegtijd-deegpot-{{ rij.waarde }}">
+                                {% blocktranslate trimmed with dag=rij.naam verkoopdagen=rij.verkoopdagen %}
+                                    Deeg op {{ dag }}, voor {{ verkoopdagen }}: ligt vast om
+                                {% endblocktranslate %}
+                            </label>
+                            <input type="time"
+                                   class="form-input"
+                                   id="vastlegtijd-deegpot-{{ rij.waarde }}"
+                                   name="vastlegtijd"
+                                   value="{{ rij.vastlegtijd }}"
+                                   required>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="bo-btn bo-btn-primary">{% translate "Opslaan" %}</button>
+                        </div>
+                    </div>
+                </form>
+            {% endfor %}
+        </div>
+    </div>
+{% endif %}
+{% for rij in groepen %}
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">
+                {% if rij.groep %}
+                    {% blocktranslate trimmed with dag=rij.dagnaam %}
+                        Deeg op {{ dag }}
+                    {% endblocktranslate %}
+                {% else %}
+                    {% translate "Nieuwe bereidingsdag" %}
+                {% endif %}
+            </h2>
+        </div>
+        <div class="card-body">
+            <form method="post" class="settings-form">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="groep_opslaan">
+                <input type="hidden" name="groep_id" value="{{ rij.groep.id|default:'' }}">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="bereidingsweekdag-{{ forloop.counter }}">{% translate "Deeg maken op" %}</label>
+                        <select class="form-select"
+                                id="bereidingsweekdag-{{ forloop.counter }}"
+                                name="bereidingsweekdag">
+                            {% for waarde, naam in weekdagen %}
+                                <option value="{{ waarde }}"
+                                        {% if rij.groep and rij.groep.bereidingsweekdag == waarde %}selected{% endif %}>
+                                    {{ naam }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="vastlegtijd-{{ forloop.counter }}">{% translate "Deeg ligt vast om" %}</label>
+                        <input type="time"
+                               class="form-input"
+                               id="vastlegtijd-{{ forloop.counter }}"
+                               name="vastlegtijd"
+                               value="{{ rij.vastlegtijd }}"
+                               required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <span class="form-label">{% translate "Verkoopdagen uit dit deeg" %}</span>
+                    <div class="form-row">
+                        {% for dag in rij.dagen %}
+                            <label>
+                                <input type="checkbox"
+                                       name="verkoopweekdagen"
+                                       value="{{ dag.waarde }}"
+                                       {% if dag.gekozen %}checked{% endif %}>
+                                {{ dag.naam }}
+                            </label>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="toggle {% if rij.actief %}on{% endif %}">
+                        <input type="checkbox" name="actief" {% if rij.actief %}checked{% endif %}>
+                        <span class="toggle-knob"></span>
+                        <span class="toggle-label">{% translate "Aan" %}</span>
+                    </label>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="bo-btn bo-btn-primary">
+                        {% if rij.groep %}
+                            {% translate "Opslaan" %}
+                        {% else %}
+                            {% translate "Toevoegen" %}
+                        {% endif %}
+                    </button>
+                </div>
+            </form>
+            {% if rij.groep %}
+                <form method="post" class="settings-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="groep_verwijderen">
+                    <input type="hidden" name="groep_id" value="{{ rij.groep.id }}">
+                    <button type="submit" class="bo-btn bo-btn-secondary">
+                        {% translate "Verwijderen" context "definitief verwijderen" %}
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+{% endfor %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">{% translate "Bodem voor de winkel" %}</h2>
+    </div>
+    <div class="card-body">
+        <p class="form-hint">
+            {% blocktranslate trimmed %}
+                Is een latere verkoopdag vol, dan mag een bestelling uit de winkel-extra van een eerdere dag komen, tot deze bodem. Zonder bodem wordt er voor dat product niet geleend.
+            {% endblocktranslate %}
+        </p>
+        {% if bodems %}
+            <div class="table-container">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>{% translate "Product" %}</th>
+                            <th>{% translate "Minstens voor de winkel" %}</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for bodem in bodems %}
+                            <tr>
+                                <td>{{ bodem.product.name }}</td>
+                                <td>{{ bodem.minimum }}</td>
+                                <td>
+                                    <form method="post">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="bodem_opslaan">
+                                        <input type="hidden" name="product" value="{{ bodem.product_id }}">
+                                        <button type="submit" class="bo-btn bo-btn-secondary bo-btn-sm">{% translate "Weghalen" %}</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+        <form method="post" class="settings-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="bodem_opslaan">
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" for="bodem-product">{% translate "Product" %}</label>
+                    <select class="form-select" id="bodem-product" name="product" required>
+                        <option value="">{% translate "Kies een product" %}</option>
+                        {% for product in producten %}<option value="{{ product.id }}">{{ product.name }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="bodem-minimum">{% translate "Minstens voor de winkel" %}</label>
+                    <input type="number"
+                           class="form-input"
+                           id="bodem-minimum"
+                           name="minimum"
+                           min="0"
+                           step="1"
+                           required>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="bo-btn bo-btn-primary">{% translate "Bodem zetten" %}</button>
+            </div>
+        </form>
+    </div>
+</div>

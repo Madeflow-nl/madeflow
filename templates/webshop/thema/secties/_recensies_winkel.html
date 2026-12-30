@@ -1,0 +1,59 @@
+{% comment %}
+Recensies in de winkelopmaak: score rechts naast de kop, een rij kaarten met sterren, tekst en
+naam, en links naar Google om alles te lezen of zelf iets te schrijven. Inhoud uit de Google
+Places-koppeling (secties_voor_weergave); zonder recensies is het blok al weggelaten.
+{% endcomment %}
+{% load i18n %}
+<section class="section section--tight">
+    <div class="wrap">
+        <div class="section__head section__head--rij">
+            <div>
+                {% if sectie.kicker %}<span class="kicker">{{ sectie.kicker }}</span>{% endif %}
+                {% translate "Wat klanten zeggen" as standaardkop %}
+                <h2>{{ sectie.heading|default:standaardkop }}</h2>
+                <span class="lijn" aria-hidden="true"></span>
+            </div>
+            {% if blok.score %}
+                <p class="rev-score-winkel">
+                    <strong>{{ blok.score|floatformat:1 }}</strong>
+                    <span class="rev-sterren" aria-hidden="true">★★★★★</span>
+                    <span>
+                        {% if blok.aantal %}
+                            {% blocktranslate trimmed count count=blok.aantal %}
+                                op Google · {{ count }} recensie
+                            {% plural %}
+                                op Google · {{ count }} recensies
+                            {% endblocktranslate %}
+                        {% else %}
+                            {% translate "op Google" %}
+                        {% endif %}
+                    </span>
+                </p>
+            {% endif %}
+        </div>
+        <div class="rev-rij">
+            {% for review in blok.recensies %}
+                <figure class="rev-kaart">
+                    <span class="rev-sterren"
+                          aria-label="{% blocktranslate trimmed with aantal=review.stars_display|cut:'☆'|length %}{{ aantal }} van 5 sterren{% endblocktranslate %}">{{ review.stars_display }}</span>
+                    <blockquote>
+                        {{ review.text }}
+                    </blockquote>
+                    <figcaption>
+                        <span class="rev-kaart__init" aria-hidden="true">{{ review.initials }}</span>
+                        <span><b>{{ review.name }}</b>
+                            {% if review.relative_time %}<small>{{ review.relative_time }}</small>{% endif %}
+                        </span>
+                    </figcaption>
+                </figure>
+            {% endfor %}
+        </div>
+        <div class="rev-voet">
+            <a href="https://search.google.com/local/reviews?placeid={{ tenant.google_place_id|urlencode }}"
+               rel="noopener">{% translate "Alle recensies op Google" %} &rarr;</a>
+            <a class="btn btn-outline"
+               href="https://search.google.com/local/writereview?placeid={{ tenant.google_place_id|urlencode }}"
+               rel="noopener">{% translate "Schrijf een recensie" %}</a>
+        </div>
+    </div>
+</section>

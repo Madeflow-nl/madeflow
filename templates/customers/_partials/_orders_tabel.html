@@ -1,0 +1,135 @@
+{% load i18n order_tags core_tags %}
+{# Chip-filter + orders-tabel + paginatie (verhuisd uit hoofdtemplate in COMMIT_3). #}
+{% comment %} Context-keys: selected_period, period_choices, start_date, end_date,
+filters.pickup_location, locations, page_obj, customer. {% endcomment %}
+<div class="card"
+     x-data="{ rangeOpen: '{{ selected_period }}' === 'aangepast' }">
+    <div class="card-header">{% translate "Bestellingen filteren" %}</div>
+    <div class="card-body">
+        <div class="date-filter-row">
+            <div class="date-filter"
+                 role="group"
+                 aria-label="{% translate "Periode-filter" %}">
+                {% for slug, label in period_choices %}
+                    <a href="?period={{ slug }}&amp;tab=bestellingen{% if filters.pickup_location %}&amp;pickup_location={{ filters.pickup_location }}{% endif %}"
+                       class="date-filter-btn {% if selected_period == slug %}is-active{% endif %}"
+                       {% if slug == 'aangepast' %}@click.prevent="rangeOpen = true"{% endif %}>{{ label }}</a>
+                {% endfor %}
+            </div>
+            <form method="get"
+                  class="date-filter-range"
+                  :class="{ 'is-open': rangeOpen }"
+                  x-show="rangeOpen"
+                  x-cloak>
+                <input type="hidden" name="tab" value="bestellingen">
+                <input type="hidden" name="period" value="aangepast">
+                <input type="date"
+                       name="start_date"
+                       value="{{ start_date }}"
+                       aria-label="{% translate "Startdatum" %}">
+                <span aria-hidden="true">—</span>
+                <input type="date"
+                       name="end_date"
+                       value="{{ end_date }}"
+                       aria-label="{% translate "Einddatum" %}">
+                {% if filters.pickup_location %}
+                    <input type="hidden"
+                           name="pickup_location"
+                           value="{{ filters.pickup_location }}">
+                {% endif %}
+                <button type="submit" class="bo-btn bo-btn-primary bo-btn-sm">{% translate "Toepassen" %}</button>
+            </form>
+            <form method="get" style="margin-left: auto;">
+                <input type="hidden" name="tab" value="bestellingen">
+                {% if selected_period != 'alles' %}<input type="hidden" name="period" value="{{ selected_period }}">{% endif %}
+                {% if selected_period == 'aangepast' %}
+                    <input type="hidden" name="start_date" value="{{ start_date }}">
+                    <input type="hidden" name="end_date" value="{{ end_date }}">
+                {% endif %}
+                <select name="pickup_location"
+                        class="form-select"
+                        onchange="this.form.submit()"
+                        aria-label="{% translate "Afhaallocatie" %}">
+                    <option value="">{% translate "Alle locaties" %}</option>
+                    {% for location in locations %}
+                        <option value="{{ location.id }}"
+                                {% if filters.pickup_location == location.id|stringformat:"s" %}selected{% endif %}>
+                            {{ location.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </form>
+            <a href="{% url 'customers:export_statement_matrix' customer.id %}?start_date={{ start_date }}&amp;end_date={{ end_date }}{% if filters.pickup_location %}&amp;pickup_location={{ filters.pickup_location }}{% endif %}"
+               class="bo-btn bo-btn-secondary"
+               target="_blank"
+               rel="noopener">{% translate "Export overzicht" %}</a>
+        </div>
+    </div>
+</div>
+<div class="card">
+    <div class="card-header">{% translate "Bestellingen (op afhaaldatum)" %}</div>
+    <table class="desktop-table">
+        <thead>
+            <tr>
+                <th>{% translate "Bestelling ID" %}</th>
+                <th>{% translate "Afhaaldatum" %}</th>
+                <th class="hide-mobile">{% translate "Afhaallocatie" %}</th>
+                <th class="hide-mobile dt-status">{% translate "Status" %}</th>
+                <th class="hide-mobile dt-amount">{% translate "Totaal" %}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for order in page_obj %}
+                <tr data-row-href="{% url 'orders:detail' order.id %}">
+                    <td>#{{ order.order_number }}</td>
+                    <td class="dt-date">{{ order.pickup_date|date:"d/m/Y" }}</td>
+                    <td class="hide-mobile">
+                        {% if order.location_display %}
+                            {{ order.location_display }}
+                        {% else %}
+                            <span style="color: var(--color-text-light);">&mdash;</span>
+                        {% endif %}
+                    </td>
+                    <td class="hide-mobile">
+                        <span class="badge {{ order.status|status_badge_class }}">{{ order.status|status_label }}</span>
+                        {% if order.schedule_link %}
+                            {% with sch=order.schedule_link.schedule %}
+                                <span class="badge--recurring"
+                                      data-tooltip="{{ sch.get_frequency_display }} - {% blocktranslate with datum=sch.volgende_levering|date:'d-m-Y' %}volgende {{ datum }}{% endblocktranslate %}"
+                                      aria-label="{% translate "Herhaalbestelling" %}">&#x21BB;</span>
+                            {% endwith %}
+                        {% endif %}
+                    </td>
+                    <td class="hide-mobile dt-amount">{{ order.total|bedrag }}</td>
+                </tr>
+            {% empty %}
+                <tr>
+                    <td colspan="5" class="empty-state-inline">
+                        {% if selected_period == 'alles' %}
+                            {% translate "Deze klant heeft nog geen bestellingen." %}
+                        {% else %}
+                            {% translate "Geen bestellingen in deze periode." %}
+                            <div>
+                                <a href="?period=alles&amp;tab=bestellingen{% if filters.pickup_location %}&amp;pickup_location={{ filters.pickup_location }}{% endif %}"
+                                   class="bo-btn bo-btn-secondary bo-btn-sm">{% translate "Toon alle" %}</a>
+                            </div>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% if page_obj.has_other_pages %}
+    <div style="margin-top: 1rem; text-align: center;">
+        {% if page_obj.has_previous %}
+            <a href="?page={{ page_obj.previous_page_number }}&amp;tab=bestellingen&amp;period={{ selected_period }}{% if selected_period == 'aangepast' %}&amp;start_date={{ start_date }}&amp;end_date={{ end_date }}{% endif %}{% if filters.pickup_location %}&amp;pickup_location={{ filters.pickup_location }}{% endif %}"
+               class="bo-btn bo-btn-secondary">{% translate "Vorige" %}</a>
+        {% endif %}
+        <span class="cd-paginatie-tekst">{% blocktranslate with nummer=page_obj.number totaal=page_obj.paginator.num_pages %}Pagina {{ nummer }} van {{ totaal }}{% endblocktranslate %}</span>
+        {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}&amp;tab=bestellingen&amp;period={{ selected_period }}{% if selected_period == 'aangepast' %}&amp;start_date={{ start_date }}&amp;end_date={{ end_date }}{% endif %}{% if filters.pickup_location %}&amp;pickup_location={{ filters.pickup_location }}{% endif %}"
+               class="bo-btn bo-btn-secondary">{% translate "Volgende" %}</a>
+        {% endif %}
+    </div>
+{% endif %}

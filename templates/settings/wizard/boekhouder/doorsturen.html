@@ -1,0 +1,16 @@
+{% extends "settings/wizard/boekhouder/_base.html" %}
+{% load i18n %}
+{% comment %}
+    Doorsturen naar de login van het pakket (V6c). Geen 302: de CSP (form-action 'self') weigert
+    die na een formulier, ook in Safari. Een meta-refresh en een gewone link vallen er niet onder.
+{% endcomment %}
+{% block extra_head %}<meta http-equiv="refresh" content="0; url={{ url }}">{% endblock %}
+{% block page_title %}
+    {% translate "Op naar je login" %}
+{% endblock %}
+{% block page_body %}
+    <p class="sw-lead">{% translate "Je gaat nu naar het boekhoudpakket om in te loggen. Gebeurt er niets?" %}</p>
+    <p>
+        <a class="bo-btn bo-btn-primary" href="{{ url }}">{% translate "Ga naar het inloggen" %}</a>
+    </p>
+{% endblock %}

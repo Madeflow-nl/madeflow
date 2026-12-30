@@ -1,0 +1,89 @@
+{% extends "emails/base_email.html" %}
+{# Ingepakt-mail bij verzenden per post (docs/features/verzendkoppeling.md). Tekst = bakkerij of standaard, al ge-escaped en ingevuld in tekst_html. Anker: docs/mockups/verzendflow_een_scherm/mails_v2.html #}
+{% load i18n mail_taal %}
+{% block preheader %}{{ preheader }}{% endblock %}
+{% block status_banner %}
+    {% mailtaal %}
+        {% translate "Ingepakt en klaar voor de reis" as t_banner %}
+    {% endmailtaal %}
+    {% include "emails/components/_status_banner.html" with banner_text=t_banner banner_color=success banner_tint=success_tint %}
+{% endblock %}
+{% block content %}
+    {# Vaste tekst in de mailtaal (76T017); de tekst van de bakkerij staat al in tekst_html. #}
+    {% mailtaal %}
+        {% blocktranslate asvar t_foto with bakkerij=bakkerij_naam %}Foto van {{ bakkerij }}{% endblocktranslate %}
+        {% translate "Dit zit erin" as t_doos %}
+        {% translate "Verzonden" context "verzendmail" as t_verzonden %}
+        {% translate "Verwacht bij je" as t_verwacht %}
+        {% translate "Het is een brievenbuspakje, je hoeft er niet voor thuis te blijven." as t_brievenbus %}
+    {% endmailtaal %}
+    {% if held_foto_url %}
+        <img src="{{ held_foto_url }}"
+             alt="{{ t_foto }}"
+             width="536"
+             height="268"
+             style="display: block;
+                    width: 100%;
+                    max-width: 536px;
+                    height: auto;
+                    margin: 0 0 20px 0;
+                    border: 0;
+                    border-radius: 12px">
+    {% endif %}
+    {% if aanhef %}
+        <h2 style="margin: 0 0 8px 0;
+                   font-family: {{ font_heading }};
+                   font-style: {{ font_heading_style }};
+                   font-size: 22px;
+                   color: {{ text_accent }}">{{ aanhef }}</h2>
+    {% endif %}
+    <div style="font-family: {{ font_body }};
+                font-size: 15px;
+                line-height: 1.6;
+                color: {{ text }}">{{ tekst_html }}</div>
+    {% include "emails/components/_verzend_stappen.html" %}
+    {% include "emails/components/_dit_zit_erin.html" with titel=t_doos %}
+    <table role="presentation"
+           width="100%"
+           cellspacing="0"
+           cellpadding="0"
+           border="0"
+           style="margin: 0 0 20px 0">
+        <tr>
+            <td width="48%"
+                style="padding: 12px 14px;
+                       background-color: {{ success_tint }};
+                       border-radius: 8px;
+                       font-family: {{ font_body }};
+                       font-size: 13px;
+                       color: {{ text_light }}">
+                {{ t_verzonden }}
+                <br>
+                <strong style="font-size: 15px; color: {{ text }}">{{ verzenddag_kop }}</strong>
+            </td>
+            <td width="4%" style="font-size: 0">&nbsp;</td>
+            <td width="48%"
+                style="padding: 12px 14px;
+                       background-color: {{ success_tint }};
+                       border-radius: 8px;
+                       font-family: {{ font_body }};
+                       font-size: 13px;
+                       color: {{ text_light }}">
+                {{ t_verwacht }}
+                <br>
+                <strong style="font-size: 15px; color: {{ text }}">{{ aankomst_kop }}</strong>
+            </td>
+        </tr>
+    </table>
+    {% if brievenbuspakje %}
+        <p style="margin: 0 0 16px 0;
+                  font-family: {{ font_body }};
+                  font-size: 15px;
+                  line-height: 1.6;
+                  color: {{ text }}">{{ t_brievenbus }}</p>
+    {% endif %}
+    {% include "emails/components/_verzend_groet.html" %}
+{% endblock %}
+{% block extra_content %}
+    {% include "emails/components/_contact_block.html" %}
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "emails/base_email.html" %}
+{% block preheader %}De pakbonnen van {{ datum_label }} zijn niet opgehaald door de printer{% endblock %}
+{% block content %}
+    <h2 style="margin: 0 0 20px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">Pakbonnen niet geprint</h2>
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 15px;
+              color: {{ text_color }};
+              line-height: 1.6">
+        De pakbonnen van <strong>{{ datum_label }}</strong> zijn vanochtend niet opgehaald door
+        de printer. Controleer of de print-computer aanstaat en print ze zo nodig handmatig via
+        Bestellingen.
+    </p>
+    <p style="margin: 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              color: {{ text_light }};
+              line-height: 1.6">
+        Deze melding komt een keer per dag. Zodra de print-computer de pakbonnen alsnog ophaalt,
+        is er verder niets nodig.
+    </p>
+{% endblock %}
+{% block cta %}
+    {% include "emails/components/_cta_button.html" %}
+{% endblock %}

@@ -1,0 +1,577 @@
+{% load i18n %}
+{% translate "min" context "minuten bij een bereidingsstap" as t_min %}
+{% blocktranslate asvar t_uren_tevoren with uren="%(uren)s" %}{{ uren }}u van tevoren{% endblocktranslate %}
+{% blocktranslate asvar t_ing_aantal with aantal="%(aantal)s" %}{{ aantal }} ing.{% endblocktranslate %}
+{% blocktranslate asvar t_bereidingswijze with aantal="%(aantal)s" %}Bereidingswijze - {{ aantal }} stappen{% endblocktranslate %}
+{% blocktranslate asvar t_verlies with productie="%(productie)s" bak="%(bak)s" %}Verlies (prod. {{ productie }}% + bak {{ bak }}%){% endblocktranslate %}
+{% blocktranslate asvar t_ontbrekend with lijst="%(lijst)s" %}Ontbrekend: {{ lijst }}.{% endblocktranslate %}
+<!-- QuickView overlay -->
+<div class="qv-overlay"
+     :class="{ 'is-open': qvOpen }"
+     @click="closeQuickView()"></div>
+<!-- QuickView panel -->
+<div class="qv-panel" :class="{ 'is-open': qvOpen }">
+    <div class="qv-handle"></div>
+    <div class="qv-head">
+        <div class="qv-head-left">
+            <h3 x-text="qvData ? qvData.name : ''"></h3>
+            <template x-if="qvData && qvData.category">
+                <span class="badge qv-badge"
+                      :style="'background:' + (qvData.category_color || 'var(--color-neutral)') + ';color:#fff'"
+                      x-text="qvData.category"></span>
+            </template>
+        </div>
+        <div class="qv-head-right">
+            <button class="qv-nav-btn" :disabled="!qvHasPrev" @click="qvNav(-1)">
+                <svg width="14"
+                     height="14"
+                     viewBox="0 0 16 16"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2"
+                     stroke-linecap="round">
+                    <polyline points="10,3 5,8 10,13" />
+                </svg>
+            </button>
+            <span class="qv-counter" x-text="qvCounter"></span>
+            <button class="qv-nav-btn" :disabled="!qvHasNext" @click="qvNav(1)">
+                <svg width="14"
+                     height="14"
+                     viewBox="0 0 16 16"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2"
+                     stroke-linecap="round">
+                    <polyline points="6,3 11,8 6,13" />
+                </svg>
+            </button>
+            <button class="qv-close" @click="closeQuickView()">
+                <svg width="20"
+                     height="20"
+                     viewBox="0 0 16 16"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2"
+                     stroke-linecap="round">
+                    <line x1="4" y1="4" x2="12" y2="12" /><line x1="12" y1="4" x2="4" y2="12" />
+                </svg>
+            </button>
+        </div>
+    </div>
+    <!-- Loading state -->
+    <template x-if="qvLoading && !qvData">
+        <div class="qv-body" style="align-items:center;justify-content:center">
+            <span class="qvr-laden">{% translate "Laden..." %}</span>
+        </div>
+    </template>
+    <!-- Content -->
+    <template x-if="qvData">
+        <div class="qv-body">
+            <!-- Hero -->
+            <div class="qv-hero">
+                <div class="qv-hero-info">
+                    <div class="qv-hero-name" x-text="qvData.name"></div>
+                    <div class="qv-hero-meta">
+                        <span x-text="qvType"></span>
+                        <template x-if="qvData.category"><span class="dot"></span></template>
+                        <template x-if="qvData.category"><span x-text="qvData.category"></span></template>
+                    </div>
+                </div>
+            </div>
+            <!-- Info grid -->
+            <div class="qv-info">
+                <div class="qv-info-item">
+                    <div class="qv-info-label">{% translate "Ingrediënten" %}</div>
+                    <div class="qv-info-value" x-text="qvIngredientCount"></div>
+                </div>
+                <div class="qv-info-item">
+                    <div class="qv-info-label">{% translate "Componenten" %}</div>
+                    <div class="qv-info-value" x-text="qvComponentCount"></div>
+                </div>
+                <div class="qv-info-item">
+                    <div class="qv-info-label">{% translate "Productieverlies" %}</div>
+                    <div class="qv-info-value"
+                         x-text="qvData.production_loss ? String(qvData.production_loss).replace('.', ',') + '%' : '\u2014'">
+                    </div>
+                </div>
+                <div class="qv-info-item">
+                    <div class="qv-info-label">{% translate "Bakverlies" %}</div>
+                    <div class="qv-info-value"
+                         x-text="qvData.bake_loss ? String(qvData.bake_loss).replace('.', ',') + '%' : '\u2014'"></div>
+                </div>
+                <div class="qv-info-item">
+                    <div class="qv-info-label">{% translate "Opbrengst" %}</div>
+                    <div class="qv-info-value"
+                         x-text="qvData.batch_g ? _formatWeight(qvData.batch_g) : '\u2014'"></div>
+                </div>
+            </div>
+            <!-- Bereidingskaart (kopie van wizard stap 3) -->
+            <div x-show="qvCalc && qvCalc.bereidingskaart">
+                <template x-if="qvCalc && !qvCalc.scaled">
+                    <div class="bo-alert bo-alert-info qvr-alert-klein">
+                        {% translate "Geen eindgewicht ingesteld — alleen percentages beschikbaar." %}
+                    </div>
+                </template>
+                <!-- 1. Voorbereidingen -->
+                <template x-for="(voorb, vIdx) in (qvCalc?.bereidingskaart?.voorbereidingen || [])"
+                          :key="'v-' + vIdx">
+                    <div class="bk-card" :style="'border-left: 3px solid ' + voorb.roleColor">
+                        <div class="bk-card-header" @click="_toggleQvBlock('v-' + vIdx)">
+                            <svg class="bk-chevron"
+                                 :class="{ 'is-open': _isQvBlockOpen('v-' + vIdx) }"
+                                 viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="2"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round">
+                                <polyline points="9 18 15 12 9 6"></polyline>
+                            </svg>
+                            <span class="bk-block-name" x-text="voorb.name"></span>
+                            <span class="bk-role-label">{% translate "Voorbereiding" %}</span>
+                            <span class="bk-badge"
+                                  x-show="voorb.prep_time_hours"
+                                  x-text="'{{ t_uren_tevoren|escapejs }}'.split('%(uren)s').join(voorb.prep_time_hours)"></span>
+                            <span class="bk-count"
+                                  x-text="'{{ t_ing_aantal|escapejs }}'.split('%(aantal)s').join(voorb.ingredients.length)"></span>
+                        </div>
+                        <div class="bk-body" x-show="_isQvBlockOpen('v-' + vIdx)" x-transition>
+                            <template x-if="voorb.preparation_steps.length > 0">
+                                <div>
+                                    <button type="button"
+                                            class="bk-bereiding-toggle"
+                                            @click="_toggleQvBereiding('v-' + vIdx)">
+                                        <span x-text="'{{ t_bereidingswijze|escapejs }}'.split('%(aantal)s').join(voorb.preparation_steps.length)"></span>
+                                        <svg class="bk-bereiding-arrow"
+                                             :class="{ 'is-open': _isQvBereidingOpen('v-' + vIdx) }"
+                                             viewBox="0 0 24 24"
+                                             fill="none"
+                                             stroke="currentColor"
+                                             stroke-width="2">
+                                            <polyline points="6 9 12 15 18 9"></polyline>
+                                        </svg>
+                                    </button>
+                                    <div class="bk-bereiding-card"
+                                         :class="{ 'is-open': _isQvBereidingOpen('v-' + vIdx) }"
+                                         x-show="_isQvBereidingOpen('v-' + vIdx)"
+                                         x-transition>
+                                        <div class="bk-bereiding-header">{% translate "Instructies" %}</div>
+                                        <div class="bk-bereiding-steps">
+                                            <template x-for="(bStep, sIdx) in voorb.preparation_steps" :key="sIdx">
+                                                <div class="bk-bereiding-step">
+                                                    <span class="bk-step-num" x-text="sIdx + 1"></span>
+                                                    <div class="bk-step-content">
+                                                        <span x-text="bStep.instruction"></span>
+                                                        <div class="bk-step-tags"
+                                                             x-show="bStep.duration_minutes || bStep.temperature">
+                                                            <span class="bk-step-tag bk-step-tag--tijd"
+                                                                  x-show="bStep.duration_minutes"
+                                                                  x-text="bStep.duration_minutes + ' {{ t_min|escapejs }}'"></span>
+                                                            <span class="bk-step-tag bk-step-tag--temp"
+                                                                  x-show="bStep.temperature"
+                                                                  x-text="bStep.temperature + '°C'"></span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
+                            <template x-for="ref in (voorb.voordeeg_refs || [])" :key="'ref-' + ref.name">
+                                <div class="bk-ref-chip"
+                                     :style="'background: rgba(' + _hexToRgb(voorb.roleColor) + ', 0.08)'">
+                                    <span class="bk-ref-info">
+                                        <span class="bk-ref-dot" :style="'background: ' + voorb.roleColor"></span>
+                                        <span x-text="ref.name"></span>
+                                        <span class="bk-ref-hint">{% translate "zie Voorbereiding" %}</span>
+                                    </span>
+                                    <span class="bk-ref-weight"
+                                          x-show="qvCalc?.scaled !== false"
+                                          x-text="_formatWeight(ref.total_weight)"></span>
+                                    <span class="bk-row-pct"
+                                          x-text="ref.comp_pct != null ? ref.comp_pct.toFixed(1).replace('.', ',') + '%' : ''"></span>
+                                </div>
+                            </template>
+                            <template x-for="ing in voorb.ingredients" :key="ing.name">
+                                <div class="bk-row">
+                                    <span class="bk-row-name" x-text="ing.name"></span>
+                                    <span class="bk-row-weight"
+                                          x-show="qvCalc?.scaled !== false"
+                                          x-text="ing.formatted"></span>
+                                    <span class="bk-row-pct"
+                                          x-text="qvCalc?.flourTotal > 0 ? ing.bakers_pct.toFixed(1).replace('.', ',') + '%' : ''"></span>
+                                </div>
+                            </template>
+                            <div class="bk-subtotal"
+                                 x-show="qvCalc?.scaled !== false"
+                                 :style="'background: rgba(' + _hexToRgb(voorb.roleColor) + ', 0.06)'">
+                                <span>{% translate "Subtotaal" %}</span>
+                                <span x-text="_formatWeight(voorb.total_weight)"></span>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+                <!-- 2. Hoofddeeg -->
+                <template x-if="qvCalc?.bereidingskaart?.hoofddeeg">
+                    <div class="bk-card"
+                         :style="'border-left: 3px solid ' + qvCalc.bereidingskaart.hoofddeeg.roleColor">
+                        <div class="bk-card-header" @click="_toggleQvBlock('hoofddeeg')">
+                            <svg class="bk-chevron"
+                                 :class="{ 'is-open': _isQvBlockOpen('hoofddeeg') }"
+                                 viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="2"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round">
+                                <polyline points="9 18 15 12 9 6"></polyline>
+                            </svg>
+                            <span class="bk-block-name">{% translate "Hoofddeeg" %}</span>
+                            <span class="bk-role-label">{% translate "Hoofddeeg" %}</span>
+                            <span class="bk-count"
+                                  x-text="'{{ t_ing_aantal|escapejs }}'.split('%(aantal)s').join(qvCalc?.bereidingskaart?.hoofddeeg?.ingredients?.length || 0)"></span>
+                        </div>
+                        <div class="bk-body" x-show="_isQvBlockOpen('hoofddeeg')" x-transition>
+                            <template x-if="qvCalc.bereidingskaart.hoofddeeg.preparation_steps.length > 0">
+                                <div>
+                                    <button type="button"
+                                            class="bk-bereiding-toggle"
+                                            @click="_toggleQvBereiding('hoofddeeg')">
+                                        <span x-text="'{{ t_bereidingswijze|escapejs }}'.split('%(aantal)s').join(qvCalc.bereidingskaart.hoofddeeg.preparation_steps.length)"></span>
+                                        <svg class="bk-bereiding-arrow"
+                                             :class="{ 'is-open': _isQvBereidingOpen('hoofddeeg') }"
+                                             viewBox="0 0 24 24"
+                                             fill="none"
+                                             stroke="currentColor"
+                                             stroke-width="2">
+                                            <polyline points="6 9 12 15 18 9"></polyline>
+                                        </svg>
+                                    </button>
+                                    <div class="bk-bereiding-card"
+                                         :class="{ 'is-open': _isQvBereidingOpen('hoofddeeg') }"
+                                         x-show="_isQvBereidingOpen('hoofddeeg')"
+                                         x-transition>
+                                        <div class="bk-bereiding-header">{% translate "Instructies" %}</div>
+                                        <div class="bk-bereiding-steps">
+                                            <template x-for="(bStep, sIdx) in qvCalc.bereidingskaart.hoofddeeg.preparation_steps"
+                                                      :key="sIdx">
+                                                <div class="bk-bereiding-step">
+                                                    <span class="bk-step-num" x-text="sIdx + 1"></span>
+                                                    <div class="bk-step-content">
+                                                        <span x-text="bStep.instruction"></span>
+                                                        <div class="bk-step-tags"
+                                                             x-show="bStep.duration_minutes || bStep.temperature">
+                                                            <span class="bk-step-tag bk-step-tag--tijd"
+                                                                  x-show="bStep.duration_minutes"
+                                                                  x-text="bStep.duration_minutes + ' {{ t_min|escapejs }}'"></span>
+                                                            <span class="bk-step-tag bk-step-tag--temp"
+                                                                  x-show="bStep.temperature"
+                                                                  x-text="bStep.temperature + '°C'"></span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
+                            <template x-for="ref in (qvCalc?.bereidingskaart?.hoofddeeg?.voordeeg_refs || [])"
+                                      :key="'ref-' + ref.name">
+                                <div class="bk-ref-chip"
+                                     :style="'background: rgba(' + _hexToRgb(qvCalc.bereidingskaart.hoofddeeg.roleColor) + ', 0.08)'">
+                                    <span class="bk-ref-info">
+                                        <span class="bk-ref-dot"
+                                              :style="'background: ' + qvCalc.bereidingskaart.hoofddeeg.roleColor"></span>
+                                        <span x-text="ref.name"></span>
+                                        <span class="bk-ref-hint">{% translate "zie Voorbereiding" %}</span>
+                                    </span>
+                                    <span class="bk-ref-weight"
+                                          x-show="qvCalc?.scaled !== false"
+                                          x-text="_formatWeight(ref.total_weight)"></span>
+                                    <span class="bk-row-pct"
+                                          x-text="ref.comp_pct != null ? ref.comp_pct.toFixed(1).replace('.', ',') + '%' : ''"></span>
+                                </div>
+                            </template>
+                            <template x-for="ing in (qvCalc?.bereidingskaart?.hoofddeeg?.ingredients || [])"
+                                      :key="ing.name">
+                                <div class="bk-row">
+                                    <span class="bk-row-name" x-text="ing.name"></span>
+                                    <span class="bk-row-weight"
+                                          x-show="qvCalc?.scaled !== false"
+                                          x-text="ing.formatted"></span>
+                                    <span class="bk-row-pct"
+                                          x-text="qvCalc?.flourTotal > 0 ? ing.bakers_pct.toFixed(1).replace('.', ',') + '%' : ''"></span>
+                                </div>
+                            </template>
+                            <div class="bk-subtotal"
+                                 x-show="qvCalc?.scaled !== false"
+                                 :style="'background: rgba(' + _hexToRgb(qvCalc.bereidingskaart.hoofddeeg.roleColor) + ', 0.06)'">
+                                <span>{% translate "Subtotaal hoofddeeg" %}</span>
+                                <span x-text="_formatWeight(qvCalc?.bereidingskaart?.hoofddeeg?.total_weight || 0)"></span>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+                <!-- 3. Afwerking -->
+                <template x-for="(afw, aIdx) in (qvCalc?.bereidingskaart?.afwerking || [])"
+                          :key="'a-' + aIdx">
+                    <div class="bk-card" :style="'border-left: 3px solid ' + afw.roleColor">
+                        <div class="bk-card-header" @click="_toggleQvBlock('a-' + aIdx)">
+                            <svg class="bk-chevron"
+                                 :class="{ 'is-open': _isQvBlockOpen('a-' + aIdx) }"
+                                 viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="2"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round">
+                                <polyline points="9 18 15 12 9 6"></polyline>
+                            </svg>
+                            <span class="bk-block-name" x-text="afw.name"></span>
+                            <span class="bk-role-label">{% translate "Afwerking" %}</span>
+                            <span class="bk-count"
+                                  x-text="'{{ t_ing_aantal|escapejs }}'.split('%(aantal)s').join(afw.ingredients.length)"></span>
+                        </div>
+                        <div class="bk-body" x-show="_isQvBlockOpen('a-' + aIdx)" x-transition>
+                            <template x-if="afw.preparation_steps.length > 0">
+                                <div>
+                                    <button type="button"
+                                            class="bk-bereiding-toggle"
+                                            @click="_toggleQvBereiding('a-' + aIdx)">
+                                        <span x-text="'{{ t_bereidingswijze|escapejs }}'.split('%(aantal)s').join(afw.preparation_steps.length)"></span>
+                                        <svg class="bk-bereiding-arrow"
+                                             :class="{ 'is-open': _isQvBereidingOpen('a-' + aIdx) }"
+                                             viewBox="0 0 24 24"
+                                             fill="none"
+                                             stroke="currentColor"
+                                             stroke-width="2">
+                                            <polyline points="6 9 12 15 18 9"></polyline>
+                                        </svg>
+                                    </button>
+                                    <div class="bk-bereiding-card"
+                                         :class="{ 'is-open': _isQvBereidingOpen('a-' + aIdx) }"
+                                         x-show="_isQvBereidingOpen('a-' + aIdx)"
+                                         x-transition>
+                                        <div class="bk-bereiding-header">{% translate "Instructies" %}</div>
+                                        <div class="bk-bereiding-steps">
+                                            <template x-for="(bStep, sIdx) in afw.preparation_steps" :key="sIdx">
+                                                <div class="bk-bereiding-step">
+                                                    <span class="bk-step-num" x-text="sIdx + 1"></span>
+                                                    <div class="bk-step-content">
+                                                        <span x-text="bStep.instruction"></span>
+                                                        <div class="bk-step-tags"
+                                                             x-show="bStep.duration_minutes || bStep.temperature">
+                                                            <span class="bk-step-tag bk-step-tag--tijd"
+                                                                  x-show="bStep.duration_minutes"
+                                                                  x-text="bStep.duration_minutes + ' {{ t_min|escapejs }}'"></span>
+                                                            <span class="bk-step-tag bk-step-tag--temp"
+                                                                  x-show="bStep.temperature"
+                                                                  x-text="bStep.temperature + '°C'"></span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
+                            <template x-for="ref in (afw.voordeeg_refs || [])" :key="'ref-' + ref.name">
+                                <div class="bk-ref-chip"
+                                     :style="'background: rgba(' + _hexToRgb(afw.roleColor) + ', 0.08)'">
+                                    <span class="bk-ref-info">
+                                        <span class="bk-ref-dot" :style="'background: ' + afw.roleColor"></span>
+                                        <span x-text="ref.name"></span>
+                                        <span class="bk-ref-hint">{% translate "zie Voorbereiding" %}</span>
+                                    </span>
+                                    <span class="bk-ref-weight"
+                                          x-show="qvCalc?.scaled !== false"
+                                          x-text="_formatWeight(ref.total_weight)"></span>
+                                    <span class="bk-row-pct"
+                                          x-text="ref.comp_pct != null ? ref.comp_pct.toFixed(1).replace('.', ',') + '%' : ''"></span>
+                                </div>
+                            </template>
+                            <template x-for="ing in afw.ingredients" :key="ing.name">
+                                <div class="bk-row">
+                                    <span class="bk-row-name" x-text="ing.name"></span>
+                                    <span class="bk-row-weight"
+                                          x-show="qvCalc?.scaled !== false"
+                                          x-text="ing.formatted"></span>
+                                    <span class="bk-row-pct"
+                                          x-text="qvCalc?.flourTotal > 0 ? ing.bakers_pct.toFixed(1).replace('.', ',') + '%' : ''"></span>
+                                </div>
+                            </template>
+                            <div class="bk-subtotal"
+                                 x-show="qvCalc?.scaled !== false"
+                                 :style="'background: rgba(' + _hexToRgb(afw.roleColor) + ', 0.06)'">
+                                <span>{% translate "Subtotaal" %}</span>
+                                <span x-text="_formatWeight(afw.total_weight)"></span>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+            </div>
+            <!-- Totaaloverzicht -->
+            <div class="section" x-show="qvCalc && qvCalc.scaled">
+                <div class="section-title">{% translate "Totaaloverzicht" %}</div>
+                <div class="bk-card">
+                    <div class="bk-card-header" @click="_toggleQvBlock('totaal')">
+                        <svg class="bk-chevron"
+                             :class="{ 'is-open': _isQvBlockOpen('totaal') }"
+                             viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="2"
+                             stroke-linecap="round"
+                             stroke-linejoin="round">
+                            <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
+                        <span class="bk-block-name">{% translate "Alle ingredienten" %}</span>
+                        <span class="bk-count"
+                              x-text="'{{ t_ing_aantal|escapejs }}'.split('%(aantal)s').join(Object.keys(qvCalc?.totals || {}).length)"></span>
+                    </div>
+                    <div class="bk-body" x-show="_isQvBlockOpen('totaal')" x-transition>
+                        <template x-for="[name, weight] in Object.entries(qvCalc?.totals || {}).sort((a, b) => b[1] - a[1])"
+                                  :key="name">
+                            <div class="bk-row">
+                                <span class="bk-row-name" x-text="name"></span>
+                                <span class="bk-row-weight" x-text="_formatWeight(weight)"></span>
+                                <span class="bk-row-pct"
+                                      x-text="qvCalc?.pcts?.[name] != null ? qvCalc.pcts[name].toFixed(1).replace('.', ',') + '%' : ''"></span>
+                            </div>
+                        </template>
+                        <div class="bk-subtotal">
+                            <span>{% translate "Totaal" %}</span>
+                            <span x-text="qvCalc ? _formatWeight(qvCalc.grandTotal) : '-'"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- Samenvatting -->
+            <div class="section" x-show="qvCalc && qvCalc.scaled">
+                <div class="section-title">{% translate "Samenvatting" %}</div>
+                <div class="totals-card">
+                    <div class="totals-row">
+                        <span>{% translate "Doelgewicht per stuk" %}</span>
+                        <span x-text="qvCalc?.pieceWeight ? _formatWeight(qvCalc.pieceWeight) : '-'"></span>
+                    </div>
+                    <div class="totals-row">
+                        <span x-text="'{{ t_verlies|escapejs }}'.split('%(productie)s').join(qvCalc?.productionLoss || 0).split('%(bak)s').join(qvCalc?.bakeLoss || 0)"></span>
+                        <span x-text="qvCalc?.totalDoughWeight && qvCalc?.pieceWeight ? '+' + _formatWeight(qvCalc.lossWeight) : '-'"></span>
+                    </div>
+                    <div class="totals-row is-highlight">
+                        <span>{% translate "Totaal deeggewicht" %}</span>
+                        <span x-text="qvCalc ? _formatWeight(qvCalc.totalDoughWeight) : '-'"></span>
+                    </div>
+                    <div class="totals-row">
+                        <span>{% translate "Verwachte opbrengst" %}</span>
+                        <span x-text="qvCalc?.expectedYield ? _formatWeight(qvCalc.expectedYield) : '-'"></span>
+                    </div>
+                </div>
+            </div>
+            <!-- Voedingswaarden (EU-format). template x-if (NIET x-show): zo evalueert Alpine de
+                 binnenste .toFixed()-bindings NIET als nutritionPer100g null is (verse imports met
+                 ingredienten zonder voedingswaarden) - anders crasht de console. -->
+            <!-- per-100g is gewicht-onafhankelijk: tonen zodra het er is, ook zonder
+                 eindgewicht (scaled=false). De per-stuk-kolom blijft wel achter scaled
+                 (synthetisch gewicht -> per-stuk zou misleidend zijn). -->
+            <template x-if="qvCalc && qvCalc.nutritionPer100g">
+                <div class="section">
+                    <div class="section-title">{% translate "Voedingswaarden" %}</div>
+                    <template x-if="qvCalc && qvCalc.nutritionPer100g && !qvCalc.nutritionPer100g.is_complete">
+                        <div class="bo-alert bo-alert-warning qvr-alert-klein">
+                            {% translate "Niet alle ingrediënten hebben voedingswaarden." %}
+                            <span x-text="'{{ t_ontbrekend|escapejs }}'.split('%(lijst)s').join((qvCalc.nutritionPer100g.missing_ingredients || []).join(', '))"></span>
+                        </div>
+                    </template>
+                    <table class="qvp-nutrition-table">
+                        <thead>
+                            <tr>
+                                <th></th>
+                                <th>{% translate "per 100g" %}</th>
+                                <template x-if="qvCalc.scaled && qvCalc.nutritionPerPiece">
+                                    <th>{% translate "per stuk" %}</th>
+                                </template>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>{% translate "Energie" %}</td>
+                                <td x-text="qvCalc.nutritionPer100g.energy_kj.toFixed(0) + ' kJ / ' + qvCalc.nutritionPer100g.energy_kcal.toFixed(1).replace('.', ',') + ' kcal'">
+                                </td>
+                                <template x-if="qvCalc.scaled && qvCalc.nutritionPerPiece">
+                                    <td x-text="qvCalc.nutritionPerPiece.energy_kj.toFixed(0) + ' kJ / ' + qvCalc.nutritionPerPiece.energy_kcal.toFixed(1).replace('.', ',') + ' kcal'">
+                                    </td>
+                                </template>
+                            </tr>
+                            <tr>
+                                <td>{% translate "Vetten" %}</td>
+                                <td x-text="qvCalc.nutritionPer100g.fat.toFixed(1).replace('.', ',') + ' g'"></td>
+                                <template x-if="qvCalc.scaled && qvCalc.nutritionPerPiece">
+                                    <td x-text="qvCalc.nutritionPerPiece.fat.toFixed(1).replace('.', ',') + ' g'"></td>
+                                </template>
+                            </tr>
+                            <tr class="qvp-nutrition-sub">
+                                <td>{% translate "waarvan verzadigd vet" %}</td>
+                                <td x-text="qvCalc.nutritionPer100g.saturated_fat.toFixed(2).replace('.', ',') + ' g'"></td>
+                                <template x-if="qvCalc.scaled && qvCalc.nutritionPerPiece">
+                                    <td x-text="qvCalc.nutritionPerPiece.saturated_fat.toFixed(2).replace('.', ',') + ' g'"></td>
+                                </template>
+                            </tr>
+                            <tr>
+                                <td>{% translate "Koolhydraten" %}</td>
+                                <td x-text="qvCalc.nutritionPer100g.carbohydrates.toFixed(1).replace('.', ',') + ' g'"></td>
+                                <template x-if="qvCalc.scaled && qvCalc.nutritionPerPiece">
+                                    <td x-text="qvCalc.nutritionPerPiece.carbohydrates.toFixed(1).replace('.', ',') + ' g'"></td>
+                                </template>
+                            </tr>
+                            <tr class="qvp-nutrition-sub">
+                                <td>{% translate "waarvan suikers" %}</td>
+                                <td x-text="qvCalc.nutritionPer100g.sugars.toFixed(1).replace('.', ',') + ' g'"></td>
+                                <template x-if="qvCalc.scaled && qvCalc.nutritionPerPiece">
+                                    <td x-text="qvCalc.nutritionPerPiece.sugars.toFixed(1).replace('.', ',') + ' g'"></td>
+                                </template>
+                            </tr>
+                            <tr>
+                                <td>{% translate "Eiwitten" %}</td>
+                                <td x-text="qvCalc.nutritionPer100g.protein.toFixed(1).replace('.', ',') + ' g'"></td>
+                                <template x-if="qvCalc.scaled && qvCalc.nutritionPerPiece">
+                                    <td x-text="qvCalc.nutritionPerPiece.protein.toFixed(1).replace('.', ',') + ' g'"></td>
+                                </template>
+                            </tr>
+                            <tr>
+                                <td>{% translate "Zout" %}</td>
+                                <td x-text="qvCalc.nutritionPer100g.salt.toFixed(2).replace('.', ',') + ' g'"></td>
+                                <template x-if="qvCalc.scaled && qvCalc.nutritionPerPiece">
+                                    <td x-text="qvCalc.nutritionPerPiece.salt.toFixed(2).replace('.', ',') + ' g'"></td>
+                                </template>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <p class="qvp-nutrition-bron">
+                        {% translate "Gebaseerd op gegevens van NEVO-online versie 2025/9.0, RIVM, Bilthoven en andere gegevens" %}
+                    </p>
+                </div>
+            </template>
+            <!-- Gekoppelde producten -->
+            <div class="section"
+                 x-show="qvData.linked_products && qvData.linked_products.length > 0">
+                <div class="section-title">{% translate "Gekoppelde producten" %}</div>
+                <div class="totals-card">
+                    <template x-for="lp in (qvData.linked_products || [])" :key="lp.id">
+                        <div class="totals-row">
+                            <span x-text="lp.name"></span>
+                            <span style="color:var(--color-text-light);font-size:12px" x-text="lp.sku"></span>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </div>
+    </template>
+    <!-- Actions (pinned bottom) -->
+    <div class="qv-actions" x-show="qvData">
+        <a class="qv-btn-primary"
+           :href="qvData ? '/recipes/' + qvData.id + '/' : '#'">{% translate "Bekijk volledig" %}</a>
+        <button class="qv-btn-secondary" @click="closeQuickView()">{% translate "Sluiten" %}</button>
+    </div>
+</div>

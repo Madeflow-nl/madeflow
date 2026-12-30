@@ -1,0 +1,251 @@
+{# Het verhaal onder een productpagina (docs/features/winkelpaginas.md); gedeeld door het thema- en het webshopjasje (ADR-0016). Elk blok valt weg zonder gegevens. #}
+{% load i18n core_tags %}
+{% get_current_language as paginataal %}
+{% if product.description %}
+    <h2>{% translate "Over dit product" %}</h2>
+    <p {% if "description" in product.nl_terugval %}lang="nl"{% endif %}>{{ product.description|linebreaksbr }}</p>
+{% endif %}
+{% if product.gebruik %}
+    <h2>{% translate "Waar je het voor gebruikt" %}</h2>
+    <p>{{ product.gebruik|linebreaksbr }}</p>
+{% endif %}
+{% if product.waarom_de_bakker %}
+    <h2>{% translate "Waarom wij dit gebruiken" %}</h2>
+    <p>{{ product.waarom_de_bakker|linebreaksbr }}</p>
+{% endif %}
+{% if te_koop %}
+    <h2>{% translate "Ook te koop bij" %}</h2>
+    <p class="pp__verkoop">
+        {% for v in te_koop %}
+            <a href="{% url 'shop-winkel-verkooppunten' %}">{{ v.naam }}</a>, {{ v.plaats }}
+            {% if not forloop.last %}·{% endif %}
+        {% endfor %}
+    </p>
+{% endif %}
+{% if op_tafel %}
+    <h2>{% translate "Op tafel bij" %}</h2>
+    <p class="pp__verkoop">
+        {% for v in op_tafel %}
+            <a href="{% url 'shop-winkel-verkooppunten' %}">{{ v.naam }}</a>, {{ v.plaats }}
+            {% if not forloop.last %}·{% endif %}
+        {% endfor %}
+    </p>
+{% endif %}
+{% if pagina.recepten %}
+    <h2>{% translate "Hiermee bakken wij" %}</h2>
+    <ul class="recepten">
+        {% for recept in pagina.recepten %}
+            <li>
+                {% if recept.slug %}
+                    <a href="{% url 'shop-winkel-product' recept.slug %}">{{ recept.name }}</a>
+                {% else %}
+                    {{ recept.name }}
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+{% endif %}
+{% if pagina.kennisvragen %}
+    <h2>{% translate "Vragen over dit product" %}</h2>
+    {# De vragen linken naar kennispagina's: eigen inhoud, NL (besluit 2a). #}
+    <ul class="recepten" {% if paginataal != "nl" %}lang="nl"{% endif %}>
+        {% for vraag in pagina.kennisvragen %}
+            <li>
+                <a href="{% url 'shop-winkel-kennis-vraag' vraag.slug %}">{{ vraag.vraag }}</a>
+            </li>
+        {% endfor %}
+    </ul>
+{% endif %}
+{% for analyse in pagina.analyses %}
+    <h2>{% blocktranslate with jaar=analyse.oogstjaar %}Oogst {{ jaar }}, gemeten{% endblocktranslate %}</h2>
+    <table class="vgl">
+        <thead>
+            <tr>
+                <th scope="col">{% translate "Meting" %}</th>
+                <th scope="col">{% translate "Uitkomst" %}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for w in analyse.waarden %}
+                <tr>
+                    <td>{{ w.sleutel }}</td>
+                    <td>{{ w.waarde }} {{ w.eenheid }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <p class="boer__bron">
+        {% translate "Bron:" %} {{ analyse.bron_regel }} <a href="{% url 'shop-winkel-kennis-oogst' analyse.oogstjaar %}"
+    {% if paginataal != "nl" %}lang="nl"{% endif %}>Alle metingen van oogst {{ analyse.oogstjaar }}, met uitleg</a>
+    </p>
+{% endfor %}
+{% if pagina.t_typen %}
+    <h2>{% translate "Vergelijkbaar met" %}</h2>
+    <p>
+        {% translate "Bloem en meel worden per land anders genummerd. Het getal zegt hoeveel van de buitenkant van de korrel erin zit." %}
+    </p>
+    <div class="kennis__tabel">
+        <table class="vgl">
+            <thead>
+                <tr>
+                    <th scope="col">{% translate "Nederland / Frankrijk" %}</th>
+                    <th scope="col">{% translate "Duitsland" %}</th>
+                    <th scope="col">{% translate "Italië" %}</th>
+                    <th scope="col">{% translate "Wat het is" %}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for rij in pagina.t_typen %}
+                    <tr {% if rij.frans == pagina.type_nu %}class="dit"{% endif %}>
+                        <td>{{ rij.frans }}</td>
+                        <td>{{ rij.duits }}</td>
+                        <td>{{ rij.italiaans }}</td>
+                        <td>{{ rij.omschrijving }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if pagina.type_nu %}
+        {# Kennispagina's zijn eigen inhoud en blijven NL (besluit 2a). #}
+        <p {% if paginataal != "nl" %}lang="nl"{% endif %}>
+            <a href="{% url 'shop-winkel-kennis-bloemtypen' %}">Alle bloemtypen vergeleken, met onze bloem en meel per type</a>
+        </p>
+        <p {% if paginataal != "nl" %}lang="nl"{% endif %}>
+            <a href="{% url 'shop-winkel-bloemkiezer' %}">Welke bloem heb je nodig? Naar de bloemkiezer</a>
+        </p>
+        <p {% if paginataal != "nl" %}lang="nl"{% endif %}>
+            <a href="{% url 'shop-winkel-kennis-watertemperatuur' %}">Hoe warm moet je water zijn? Reken het uit met de temperatuur van dit meel</a>
+        </p>
+    {% endif %}
+{% endif %}
+{% if pagina.bio %}
+    <h2 id="keuring">{% translate "Keuring en certificaten" %}</h2>
+    <div class="keur">
+        <div>
+            <strong>{{ pagina.profiel.naam|default:product.supplier.publieke_naam }}</strong>
+            <p>
+                {% blocktranslate with orgaan=pagina.certificaat_leverancier.controleorgaan trimmed %}
+                    Gecontroleerd door {{ orgaan }}.
+                {% endblocktranslate %}
+            </p>
+            <p>
+                {% blocktranslate with nummer=pagina.certificaat_leverancier.nummer datum=pagina.certificaat_leverancier.geldig_tot|taaldatum:"j F Y" trimmed %}
+                    Certificaat {{ nummer }}, geldig tot {{ datum }}.
+                {% endblocktranslate %}
+            </p>
+            {% if pagina.certificaat_leverancier.traces_url %}
+                <p>
+                    <a href="{{ pagina.certificaat_leverancier.traces_url }}" rel="noopener">{% translate "Bekijk het certificaat in het EU-register" %}</a>
+                </p>
+            {% endif %}
+        </div>
+        <div>
+            <strong>{% translate "Onze bakkerij" %}</strong>
+            <p>
+                {% blocktranslate with orgaan=pagina.certificaat_eigen.controleorgaan nummer=pagina.certificaat_eigen.nummer trimmed %}
+                    Gecontroleerd door {{ orgaan }} (nummer {{ nummer }}).
+                {% endblocktranslate %}
+            </p>
+            {% if pagina.certificaat_eigen.laatste_inspectie %}
+                <p>
+                    {% blocktranslate with datum=pagina.certificaat_eigen.laatste_inspectie|taaldatum:"j F Y" trimmed %}
+                        Laatste inspectie: {{ datum }}, goedgekeurd.
+                    {% endblocktranslate %}
+                </p>
+            {% endif %}
+        </div>
+    </div>
+{% endif %}
+{% if product.tip %}
+    <div class="tip">
+        <strong>{% translate "Tip van de bakker" %}</strong>{{ product.tip }}
+    </div>
+{% endif %}
+{% if pagina.profiel %}
+    <section class="boer" aria-labelledby="boer-kop">
+        <div>
+            {% if pagina.profiel.foto_url %}
+                <img class="boer__foto"
+                     src="{{ pagina.profiel.foto_url }}"
+                     alt="{{ pagina.profiel.naam }}"
+                     loading="lazy">
+                <p class="boer__bron">
+                    {% blocktranslate with maker=pagina.profiel.foto_maker %}Foto: {{ maker }}{% endblocktranslate %}
+                </p>
+            {% endif %}
+            <h2 id="boer-kop">{% translate "Waar het vandaan komt" %}</h2>
+            {% if pagina.profiel.tekst %}<p>{{ pagina.profiel.tekst }}</p>{% endif %}
+        </div>
+        <div>
+            {% if pagina.profiel.feiten %}
+                <ul class="boer__feiten">
+                    {% for feit in pagina.profiel.feiten %}
+                        <li>
+                            <span>{{ feit.sleutel }}</span>
+                            {% if feit.bron_url %}
+                                <a href="{{ feit.bron_url }}" rel="noopener">{{ feit.waarde }}</a>
+                            {% else %}
+                                {{ feit.waarde }}
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            {% if pagina.profiel.bron_url %}
+                <p class="boer__bron">
+                    {% translate "Bron:" %} <a href="{{ pagina.profiel.bron_url }}" rel="noopener">{{ pagina.profiel.bron_url }}</a>
+                </p>
+            {% endif %}
+        </div>
+    </section>
+{% endif %}
+{% if pagina.kenmerken or pagina.vragen or product.ingredients_text or product.allergens %}
+    <h2>{% translate "Bewaren en vragen" %}</h2>
+{% endif %}
+{% for item in pagina.vragen %}
+    <details class="uitklap">
+        <summary>{{ item.vraag }}</summary>
+        <p>{{ item.antwoord|linebreaksbr }}</p>
+    </details>
+{% endfor %}
+{% if pagina.kenmerken %}
+    <details class="uitklap">
+        <summary>{% translate "Kenmerken" %}</summary>
+        <dl>
+            {% for k in pagina.kenmerken %}
+                <dt>{{ k.sleutel }}</dt>
+                <dd>
+                    {{ k.waarde }}
+                </dd>
+            {% endfor %}
+        </dl>
+    </details>
+{% endif %}
+{% if product.ingredients_text or product.allergens or product.bio_landbouw %}
+    <details class="uitklap">
+        <summary>{% translate "Ingrediënten en allergenen" %}</summary>
+        <dl>
+            {% if product.ingredients_text %}
+                <dt>{% translate "Ingrediënten" %}</dt>
+                <dd>
+                    {{ product.ingredients_text }}
+                </dd>
+            {% endif %}
+            {# Altijd apart onder de declaratie: een eigen tekst kan een nieuw allergeen missen #}
+            {# (besluit productowner 10 dec 2026, "1a"). #}
+            {% if product.allergens %}
+                <dt>{% translate "Allergenen" %}</dt>
+                <dd>
+                    {{ product.allergens|allergeen_namen }}
+                </dd>
+            {% endif %}
+            {% if product.bio_landbouw %}
+                <dt>{% translate "Landbouw" %}</dt>
+                <dd>
+                    {{ product.get_bio_landbouw_display }}
+                </dd>
+            {% endif %}
+        </dl>
+    </details>
+{% endif %}

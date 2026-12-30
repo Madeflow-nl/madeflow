@@ -1,0 +1,91 @@
+{# Retour aanmelden bij een post-bestelling (docs/features/retour.md). Data: order.retour uit de status-API. In de paginataal (75T003). #}
+{% load i18n %}
+{% blocktranslate asvar t_aantal with naam="%(naam)s" %}Aantal {{ naam }}{% endblocktranslate %}
+{% blocktranslate asvar t_stuks with aantal="%(aantal)s" %}{{ aantal }} stuks{% endblocktranslate %}
+<template x-if="order.retour && (order.retour.mogelijk || order.retour.lopend.length)">
+    <div class="order-card retour-blok"
+         x-data="retourFormulier('{{ tracking_token }}')">
+        <template x-for="lopend in order.retour.lopend" :key="lopend.id">
+            <div class="retour-lopend">
+                <p class="retour-melding">
+                    {% translate "Retour:" %} <strong x-text="lopend.status_label"></strong>
+                </p>
+                <template x-if="lopend.kan_betalen">
+                    <button type="button"
+                            class="btn btn-primary retour-knop"
+                            :disabled="bezig"
+                            @click="betaal(lopend.id)">{% translate "Betaal je retourlabel" %}</button>
+                </template>
+                <template x-if="lopend.label_url">
+                    <p class="retour-melding">
+                        {% translate "Je retourlabel staat klaar." %}
+                        <a :href="lopend.label_url" target="_blank" rel="noopener">{% translate "Download het label (pdf)" %}</a>
+                    </p>
+                </template>
+            </div>
+        </template>
+        <p class="retour-fout"
+           x-show="fout && !open"
+           x-text="fout"
+           aria-live="assertive"></p>
+        <p class="retour-melding" x-show="gelukt" aria-live="polite">{% translate "Je retour is aangemeld." %}</p>
+        <template x-if="order.retour.mogelijk && !open">
+            <button type="button"
+                    class="btn btn-secondary retour-knop"
+                    @click="open = true">{% translate "Iets terugsturen" %}</button>
+        </template>
+        <template x-if="order.retour.mogelijk && open">
+            <form class="retour-form" @submit.prevent="verstuur()">
+                <h2 class="retour-titel">{% translate "Iets terugsturen" %}</h2>
+                <template x-for="regel in order.retour.regels" :key="regel.orderregel_id">
+                    <div class="retour-keuze">
+                        <label class="retour-vink">
+                            <input type="checkbox"
+                                   :checked="gekozen[regel.orderregel_id]"
+                                   @change="kies(regel)">
+                            <span x-text="regel.naam"></span>
+                        </label>
+                        <template x-if="gekozen[regel.orderregel_id] && regel.max > 1">
+                            <select class="field-input retour-aantal"
+                                    x-model.number="aantallen[regel.orderregel_id]"
+                                    :aria-label="'{{ t_aantal|escapejs }}'.split('%(naam)s').join(regel.naam)">
+                                <template x-for="n in aantalOpties(regel)" :key="n">
+                                    <option :value="n"
+                                            x-text="'{{ t_stuks|escapejs }}'.split('%(aantal)s').join(n)"
+                                            :selected="n === aantallen[regel.orderregel_id]"></option>
+                                </template>
+                            </select>
+                        </template>
+                    </div>
+                </template>
+                <div class="field">
+                    <label class="field-label" for="retour-reden">
+                        {% translate "Waarom stuur je het terug?" %} <span class="field-optional">{% translate "(niet verplicht)" %}</span>
+                    </label>
+                    <textarea id="retour-reden"
+                              class="field-input"
+                              rows="3"
+                              maxlength="1000"
+                              x-model="reden"></textarea>
+                </div>
+                <div class="field">
+                    <label class="field-label" for="retour-code">{% translate "Heb je een retourcode van ons? (optioneel)" %}</label>
+                    <input id="retour-code"
+                           class="field-input"
+                           type="text"
+                           autocomplete="off"
+                           maxlength="32"
+                           x-model="retourcode">
+                </div>
+                <p class="retour-uitleg">
+                    {% translate "Stuur het ongeopend terug. Het retourlabel betaal je na het aanmelden, behalve met een retourcode. Je krijgt het aankoopbedrag terug zodra je pakket bij ons is." %}
+                </p>
+                <p class="retour-fout" x-show="fout" x-text="fout" aria-live="assertive"></p>
+                <div class="btn-row">
+                    <button type="submit" class="btn btn-primary" :disabled="!kanVersturen">{% translate "Retour aanmelden" %}</button>
+                    <button type="button" class="btn btn-secondary" @click="open = false">{% translate "Annuleren" %}</button>
+                </div>
+            </form>
+        </template>
+    </div>
+</template>

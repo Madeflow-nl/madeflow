@@ -1,0 +1,37 @@
+/* Kassa offline afrekenen (docs/features/kassa-offline-afrekenen.md). */
+
+/* Balk bij een bewaarde of offline kassa; zelfde vorm als in de backoffice (main.css). */
+.offline-balk {
+  background-color: var(--color-warning-light);
+  color: var(--color-text);
+  padding: var(--space-sm) var(--space-lg);
+  text-align: center;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--k-z-melding);
+  font-weight: 500;
+}
+
+.offline-balk[hidden] {
+  display: none;
+}
+
+/* Hoeveel verkopen nog op dit apparaat wachten. */
+.kassa-wachtrij {
+  background-color: var(--color-warning-light);
+  color: var(--color-text);
+  padding: var(--space-xs) var(--space-lg);
+  text-align: center;
+  font-weight: 600;
+}
+
+.kassa-wachtrij.is-probleem {
+  background-color: var(--color-danger-dark);
+  color: var(--color-text-button);
+}
+
+.kassa-wachtrij[hidden] {
+  display: none;
+}

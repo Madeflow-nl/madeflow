@@ -1,0 +1,76 @@
+{% load i18n core_tags %}
+{% translate "Annuleren bevestigen" as t_annuleren_bevestigen %}
+{% translate "Bezig met annuleren..." as t_annuleren_bezig %}
+{% if staff_level >= 20 and can_cancel %}
+    <!-- Annuleer-bestelling modal: één canonieke route, optionele Mollie-refund -->
+    <div class="order-detail-modal-overlay"
+         x-data="{ open: false, submitting: false }"
+         @cancel-modal-open.window="open = true"
+         @keydown.escape.window="if (open && !submitting) open = false"
+         @click.self="if (!submitting) open = false"
+         x-show="open"
+         x-cloak>
+        <div class="order-detail-modal">
+            <button type="button"
+                    class="order-detail-modal-close"
+                    @click="if (!submitting) open = false"
+                    :disabled="submitting">&times;</button>
+            <h2 class="order-detail-modal-title">{% translate "Bestelling annuleren?" %}</h2>
+            <p class="text-muted" style="margin-bottom: var(--space-md);">
+                {% translate "De klant ontvangt een annulerings-mail. Annuleren kan niet ongedaan gemaakt worden." %}
+            </p>
+            {% comment %}
+            Velden met data nooit :disabled bij submitten: Alpine zet dat vóór de browser
+            de formulierdata verzamelt, en dan vielen reden en "terugbetalen" weg (E2E 13 okt).
+            Annuleren maakt open regelwijzigingen zinloos, dus de wegga-waarschuwing gaat uit.
+            {% endcomment %}
+            <form method="post"
+                  action="{% url 'orders:cancel_order' order.id %}"
+                  @submit="hasUnsavedChanges = false; submitting = true">
+                {% csrf_token %}
+                <label class="form-label" for="cancel-reason">{% translate "Reden (optioneel)" %}</label>
+                <textarea id="cancel-reason"
+                          name="reason"
+                          class="form-input"
+                          rows="3"
+                          placeholder="{% translate "Bv. Product niet meer beschikbaar" %}"
+                          :readonly="submitting"></textarea>
+                {% if paid_payment %}
+                    <label class="checkbox-label" style="margin-top: var(--space-md);">
+                        <input type="checkbox"
+                               class="form-checkbox"
+                               name="refund"
+                               value="true"
+                               @click="if (submitting) $event.preventDefault()">
+                        <span>{% translate "Ook terugbetalen via Mollie" %}
+                            <span class="text-muted">({{ refund_state.remaining|bedrag }})</span>
+                        </span>
+                    </label>
+                {% else %}
+                    <p class="text-muted"
+                       style="margin-top: var(--space-md);
+                              font-style: italic">
+                        {% translate "Deze bestelling heeft geen Mollie-betaling die teruggestort kan worden." %}
+                    </p>
+                {% endif %}
+                <div class="order-detail-modal-actions">
+                    <button type="button"
+                            class="bo-btn bo-btn-secondary"
+                            @click="if (!submitting) open = false"
+                            :disabled="submitting">{% translate "Sluiten" %}</button>
+                    <button type="submit"
+                            class="bo-btn bo-btn-danger"
+                            :disabled="submitting"
+                            x-text="submitting ? '{{ t_annuleren_bezig|escapejs }}' : '{{ t_annuleren_bevestigen|escapejs }}'">
+                        {{ t_annuleren_bevestigen }}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+{% endif %}
+{% comment %}
+Pakbon en Factuur staan nu in de action-bar Meer-dropdown (zie
+_action_bar.html). Terug-naar-orders zit in de breadcrumbs van de
+page-header. Deze bottom-actions sectie is daarom verwijderd.
+{% endcomment %}

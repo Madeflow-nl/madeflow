@@ -1,0 +1,142 @@
+{% comment %} Facturatie & betaling. De facturatie-stand (Handmatig/Concept/Automatisch)
+   is samengevat in EEN "Facturatie"-chip-rij; "Aanpassen" opent de 3-standen-modal
+   (Alpine.store('facturatieModal'), _facturatie_mode_modal.html). De aparte
+   frequentie-rij + losse datumregel zijn daarin opgegaan. De overige facturatie-
+   velden (op-rekening, betaaltermijn, korting, herinneringen) blijven de 1-veld-
+Alpine.store('overrideModal')-route. {% endcomment %}
+{% load core_tags i18n %}
+{% translate "Ma" context "weekdag kort" as t_ma %}
+{% translate "Di" context "weekdag kort" as t_di %}
+{% translate "Wo" context "weekdag kort" as t_wo %}
+{% translate "Do" context "weekdag kort" as t_do %}
+{% translate "Vr" context "weekdag kort" as t_vr %}
+{% translate "Za" context "weekdag kort" as t_za %}
+{% translate "Zo" context "weekdag kort" as t_zo %}
+{# Context-keys: facturatie_rows, facturatie_chip, facturatie_signals, customer, customer_account. #}
+<div class="card">
+    <div class="card-header">{% translate "Facturatie & betaling" %}</div>
+    <div class="card-body">
+        {% if customer_account %}
+            <table class="bo-overrides-table">
+                <thead>
+                    <tr>
+                        <th>{% translate "Instelling" %}</th>
+                        <th>{% translate "Waarde" %}</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in facturatie_rows %}
+                        {% if row.field_name == "invoice_frequency" %}
+                            {% comment %} Opgegaan in de Facturatie-chip + 3-standen-modal. {% endcomment %}
+                        {% elif row.field_name == "auto_send_invoice" %}
+                            <tr>
+                                <td>{% translate "Facturatie" %}</td>
+                                <td>
+                                    {% if facturatie_chip.tone == "auto" %}
+                                        <span class="facturatie-chip facturatie-chip--auto">{{ facturatie_chip.text }}</span>
+                                    {% elif facturatie_chip.tone == "concept" %}
+                                        <span class="facturatie-chip facturatie-chip--concept">{{ facturatie_chip.text }}</span>
+                                    {% elif facturatie_chip %}
+                                        <span class="facturatie-chip facturatie-chip--neutral">{{ facturatie_chip.text }}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="bo-overrides-actions" x-data>
+                                    <button type="button"
+                                            class="bo-btn bo-btn-secondary bo-btn-sm"
+                                            @click="$store.facturatieModal.show()">{% translate "Aanpassen" %}</button>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td>
+                                    {{ row.label }}
+                                    {% if row.field_name == "discount_percentage" or row.field_name == "discount_includes_options" or row.field_name == "discount_includes_shipping" or row.field_name == "small_order_threshold" %}
+                                        <div class="bo-overrides-help">{{ row.modal_help }}</div>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if row.field_name == "allows_on_account" %}
+                                        {% if row.current_value %}
+                                            {% translate "Aan" %}
+                                        {% else %}
+                                            {% translate "Uit" %}
+                                        {% endif %}
+                                    {% elif row.field_name == "discount_includes_options" or row.field_name == "discount_includes_shipping" %}
+                                        <form method="post"
+                                              action="{% url 'customers:update_account_setting' customer.id row.field_name %}"
+                                              class="facturatie-inline-form">
+                                            {% csrf_token %}
+                                            <label class="toggle">
+                                                <input type="checkbox"
+                                                       name="value"
+                                                       value="True"
+                                                       class="js-autosave-toggle"
+                                                       {% if row.current_value %}checked{% endif %}>
+                                                <span class="toggle-knob"></span>
+                                            </label>
+                                        </form>
+                                    {% elif row.field_name == "discount_percentage" %}
+                                        {% if row.current_value %}
+                                            {{ row.current_value }}%
+                                        {% else %}
+                                            <span class="bo-overrides-empty">—</span>
+                                        {% endif %}
+                                    {% elif row.field_name == "small_order_threshold" %}
+                                        {% if row.current_value %}
+                                            {% blocktranslate with aantal=row.current_value %}onder {{ aantal }} stuks{% endblocktranslate %}
+                                        {% else %}
+                                            <span class="bo-overrides-empty">{% translate "geen toeslag" %}</span>
+                                        {% endif %}
+                                    {% elif row.field_name == "small_order_fee" %}
+                                        {% if row.current_value %}
+                                            {{ row.current_value|bedrag }}
+                                        {% else %}
+                                            <span class="bo-overrides-empty">{% translate "geen toeslag" %}</span>
+                                        {% endif %}
+                                    {% elif row.field_name == "payment_term_days" %}
+                                        {% blocktranslate count dagen=row.current_value %}{{ dagen }} dagen{% plural %}{{ dagen }} dagen{% endblocktranslate %}
+                                    {% elif row.field_name == "reminder_days" %}
+                                        {% if row.current_value %}
+                                            <span class="day-pills">
+                                                <span class="day-pill {% if '0' in row.current_value or 0 in row.current_value %}is-on{% endif %}">{{ t_ma|lower }}</span>
+                                                <span class="day-pill {% if '1' in row.current_value or 1 in row.current_value %}is-on{% endif %}">{{ t_di|lower }}</span>
+                                                <span class="day-pill {% if '2' in row.current_value or 2 in row.current_value %}is-on{% endif %}">{{ t_wo|lower }}</span>
+                                                <span class="day-pill {% if '3' in row.current_value or 3 in row.current_value %}is-on{% endif %}">{{ t_do|lower }}</span>
+                                                <span class="day-pill {% if '4' in row.current_value or 4 in row.current_value %}is-on{% endif %}">{{ t_vr|lower }}</span>
+                                                <span class="day-pill {% if '5' in row.current_value or 5 in row.current_value %}is-on{% endif %}">{{ t_za|lower }}</span>
+                                                <span class="day-pill {% if '6' in row.current_value or 6 in row.current_value %}is-on{% endif %}">{{ t_zo|lower }}</span>
+                                            </span>
+                                        {% else %}
+                                            <span class="bo-overrides-empty">—</span>
+                                        {% endif %}
+                                    {% else %}
+                                        {{ row.current_value }}
+                                    {% endif %}
+                                </td>
+                                <td class="bo-overrides-actions" x-data>
+                                    {% if row.field_name != "discount_includes_options" and row.field_name != "discount_includes_shipping" %}
+                                        <button type="button"
+                                                class="bo-btn bo-btn-secondary bo-btn-sm"
+                                                @click="$store.overrideModal.show('{{ row.field_name }}', '{{ row.label|escapejs }}', {% if row.field_name == 'reminder_days' %}{{ row.current_value|default_if_none:'[]'|to_json }}{% else %}'{{ row.current_value|default_if_none:''|escapejs }}'{% endif %}, '{{ row.modal_help|escapejs }}')">
+                                            {% translate "Aanpassen" %}
+                                        </button>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endif %}
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% if facturatie_signals.autosend_without_email %}
+                <p class="facturatie-signal facturatie-signal--warning">
+                    {% translate "Wordt niet automatisch verstuurd: geen e-mailadres" %}
+                </p>
+            {% endif %}
+        {% else %}
+            <p class="facturatie-empty">
+                {% translate "Facturatie-instellingen zijn beschikbaar nadat deze klant een webshop-account heeft." %}
+            </p>
+        {% endif %}
+    </div>
+</div>

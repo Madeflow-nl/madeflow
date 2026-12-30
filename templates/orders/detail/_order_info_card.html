@@ -1,0 +1,50 @@
+{% load order_tags %}
+<!-- Ordergegevens -->
+<div class="card" id="order-info-card">
+    <div class="card-header">Bestelgegevens</div>
+    <div class="card-body">
+        {% comment %}R7 visuele cleanup: status weggehaald (zit al in top-banner),
+           totaal niet meer in accent-kleur (consistent met klantprofiel
+        field-value stijl).{% endcomment %}
+        <div class="order-detail-info-grid">
+            <div>
+                <label class="form-label">Besteldatum</label>
+                <div>{{ order.order_date|date:"d/m/Y H:i" }}</div>
+            </div>
+            <div>
+                <label class="form-label">Totaal (incl. BTW)</label>
+                <div x-text="'€' + orderTotal">€{{ order.total_incl_vat|floatformat:2 }}</div>
+            </div>
+            <div>
+                <label class="form-label">Betaling</label>
+                <div>{{ order.payment_method_label|default:"—" }}</div>
+            </div>
+            {% if order.status == "cancelled" and order.cancellation_reason %}
+                <div>
+                    <label class="form-label">Annuleringsreden</label>
+                    <div class="text-muted">{{ order.cancellation_reason }}</div>
+                </div>
+            {% endif %}
+        </div>
+        {% comment %}
+        Status-wijziging is in COMMIT_R2.2 verhuisd naar `_status_track.html`
+        (sidebar) + nieuwe `_modal_status_change.html` (klik "Andere status..."
+        opent modal met direct-knoppen per valid transition). Annuleren zit
+        ook als rode knop in de status-track. De oude details/dropdown-flow
+        is daarmee overbodig en verwijderd.
+        {% endcomment %}
+        {% include "orders/detail/_refund_status.html" %}
+        {% comment %}
+        Opmerkingen-edit-blok is in COMMIT_R1 verhuisd naar `_order_remarks.html`
+        (main-col). De fallback-lezer hieronder blijft staan voor staff < 20.
+        {% endcomment %}
+        {% if staff_level < 20 and order.notes %}
+            <div class="order-detail-section-divider">
+                <div class="bo-remark-card">
+                    <div class="bo-remark-header">Opmerking klant</div>
+                    <div class="bo-remark-body">{{ order.notes }}</div>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>

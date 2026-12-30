@@ -1,0 +1,168 @@
+/* Boekhoudwizard (PLAN_BOEKHOUDWIZARD, W7): stappenbalk links, één stap rechts.
+   Opbouw als bestelling en klantdata (keuze eigenaar 2 dec 2026, mockup 1a): titel boven de
+   kaarten, per onderdeel een .card met een kleine kop, rijen met het label links (maten van
+   customer-detail.css .kg-row), meldingen als omrande blokjes met een teller, en stippellijnen
+   zoals op een bonnetje (DESIGN_SYSTEM principe 9). Op telefoon wordt de stappenbalk een kopregel
+   "Stap N van M" met een uitklapbare lijst. */
+
+/* Indeling en stappenbalk */
+.sw-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; max-width: 1180px; }
+.sw-stepper-kicker { margin: 0 0 8px; font: 600 11px var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-text-light); }
+.sw-stepper-toggle { display: none; }
+.sw-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.sw-step > a, .sw-step > span { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 14px; color: var(--color-text-light); text-decoration: none; }
+.sw-step > a:hover { background: var(--color-background-dark); }
+.sw-step.is-current > span { background: color-mix(in srgb, var(--color-accent) 10%, var(--color-background-light)); color: var(--color-accent); font-weight: 600; }
+.sw-step-num { flex: none; width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; background: var(--color-border-light); color: var(--color-text); }
+.sw-step.is-current .sw-step-num { background: var(--color-accent); color: var(--color-text-button); }
+.sw-step.is-done .sw-step-num { background: var(--color-success); color: #fff; }
+
+/* Kop van de stap: titel op de achtergrond, regel eronder */
+.sw-main { display: flex; flex-direction: column; gap: 16px; max-width: 920px; min-width: 0; }
+.sw-head { display: flex; flex-direction: column; gap: 4px; }
+.sw-title { margin: 0; font: 700 26px var(--font-heading); color: var(--color-text-accent); }
+.sw-title:focus { outline: none; }
+.sw-sub { margin: 0; font-size: 15px; color: var(--color-text-light); }
+.sw-body { display: flex; flex-direction: column; gap: 16px; }
+.sw-lead { margin: 0; font-size: 14px; color: var(--color-text-light); }
+.sw-form { display: flex; flex-direction: column; gap: 16px; }
+.sw-public { margin: 0 auto; padding: 32px 16px; }
+.sw-print section { break-inside: avoid; }
+@media print { .sw-print { max-width: none; padding: 0; } @page { size: A4; margin: 18mm; } }
+
+/* Kaarten: .card uit _cards.css, met de kleine kop van bestelling ("BESTELLING") */
+.sw-panel { margin: 0; }
+.sw-panel > .card-header { padding: 12px 20px; gap: 12px; border-bottom-color: var(--color-border-light); }
+.sw-panel .card-title { font: 700 11px var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-text); }
+.sw-panel > .card-body { padding: 8px 20px 14px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+.sw-panel > .card-header form { margin: 0; }
+.sw-head-action, .sw-panel button.sw-head-action { padding: 0; border: 0; background: none; min-height: 0; font: 600 13px var(--font-ui); color: var(--color-accent); text-decoration: none; cursor: pointer; white-space: nowrap; }
+.sw-head-action:hover, .sw-panel button.sw-head-action:hover { background: none; text-decoration: underline; }
+.sw-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.sw-pair:empty { display: none; }
+.sw-intro { margin: 6px 0 2px; font-size: 13px; color: var(--color-text-light); }
+.sw-panel ul, .sw-panel ol { margin: 0; padding-left: 18px; font-size: 13px; }
+.sw-panel p { margin: 0; }
+
+/* Vragen als rijen: label links, keuze rechts */
+.sw-panel .form-group { display: grid; grid-template-columns: 190px minmax(0, 1fr); column-gap: 16px; row-gap: 3px; align-items: center; margin: 0; padding: 7px 0; border-bottom: 1px solid var(--color-border-light); }
+.sw-panel .form-group:last-child { border-bottom: 0; }
+.sw-panel .form-group > .form-label { grid-column: 1; grid-row: 1 / span 4; margin: 0; font: 600 11px var(--font-ui); letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-text-light); }
+.sw-panel .form-group > :not(.form-label) { grid-column: 2; }
+.sw-panel .form-select, .sw-panel .form-input { font-size: 13px; padding: 7px 10px; min-height: 34px; }
+.sw-panel .form-hint { margin: 0; }
+.sw-panel fieldset { margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.sw-panel fieldset > legend { padding: 0; margin-bottom: 4px; font: 600 11px var(--font-ui); letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-text-light); }
+.sw-panel .checkbox-label { min-height: 30px; font-size: 13px; }
+.sw-panel .bo-btn { align-self: flex-start; min-height: 34px; padding: 6px 14px; font-size: 13px; }
+/* De globale button[type="submit"] (_buttons.css, 0,1,1) maakt elke verzendknop goud. */
+.sw-panel .bo-btn-secondary, .sw-panel button.bo-btn-secondary { background: var(--color-background); color: var(--color-text); border: 1px solid var(--color-border); }
+.sw-panel button.bo-btn-secondary:hover:not(:disabled) { background: var(--color-background-dark); }
+
+/* Fooi en bitcoin: een rij per onderwerp */
+.sw-switch { display: grid; grid-template-columns: 190px minmax(0, 1fr); column-gap: 16px; align-items: start; padding: 8px 0; border-bottom: 1px solid var(--color-border-light); }
+.sw-switch:last-child { border-bottom: 0; }
+.sw-switch-label { margin: 0; padding-top: 2px; font: 600 11px var(--font-ui); letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-text-light); }
+.sw-switch-body { display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+.sw-switch-body .sw-form { gap: 8px; }
+
+/* Meldingen: omrand blokje met een teller, zoals "2 contante bestellingen wachten" */
+p.sw-warn, div.sw-warn { position: relative; margin: 0; padding: 10px 14px 10px 44px; border: 1px solid color-mix(in srgb, var(--color-warning) 60%, var(--color-background-light)); border-radius: 10px; background: var(--color-background-light); font-size: 13px; font-weight: 600; color: var(--color-text); }
+p.sw-warn::before, div.sw-warn::before { content: "!"; position: absolute; left: 14px; top: 10px; width: 20px; height: 20px; border-radius: 6px; background: var(--color-warning); color: #fff; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.sw-in-card { margin: 12px 20px 14px; }
+span.sw-warn { color: var(--color-error); font-weight: 600; }
+.sw-ok { margin: 0; color: var(--color-success); font-weight: 600; font-size: 13px; }
+.sw-error { margin: 0; color: var(--color-error); font-size: 12px; font-weight: 500; }
+div.sw-error[role="alert"], p.sw-error[role="alert"] { padding: 10px 14px; border: 1px solid color-mix(in srgb, var(--color-error) 55%, var(--color-background-light)); border-radius: 10px; background: var(--color-background-light); font-size: 13px; color: var(--color-text); }
+div.sw-error[role="alert"] p { margin: 0; }
+.sw-note { margin: 0; padding: 10px 14px; border: 1px dashed var(--color-border); border-radius: 10px; background: var(--color-background); font-size: 13px; color: var(--color-text); }
+.sw-note p { margin: 0; }
+.sw-badge { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--color-background-dark); font-size: 11px; font-weight: 600; }
+
+/* Acties onder de kaarten */
+.sw-actions { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.sw-form > .bo-btn-primary, .sw-form > .bo-btn-secondary { align-self: flex-start; }
+
+/* Pakketkeuze */
+.sw-choices { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.sw-choice { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; row-gap: 2px; align-items: center; padding: 12px 16px; border: 1px solid var(--color-border-light); border-radius: 12px; background: var(--color-background-light); cursor: pointer; }
+.sw-choice:hover { border-color: var(--color-border); }
+.sw-choice:has(input:checked) { border: 2px solid var(--color-accent); }
+.sw-choice input { grid-row: 1 / span 2; margin: 0; width: 18px; height: 18px; accent-color: var(--color-accent); }
+.sw-choice-title { font-weight: 600; font-size: 15px; }
+.sw-choice-text { font-size: 13px; color: var(--color-text-light); }
+
+/* Controlestap: wat MadeFlow opslaat, als bonnetje */
+.sw-receipt-step { padding: 10px 0; }
+.sw-receipt-step + .sw-receipt-step { border-top: 1px dashed var(--color-border); }
+.sw-receipt-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.sw-receipt-title { margin: 0; font: 700 11px var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-text); }
+.sw-receipt-head .bo-btn { min-height: 28px; padding: 4px 8px; }
+.sw-receipt-lines { margin: 4px 0 0; display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 3px 16px; font-size: 13px; }
+.sw-receipt-lines dt { align-self: center; font: 600 11px var(--font-ui); letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-text-light); }
+.sw-receipt-lines dd { margin: 0; color: var(--color-text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+@media (max-width: 767px) {
+    .sw-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .sw-stepper-kicker { display: none; }
+    .sw-stepper-toggle { display: flex; width: 100%; min-height: 44px; align-items: center; padding: 0 12px; border: 1px solid var(--color-border-light); border-radius: 8px; background: var(--color-background-light); color: var(--color-text); font: inherit; font-weight: 600; }
+    .sw-steps { display: none; margin-top: 8px; }
+    .sw-steps.is-open { display: flex; }
+    .sw-head .sw-sub { display: none; }
+    .sw-title { font-size: 22px; }
+    .sw-pair { grid-template-columns: minmax(0, 1fr); }
+    .sw-panel > .card-header, .sw-panel > .card-body { padding-left: 14px; padding-right: 14px; }
+    .sw-panel .form-group, .sw-switch, .sw-receipt-lines { grid-template-columns: minmax(0, 1fr); }
+    .sw-panel .form-group > .form-label, .sw-panel .form-group > :not(.form-label) { grid-column: 1; grid-row: auto; }
+    .sw-receipt-lines dd { margin-bottom: 6px; }
+    .sw-actions .bo-btn-primary { width: 100%; justify-content: center; }
+}
+.sw-receipt { gap: 0; }
+.sw-kicker { margin: 0 0 8px; font: 600 11px var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-text-light); }
+/* Uitleg binnen een kaart: gewone lichte tekst, geen extra vak (zoals in de mockup). */
+.sw-panel .sw-note { padding: 0; border: 0; background: none; color: var(--color-text-light); }
+/* Wat je nu doet (2 dec 2026, eigenaar: "wat je moet doen als het misgaat staat verstopt"): de
+   handeling bij een probleem als eigen blok met een echte knop, niet als kleine hint onderaan. */
+.sw-todo { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; padding: 12px 14px; border-radius: 10px; background: color-mix(in srgb, var(--color-accent) 8%, var(--color-background-light)); color: var(--color-text); font-size: 13px; }
+.sw-todo-title { font: 700 11px var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-accent); }
+.sw-todo form, .sw-panel > .card-body > form { margin: 0; }
+.sw-warn-action { display: inline-block; margin-left: 6px; font-weight: 600; color: var(--color-accent); white-space: nowrap; }
+/* Stuur je boekhouder de vraag: adres en knop op één regel, uitklapbaar wat hij krijgt. */
+.sw-ask { display: flex; flex-direction: column; gap: 6px; padding: 10px 0 2px; border-top: 1px dashed var(--color-border); }
+.sw-ask-label { font-weight: 600; font-size: 13px; color: var(--color-text); }
+.sw-ask-row { display: flex; gap: 8px; align-items: center; }
+.sw-ask-row .form-input { flex: 1; min-width: 0; font-size: 13px; padding: 7px 10px; min-height: 34px; }
+.sw-ask-row .bo-btn { min-height: 34px; padding: 6px 16px; font-size: 13px; }
+.sw-ask-preview { font-size: 12px; color: var(--color-text-light); }
+.sw-ask-preview summary { cursor: pointer; color: var(--color-accent); font-weight: 600; }
+.sw-ask-preview p { margin: 4px 0 0; }
+@media (max-width: 767px) { .sw-ask-row { flex-direction: column; align-items: stretch; } }
+.sw-muted { color: var(--color-text-light); }
+.sw-code-input { font: 600 18px var(--font-ui); letter-spacing: 0.12em; text-transform: uppercase; }
+.sw-actions button.bo-btn-secondary { background: var(--color-background-light); color: var(--color-text); border: 1px solid var(--color-border); }
+.sw-actions button.bo-btn-secondary:hover:not(:disabled) { background: var(--color-background-dark); }
+.sw-actions-end { justify-content: flex-end; }
+/* Tweede vraag op de pakketstap: wie vult het in. */
+.sw-question { padding: 8px 0 10px; font-size: 20px; }
+.sw-ask-first { padding-top: 0; border-top: 0; }
+.sw-login-link { font-weight: 600; color: var(--color-accent); white-space: nowrap; }
+/* Merklogo van het pakket: naast de keuze en in de kop van de koppelstap. */
+.sw-logo { object-fit: contain; border-radius: 8px; }
+.sw-choice:has(.sw-logo) { grid-template-columns: auto minmax(0, 1fr) auto; }
+.sw-choice .sw-logo { grid-column: 3; grid-row: 1 / span 2; }
+.sw-title .sw-logo { display: inline-block; margin-right: 8px; vertical-align: -6px; }
+
+/* V6e: de administratie die de boekhouder koppelde, groot zodat de eigenaar hem herkent. */
+.sw-approval-name { margin: 0 0 6px; font-size: 22px; font-weight: 700; line-height: 1.3; color: var(--color-text); overflow-wrap: anywhere; }
+
+
+/* Boekhouderpagina's (proef 4 dec 2026: "karig en lelijk"): merkregel, pakketlogo en een checklist. */
+.sw-brand { display: flex; align-items: center; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--color-border-light); }
+.sw-brand-logo { max-height: 40px; width: auto; object-fit: contain; }
+.sw-brand-name { font: 600 15px var(--font-ui); color: var(--color-text-light); }
+.sw-panel .sw-card-title-logo { display: flex; align-items: center; gap: 12px; font: 700 18px var(--font-heading); letter-spacing: normal; text-transform: none; color: var(--color-text-accent); }
+.sw-needs { margin: 4px 0 20px; padding: 16px 20px 18px; border: 1px solid var(--color-border-light); border-radius: 8px; background: var(--color-background-light); }
+.sw-needs .sw-kicker { margin-bottom: 14px; }
+.sw-needs .sw-checklist { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.sw-needs .sw-checklist li { position: relative; padding-left: 32px; font-size: 15px; line-height: 1.5; color: var(--color-text); }
+.sw-needs .sw-checklist li::before { content: "\2713"; position: absolute; left: 0; top: 2px; width: 20px; height: 20px; border-radius: 50%; background: var(--color-accent); color: var(--color-text-button); font: 700 12px/20px var(--font-ui); text-align: center; }

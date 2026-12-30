@@ -1,0 +1,429 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title_prefix %}Accounts -{% endblock %}
+{% block breadcrumbs %}
+    <nav class="breadcrumbs" aria-label="{% translate "Kruimelpad" %}">
+        <a href="{% url 'customers:list' %}">Klanten</a>
+        <span class="sep" aria-hidden="true">›</span>
+        <span aria-current="page">Accounts</span>
+    </nav>
+{% endblock %}
+{% block content %}
+    <link rel="stylesheet" href="{% static 'css/backoffice/orders-list.css' %}">
+    <div class="bo-list-page"
+         x-data="accountList"
+         x-cloak
+         @keydown.window="handleKeydown($event)">
+        {% csrf_token %}
+        <!-- Page header -->
+        <div class="page-header"
+             style="display: flex;
+                    justify-content: space-between;
+                    align-items: center">
+            <div>
+                <h1 class="page-title">Accounts</h1>
+                <p class="page-subtitle">Klantaccounts voor de webshop</p>
+            </div>
+            <a href="{% url 'accounts:create' %}" class="bo-btn bo-btn-primary">+ Nieuw account</a>
+        </div>
+        <!-- Table card -->
+        <div class="table-card" :class="{ 'is-loading': loading }">
+            <!-- Tab bar -->
+            <div class="tab-bar" :class="{ 'is-searching': isSearching }">
+                <div class="tab-bar-tabs">
+                    <button class="tab"
+                            :class="{ 'is-active': activeTab === 'all' }"
+                            @click="switchTab('all')">
+                        Alles
+                        <span class="tab-count"
+                              :class="{ 'is-active-count': activeTab === 'all' }"
+                              x-text="tabCount('all')"></span>
+                    </button>
+                    <button class="tab"
+                            :class="{ 'is-active': activeTab === 'active' }"
+                            @click="switchTab('active')">
+                        Actief
+                        <span class="tab-count"
+                              :class="{ 'is-active-count': activeTab === 'active' }"
+                              x-text="tabCount('active')"></span>
+                    </button>
+                    <button class="tab"
+                            :class="{ 'is-active': activeTab === 'inactive' }"
+                            @click="switchTab('inactive')">
+                        Inactief
+                        <span class="tab-count"
+                              :class="{ 'is-active-count': activeTab === 'inactive' }"
+                              x-text="tabCount('inactive')"></span>
+                    </button>
+                </div>
+                <div class="tab-bar-actions">
+                    <div class="tab-bar-search">
+                        <input type="text"
+                               class="search-input"
+                               x-model="search"
+                               @input="onSearchInput()"
+                               placeholder="Zoeken..."
+                               x-ref="searchInput"
+                               @blur="onSearchBlur()">
+                    </div>
+                    <button class="tab-icon-btn"
+                            @click="toggleSearch(); $nextTick(() => { if (isSearching && $refs.searchInput) $refs.searchInput.focus() })"
+                            title="Zoeken">
+                        <svg viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="2"
+                             stroke-linecap="round">
+                            <circle cx="11" cy="11" r="7" />
+                            <line x1="16.5" y1="16.5" x2="21" y2="21" />
+                        </svg>
+                    </button>
+                    <div class="sort-wrapper" @click.outside="sortPopoverOpen = false">
+                        <button class="tab-icon-btn" @click="toggleSortPopover()" title="Sorteren">
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="2"
+                                 stroke-linecap="round">
+                                <path d="M3 6h18M6 12h12M9 18h6" />
+                            </svg>
+                        </button>
+                        <div class="sort-popover" :class="{ 'is-open': sortPopoverOpen }">
+                            <button class="sort-option"
+                                    :class="{ 'is-active': sort.key === 'customer_name' }"
+                                    @click="pickSort('customer_name')">
+                                Naam <span class="sort-dir">A&#x2011;Z</span>
+                            </button>
+                            <button class="sort-option"
+                                    :class="{ 'is-active': sort.key === 'price_category' }"
+                                    @click="pickSort('price_category')">Prijscategorie</button>
+                            <button class="sort-option"
+                                    :class="{ 'is-active': sort.key === 'last_order_date' }"
+                                    @click="pickSort('last_order_date')">
+                                Laatste bestelling <span class="sort-dir">nieuw&#x2011;oud</span>
+                            </button>
+                            <button class="sort-option"
+                                    :class="{ 'is-active': sort.key === 'outstanding_amount' }"
+                                    @click="pickSort('outstanding_amount')">
+                                Openstaand <span class="sort-dir">hoog&#x2011;laag</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- Mobile rows -->
+            <div class="mobile-rows">
+                <template x-for="(item, index) in items" :key="item.id">
+                    <div class="row" @click="openQuickView(index)">
+                        <span class="r-body">
+                            <span class="c-info">
+                                <span class="r-name" x-text="item.customer_name"></span>
+                                <span class="badge--neutral"
+                                      :class="item.is_active ? 'badge--success' : 'badge--neutral'"
+                                      x-text="item.is_active ? 'Actief' : 'Inactief'"></span>
+                            </span>
+                        </span>
+                        <span class="c-mobile-right">
+                            <span class="c-mobile-total"
+                                  x-text="formatOutstanding(item.outstanding_amount)"></span>
+                        </span>
+                        <span class="r-kebab" @click.stop>
+                            <button class="kebab-btn" @click="openActionSheet(index)" title="Acties">
+                                <svg viewBox="0 0 16 16" width="16" height="16">
+                                    <circle cx="8" cy="3" r="1.5" fill="currentColor" />
+                                    <circle cx="8" cy="8" r="1.5" fill="currentColor" />
+                                    <circle cx="8" cy="13" r="1.5" fill="currentColor" />
+                                </svg>
+                            </button>
+                        </span>
+                    </div>
+                </template>
+            </div>
+            <!-- Desktop table -->
+            <table class="desktop-table">
+                <thead>
+                    <tr>
+                        <th class="sortable-th"
+                            :class="{ 'is-sorted': isSorted('customer_name'), 'sort-asc': isSorted('customer_name') && sortDir('customer_name') === 'asc' }"
+                            @click="sortColumn('customer_name')">
+                            Naam <span class="sort-tri"></span>
+                        </th>
+                        <th class="hide-mobile">E-mail</th>
+                        <th class="hide-mobile sortable-th"
+                            :class="{ 'is-sorted': isSorted('price_category'), 'sort-asc': isSorted('price_category') && sortDir('price_category') === 'asc' }"
+                            @click="sortColumn('price_category')">
+                            Prijscategorie <span class="sort-tri"></span>
+                        </th>
+                        <th>Op rekening</th>
+                        <th>Status</th>
+                        <th class="hide-mobile sortable-th dt-date"
+                            :class="{ 'is-sorted': isSorted('last_order_date'), 'sort-asc': isSorted('last_order_date') && sortDir('last_order_date') === 'asc' }"
+                            @click="sortColumn('last_order_date')">
+                            Laatste bestelling <span class="sort-tri"></span>
+                        </th>
+                        <th class="hide-mobile sortable-th dt-amount"
+                            :class="{ 'is-sorted': isSorted('outstanding_amount'), 'sort-asc': isSorted('outstanding_amount') && sortDir('outstanding_amount') === 'asc' }"
+                            @click="sortColumn('outstanding_amount')">
+                            Openstaand <span class="sort-tri"></span>
+                        </th>
+                        <th class="dt-actions"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <template x-for="(item, index) in items" :key="item.id">
+                        <tr @click="openQuickView(index)">
+                            <td>
+                                <span x-text="item.customer_name"></span>
+                            </td>
+                            <td class="hide-mobile" x-text="item.customer_email || '\u2014'"></td>
+                            <td class="hide-mobile" x-text="item.price_category_name"></td>
+                            <td>
+                                <span class="badge--neutral"
+                                      :class="item.allows_on_account ? 'badge--success' : 'badge--neutral'"
+                                      x-text="item.allows_on_account ? 'Ja' : 'Nee'"></span>
+                            </td>
+                            <td>
+                                <span class="badge--neutral"
+                                      :class="item.is_active ? 'badge--success' : 'badge--neutral'"
+                                      x-text="item.is_active ? 'Actief' : 'Inactief'"></span>
+                            </td>
+                            <td class="hide-mobile dt-date"
+                                x-text="formatLastOrder(item.last_order_date)"></td>
+                            <td class="hide-mobile dt-amount"
+                                x-text="formatOutstanding(item.outstanding_amount)"></td>
+                            <td class="dt-actions" @click.stop>
+                                <div style="position: relative">
+                                    <button class="kebab-btn dt-kebab"
+                                            @click="toggleMenu(item.id)"
+                                            title="Acties">
+                                        <svg viewBox="0 0 16 16" width="16" height="16">
+                                            <circle cx="8" cy="3" r="1.5" fill="currentColor" />
+                                            <circle cx="8" cy="8" r="1.5" fill="currentColor" />
+                                            <circle cx="8" cy="13" r="1.5" fill="currentColor" />
+                                        </svg>
+                                    </button>
+                                    <div class="action-menu"
+                                         :class="{ 'is-open': openMenuId === item.id }"
+                                         @click.outside="closeMenus()">
+                                        <a :href="'/klanten/accounts/' + item.id + '/bewerken/'"
+                                           class="action-menu-item"
+                                           @click.stop>Bewerken</a>
+                                        <a :href="'/klanten/' + item.customer_id + '/'"
+                                           class="action-menu-item"
+                                           @click.stop>Bestellingen bekijken</a>
+                                        <button class="action-menu-item"
+                                                x-text="item.is_active ? 'Deactiveren' : 'Activeren'"
+                                                @click.stop="toggleAccount(item.id)"></button>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+            <!-- Empty state -->
+            <div x-show="items.length === 0 && !loading" class="empty-state">
+                {% include "backoffice/_components/_empty_state_weetje.html" with search_var="search" leeg_titel="Geen accounts gevonden" leeg_zoek="Geen accounts gevonden voor ‘%(zoekterm)s’" fallback_text="Maak een account aan via de knop hierboven." %}
+            </div>
+            <!-- Table footer -->
+            <div class="table-footer" x-show="items.length > 0">
+                <span x-text="itemCountText()"></span>
+                <button class="bo-btn bo-btn-secondary"
+                        x-show="hasMore"
+                        @click="loadMore()"
+                        :disabled="loading">Meer laden</button>
+            </div>
+        </div>
+        <!-- Mobile action sheet -->
+        <div class="as-overlay"
+             :class="{ 'is-open': actionSheetOpen }"
+             @click="closeActionSheet()"></div>
+        <div class="as-panel" :class="{ 'is-open': actionSheetOpen }">
+            <template x-if="actionSheetItem">
+                <div class="as-content">
+                    <div class="as-title" x-text="actionSheetItem.customer_name"></div>
+                    <a :href="'/klanten/accounts/' + actionSheetItem.id + '/bewerken/'"
+                       class="as-action">Bewerken</a>
+                    <a :href="'/klanten/' + actionSheetItem.customer_id + '/'"
+                       class="as-action">Bestellingen bekijken</a>
+                    <button class="as-action"
+                            x-text="actionSheetItem.is_active ? 'Deactiveren' : 'Activeren'"
+                            @click="toggleAccount(actionSheetItem.id); closeActionSheet()"></button>
+                    <button class="as-action as-action--cancel" @click="closeActionSheet()">Sluiten</button>
+                </div>
+            </template>
+        </div>
+        <!-- QuickView overlay -->
+        <div class="qv-overlay"
+             :class="{ 'is-open': qvOpen }"
+             @click="closeQuickView()"></div>
+        <!-- QuickView panel -->
+        <div class="qv-panel" :class="{ 'is-open': qvOpen }">
+            <div class="qv-handle"></div>
+            <div class="qv-head">
+                <div class="qv-head-left">
+                    <h3 x-text="qvData ? qvData.customer_name : ''"></h3>
+                </div>
+                <div class="qv-head-right">
+                    <button class="qv-nav-btn" :disabled="!qvHasPrev" @click="qvNav(-1)">
+                        <svg width="14"
+                             height="14"
+                             viewBox="0 0 16 16"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="2"
+                             stroke-linecap="round">
+                            <polyline points="10,3 5,8 10,13" />
+                        </svg>
+                    </button>
+                    <span class="qv-counter" x-text="qvCounter"></span>
+                    <button class="qv-nav-btn" :disabled="!qvHasNext" @click="qvNav(1)">
+                        <svg width="14"
+                             height="14"
+                             viewBox="0 0 16 16"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="2"
+                             stroke-linecap="round">
+                            <polyline points="6,3 11,8 6,13" />
+                        </svg>
+                    </button>
+                    <button class="qv-close" @click="closeQuickView()">
+                        <svg width="20"
+                             height="20"
+                             viewBox="0 0 16 16"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="2"
+                             stroke-linecap="round">
+                            <line x1="4" y1="4" x2="12" y2="12" />
+                            <line x1="12" y1="4" x2="4" y2="12" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <!-- QV body -->
+            <div class="qv-body" x-show="qvData">
+                <!-- Hero -->
+                <div class="qvc-hero">
+                    <div class="qvc-hero-name" x-text="qvData ? qvData.customer_name : ''"></div>
+                    <div class="qvc-hero-meta">
+                        <span class="badge--neutral"
+                              :class="qvData && qvData.is_active ? 'badge--success' : 'badge--neutral'"
+                              x-text="qvData ? (qvData.is_active ? 'Actief' : 'Inactief') : ''"></span>
+                        <span class="badge--neutral"
+                              :class="qvData && qvData.allows_on_account ? 'badge--success' : 'badge--neutral'"
+                              x-text="qvData ? ('Op rekening: ' + (qvData.allows_on_account ? 'Ja' : 'Nee')) : ''"></span>
+                    </div>
+                    <div class="qvc-hero-total"
+                         x-text="qvData ? formatOutstanding(qvData.outstanding_amount) : ''"></div>
+                    <div class="qvc-hero-meta">
+                        <span x-text="qvData && qvData.outstanding_amount !== '0.00' ? 'Openstaand' : ''"></span>
+                    </div>
+                </div>
+                <!-- Contact -->
+                <div class="qvc-section">
+                    <div class="qvc-section-title">Contact</div>
+                    <div class="qvc-contact">
+                        <template x-if="qvData && qvData.customer_email">
+                            <a class="qvc-contact-row" :href="'mailto:' + qvData.customer_email">
+                                <svg width="14"
+                                     height="14"
+                                     viewBox="0 0 24 24"
+                                     fill="none"
+                                     stroke="currentColor"
+                                     stroke-width="2"
+                                     stroke-linecap="round">
+                                    <rect x="2" y="4" width="20" height="16" rx="2" />
+                                    <path d="M22 7l-10 7L2 7" />
+                                </svg>
+                                <span x-text="qvData.customer_email"></span>
+                            </a>
+                        </template>
+                        <template x-if="qvData && qvData.customer_phone">
+                            <a class="qvc-contact-row" :href="'tel:' + qvData.customer_phone">
+                                <svg width="14"
+                                     height="14"
+                                     viewBox="0 0 24 24"
+                                     fill="none"
+                                     stroke="currentColor"
+                                     stroke-width="2"
+                                     stroke-linecap="round">
+                                    <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6A19.79 19.79 0 012.12 4.18 2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z" />
+                                </svg>
+                                <span x-text="qvData.customer_phone"></span>
+                            </a>
+                        </template>
+                        <template x-if="qvData && !qvData.customer_email && !qvData.customer_phone">
+                            <div class="qvc-muted">Geen contactgegevens bekend</div>
+                        </template>
+                    </div>
+                </div>
+                <!-- Account settings -->
+                <div class="qvc-section">
+                    <div class="qvc-section-title">Account instellingen</div>
+                    <div class="qvc-contact">
+                        <div class="qvc-contact-row">
+                            <span style="color: var(--color-text-light)">Prijscategorie</span>
+                            <span x-text="qvData ? qvData.price_category_name : ''"></span>
+                        </div>
+                        <div class="qvc-contact-row">
+                            <span style="color: var(--color-text-light)">Betaaltermijn</span>
+                            <span x-text="qvData ? (qvData.payment_term_days + ' dagen') : ''"></span>
+                        </div>
+                    </div>
+                </div>
+                <!-- Recent orders -->
+                <div class="qvc-section">
+                    <div class="qvc-section-title">Laatste bestellingen</div>
+                    <template x-if="qvData && qvData.recent_orders && qvData.recent_orders.length > 0">
+                        <div class="qvc-orders">
+                            <template x-for="order in qvData.recent_orders" :key="order.id">
+                                <a class="qvc-order-row" :href="'/orders/' + order.id + '/'">
+                                    <span class="qvc-order-nr" x-text="'#' + order.order_number"></span>
+                                    <span class="qvc-order-date"
+                                          x-text="order.date ? new Date(order.date + 'T00:00:00').toLocaleDateString('nl-NL', {day: 'numeric', month: 'short'}) : ''"></span>
+                                    <span class="inbox-badge"
+                                          :class="window.__statusBadgeClasses[order.status] || 'badge--neutral'"
+                                          x-text="window.__statusLabels[order.status] || order.status"></span>
+                                    <span class="qvc-order-total" x-text="formatOutstanding(order.total)"></span>
+                                </a>
+                            </template>
+                        </div>
+                    </template>
+                    <template x-if="qvData && (!qvData.recent_orders || qvData.recent_orders.length === 0)">
+                        <div class="qvc-muted">Geen bestellingen</div>
+                    </template>
+                </div>
+                <a class="qvc-cta-open"
+                   :href="qvData ? qvData.customer_profile_url : '#'">Volledig klantprofiel openen &rarr;</a>
+            </div>
+            <!-- QV loading -->
+            <div class="qv-body"
+                 x-show="!qvData && qvOpen"
+                 style="align-items: center;
+                        justify-content: center">
+                <span class="qvc-muted">Laden...</span>
+            </div>
+            {% comment %} Footer-acties: alleen account-status-acties (wachtwoord-reset,
+               activeren/deactiveren). Bewerken + Bestellingen bekijken zitten
+               nu in de CTA-knop in de body die naar het volledige klantprofiel
+            leidt. {% endcomment %}
+            <div class="qv-actions" x-show="qvData">
+                <form method="post"
+                      :action="qvData ? '/customers/' + qvData.customer_id + '/account/wachtwoord-reset/' : '#'"
+                      style="display: inline">
+                    {% csrf_token %}
+                    <button type="submit" class="qv-action-btn qv-action-btn--secondary">Wachtwoord reset</button>
+                </form>
+                <button class="qv-action-btn qv-action-btn--secondary"
+                        x-text="qvData ? (qvData.is_active ? 'Deactiveren' : 'Activeren') : ''"
+                        @click="qvData && toggleAccount(qvData.id)"></button>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+{% block extra_js %}
+    <script src="{% static 'js/empty-state.js' %}"></script>
+    <script src="{% static 'js/accounts-list.js' %}"></script>
+{% endblock %}

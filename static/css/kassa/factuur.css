@@ -1,0 +1,82 @@
+/* Kassa Geschiedenis: "Factuur sturen" (knop, sheet-velden, verstuurd-regel).
+   De sheet zelf hergebruikt .k-retour-overlay/.k-retour-sheet uit cluster_b.css. */
+
+.k-hist-factuur-btn {
+    margin-top: var(--space-sm);
+    width: 100%;
+    min-height: 42px;
+    border: 1px solid var(--color-accent);
+    border-radius: var(--radius-md);
+    background: var(--color-background-light);
+    color: var(--color-text);
+    font: 600 0.9rem var(--font-ui);
+    cursor: pointer;
+}
+
+.k-factuur-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+}
+.k-factuur-form .k-block-cap { margin-top: var(--space-sm); }
+
+.k-factuur-field {
+    width: 100%;
+    height: 44px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 0 12px;
+    font: 400 1rem var(--font-ui);
+    background: var(--color-background);
+    color: var(--color-text);
+}
+.k-factuur-field::placeholder { color: var(--color-text-light); }
+.k-factuur-field:focus {
+    outline: none;
+    border-color: var(--color-accent);
+    background: var(--color-background-light);
+}
+
+.k-factuur-pc {
+    display: grid;
+    grid-template-columns: 1fr 1.4fr;
+    gap: var(--space-sm);
+}
+
+.k-factuur-paid {
+    font: 600 0.75rem var(--font-ui);
+    color: var(--color-success-dark);
+    background: var(--color-success-light-bg);
+    border-radius: var(--radius-sm);
+    padding: 2px 6px;
+    vertical-align: middle;
+}
+
+.k-factuur-hint {
+    font-size: 0.85rem;
+    color: var(--color-text-light);
+}
+
+.k-factuur-done {
+    margin-top: var(--space-sm);
+    display: flex;
+    gap: var(--space-sm);
+    align-items: center;
+    font-size: 0.9rem;
+    color: var(--color-success-dark);
+}
+.k-factuur-done.is-warn { color: var(--color-warning-text); }
+
+/* MadeFlow-vinkje: scheef afgerond vierkant. */
+.k-factuur-check {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    border-radius: var(--radius-sm);
+    background: var(--color-success);
+    color: var(--color-text-button);
+    transform: skew(-6deg);
+    display: grid;
+    place-items: center;
+}
+.k-factuur-check svg { width: 12px; height: 12px; }

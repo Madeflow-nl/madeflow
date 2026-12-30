@@ -1,0 +1,36 @@
+{# Upsell section for checkout sidebar #}
+{% load i18n %}
+{% if upsell_products %}
+    <div class="upsell-section"
+         x-data="{ upsellProducts: {{ upsell_products }}, addedIds: [], addingId: null }"
+         x-show="!allowsOnAccount && !isBoeking && upsellProducts.filter(p => !items.some(i => i.product_id === p.id) && !addedIds.includes(p.id)).length > 0">
+        <p class="upsell-title">{% translate "Lekker voor bij de koffie?" %}</p>
+        <div class="upsell-items">
+            <template x-for="product in upsellProducts.filter(p => !items.some(i => i.product_id === p.id) && !addedIds.includes(p.id))"
+                      :key="product.id">
+                <div class="upsell-item"
+                     :class="{ 'upsell-item-adding': addingId === product.id }">
+                    <template x-if="product.image">
+                        <img class="upsell-thumb"
+                             :src="product.image"
+                             :alt="product.name"
+                             loading="lazy">
+                    </template>
+                    <template x-if="!product.image">
+                        <div class="upsell-thumb-placeholder"></div>
+                    </template>
+                    <div class="upsell-info">
+                        <span class="upsell-name" x-text="product.name"></span>
+                        <span class="upsell-price" x-text="formatPrice(parseFloat(product.price))"></span>
+                    </div>
+                    <button class="upsell-add"
+                            :class="{ 'added': addingId === product.id }"
+                            @click="items.push({ product_id: product.id, name: product.name, price: product.price, quantity: 1, image: product.image }); saveCart(); addingId = product.id; setTimeout(() => { addedIds.push(product.id); addingId = null; }, 800)"
+                            :disabled="addingId === product.id"
+                            aria-label="{% translate "Toevoegen" %}"
+                            x-text="addingId === product.id ? '✓' : '+'"></button>
+                </div>
+            </template>
+        </div>
+    </div>
+{% endif %}

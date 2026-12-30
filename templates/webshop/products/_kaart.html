@@ -1,0 +1,189 @@
+{% load i18n static %}
+{# Productkaart (raster en rijen, docs/features/winkelweergave.md); binnen een x-for met `product`. #}
+{% translate "Uitverkocht" as t_uitverkocht %}
+{% translate "Beperkte voorraad" as t_beperkt %}
+<article class="card"
+         :class="{ 'unavailable': product.is_available === false, 'is-op': product.badge_type === 'soldout' || (product.availability && product.availability.sold_out) }">
+    <div class="card-img-wrap" @click="handleCardClick(product)">
+        <!-- Badge (conditioneel) -->
+        <template x-if="product.availability && product.availability.sold_out">
+            <span class="card-badge card-badge-soldout">{{ winkel.tekst_even_op|default:t_uitverkocht }}</span>
+        </template>
+        <template x-if="!(product.availability && product.availability.sold_out) && product.is_new">
+            <span class="card-badge card-badge-new">{% translate "Nieuw" %}</span>
+        </template>
+        <template x-if="!(product.availability && product.availability.sold_out) && !product.is_new && product.badge_type && product.badge_type !== 'none'">
+            <span class="card-badge"
+                  :class="{ 'card-badge-stock': product.badge_type === 'stock', 'card-badge-soldout': product.badge_type === 'soldout' }"
+                  x-text="product.badge_type === 'stock' ? '{{ t_beperkt|escapejs }}' : product.badge_type === 'soldout' ? '{{ winkel.tekst_even_op|default:t_uitverkocht|escapejs }}' : ''"></span>
+        </template>
+        <template x-if="!(product.availability && product.availability.sold_out) && !product.is_new && (!product.badge_type || product.badge_type === 'none') && product.allows_custom_text">
+            <span class="card-badge card-badge-customtext">{% translate "Personaliseer" %}</span>
+        </template>
+        <!-- Restant-teller rechtsboven: eigen slot, alleen bij actieve cap (availability=null betekent geen cap)
+             en alleen als de dag zelf bestelbaar is (anders botst de teller met "Niet beschikbaar").
+             Staat er links ook een badge, dan zakt de teller op smalle schermen een regel (CSS).
+             Het getal is wat er voor DEZE klant over is: de winkelvoorraad min zijn eigen
+             mandje, en bij een deegpot ook min wat de andere producten uit diezelfde bak
+             daar al uit opmaken. -->
+        <template x-if="product.availability && !product.availability.sold_out && product.is_available !== false">
+            <span class="card-badge card-badge-count"
+                  :class="{ 'card-badge-count-lower': product.is_new || (product.badge_type && product.badge_type !== 'none') || product.allows_custom_text }"
+                  x-text="availabilityLabel(product)"></span>
+        </template>
+        <!-- Primary image -->
+        <template x-if="product.image">
+            <img class="card-img mf-fade"
+                 :src="product.image_small || product.image"
+                 :alt="product.name"
+                 width="360"
+                 height="360"
+                 loading="lazy"
+                 decoding="async">
+        </template>
+        <!-- Placeholder wanneer geen image -->
+        <template x-if="!product.image">
+            <div class="card-img-placeholder" x-text="product.name"></div>
+        </template>
+        <!-- Secondary image (hover crossfade) -->
+        <template x-if="product.image_secondary">
+            <img class="card-img-secondary"
+                 :src="product.image_secondary_small || product.image_secondary"
+                 :alt="product.name"
+                 width="360"
+                 height="360"
+                 loading="lazy"
+                 decoding="async">
+        </template>
+    </div>
+    <div class="card-body" @click="handleCardClick(product)">
+        {# Afbreekpunten alleen bij rijen (smalle kaarten, hyphens: manual in _winkel.css); het raster houdt de gewone naam. #}
+        {% if winkel.weergave == "rijen" %}
+            <h3 class="card-name" x-text="product.naam_afbreek || product.name"></h3>
+        {% else %}
+            <h3 class="card-name" x-text="product.name"></h3>
+        {% endif %}
+        <!-- Rating (conditioneel) -->
+        <template x-if="product.rating_score">
+            <div class="card-rating">
+                <span class="card-stars" x-html="renderStars(product.rating_score)"></span>
+                <span class="card-review-count" x-text="'(' + product.rating_count + ')'"></span>
+            </div>
+        </template>
+        <!-- Beschrijving met CSS line-clamp -->
+        <template x-if="product.short_description">
+            <p class="card-desc" x-text="product.short_description"></p>
+        </template>
+        <!-- Beschikbaarheidspill; wijkt voor de badge "Bestelbaar op", nooit twee daglabels tegelijk -->
+        <template x-if="product.available_days && product.available_days.length > 0 && product.is_available !== false">
+            <div class="card-avail">
+                <span class="card-avail-dot"></span>
+                <span x-text="availDaysLabel(product)"></span>
+            </div>
+        </template>
+    </div>
+    <!-- Buy zone -->
+    <div class="card-buy">
+        <div class="price-row"
+             style="display: flex;
+                    justify-content: space-between;
+                    align-items: baseline">
+            <span>
+                <span class="price" x-text="kaartPrijs(product)"></span>
+                <span class="price-vat-label" x-show="product.is_digitaal" x-cloak>{% translate "pdf om te printen" %}</span>
+                <span class="price-vat-label"
+                      x-show="product.price && product.display_incl_vat === false"
+                      x-cloak>{% translate "excl. BTW" %}</span>
+            </span>
+            {% if winkel.weergave == "rijen" %}
+                <!-- Winkelweergave: gewicht en kiloprijs, alleen bij een gewicht. Bij een biologisch
+                     product (en een keurmerk in de huisstijl) het EU-biologo ervoor. -->
+                {% if brandkit.keurmerk_aan %}
+                    <img class="card-bio"
+                         x-show="product.biologisch"
+                         src="{% static 'img/eu-biologo.jpg' %}"
+                         alt="EU-biologo"
+                         width="21"
+                         height="14">
+                {% endif %}
+                <span class="card-kilo"
+                      x-show="WinkelRijen.kilo(product) || product.weight_display"
+                      x-text="WinkelRijen.kilo(product) || product.weight_display"></span>
+            {% else %}
+                <span x-show="product.weight_display"
+                      x-text="product.weight_display"
+                      style="font-size: 0.85rem;
+                             font-weight: 300;
+                             color: var(--color-text-light)"></span>
+            {% endif %}
+        </div>
+        <div class="buy-row">
+            <!-- Boeking: naar de boeklink (zonder opties) of eerst het paneel (met opties) -->
+            <template x-if="isBoeking(product) && boekUitverkocht(product)">
+                <button class="btn-order" disabled>{{ t_uitverkocht }}</button>
+            </template>
+            <template x-if="isBoeking(product) && !boekUitverkocht(product) && !boekViaPaneel(product)">
+                <a class="btn-order"
+                   :href="boekLinkVoor(product, [])"
+                   @click.stop
+                   x-text="boekKnopTekst(product)"></a>
+            </template>
+            <template x-if="isBoeking(product) && !boekUitverkocht(product) && boekViaPaneel(product)">
+                <button class="btn-order"
+                        :disabled="!product.price"
+                        @click.stop="handleCardClick(product)"
+                        x-text="boekKnopTekst(product)"></button>
+            </template>
+            <!-- Nog niet te bestellen (available_from in de toekomst): de eerste dag, niet een kaal "Niet beschikbaar" -->
+            <template x-if="!isBoeking(product) && product.is_available === false && CartAvailability.nogNietBestelbaar(product, gekozenDag)">
+                <div class="card-avail-badge">
+                    <span class="card-avail-badge-label">{% translate "Beschikbaar vanaf" %}</span>
+                    <span class="card-avail-badge-days"
+                          x-text="CartAvailability.datumDagMaand(product.available_from)"></span>
+                </div>
+            </template>
+            <!-- Beschikbaarheidsbadge -->
+            <template x-if="!isBoeking(product) && product.is_available === false && !CartAvailability.nogNietBestelbaar(product, gekozenDag) && product.available_days && product.available_days.length > 0">
+                <div class="card-avail-badge">
+                    <span class="card-avail-badge-label">{% translate "Bestelbaar op" %}</span>
+                    <span class="card-avail-badge-days" x-text="availDaysBadgeDays(product)"></span>
+                </div>
+            </template>
+            <!-- Niet beschikbaar (geen specifieke dagen) -->
+            <template x-if="!isBoeking(product) && product.is_available === false && !CartAvailability.nogNietBestelbaar(product, gekozenDag) && (!product.available_days || product.available_days.length === 0)">
+                <button class="btn-order btn-unavailable" disabled>{% translate "Niet beschikbaar" %}</button>
+            </template>
+            <!-- Uitverkocht (badge_type OF availability) -->
+            <template x-if="!isBoeking(product) && product.is_available !== false && (product.badge_type === 'soldout' || (product.availability && product.availability.sold_out))">
+                <button class="btn-order btn-order-op" disabled>{{ winkel.tekst_even_op|default:t_uitverkocht }}</button>
+            </template>
+            <!-- allows_custom_text: detail-pane verplicht voor tekst-input -->
+            <template x-if="!isBoeking(product) && product.is_available !== false && product.badge_type !== 'soldout' && !(product.availability && product.availability.sold_out) && product.allows_custom_text">
+                <button class="btn-order btn-order-secondary"
+                        :disabled="!product.price"
+                        @click.stop="handleCardClick(product)">{% translate "Bekijken" %}</button>
+            </template>
+            <!-- Meerdere varianten: eerst een keuze, dus de kaart opent het paneel -->
+            <template x-if="!isBoeking(product) && product.is_available !== false && product.badge_type !== 'soldout' && !(product.availability && product.availability.sold_out) && !product.allows_custom_text && heeftKeuze(product)">
+                <button class="btn-order"
+                        :disabled="!product.price"
+                        @click.stop="openDetailPanel(product)">{% translate "Kies" %}</button>
+            </template>
+            <!-- Nog niet in cart: full-width bestelknop -->
+            <template x-if="!isBoeking(product) && product.is_available !== false && product.badge_type !== 'soldout' && !(product.availability && product.availability.sold_out) && !product.allows_custom_text && !heeftKeuze(product) && !cartQuantities[kaartId(product)]">
+                <button class="btn-order"
+                        :disabled="!product.price"
+                        @click.stop="addToCart(product)">{% translate "In mandje" context "kaartknop" %}</button>
+            </template>
+            <!-- In cart: full-width counter (alleen voor producten zonder custom-text) -->
+            <template x-if="!isBoeking(product) && product.is_available !== false && product.badge_type !== 'soldout' && !(product.availability && product.availability.sold_out) && !product.allows_custom_text && !heeftKeuze(product) && cartQuantities[kaartId(product)]">
+                <div class="card-counter" @click.stop>
+                    <button @click="updateCartQty(kaartId(product), -1)">&#8722;</button>
+                    <span x-text="cartQuantities[kaartId(product)]"></span>
+                    <button :disabled="product.is_digitaal"
+                            @click="updateCartQty(kaartId(product), 1)">+</button>
+                </div>
+            </template>
+        </div>
+    </div>
+</article>

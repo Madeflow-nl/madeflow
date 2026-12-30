@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{# Instellingen-overzicht: zes tegels per vraag van de bakker (PLAN_BACKOFFICE_OPRUIMEN COMMIT_17). #}
+{% block title_prefix %}
+    {% translate "Instellingen" %} -
+{% endblock %}
+{% block content %}
+    <link rel="stylesheet" href="{% static 'css/backoffice/settings.css' %}">
+    <link rel="stylesheet"
+          href="{% static 'css/backoffice/settings-overzicht.css' %}">
+    <div class="settings-page bo-list-page">
+        <div class="page-header">
+            <h1 class="page-title">{% translate "Instellingen" %}</h1>
+        </div>
+        {{ zoekindex|json_script:"instellingen-zoekindex" }}
+        <div class="st-zoek" x-data="instellingenZoeken">
+            <label class="sr-only" for="st-zoekveld">{% translate "Zoek een instelling" %}</label>
+            <input id="st-zoekveld"
+                   class="form-input st-zoekveld"
+                   type="search"
+                   autocomplete="off"
+                   placeholder="{% translate "Zoek een instelling, bijvoorbeeld mollie" %}"
+                   x-model="q"
+                   @input="gekozen = 0"
+                   @keydown.down.prevent="volgende(1)"
+                   @keydown.up.prevent="volgende(-1)"
+                   @keydown.enter.prevent="open()"
+                   role="combobox"
+                   aria-controls="st-zoektreffers"
+                   :aria-expanded="treffers.length > 0">
+            <ul class="st-zoektreffers"
+                id="st-zoektreffers"
+                role="listbox"
+                x-show="treffers.length"
+                x-cloak>
+                <template x-for="(r, i) in treffers" :key="r.href">
+                    <li role="option" :aria-selected="i === gekozen">
+                        <a :href="r.href" :class="{ 'is-gekozen': i === gekozen }">
+                            <span class="st-zoektitel" x-text="r.titel"></span>
+                            <span class="st-zoekpad" x-text="r.pad"></span>
+                        </a>
+                    </li>
+                </template>
+            </ul>
+            <p class="form-hint" x-show="q.trim() && !treffers.length" x-cloak>
+                {% translate "Niets gevonden. Probeer een ander woord." %}
+            </p>
+        </div>
+        <div class="st-tegels">
+            {% for tegel in tegels %}
+                <section class="card" aria-labelledby="st-tegel-{{ forloop.counter }}">
+                    <div class="card-body">
+                        {% for punt in tegel.open %}
+                            <a class="st-tegel-stip"
+                               href="{% url 'core:settings_tab' tab=punt.tab %}">{{ punt.tekst }}</a>
+                        {% endfor %}
+                        <h2 class="st-tegel-titel" id="st-tegel-{{ forloop.counter }}">{{ tegel.label }}</h2>
+                        <p class="form-hint">{{ tegel.uitleg }}</p>
+                        <ul class="st-tegel-tabs">
+                            {% for tab in tegel.tabs %}
+                                <li>
+                                    <a href="{% url 'core:settings_tab' tab=tab.slug %}">{{ tab.name }}</a>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </section>
+            {% endfor %}
+        </div>
+    </div>
+{% endblock %}
+{% block extra_js %}
+    <script src="{% static 'js/settings-zoeken.js' %}"></script>
+{% endblock %}

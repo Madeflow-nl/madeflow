@@ -1,0 +1,501 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block title_prefix %}
+    {% translate "Instellingen" %} -
+{% endblock %}
+{% block content %}
+    <link rel="stylesheet" href="{% static 'css/backoffice/settings.css' %}">
+    <link rel="stylesheet"
+          href="{% static 'css/backoffice/toestel_categorieen.css' %}">
+    <link rel="stylesheet"
+          href="{% static 'css/backoffice/settings-overzicht.css' %}">
+    <link rel="stylesheet"
+          href="{% static 'css/backoffice/settings-webshop.css' %}">
+    <link rel="stylesheet"
+          href="{% static 'css/backoffice/settings-bedrijf.css' %}">
+    <link rel="stylesheet"
+          href="{% static 'css/backoffice/pagina-blokken.css' %}">
+    <link rel="stylesheet" href="{% static 'css/backoffice/bo-modal.css' %}">
+    <link rel="stylesheet"
+          href="{% static 'css/backoffice/settings-verzendmails.css' %}">
+    <div class="settings-page bo-list-page">
+        <div class="page-header">
+            <div>
+                <a class="st-terug" href="{% url 'core:settings' %}">‹ {% translate "Alle instellingen" %}</a>
+                <h1 class="page-title">{% translate "Instellingen" %}</h1>
+            </div>
+            {% if tenant.domain %}
+                <a href="https://{{ tenant.domain }}"
+                   target="_blank"
+                   class="bo-btn bo-btn-secondary bo-btn-sm">
+                    {% translate "Bekijk webshop" %}
+                    <svg width="14"
+                         height="14"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="2">
+                        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                        <polyline points="15 3 21 3 21 9"></polyline>
+                        <line x1="10" y1="14" x2="21" y2="3"></line>
+                    </svg>
+                </a>
+            {% endif %}
+        </div>
+        <div class="settings-layout">
+            <nav class="settings-sidebar"
+                 aria-label="{% translate "Instellingen navigatie" %}">
+                {% for group in sidebar_groups %}
+                    <div class="sidebar-section-label{% if not group.actief %} st-ander{% endif %}">{{ group.label }}</div>
+                    {% for tab in group.tabs %}
+                        {# staff_level (context processor) ipv request.staff: superusers en demo-tenants hebben request.staff=None #}
+                        {% if not tab.min_role_level or staff_level >= tab.min_role_level %}
+                            <a href="{% url 'core:settings_tab' tab=tab.slug %}"
+                               class="sidebar-link{% if active_tab == tab.slug %} active{% endif %}{% if not group.actief %} st-ander{% endif %}"
+                               {% if active_tab == tab.slug %}aria-current="page"{% endif %}>{{ tab.name }}</a>
+                        {% endif %}
+                    {% endfor %}
+                {% endfor %}
+            </nav>
+            <div class="settings-content">
+                <div class="tab-content">
+                    {% if active_tab == 'uitstraling' %}
+                        {% include "settings/_tab_uitstraling.html" %}
+                    {% elif active_tab == 'teksten' %}
+                        {% include "settings/_tab_teksten.html" %}
+                    {% elif active_tab == 'bestelproces' %}
+                        {% include "settings/_tab_bestelproces.html" %}
+                    {% elif active_tab == 'locaties' %}
+                        {% include "settings/_tab_locaties.html" %}
+                    {% elif active_tab == 'actiecodes' %}
+                        {% include "settings/_tab_actiecodes.html" %}
+                    {% elif active_tab == 'cadeaubonnen' %}
+                        {% include "settings/_tab_cadeaubonnen.html" %}
+                    {% elif active_tab == 'deegpotten' %}
+                        {% include "settings/_tab_deegpotten.html" %}
+                    {% elif active_tab == 'bereiding' %}
+                        {% include "settings/_tab_bereiding.html" %}
+                    {% elif active_tab == 'tijdsblokken' %}
+                        {% include "settings/_tab_tijdsblokken.html" %}
+                    {% elif active_tab == 'bedrijf' %}
+                        {% include "settings/_tab_bedrijf.html" %}
+                    {% elif active_tab == 'facturatie' %}
+                        {% include "settings/_tab_facturatie.html" %}
+                    {% elif active_tab == 'boekhouding' %}
+                        {% include "settings/_tab_boekhouding.html" %}
+                    {% elif active_tab == 'google' %}
+                        {% include "settings/_tab_google.html" %}
+                    {% elif active_tab == 'betalingen' %}
+                        {% include "settings/_tab_betalingen.html" %}
+                    {% elif active_tab == 'koppelingen' %}
+                        {% include "settings/_tab_koppelingen.html" %}
+                    {% elif active_tab == 'pakbon' %}
+                        {% include "settings/_tab_pakbon.html" %}
+                    {% elif active_tab == 'recepturen' %}
+                        {% include "settings/_tab_recepturen.html" %}
+                    {% elif active_tab == 'receptcategorieen' %}
+                        {% include "settings/_tab_receptcategorieen.html" %}
+                    {% elif active_tab == 'juridisch' %}
+                        {% include "settings/_tab_juridisch.html" %}
+                    {% elif active_tab == 'producten' %}
+                        {% include "settings/_tab_producten.html" %}
+                    {% elif active_tab == 'socials' %}
+                        {% include "settings/_tab_socials.html" %}
+                    {% elif active_tab == 'prijscategorieen' %}
+                        {% include "settings/_tab_prijscategorieen.html" %}
+                    {% elif active_tab == 'paginas' %}
+                        {% include "settings/_tab_paginas.html" %}
+                    {% elif active_tab == 'medewerkers' %}
+                        {% include "settings/_tab_medewerkers.html" %}
+                    {% elif active_tab == 'beveiliging' %}
+                        {% include "settings/_tab_beveiliging.html" %}
+                    {% elif active_tab == 'kassa' %}
+                        {% include "settings/_tab_kassa.html" %}
+                    {% elif active_tab == 'bonprinters' %}
+                        {% include "settings/_tab_bonprinters.html" %}
+                    {% elif active_tab == 'faq' %}
+                        {% include "settings/_tab_faq.html" %}
+                    {% elif active_tab == 'mededelingen' %}
+                        {% include "settings/_tab_mededelingen.html" %}
+                    {% elif active_tab == 'agenda' %}
+                        {% include "settings/_tab_agenda.html" %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+{% block extra_js %}
+    {% translate "Ma" context "weekdag kort" as t_ma %}
+    {% translate "Di" context "weekdag kort" as t_di %}
+    {% translate "Wo" context "weekdag kort" as t_wo %}
+    {% translate "Do" context "weekdag kort" as t_do %}
+    {% translate "Vr" context "weekdag kort" as t_vr %}
+    {% translate "Za" context "weekdag kort" as t_za %}
+    {% translate "Zo" context "weekdag kort" as t_zo %}
+    {% translate "tot" as t_tot %}
+    {% translate "Locatie verwijderen" as t_locatie_verwijderen %}
+    {% translate "Pagina verwijderen" as t_pagina_verwijderen %}
+    {% translate "Prijscategorie verwijderen" as t_prijscat_verwijderen %}
+    {% translate "Medewerker deactiveren" as t_medewerker_deactiveren %}
+    {% translate "2FA resetten" as t_tfa_resetten %}
+    {% translate "deze pagina" as t_deze_pagina %}
+    {% translate "deze medewerker" as t_deze_medewerker %}
+    {% translate "Verwijderen" context "definitief verwijderen" as t_verwijderen %}
+    {% translate "Deactiveren" as t_deactiveren %}
+    {% translate "Resetten" as t_resetten %}
+    {% blocktranslate asvar t_zeker_verwijderen with naam="%(naam)s" %}Weet je zeker dat je "{{ naam }}" wilt verwijderen?{% endblocktranslate %}
+    {% blocktranslate asvar t_zeker_deactiveren with naam="%(naam)s" %}Weet je zeker dat je "{{ naam }}" wilt deactiveren?{% endblocktranslate %}
+    {% blocktranslate asvar t_tfa_wissen with naam="%(naam)s" %}Tweestapsverificatie van "{{ naam }}" wissen? Diegene moet bij de volgende login opnieuw inschrijven.{% endblocktranslate %}
+    {% if active_tab == 'uitstraling' %}
+        <script src="{% static 'js/palette.js' %}"></script>
+        <script src="{% static 'js/settings-branding.js' %}"></script>
+    {% endif %}
+    {% if active_tab == 'uitstraling' or active_tab == 'teksten' or active_tab == 'locaties' or active_tab == 'pakbon' or active_tab == 'paginas' or active_tab == 'agenda' or active_tab == 'bestelproces' %}
+        {# Elke tab die components/_image_upload_field.html gebruikt, moet hier staan (pagina's, agenda en bestelproces ontbraken). #}
+        {# Foto-upload met draaiknoppen (niveau 1, familie B). Module-bridge exposeert de ESM rotate-helper op window voor het classic component-script. #}
+        <script type="module">
+            import { rotateBlob, fileFromBlob, blobToDataUrl } from "{% static 'js/image-rotate.js' %}";
+            window.imageRotate = { rotateBlob: rotateBlob, fileFromBlob: fileFromBlob, blobToDataUrl: blobToDataUrl };
+        </script>
+        <script src="{% static 'js/image-upload-field.js' %}"></script>
+    {% endif %}
+    {% if active_tab == 'bedrijf' %}
+        <script src="{% static 'js/settings-google-reviews.js' %}"></script>
+    {% endif %}
+    {% if active_tab == 'boekhouding' %}
+        <script src="{% static 'js/settings-accounting.js' %}"></script>
+    {% endif %}
+    {% if active_tab == 'faq' %}
+        <script src="{% static 'js/faq-editor.js' %}"></script>
+    {% endif %}
+    {% if active_tab == 'betalingen' %}
+        <script src="{% static 'js/settings/pinterminal.js' %}"></script>
+        <script src="{% static 'js/settings/ccv.js' %}"></script>
+        <script src="{% static 'js/settings/pinvandaag.js' %}"></script>
+    {% endif %}
+    {% if active_tab == 'locaties' %}
+        <script src="{% static 'js/settings/locatie-extra-dagen.js' %}"></script>
+    {% endif %}
+    {% if active_tab == 'receptcategorieen' %}
+        <script src="{% static 'js/empty-state.js' %}"></script>
+        <script src="{% static 'js/category-manager.js' %}"></script>
+    {% endif %}
+    {% if active_tab == 'recepturen' %}
+        <script src="{% static 'js/settings-recepturen.js' %}"></script>
+    {% endif %}
+    {% if active_tab == 'locaties' and google_places_api_key %}
+        <script src="https://maps.googleapis.com/maps/api/js?key={{ google_places_api_key }}&libraries=places&loading=async"
+                async
+                defer></script>
+        <script src="{% static 'js/places-autocomplete.js' %}"></script>
+    {% endif %}
+    <script>
+function vulNaam(zin, naam) { return zin.split('%(naam)s').join(naam); }
+
+// Toggle functionality for settings
+document.querySelectorAll('.toggle').forEach(function(toggle) {
+    toggle.addEventListener('click', function() {
+        var checkbox = this.querySelector('input[type="checkbox"]');
+        if (checkbox) {
+            checkbox.checked = !checkbox.checked;
+            this.classList.toggle('on', checkbox.checked);
+        }
+    });
+});
+
+// Weekdag-vinkjes (verzenddagen): actief-stijl volgt het vinkje.
+document.querySelectorAll('.day-btn input[type="checkbox"]').forEach(function(box) {
+    box.addEventListener('change', function() {
+        this.parentNode.classList.toggle('day-btn--active', this.checked);
+    });
+});
+
+// Radio card selection
+document.querySelectorAll('.radio-card').forEach(function(card) {
+    card.addEventListener('click', function() {
+        var name = this.dataset.name;
+        document.querySelectorAll('.radio-card[data-name="' + name + '"]').forEach(function(c) {
+            c.classList.remove('active');
+        });
+        this.classList.add('active');
+        var radio = this.querySelector('input[type="radio"]');
+        if (radio) {
+            radio.checked = true;
+        }
+    });
+});
+
+// Location inline editing
+document.querySelectorAll('.location-edit-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+        var card = this.closest('.location-card');
+        var wasEditing = card.classList.contains('editing');
+        card.classList.toggle('editing');
+        if (!wasEditing) {
+            initLocationPlaces(card.querySelector('.location-edit-form'));
+        }
+    });
+});
+
+// Google Places autocomplete for location forms
+function initLocationPlaces(form) {
+    if (typeof initPlacesAutocomplete !== 'function' || !form) return;
+    if (form._placesCleanup) {
+        form._placesCleanup.destroy();
+        form._placesCleanup = null;
+    }
+    var nameInput = form.querySelector('[data-places-name]');
+    var addressInput = form.querySelector('[data-places-address]');
+    var phoneInput = form.querySelector('[data-places-phone]');
+    if (!nameInput && !addressInput) return;
+    form._placesCleanup = initPlacesAutocomplete({
+        nameInput: nameInput,
+        addressInput: addressInput,
+        phoneInput: phoneInput,
+        onPlaceSelected: function(data) {
+            if (data.name && nameInput) nameInput.value = data.name;
+            if (data.address && addressInput) addressInput.value = data.address;
+            if (data.phone && phoneInput) phoneInput.value = data.phone;
+        }
+    });
+}
+
+// Init autocomplete on new-location form when shown
+(function() {
+    var newForm = document.getElementById('new-location-form');
+    if (!newForm) return;
+    var addBtn = document.querySelector('.locations-header .btn');
+    if (!addBtn) return;
+    addBtn.removeAttribute('onclick');
+    addBtn.addEventListener('click', function() {
+        newForm.classList.toggle('hidden');
+        if (!newForm.classList.contains('hidden')) {
+            initLocationPlaces(newForm);
+        }
+    });
+})();
+
+// Location delete confirmation
+document.querySelectorAll('.location-delete-btn').forEach(function(btn) {
+    btn.addEventListener('click', function(e) {
+        e.preventDefault();
+        var form = this.closest('form');
+        var name = this.closest('.location-card').querySelector('.location-name').textContent;
+        if (typeof showConfirm === 'function') {
+            showConfirm({
+                title: '{{ t_locatie_verwijderen|escapejs }}',
+                desc: vulNaam('{{ t_zeker_verwijderen|escapejs }}', name),
+                confirmText: '{{ t_verwijderen|escapejs }}',
+                danger: true,
+                onConfirm: function() {
+                    form.submit();
+                }
+            });
+        } else if (confirm(vulNaam('{{ t_zeker_verwijderen|escapejs }}', name))) {
+            form.submit();
+        }
+    });
+});
+
+// Opening schedule widget
+(function() {
+    var dayLabels = {
+        '1': '{{ t_ma|escapejs }}', '2': '{{ t_di|escapejs }}', '3': '{{ t_wo|escapejs }}', '4': '{{ t_do|escapejs }}',
+        '5': '{{ t_vr|escapejs }}', '6': '{{ t_za|escapejs }}', '7': '{{ t_zo|escapejs }}'
+    };
+
+    function initScheduleWidget(widget) {
+        var container = widget.closest('.form-group');
+        var timesEl = container.querySelector('[data-schedule-times]');
+        var hiddenInput = container.querySelector('[data-schedule-input]');
+
+        // Parse initial data
+        var initData = widget.dataset.scheduleInit || '{}';
+        var schedule;
+        try { schedule = JSON.parse(initData); } catch(e) { schedule = {}; }
+
+        // Ensure all 7 days exist
+        for (var i = 1; i <= 7; i++) {
+            var k = String(i);
+            if (!schedule[k]) {
+                schedule[k] = { open: false, from: '', until: '' };
+            }
+        }
+
+        function render() {
+            // Update button states
+            widget.querySelectorAll('.day-btn').forEach(function(btn) {
+                var day = btn.dataset.day;
+                btn.classList.toggle('day-btn--active', !!schedule[day].open);
+            });
+
+            // Render time rows
+            var html = '';
+            for (var i = 1; i <= 7; i++) {
+                var k = String(i);
+                if (!schedule[k].open) continue;
+                html += '<div class="day-time-row">'
+                    + '<span class="day-time-label">' + dayLabels[k] + '</span>'
+                    + '<input type="time" class="form-input form-input--time" value="' + (schedule[k].from || '09:00') + '" data-day="' + k + '" data-field="from">'
+                    + '<span class="day-time-sep">{{ t_tot|escapejs }}</span>'
+                    + '<input type="time" class="form-input form-input--time" value="' + (schedule[k].until || '17:00') + '" data-day="' + k + '" data-field="until">'
+                    + '</div>';
+            }
+            timesEl.innerHTML = html;
+
+            // Bind time change events
+            timesEl.querySelectorAll('input[type="time"]').forEach(function(input) {
+                input.addEventListener('change', function() {
+                    schedule[this.dataset.day][this.dataset.field] = this.value;
+                    hiddenInput.value = JSON.stringify(schedule);
+                });
+            });
+
+            hiddenInput.value = JSON.stringify(schedule);
+        }
+
+        // Day button clicks
+        widget.querySelectorAll('.day-btn').forEach(function(btn) {
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                var day = this.dataset.day;
+                if (schedule[day].open) {
+                    schedule[day] = { open: false, from: '', until: '' };
+                } else {
+                    schedule[day] = { open: true, from: schedule[day].from || '09:00', until: schedule[day].until || '17:00' };
+                }
+                render();
+            });
+        });
+
+        render();
+    }
+
+    document.querySelectorAll('[data-schedule-widget]').forEach(initScheduleWidget);
+})();
+
+// Page delete confirmation
+document.querySelectorAll('.page-delete-btn').forEach(function(btn) {
+    btn.addEventListener('click', function(e) {
+        e.preventDefault();
+        var form = this.closest('form');
+        var name = this.dataset.pageName || '{{ t_deze_pagina|escapejs }}';
+        if (typeof showConfirm === 'function') {
+            showConfirm({
+                title: '{{ t_pagina_verwijderen|escapejs }}',
+                desc: vulNaam('{{ t_zeker_verwijderen|escapejs }}', name),
+                confirmText: '{{ t_verwijderen|escapejs }}',
+                danger: true,
+                onConfirm: function() {
+                    form.submit();
+                }
+            });
+        } else if (confirm(vulNaam('{{ t_zeker_verwijderen|escapejs }}', name))) {
+            form.submit();
+        }
+    });
+});
+
+// Page edit toggle
+document.querySelectorAll('.page-edit-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+        var card = this.closest('.location-card');
+        card.classList.toggle('editing');
+    });
+});
+
+// Page slug auto-generation
+document.querySelectorAll('[data-slug-source]').forEach(function(input) {
+    var targetId = input.dataset.slugSource;
+    var slugField = document.getElementById(targetId);
+    if (!slugField) return;
+    input.addEventListener('input', function() {
+        if (!slugField.dataset.edited) {
+            slugField.value = this.value
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, '-')
+                .replace(/^-|-$/g, '');
+        }
+    });
+    slugField.addEventListener('input', function() {
+        this.dataset.edited = 'true';
+    });
+});
+
+// Staff deactivate confirmation
+document.querySelectorAll('.staff-deactivate-btn').forEach(function(btn) {
+    btn.addEventListener('click', function(e) {
+        e.preventDefault();
+        var form = this.closest('form');
+        var name = this.dataset.name || '{{ t_deze_medewerker|escapejs }}';
+        if (typeof showConfirm === 'function') {
+            showConfirm({
+                title: '{{ t_medewerker_deactiveren|escapejs }}',
+                desc: vulNaam('{{ t_zeker_deactiveren|escapejs }}', name),
+                confirmText: '{{ t_deactiveren|escapejs }}',
+                danger: true,
+                onConfirm: function() {
+                    form.submit();
+                }
+            });
+        } else if (confirm(vulNaam('{{ t_zeker_deactiveren|escapejs }}', name))) {
+            form.submit();
+        }
+    });
+});
+
+// Staff 2FA reset confirmation
+document.querySelectorAll('.staff-totp-reset-btn').forEach(function(btn) {
+    btn.addEventListener('click', function(e) {
+        e.preventDefault();
+        var form = this.closest('form');
+        var name = this.dataset.name || '{{ t_deze_medewerker|escapejs }}';
+        var desc = vulNaam('{{ t_tfa_wissen|escapejs }}', name);
+        if (typeof showConfirm === 'function') {
+            showConfirm({
+                title: '{{ t_tfa_resetten|escapejs }}',
+                desc: desc,
+                confirmText: '{{ t_resetten|escapejs }}',
+                danger: true,
+                onConfirm: function() {
+                    form.submit();
+                }
+            });
+        } else if (confirm(desc)) {
+            form.submit();
+        }
+    });
+});
+
+// Scroll active settings tab into view on mobile
+if (window.innerWidth < 768) {
+    var activeTab = document.querySelector('.settings-sidebar [aria-current="page"]');
+    if (activeTab) {
+        activeTab.scrollIntoView({ inline: 'center', behavior: 'instant' });
+    }
+}
+
+// Price category delete confirmation
+document.querySelectorAll('.pricecat-delete-btn').forEach(function(btn) {
+    btn.addEventListener('click', function(e) {
+        e.preventDefault();
+        var form = this.closest('form');
+        var name = this.closest('.location-card').querySelector('.location-name').textContent;
+        if (typeof showConfirm === 'function') {
+            showConfirm({
+                title: '{{ t_prijscat_verwijderen|escapejs }}',
+                desc: vulNaam('{{ t_zeker_verwijderen|escapejs }}', name),
+                confirmText: '{{ t_verwijderen|escapejs }}',
+                danger: true,
+                onConfirm: function() {
+                    form.submit();
+                }
+            });
+        } else if (confirm(vulNaam('{{ t_zeker_verwijderen|escapejs }}', name))) {
+            form.submit();
+        }
+    });
+});
+    </script>
+{% endblock %}

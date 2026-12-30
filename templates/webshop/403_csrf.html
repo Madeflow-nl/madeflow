@@ -1,0 +1,66 @@
+{% extends "webshop/base.html" %}
+{% load i18n %}
+{% block title %}
+    {% translate "Even opnieuw" %} - {{ tenant_name }}
+{% endblock %}
+{% block meta_tags %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block page_sidebar %}{% endblock %}
+{% block content %}
+    <div class="error-page">
+        <div class="error-content">
+            <div aria-hidden="true"
+                 style="width:78px;
+                        height:78px;
+                        border-radius:18px;
+                        display:flex;
+                        align-items:center;
+                        justify-content:center;
+                        margin:0 auto 22px;
+                        background:var(--color-warning-light-bg,#f7ede2);
+                        border:2.5px solid var(--color-warning,#b8743f);
+                        color:var(--color-warning,#b8743f);
+                        transform:rotate(-4deg)">
+                <svg viewBox="0 0 24 24"
+                     width="42"
+                     height="42"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2.2"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     style="transform:rotate(4deg)">
+                    <path d="M3 12a9 9 0 1 0 9-9"></path>
+                    <polyline points="3 4 3 9 8 9"></polyline>
+                </svg>
+            </div>
+            <h1 class="error-title">{% translate "Even opnieuw, graag" %}</h1>
+            <p class="error-subtitle">
+                {% translate "Je was te lang weg of de pagina is verlopen, daardoor lukte het versturen niet." %}
+                {% if retry_url %}
+                    {% translate "Klik hieronder, dan pak je het weer op waar je was." %}
+                {% else %}
+                    {% translate "Ververs de pagina en probeer het nog een keer." %}
+                {% endif %}
+            </p>
+            {% if retry_url %}
+                <a href="{{ retry_url }}"
+                   style="display:inline-block;
+                          margin-top:18px;
+                          background:var(--color-button);
+                          color:var(--color-text-button);
+                          font-weight:700;
+                          font-size:15px;
+                          text-decoration:none;
+                          padding:13px 28px;
+                          border-radius:8px">{% translate "Probeer het opnieuw" %}</a>
+            {% endif %}
+            <a href="{% url 'shop-home' %}"
+               style="display:inline-block;
+                      margin-top:18px;
+                      color:var(--color-text-light,#6b6b6b);
+                      font-size:14px;
+                      text-decoration:underline;
+                      padding:13px 18px">{% translate "Terug naar de webshop" %}</a>
+        </div>
+    </div>
+{% endblock %}

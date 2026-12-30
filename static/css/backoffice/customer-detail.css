@@ -1,0 +1,1036 @@
+/* customer-detail.css
+ *
+ * Page-specifieke styling voor /customers/<id>/. Conform DESIGN_SYSTEM
+ * sectie 21.8 (Shell-file convention): page-CSS leeft in een eigen
+ * page-file, NIET in main.css.
+ *
+ * Cluster-overzicht:
+ *   1. Hero-blok (NAW + lifetime stats)
+ *   2. Klantgegevens-blok (bedrijfsnaam + BTW/KvK + adres-kaarten)
+ *   3. Adres-kaarten (factuur/aflever, met "Zelfde als factuuradres"-fallback)
+ *   4. Recurring-modal (gedupliceerd uit order_detail.html context)
+ *   5. Chip-filter voor periode (Vandaag/Week/Maand/Alles/Aangepast)
+ *   6. Empty-state binnen orders-tabel
+ *   7. Overrides-tabel skeleton (placeholder, definitieve styling in COMMIT_4)
+ */
+
+/* === 1. Hero (variant A1: identiteit + 4 stats in 1 sticky card) === */
+
+.customer-detail-root {
+  /* x-cloak: voorkom flits van alle 5 tab-panels tegelijk vóór Alpine geinitialiseerd is */
+}
+.customer-detail-root [x-cloak] { display: none !important; }
+
+.hero-card {
+  position: sticky;
+  top: 0;
+  z-index: 11;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-light);
+  border-left: 4px solid var(--color-accent);
+  border-radius: var(--radius-lg);
+  padding: var(--space-md) var(--space-lg);
+  margin-bottom: var(--space-sm);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-md);
+  align-items: center;
+}
+
+.hero-identity {
+  min-width: 0;
+}
+
+.hero-name {
+  font-family: var(--font-heading);
+  font-size: var(--font-size-xl);
+  margin: 0;
+  line-height: 1.2;
+}
+
+.hero-contact-row {
+  margin-top: 8px;
+  display: flex;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+  color: var(--color-text-light);
+  font-size: var(--font-size-sm);
+}
+
+.hero-contact-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hero-contact-item a {
+  color: var(--color-accent);
+  text-decoration: none;
+}
+
+.hero-contact-item a:hover {
+  text-decoration: underline;
+}
+
+.hero-ico {
+  width: 14px;
+  height: 14px;
+  stroke: var(--color-text-light);
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+.hero-contact-empty {
+  color: var(--color-text-light);
+  font-style: italic;
+}
+
+.stats-h2 {
+  display: flex;
+  gap: 0;
+  background: var(--color-background-light);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.stat-h2 {
+  padding: 6px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  border-right: 1px solid var(--color-border-light);
+  min-width: 100px;
+}
+
+.stat-h2:last-child {
+  border-right: none;
+}
+
+.stat-h2 .lbl {
+  color: var(--color-text-light);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+}
+
+.stat-h2 .val {
+  font-family: var(--font-heading);
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  color: var(--color-text);
+  line-height: 1.2;
+  margin-top: 1px;
+}
+
+.stat-h2.warn {
+  background: var(--color-danger-bg, #fee2e2);
+}
+
+.stat-h2.warn .val {
+  color: var(--color-error);
+}
+
+/* === Tab-bar klantprofiel: sticky onder de hero. De tabs zelf komen uit
+   static/css/components/_tabs.css (PLAN_BACKOFFICE_OPRUIMEN COMMIT_12). === */
+
+.tab-bar--sticky {
+  position: sticky;
+  top: 64px;  /* hoogte hero-card + margin, voldoende op desktop */
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-md);
+  padding: 0 var(--space-sm);
+}
+
+.tab-bar--sticky .tab-bar-tabs {
+  overflow-x: auto;
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+/* === Tab-panel + footer === */
+
+.tab-panel {
+  margin-bottom: var(--space-md);
+}
+
+.customer-detail-footer {
+  margin-top: var(--space-md);
+  display: flex;
+  gap: var(--space-xs);
+  align-items: center;
+}
+
+/* === Card-header met actie-link (gebruikt bij Klantgegevens > "Bewerken") === */
+
+.card-header-with-action {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+/* === Inline-edit op klantgegevens-card (COMMIT_5c, edit-mode 2-koloms) === */
+
+.kg-form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.kg-form-row {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 12px;
+  align-items: center;
+  padding: 5px 0;
+}
+
+.kg-form-lbl {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-light);
+  font-weight: 600;
+  align-self: center;
+}
+
+/* Edit-form input font-size matched view-mode kg-val (13px) zodat
+   toggle view<->edit niet visueel verspringt. */
+.kg-form-row .form-input,
+.kg-a-block .form-input {
+  font-size: 13px;
+  padding: 7px 10px;
+}
+
+.kg-form-row-split {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 6px;
+}
+
+.kg-checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.kg-checkbox-label input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--color-accent);
+}
+
+.edit-actions {
+  margin-top: var(--space-md);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--color-border-light);
+  display: flex;
+  gap: var(--space-sm);
+  justify-content: flex-end;
+}
+
+/* === Klantgegevens view-mode (variant 2: 2-koloms definition-list) === */
+
+.kg-2col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-lg);
+}
+
+.kg-col-title {
+  font-size: 11px;
+  color: var(--color-text-light);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 700;
+  margin: 0 0 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.kg-row {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 12px;
+  padding: 5px 0;
+  font-size: 13px;
+}
+
+.kg-row .kg-lbl {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-light);
+  font-weight: 600;
+  align-self: center;
+}
+
+.kg-row .kg-val {
+  color: var(--color-text);
+}
+
+.kg-row .kg-val a {
+  color: var(--color-accent);
+  text-decoration: none;
+}
+
+.kg-row .kg-val a:hover {
+  text-decoration: underline;
+}
+
+.kg-empty {
+  color: var(--color-text-light);
+  font-style: italic;
+}
+
+.kg-address-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kg-a-block {
+  padding: 8px 0;
+  border-top: 1px solid var(--color-border-light);
+}
+
+.kg-a-block:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+
+.kg-a-title {
+  font-size: 11px;
+  color: var(--color-text-light);
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 600;
+}
+
+.kg-a-content {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.kg-ico {
+  width: 14px;
+  height: 14px;
+  stroke: var(--color-text-light);
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+/* Notitie-prose: behoudt newlines uit textarea-input zonder Markdown. */
+.kg-note-prose {
+  font-size: 14px;
+  color: var(--color-text);
+  line-height: 1.55;
+  white-space: pre-line;
+}
+
+.kg-note-empty {
+  font-size: 13px;
+  color: var(--color-text-light);
+  font-style: italic;
+}
+
+/* === Klantgroep-card defaults-grid (Instellingen-tab) === */
+
+.kg-group-name {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: var(--space-md);
+}
+
+.kg-defaults-title {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-light);
+  font-weight: 600;
+  margin-bottom: var(--space-sm);
+}
+
+.kg-defaults-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px 24px;
+}
+
+.kg-def-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 0;
+}
+
+.kg-def-lbl {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-light);
+  font-weight: 600;
+}
+
+.kg-def-val {
+  font-size: 13px;
+  color: var(--color-text);
+}
+
+.kg-hint {
+  margin-top: var(--space-md);
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--color-border-light);
+  color: var(--color-text-light);
+  font-size: 12px;
+}
+
+/* === Webshop-account-card status-rij + action-row === */
+
+.ac-status-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: var(--space-sm);
+  margin-bottom: var(--space-sm);
+  border-bottom: 1px solid var(--color-border-light);
+  font-size: 13px;
+}
+
+.ac-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-success);
+  flex-shrink: 0;
+}
+
+.ac-status-dot.is-inactive {
+  background: var(--color-warning);
+}
+
+.ac-status-label {
+  color: var(--color-text);
+}
+
+.ac-status-meta {
+  color: var(--color-text-light);
+  font-size: 12px;
+}
+
+.ac-action-row {
+  display: flex;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.ac-danger-action {
+  margin-left: auto;
+}
+
+/* === Mailhistorie filter-bar (Mail-tab) === */
+
+.mh-source-tag {
+  color: var(--color-text-light);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.mh-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--color-border-light);
+  flex-wrap: wrap;
+}
+
+.mh-filter-select {
+  padding: 6px 10px;
+  font-size: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.mh-filter-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--color-text-light);
+  cursor: pointer;
+  margin-left: var(--space-sm);
+}
+
+.mailhistory-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-sm) 14px;
+  font-size: 12px;
+  color: var(--color-text-light);
+  border-top: 1px solid var(--color-border-light);
+}
+
+.mailhistory-pagination > div {
+  display: flex;
+  gap: var(--space-xs);
+}
+
+.header-badge-archived {
+  font-size: var(--font-size-sm);
+  vertical-align: middle;
+  background: var(--color-text-light);
+  color: #fff;
+  padding: 2px 8px;
+  border-radius: 4px;
+  margin-left: var(--space-xs);
+}
+
+/* === 2. Klantgegevens === */
+
+.klantgegevens-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-md);
+}
+
+.klantgegevens-field-label {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-light);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  display: block;
+  margin-bottom: 2px;
+}
+
+.klantgegevens-field-value {
+  font-size: var(--font-size-md);
+  color: var(--color-text);
+}
+
+/* === 3. Adres-kaarten === */
+
+.address-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-md);
+  margin-top: var(--space-md);
+}
+
+.address-card {
+  background: var(--color-background-light);
+  border-radius: var(--radius-md);
+  padding: var(--space-md);
+  border: 1px solid var(--color-border-light);
+}
+
+.address-card-title {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  margin-bottom: var(--space-xs);
+  color: var(--color-text);
+}
+
+.address-card-line {
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+  line-height: 1.5;
+}
+
+.address-card-empty {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-light);
+  font-style: italic;
+}
+
+/* === 4. Recurring-modal (gedupliceerd uit order_detail.html context) === */
+
+.rec-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 1000;
+}
+
+.rec-modal-card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 24px;
+  max-width: 420px;
+  width: 100%;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+}
+
+.rec-modal-title {
+  font-size: 18px;
+  font-weight: 700;
+  margin: 0 0 16px;
+}
+
+.rec-modal-input {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border, #d1d5db);
+  border-radius: 6px;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+.rec-modal-hint {
+  color: var(--color-text-light);
+  font-size: 13px;
+  margin: 0 0 12px;
+  line-height: 1.5;
+}
+
+.rec-modal-preview {
+  color: var(--color-text);
+  font-size: 13px;
+  margin: 10px 0 0;
+}
+
+.rec-modal-error {
+  color: #b91c1c;
+  font-size: 13px;
+  margin: 8px 0 0;
+}
+
+.rec-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+/* === 5. Chip-filter (periode-keuze op orders-tabel) === */
+
+.date-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+/* Periodeknoppen: static/css/components/_segment.css (COMMIT_13). */
+
+/* === 6. Empty-state binnen orders-tabel === */
+
+.empty-state-inline {
+  text-align: center;
+  padding: 2rem;
+  color: var(--color-text-light);
+}
+
+.empty-state-inline .bo-btn {
+  margin-top: 8px;
+}
+
+/* === 7. Overrides-tabel skeleton (placeholder, definitieve styling COMMIT_4) === */
+
+.bo-overrides-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.bo-overrides-table th {
+  font: 600 11px var(--font-ui);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--color-text-light);
+  padding: 10px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--color-border-light);
+  white-space: nowrap;
+}
+
+.bo-overrides-table tbody tr {
+  border-bottom: 1px solid var(--color-border-light);
+  transition: background 120ms;
+}
+
+.bo-overrides-table tbody tr:last-child {
+  border-bottom: none;
+}
+
+.bo-overrides-table tbody tr:hover {
+  background: var(--color-hover-tint);
+}
+
+.bo-overrides-table td {
+  padding: 11px 14px;
+  vertical-align: middle;
+}
+
+/* Override-rij: zachte accent-tint en behoud op hover. */
+.bo-overrides-table tr.is-override td,
+.bo-overrides-table tr.is-override:hover td {
+  background: var(--color-accent-light-bg);
+}
+
+.bo-overrides-default,
+.bo-overrides-inherit {
+  color: var(--color-text-light);
+  font-style: italic;
+  font-size: 12px;
+}
+
+.bo-overrides-empty {
+  color: var(--color-text-light);
+}
+
+/* Uitleg-regel onder een label in de overrides/facturatie-tabel (bv. de
+   korting-velden): muted, klein, max-breedte zodat het niet de hele cel uitrekt. */
+.bo-overrides-help {
+  margin-top: 3px;
+  max-width: 280px;
+  color: var(--color-text-light);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+/* Read-only facturatie-signalen onder de facturatie-tabel op de klantkaart:
+   zelfde muted-stijl als de "Volgende factuurdatum"-regel; warning-variant rood. */
+.facturatie-signal {
+  margin-top: var(--space-md);
+  color: var(--color-text-light);
+  font-size: var(--font-size-sm);
+}
+
+.facturatie-signal--warning {
+  color: var(--color-error);
+}
+
+/* Facturatie-stand-chip op de klantkaart (vorm zoals .pf-new-until). Tint per
+   stand: neutral=handmatig (geen bolletje), concept=amber bolletje,
+   auto=groen bolletje. */
+.facturatie-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xs);
+  font: 400 11px var(--font-ui);
+  color: var(--color-text);
+}
+
+.facturatie-chip--neutral {
+  color: var(--color-text-light);
+}
+
+.facturatie-chip--concept::before,
+.facturatie-chip--auto::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.facturatie-chip--auto::before {
+  background: var(--color-success);
+}
+
+.facturatie-chip--concept::before {
+  background: var(--color-warning);
+}
+
+/* Inline-toggle-form in de facturatie-tabel (korting-toggles). */
+.facturatie-inline-form {
+  display: inline;
+}
+
+/* Lege-staat tekst (klant zonder webshop-account). */
+.facturatie-empty {
+  color: var(--color-text-light);
+}
+
+/* 3-standen facturatie-modal: radio-keuzekaarten met live uitleg. */
+.facturatie-mode-option {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: flex-start;
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  margin: var(--space-sm) 0;
+  cursor: pointer;
+}
+
+.facturatie-mode-option.is-selected {
+  border-color: var(--color-success);
+  background: var(--color-accent-light);
+}
+
+.facturatie-mode-option.is-disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.facturatie-mode-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.facturatie-mode-title {
+  font-weight: 600;
+}
+
+.facturatie-mode-help {
+  font-size: 12px;
+  color: var(--color-text-light);
+  line-height: 1.35;
+}
+
+.facturatie-mode-blocked {
+  font-size: 12px;
+  color: var(--color-error);
+}
+
+.facturatie-mode-tenant-note {
+  font-size: 12px;
+  color: var(--color-warning);
+  margin: var(--space-sm) 0 0;
+}
+
+.facturatie-mode-fields {
+  margin-top: var(--space-md);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--color-border);
+}
+
+.facturatie-mode-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin: var(--space-sm) 0;
+}
+
+.facturatie-mode-field-label {
+  font-weight: 600;
+  font-size: var(--font-size-sm);
+}
+
+.bo-overrides-actions {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.bo-overrides-actions .bo-btn-sm + form {
+  margin-left: 4px;
+}
+
+/* === 8. Override-edit modal ===
+ * De bo-modal-* frame-classes staan nu in de gedeelde static/css/backoffice/bo-modal.css
+ * (ook geladen door de settings-verlies-modal). customer_detail.html / customer_create.html
+ * laden dat stylesheet expliciet. Hier geen dubbele definitie meer. */
+
+/* === 9. Day-pills (reminder_days display) === */
+
+.day-pills {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.day-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--color-background-light);
+  color: var(--color-text-light);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.day-pill.is-on {
+  background: var(--color-button);
+  color: var(--color-text-button);
+  font-weight: 600;
+}
+
+/* === 10. Account-acties (knoppen-rij) === */
+
+.account-acties {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-top: var(--space-sm);
+}
+
+/* === 11. Mail-historie (legacy .bo-mailhistory-table + .mailhistory-toolbar
+   verhuisd naar .bo-overrides-table + .mh-filter-bar bovenin deze file). === */
+
+.mailhistory-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: var(--space-sm);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-light);
+}
+
+/* === Responsive: 1-koloms onder 768px === */
+
+@media (max-width: 768px) {
+  .hero-card {
+    grid-template-columns: 1fr;
+    position: static;  /* sticky-stack op desktop, op mobiel statisch om viewport-ruimte te besparen */
+  }
+
+  .stats-h2 {
+    flex-wrap: wrap;
+  }
+
+  .stat-h2 {
+    min-width: 50%;
+    border-right: none;
+    border-bottom: 1px solid var(--color-border-light);
+  }
+
+  .stat-h2:nth-last-child(-n + 2) {
+    border-bottom: none;
+  }
+
+  .tab-bar--sticky {
+    position: static;
+  }
+
+  .address-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .kg-2col {
+    grid-template-columns: 1fr;
+  }
+
+  .kg-row {
+    grid-template-columns: 90px 1fr;
+  }
+}
+
+/* === Nieuwe-klant-pagina (customer_create.html) hergebruikt deze stylesheet
+   voor de gedeelde kg-velden; onderstaande helpers zijn create-specifiek. === */
+.kg-error-banner {
+  background: var(--color-error-bg, #fef2f2);
+  border: 1px solid var(--color-error);
+  color: var(--color-error);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  margin-bottom: var(--space-md);
+  font-size: 13px;
+}
+
+/* "Bedoel je deze klant?" onder de velden bij een bestaand e-mailadres. */
+.kg-dup {
+  margin-top: var(--space-md);
+}
+
+.kg-dup-head {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.kg-dup-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: 10px 14px;
+  border: 1px solid var(--color-success);
+  border-radius: var(--radius-md);
+  background: var(--color-success-light-bg);
+}
+
+.kg-dup-card + .kg-dup-card {
+  margin-top: var(--space-xs);
+}
+
+.kg-dup-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.kg-note-block {
+  margin-top: var(--space-md);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--color-border-light);
+}
+
+.kg-note-block .kg-form-lbl {
+  display: block;
+  margin-bottom: 6px;
+}
+
+.kg-header-hint {
+  font-weight: 400;
+  color: var(--color-text-light);
+  font-size: 13px;
+}
+
+.kg-account-reveal {
+  margin-top: 10px;
+  padding-left: 22px;
+  border-left: 2px solid var(--color-border-light);
+}
+
+.kg-hint {
+  color: var(--color-text-light);
+  font-size: 13px;
+  margin: 0 0 10px;
+}
+
+/* Klantpagina: opmaak die eerst inline stond (gedempte melding in een kaart). */
+p.cd-tekst-licht { color: var(--color-text-light); }
+
+/* Klantpagina: opmaak die eerst inline stond (paginatietekst onder de bestellingen). */
+.cd-paginatie-tekst { margin: 0 1rem; color: var(--color-text-light); font-size: var(--font-size-sm) }
+
+/* Klant aanmaken: opmaak die eerst inline stond (betaaltermijn en knoppenrij). */
+div.cd-aanmaak-termijn { max-width: 320px; margin-top: 8px; }
+div.cd-aanmaak-invoer { display: flex; align-items: center; gap: 8px; }
+input.cd-aanmaak-dagen { max-width: 90px; }
+span.cd-aanmaak-eenheid { margin: 0; }
+div.cd-aanmaak-acties { margin-top: 0; padding-top: 0; border-top: none; }

@@ -1,0 +1,66 @@
+{% load i18n %}
+{% comment %}
+Alleen recepten in het mandje (fulfilment digital, docs/features/digitale-download.md):
+geen bezorgen of ophalen, alleen je gegevens. Zelfde velden en validatie als bij afhalen.
+{% endcomment %}
+<template x-if="fulfilmentType === 'digital'">
+    <div>
+        <h2 class="checkout-step checkout-step--first">
+            <span class="checkout-step-num" aria-hidden="true">1</span>
+            {% translate "Jouw gegevens" %}
+        </h2>
+        <div class="section checkout-scroll-section" id="gegevens-section">
+            <p class="section-label">{% translate "Je recepten komen per mail naar dit adres." %}</p>
+            <div class="field" :class="{ 'has-error': fieldError('customerName') }">
+                <label class="field-label">{% translate "Naam *" %}</label>
+                <div class="field-wrap">
+                    <input type="text"
+                           class="field-input"
+                           :class="{ 'valid': fieldValid('customerName'), 'invalid': fieldError('customerName') }"
+                           autocomplete="name"
+                           x-model="customerName"
+                           @blur="touched.customerName = true; validateField('customerName')"
+                           @input="if (touched.customerName) validateField('customerName')">
+                    <span class="field-check" x-show="fieldValid('customerName')">✓</span>
+                </div>
+                <p class="field-error"
+                   :class="{ 'show': fieldError('customerName') }"
+                   x-text="fieldError('customerName')"></p>
+            </div>
+            <div class="field" :class="{ 'has-error': fieldError('customerPhone') }">
+                <label class="field-label">{% translate "Telefoonnummer *" %}</label>
+                <div class="field-wrap">
+                    <input type="tel"
+                           class="field-input"
+                           :class="{ 'valid': fieldValid('customerPhone'), 'invalid': fieldError('customerPhone') }"
+                           autocomplete="tel"
+                           inputmode="tel"
+                           x-model="customerPhone"
+                           @blur="touched.customerPhone = true; validateField('customerPhone')"
+                           @input="if (touched.customerPhone) validateField('customerPhone')">
+                    <span class="field-check" x-show="fieldValid('customerPhone')">✓</span>
+                </div>
+                <p class="field-error"
+                   :class="{ 'show': fieldError('customerPhone') }"
+                   x-text="fieldError('customerPhone')"></p>
+            </div>
+            <div class="field" :class="{ 'has-error': fieldError('customerEmail') }">
+                <label class="field-label">{% translate "E-mailadres *" %}</label>
+                <div class="field-wrap">
+                    <input type="email"
+                           class="field-input"
+                           :class="{ 'valid': fieldValid('customerEmail'), 'invalid': fieldError('customerEmail') }"
+                           autocomplete="email"
+                           inputmode="email"
+                           x-model="customerEmail"
+                           @blur="touched.customerEmail = true; validateField('customerEmail')"
+                           @input="if (touched.customerEmail) validateField('customerEmail')">
+                    <span class="field-check" x-show="fieldValid('customerEmail')">✓</span>
+                </div>
+                <p class="field-error"
+                   :class="{ 'show': fieldError('customerEmail') }"
+                   x-text="fieldError('customerEmail')"></p>
+            </div>
+        </div>
+    </div>
+</template>

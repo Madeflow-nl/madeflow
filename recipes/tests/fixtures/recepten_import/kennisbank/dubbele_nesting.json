@@ -1,0 +1,49 @@
+{
+  "recipes": [
+    {
+      "name": "Walnotenbrood",
+      "total_pct": null,
+      "confidence": "hoog",
+      "source_cells": null,
+      "ingredients": [
+        {"ingredient_name": "Tarwebloem", "percentage": null, "amount_grams": 800, "unit": "g", "is_flour": true, "role": "flour", "source_text": "Tarwebloem 800g", "confidence": "hoog"},
+        {"ingredient_name": "Water", "percentage": null, "amount_grams": 520, "unit": "g", "is_flour": false, "role": "liquid", "source_text": "Water 520g", "confidence": "hoog"},
+        {"ingredient_name": "Zout", "percentage": null, "amount_grams": 18, "unit": "g", "is_flour": false, "role": "salt", "source_text": "Zout 18g", "confidence": "hoog"},
+        {"ingredient_name": "Walnoten", "percentage": null, "amount_grams": 200, "unit": "g", "is_flour": false, "role": "inclusion", "source_text": "Walnoten 200g", "confidence": "hoog"}
+      ],
+      "components": [{"child_name": "Levain", "role": "voorbereiding"}],
+      "preparation_steps": [],
+      "sanity": null
+    }
+  ],
+  "components": [
+    {
+      "name": "Levain",
+      "total_pct": null,
+      "confidence": "hoog",
+      "source_cells": null,
+      "role": "voorbereiding",
+      "ingredients": [
+        {"ingredient_name": "Tarwebloem", "percentage": null, "amount_grams": 200, "unit": "g", "is_flour": true, "role": "flour", "source_text": "Tarwebloem 200g", "confidence": "hoog"},
+        {"ingredient_name": "Water", "percentage": null, "amount_grams": 200, "unit": "g", "is_flour": false, "role": "liquid", "source_text": "Water 200g", "confidence": "hoog"}
+      ],
+      "components": [{"child_name": "Moederdesem", "role": "voorbereiding"}],
+      "preparation_steps": [],
+      "sanity": null
+    },
+    {
+      "name": "Moederdesem",
+      "total_pct": null,
+      "confidence": "hoog",
+      "source_cells": null,
+      "role": "voorbereiding",
+      "ingredients": [
+        {"ingredient_name": "Roggemeel", "percentage": null, "amount_grams": 50, "unit": "g", "is_flour": true, "role": "flour", "source_text": "Roggemeel 50g", "confidence": "hoog"},
+        {"ingredient_name": "Water", "percentage": null, "amount_grams": 50, "unit": "g", "is_flour": false, "role": "liquid", "source_text": "Water 50g", "confidence": "hoog"}
+      ],
+      "components": [],
+      "preparation_steps": [],
+      "sanity": null
+    }
+  ]
+}

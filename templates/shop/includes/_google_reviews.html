@@ -1,0 +1,30 @@
+{% comment %}
+Google Reviews section for homepage.
+Shows reviews fetched from Google Places API.
+
+Required context:
+- reviews: list of review dicts with stars_display, name, initials, text, relative_time
+{% endcomment %}
+{% load i18n %}
+{% if reviews %}
+    <section class="home-reviews-section" id="reviews">
+        <div class="home-section-wrap">
+            <div class="home-section-header">
+                <h2 class="home-section-title">{% translate "Wat onze klanten zeggen" %}</h2>
+                <div class="home-section-line"></div>
+            </div>
+            <div class="home-reviews-row">
+                {% for review in reviews %}
+                    <div class="card home-review-card">
+                        <div class="home-review-stars">{{ review.stars_display }}</div>
+                        <p class="home-review-text">"{{ review.text }}"</p>
+                        <div class="home-review-author">
+                            <div class="home-review-name">{{ review.name }}</div>
+                            {% if review.relative_time %}<div class="home-review-date">{{ review.relative_time }}</div>{% endif %}
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+{% endif %}

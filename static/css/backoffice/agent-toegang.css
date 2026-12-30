@@ -1,0 +1,158 @@
+/* Kaart "Agent-toegang (MCP)" op de tab Koppelingen (docs/features/agent-ingang.md, ADR-0018).
+ *
+ * Visueel anker: docs/plans/PLAN_AGENT_INGANG_MCP_MOCKUP.html. Alleen .agt-*, kaart-scoped;
+ * kaart, badges, knoppen, toggle, formulier en modal komen uit de bestaande componenten.
+ * Alleen design-tokens, geen hex, geen !important, geen inline style.
+ */
+.agt-text { margin-bottom: var(--space-md); font-size: 0.9375rem; }
+.agt-list { list-style: none; margin: var(--space-md) 0 0; padding: 0; }
+.agt-list--inactief { margin-top: 0; }
+.agt-key {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: var(--space-sm) var(--space-md);
+    align-items: center;
+    padding: var(--space-md) 0;
+    border-top: 1px solid var(--color-border-light);
+}
+.agt-key__name { font-weight: 600; font-size: 0.9375rem; }
+.agt-key__prefix {
+    font-family: var(--font-mono, "SF Mono", Menlo, Consolas, monospace);
+    font-size: 0.8125rem;
+    color: var(--color-text-light);
+    margin-left: var(--space-sm);
+}
+.agt-key__rights { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin: 6px 0; }
+.agt-key__meta { font-size: 0.8125rem; color: var(--color-text-light); }
+.agt-key__meta strong { font-weight: 600; color: var(--color-warning-text); }
+.agt-key.is-inactive { color: var(--color-text-light); }
+.agt-key.is-inactive .agt-key__name { font-weight: 500; text-decoration: line-through; }
+.agt-key.is-inactive .badge { background: var(--color-background-dark); color: var(--color-text-light); }
+.agt-subhead {
+    font: 600 11px var(--font-ui);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--color-text-light);
+    margin-top: var(--space-lg);
+    padding-bottom: var(--space-xs);
+}
+.agt-listhead { display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm); flex-wrap: wrap; }
+.agt-listhead .form-label { margin: 0; }
+.agt-empty {
+    text-align: center;
+    padding: var(--space-lg) var(--space-md);
+    border: 1px dashed var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-background);
+}
+.agt-empty p { margin-bottom: var(--space-md); color: var(--color-text-light); font-size: 0.9375rem; }
+.agt-form {
+    margin-top: var(--space-md);
+    padding: 20px;
+    background: var(--color-background);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-md);
+}
+.agt-form fieldset { border: 0; padding: 0; margin: 0 0 var(--space-md); }
+.agt-form__title { font: 600 15px var(--font-heading); color: var(--color-text-accent); margin-bottom: var(--space-md); }
+.agt-right { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; min-height: 44px; cursor: pointer; }
+.agt-right + .agt-right { border-top: 1px solid var(--color-border-light); }
+.agt-right .form-checkbox { margin-top: 2px; }
+.agt-right__title { display: block; font-size: 0.9375rem; font-weight: 500; }
+.agt-right__text { display: block; font-size: 0.8125rem; color: var(--color-text-light); }
+.agt-right.is-disabled { cursor: not-allowed; opacity: 0.55; }
+.agt-owner { display: inline-block; margin-top: 4px; font-size: 0.75rem; font-weight: 600; color: var(--color-warning-text); }
+.agt-expiry { max-width: 320px; }
+.agt-expiry .connected-btn-group__btn { min-height: 44px; font-size: 14px; }
+.agt-expiry .connected-btn-group__btn:disabled { cursor: not-allowed; opacity: 0.55; }
+.agt-code { max-width: 160px; }
+.agt-secret {
+    padding: 20px;
+    margin-bottom: var(--space-md);
+    background: var(--color-warning-bg);
+    border: 1px solid var(--color-warning);
+    border-radius: var(--radius-md);
+    color: var(--color-text);
+}
+.agt-secret__title { font-weight: 700; margin-bottom: var(--space-sm); }
+.agt-secret__code {
+    display: block;
+    font-family: var(--font-mono, "SF Mono", Menlo, Consolas, monospace);
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    letter-spacing: 0.5px;
+    word-break: break-all;
+    padding: 12px 14px;
+    margin: var(--space-sm) 0;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    user-select: all;
+}
+.agt-secret__warn { font-weight: 600; color: var(--color-warning-text); margin: var(--space-sm) 0; font-size: 0.9375rem; }
+.agt-secret__row { display: flex; gap: var(--space-sm); flex-wrap: wrap; align-items: center; }
+.agt-copied { font-size: 0.875rem; color: var(--color-success); font-weight: 600; }
+.agt-foot { margin-top: var(--space-md); padding-top: var(--space-md); border-top: 1px solid var(--color-border-light); }
+.agt-foot .form-hint { margin-top: 0; }
+.agt-toggle-row { margin-bottom: var(--space-md); }
+
+@media (max-width: 640px) {
+    .agt-key { grid-template-columns: 1fr; }
+    .agt-key .bo-btn { width: 100%; }
+    .agt-key__prefix { display: block; margin-left: 0; }
+    .agt-form { padding: var(--space-md); }
+    .agt-expiry { max-width: none; }
+    .agt-expiry .connected-btn-group__btn { min-width: 0; padding-inline: var(--space-xs); }
+    .agt-form .form-actions { flex-wrap: wrap; gap: var(--space-sm); }
+    .agt-form .form-actions .bo-btn,
+    .agt-secret__row .bo-btn { flex: 1 1 auto; }
+}
+
+/* "Wat deden de AI-assistenten" (_agent_log.html): filterrij en logregels. */
+.agt-foot__log { margin-bottom: var(--space-sm); }
+.agt-logfilter {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: var(--space-sm) var(--space-md);
+    align-items: end;
+    margin-bottom: var(--space-md);
+}
+.agt-logfilter .form-group { margin: 0; }
+.agt-logfilter__knoppen { grid-column: 1 / -1; display: flex; gap: var(--space-sm); flex-wrap: wrap; }
+.agt-log { list-style: none; margin: 0; padding: 0; }
+.agt-log__rij { padding: 12px 0; border-top: 1px solid var(--color-border-light); }
+.agt-log__kop { display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm); }
+.agt-log__actie { font-weight: 600; font-size: 0.9375rem; }
+.agt-log__meta { font-size: 0.8125rem; color: var(--color-text-light); margin-top: 2px; overflow-wrap: anywhere; }
+.agt-log__bestellingen { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-sm); margin-top: 4px; font-size: 0.875rem; }
+
+/* Logboek van de brede sleutel (ADR-0019; mockup PLAN_AGENT_BREDE_SLEUTEL_MOCKUP.html) */
+.agl-kop { font: 600 14px var(--font-heading); color: var(--color-text-accent); margin: var(--space-lg) 0 var(--space-sm); }
+.agl-keten { display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px; border-radius: var(--radius-md); margin-bottom: var(--space-md); font-size: 14px; }
+.agl-keten__icoon { font-size: 18px; line-height: 1.2; }
+.agl-keten--goed { background: var(--color-accent-light); color: var(--color-text-accent); }
+.agl-keten--kapot { background: var(--color-error-light-bg); color: var(--color-text); border: 1px solid var(--color-error); }
+.agl-keten__tekst { flex: 1; }
+.agl-keten__tekst small { display: block; opacity: 0.8; }
+.agl-dag { font: 600 13px var(--font-ui); color: var(--color-text-light); text-transform: uppercase; letter-spacing: 0.5px; margin: 20px 0 8px; }
+.agl-rij { background: var(--color-surface); border: 1px solid var(--color-border-light); border-radius: var(--radius-md); padding: 12px 14px; margin-bottom: 8px; display: grid; grid-template-columns: 52px 1fr auto; gap: 4px 12px; align-items: start; }
+.agl-rij__tijd { font-variant-numeric: tabular-nums; color: var(--color-text-light); font-size: 13px; padding-top: 2px; }
+.agl-rij__zin { font-size: 15px; }
+.agl-rij__meta { grid-column: 2; font-size: 12px; color: var(--color-text-light); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.agl-rij__actie { grid-row: 1 / span 2; grid-column: 3; align-self: center; }
+.agl-rij--teruggezet { opacity: 0.6; }
+.agl-rij--teruggezet .agl-rij__zin { text-decoration: line-through; }
+.agl-wijz { grid-column: 2 / span 2; margin: 6px 0 0; padding: 6px 0 0; list-style: none; font-size: 13px; border-top: 1px dashed var(--color-border-light); }
+.agl-oud { color: var(--color-error); text-decoration: line-through; }
+.agl-nieuw { color: var(--color-text-accent); font-weight: 600; }
+.agl-meer { color: var(--color-accent); cursor: pointer; min-height: 32px; }
+.agl-leeg { text-align: center; color: var(--color-text-light); padding: var(--space-xl) 0; }
+.agl-slot { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: var(--radius-pill); }
+.agl-slot--open { background: var(--color-accent-light); color: var(--color-text-accent); }
+.agl-slot--dicht { background: var(--color-background-dark); color: var(--color-text-light); }
+.agl-slot--pauze { background: var(--color-error-light-bg); color: var(--color-text); }
+@media (max-width: 480px) {
+    .agl-rij { grid-template-columns: 44px 1fr; }
+    .agl-rij__actie { grid-row: auto; grid-column: 2; justify-self: start; margin-top: 6px; }
+    .agl-wijz { grid-column: 1 / span 2; }
+}

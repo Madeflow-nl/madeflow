@@ -1,0 +1,59 @@
+{% comment %}
+Statusbanner bovenin de mail. Het icoon volgt de bannerkleur: succes = vinkje,
+warning = stip, danger = kruis (dezelfde schuine vierkantjes als op de
+bevestigingspagina, als PNG omdat mailclients geen SVG tonen). Zonder icoon-URL
+(geen shop-domein, platform-mails) valt hij terug op een tekstteken.
+{% endcomment %}
+<tr>
+    <td style="background-color: {{ bg_light }};
+               padding: 16px 32px 0 32px"
+        class="mobile-padding">
+        <div style="border: 1px solid {{ banner_color }};
+                    border-radius: 8px;
+                    background-color: {{ banner_tint }};
+                    padding: 12px 20px;
+                    font-family: {{ font_body }};
+                    font-size: 14px;
+                    font-weight: 700;
+                    color: {{ banner_color }}">
+            {% if banner_color == danger and status_icon_danger_url %}
+                <img src="{{ status_icon_danger_url }}"
+                     width="36"
+                     height="36"
+                     alt=""
+                     style="width: 36px;
+                            height: 36px;
+                            vertical-align: middle;
+                            margin: -8px 6px -8px -6px;
+                            border: 0">
+            {% elif banner_color == warning and status_icon_warning_url %}
+                <img src="{{ status_icon_warning_url }}"
+                     width="36"
+                     height="36"
+                     alt=""
+                     style="width: 36px;
+                            height: 36px;
+                            vertical-align: middle;
+                            margin: -8px 6px -8px -6px;
+                            border: 0">
+            {% elif banner_color != danger and banner_color != warning and status_icon_success_url %}
+                <img src="{{ status_icon_success_url }}"
+                     width="36"
+                     height="36"
+                     alt=""
+                     style="width: 36px;
+                            height: 36px;
+                            vertical-align: middle;
+                            margin: -8px 6px -8px -6px;
+                            border: 0">
+            {% elif banner_color == danger %}
+                &#10007;
+            {% elif banner_color == warning %}
+                &#9679;
+            {% else %}
+                &#10003;
+            {% endif %}
+            {{ banner_text }}
+        </div>
+    </td>
+</tr>

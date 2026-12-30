@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+{% load i18n navigatie_tags %}
+{% block title_prefix %}
+    {% translate "Integriteitscheck" %} -
+{% endblock %}
+{% block header_title %}
+    {% translate "Integriteitscheck" %}
+{% endblock %}
+{% block content %}
+    <div class="page-container" x-data="integrityPage" x-cloak>
+        {% csrf_token %}
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">{% translate "Integriteitscheck" %}</h1>
+                {% if last_run %}
+                    <span class="header-count">
+                        {% blocktranslate with datum=last_run.checked_at|date:"j M Y H:i" %}Laatste check: {{ datum }}{% endblocktranslate %}
+                        {% if last_clean %}
+                            · {% blocktranslate with datum=last_clean.checked_at|date:"j M Y H:i" %}Laatste schone check: {{ datum }}{% endblocktranslate %}
+                        {% endif %}
+                    </span>
+                {% endif %}
+            </div>
+            <div>
+                <a href="{% url 'orders:reports' %}" class="bo-btn bo-btn-secondary">{% translate "Rapportage" %}</a>
+                <button type="button"
+                        class="bo-btn bo-btn-primary"
+                        @click="startCheck()"
+                        :disabled="running"
+                        style="margin-left:8px">
+                    <span x-show="!running">{% translate "Check nu draaien" %}</span>
+                    <span x-show="running">{% translate "Bezig..." %}</span>
+                </button>
+            </div>
+        </div>
+        {% subnav "rapportage" %}
+        {% if total > 0 %}
+            <div class="stat-grid">
+                <div class="cb-tile">
+                    <span class="cb-tile__label">{% translate "OK" %}</span>
+                    <span class="cb-tile__value" style="color:var(--color-success)">{{ ok_count }}</span>
+                </div>
+                <div class="cb-tile">
+                    <span class="cb-tile__label">{% translate "Waarschuwing" %}</span>
+                    <span class="cb-tile__value" style="color:var(--color-warning)">{{ warn_count }}</span>
+                </div>
+                <div class="cb-tile">
+                    <span class="cb-tile__label">{% translate "Fout" %}</span>
+                    <span class="cb-tile__value" style="color:var(--color-error)">{{ fail_count }}</span>
+                </div>
+                <div class="cb-tile">
+                    <span class="cb-tile__label">{% translate "Score" %}</span>
+                    <span class="cb-tile__value">{{ score }}%</span>
+                </div>
+            </div>
+            <div class="table-wrap" style="margin-top:24px">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th scope="col" class="ri-th-status">{% translate "Status" %}</th>
+                            <th scope="col">{% translate "Check" %}</th>
+                            <th scope="col">{% translate "Beschrijving" %}</th>
+                            <th scope="col" class="ri-th-details">{% translate "Details" %}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for check in checks %}
+                            <tr style="{% if check.status == "fail" %}background:rgba(var(--color-error-rgb, 220,53,69),0.05){% elif check.status == "warn" %}background:rgba(var(--color-warning-rgb, 255,193,7),0.05){% endif %}">
+                                <td>
+                                    {% if check.status == "ok" %}
+                                        <span class="badge--success">{% translate "OK" %}</span>
+                                    {% elif check.status == "fail" %}
+                                        <span class="badge--danger">{% translate "FOUT" context "integriteitsbadge" %}</span>
+                                    {% elif check.status == "warn" %}
+                                        <span class="badge--warning">{% translate "WARN" context "integriteitsbadge" %}</span>
+                                    {% elif check.status == "info" %}
+                                        <span class="badge--info">{% translate "INFO" context "integriteitsbadge" %}</span>
+                                    {% endif %}
+                                </td>
+                                {# info = bekend/geen actie: hele rij gedempt, getal niet alarmerend #}
+                                <td {% if check.status == "info" %}class="text-muted"{% endif %}>{{ check.label }}</td>
+                                <td {% if check.status == "info" %}class="text-muted"{% endif %}>{{ check.message }}</td>
+                                <td {% if check.status == "info" %}class="text-right text-muted"{% else %}class="text-right"{% endif %}>
+                                    {{ check.detail_count }}
+                                </td>
+                            </tr>
+                            {% if check.status in "fail,warn" and check.details_json %}
+                                <tr>
+                                    <td></td>
+                                    <td colspan="3"
+                                        style="padding-top:0;
+                                               font-size:12px;
+                                               color:var(--color-text-light)">
+                                        {% for detail in check.details_json|slice:":5" %}<div>{{ detail }}</div>{% endfor %}
+                                        {% if check.details_json|length > 5 %}
+                                            <div>
+                                                {% blocktranslate with aantal=check.details_json|length|add:"-5" %}... en {{ aantal }} meer{% endblocktranslate %}
+                                            </div>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if history %}
+                <div style="margin-top:32px">
+                    <h2 class="ri-h2">{% translate "Historie" %}</h2>
+                    <div style="display:flex;gap:3px;align-items:flex-end;height:40px">
+                        {% for run in history reversed %}
+                            <div style="width:12px;
+                                        height:{{ run.score|default:2 }}%;
+                                        min-height:3px;
+                                        border-radius:2px;
+                                        {% if run.fail_count %}background:var(--color-error){% elif run.warn_count %}background:var(--color-warning){% else %}background:var(--color-success){% endif %}"
+                                 title="{{ run.started_at|date:'j M H:i' }} — {{ run.score }}%"></div>
+                        {% endfor %}
+                    </div>
+                    <table class="table" style="margin-top:12px;font-size:13px">
+                        <thead>
+                            <tr>
+                                <th scope="col">{% translate "Datum" %}</th>
+                                <th scope="col" class="ri-th-right">{% translate "Score" %}</th>
+                                <th scope="col" class="ri-th-right">{% translate "OK" %}</th>
+                                <th scope="col" class="ri-th-right">{% translate "Warn" context "integriteitskolom" %}</th>
+                                <th scope="col" class="ri-th-right">{% translate "Fail" context "integriteitskolom" %}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for run in history %}
+                                <tr>
+                                    <td>{{ run.started_at|date:"j M Y H:i" }}</td>
+                                    <td style="text-align:right">{{ run.score }}%</td>
+                                    <td style="text-align:right">{{ run.ok_count }}</td>
+                                    <td style="text-align:right">{{ run.warn_count }}</td>
+                                    <td style="text-align:right">{{ run.fail_count }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        {% else %}
+            <div class="empty-state" style="margin-top:48px;text-align:center">
+                <p class="ri-leeg">{% translate "Nog geen integriteitscheck uitgevoerd." %}</p>
+                <button type="button"
+                        class="bo-btn bo-btn-primary"
+                        @click="startCheck()"
+                        :disabled="running"
+                        style="margin-top:16px">
+                    <span x-show="!running">{% translate "Check nu draaien" %}</span>
+                    <span x-show="running">{% translate "Bezig..." %}</span>
+                </button>
+            </div>
+        {% endif %}
+        <p x-show="timedOut" class="ri-timeout">{% translate "Check duurt langer dan verwacht — herlaad de pagina." %}</p>
+    </div>
+    <script>
+    document.addEventListener('alpine:init', function () {
+        Alpine.data('integrityPage', function () {
+            return {
+                running: false,
+                polls: 0,
+                maxPolls: 30,
+                timedOut: false,
+                pageLoadedAt: new Date().toISOString(),
+
+                startCheck: function () {
+                    this.running = true;
+                    this.polls = 0;
+                    this.timedOut = false;
+                    var csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+                    fetch('{% url "orders:reports_integrity_run" %}', {
+                        method: 'POST',
+                        headers: {'X-CSRFToken': csrfToken},
+                        credentials: 'same-origin'
+                    });
+                    this.poll();
+                },
+
+                poll: function () {
+                    var self = this;
+                    if (self.polls >= self.maxPolls) {
+                        self.running = false;
+                        self.timedOut = true;
+                        return;
+                    }
+                    self.polls++;
+                    setTimeout(function () {
+                        fetch('{% url "orders:reports_integrity_status" %}?since=' + self.pageLoadedAt)
+                            .then(function (r) { return r.json(); })
+                            .then(function (data) {
+                                if (data.finished) {
+                                    window.location.reload();
+                                } else {
+                                    self.poll();
+                                }
+                            });
+                    }, 2000);
+                }
+            };
+        });
+    });
+    </script>
+{% endblock %}

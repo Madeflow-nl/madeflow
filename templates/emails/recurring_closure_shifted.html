@@ -1,0 +1,76 @@
+{% extends "emails/base_email.html" %}
+{% load i18n mail_taal %}
+{# Vaste bestelling schuift op door sluiting, in de mailtaal (78T003); context: voornaam, bakkerij_naam, is_bezorging, closed_date_display, new_date_display, closure_message, vervallen_zin, manage_url. #}
+{% block preheader %}{{ preheader }}{% endblock %}
+{% block status_banner %}
+    {% mailtaal %}
+        {% translate "Je vaste bestelling schuift op" as t_schuift %}
+    {% endmailtaal %}
+    {% include "emails/components/_status_banner.html" with banner_text=t_schuift banner_color=warning banner_tint=warning_tint %}
+{% endblock %}
+{% block content %}
+    {% mailtaal %}
+        {% blocktranslate asvar t_hoi with naam=voornaam %}Hoi {{ naam }},{% endblocktranslate %}
+    {% endmailtaal %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">{{ t_hoi }}</h2>
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">
+        {% mailtaal %}
+            {% if is_bezorging %}
+                {% blocktranslate trimmed with bakkerij=bakkerij_naam gesloten=closed_date_display datum=new_date_display %}
+                    {{ bakkerij }} is gesloten op {{ gesloten }}, de dag waarop jouw vaste bestelling bezorgd zou worden. Die bestelling schuift daarom op naar <strong>{{ datum }}</strong>.
+                {% endblocktranslate %}
+            {% else %}
+                {% blocktranslate trimmed with bakkerij=bakkerij_naam gesloten=closed_date_display datum=new_date_display %}
+                    {{ bakkerij }} is gesloten op {{ gesloten }}, de dag waarop jouw vaste bestelling zou klaarstaan. Die bestelling schuift daarom op naar <strong>{{ datum }}</strong>.
+                {% endblocktranslate %}
+            {% endif %}
+        {% endmailtaal %}
+    </p>
+    <div style="margin: 0 0 24px 0;
+                padding: 12px 16px;
+                border-left: 3px solid {{ warning }};
+                background: {{ warning_tint }};
+                font-family: {{ font_body }};
+                font-size: 14px;
+                line-height: 1.6;
+                color: {{ text }}">{{ closure_message|linebreaks }}</div>
+    <p style="margin: 0;
+              font-family: {{ font_body }};
+              font-size: 13px;
+              line-height: 1.6;
+              color: {{ text_light }}">
+        {% mailtaal %}
+            {% if is_bezorging %}
+                {% translate "Je hoeft niets te doen: op de nieuwe datum bezorgen we gewoon. Komt die datum je niet uit, dan kun je je vaste bestelling zelf aanpassen." %}
+            {% else %}
+                {% translate "Je hoeft niets te doen: op de nieuwe datum staat je bestelling gewoon klaar. Komt die datum je niet uit, dan kun je je vaste bestelling zelf aanpassen." %}
+            {% endif %}
+        {% endmailtaal %}
+    </p>
+    {% if vervallen_zin %}
+        <p style="margin: 16px 0 0 0;
+                  font-family: {{ font_body }};
+                  font-size: 14px;
+                  line-height: 1.6;
+                  color: {{ text }}">{{ vervallen_zin }}</p>
+    {% endif %}
+{% endblock %}
+{% block cta %}
+    {% if manage_url %}
+        {% mailtaal %}
+            {% translate "Je vaste bestelling beheren" as t_beheren %}
+        {% endmailtaal %}
+        {% include "emails/components/_cta_button.html" with cta_url=manage_url cta_text=t_beheren %}
+    {% endif %}
+{% endblock %}
+{% block extra_content %}
+    {% include "emails/components/_contact_block.html" %}
+{% endblock %}

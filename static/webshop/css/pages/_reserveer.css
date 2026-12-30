@@ -1,0 +1,79 @@
+/* ============================================================
+   RESERVEER DIRECT (frames B, C en D van de mockup)
+   Bouwt voort op .status-page uit _status.css. Alleen tokens.
+   ============================================================ */
+.rsv { text-align: left; }
+.rsv .status-title,
+.rsv .status-subtitle { text-align: left; }
+.rsv .status-icon { margin-left: 0; }
+.rsv-samenvatting {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0 0 20px;
+    padding: 14px;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-lg, var(--radius));
+    background: var(--color-surface, var(--color-background-light));
+}
+.rsv-regel {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 0.95rem;
+}
+.rsv-regel strong { font-family: var(--font-ui, inherit); }
+.rsv-wanneer {
+    margin: 0 0 16px;
+    padding: 10px 14px;
+    border-left: 4px solid var(--color-button);
+    border-radius: var(--radius-md);
+    background: var(--color-surface, var(--color-background-light));
+    color: var(--color-text);
+    font: 600 1rem var(--font-ui, inherit);
+}
+.rsv-samenvatting .rsv-wanneer { margin: 4px 0 0; }
+.rsv-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+.rsv-veld {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font: 600 0.88rem var(--font-ui, inherit);
+}
+.rsv-veld input {
+    min-height: 48px;
+    padding: 0 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface, var(--color-background-light));
+    color: var(--color-text);
+    font: 400 1rem var(--font-body, inherit);
+}
+.rsv-veld input:focus-visible {
+    outline: 2px solid var(--color-button);
+    outline-offset: 1px;
+}
+.rsv-veldfout,
+.rsv-fout {
+    color: var(--color-danger-dark, var(--color-error));
+    font: 500 0.82rem var(--font-ui, inherit);
+}
+.rsv-uitleg {
+    margin: 0;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    color: var(--color-text-light);
+}
+.rsv-midden { text-align: center; }
+.rsv-betaal { width: 100%; min-height: 52px; }
+.rsv-honing {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}

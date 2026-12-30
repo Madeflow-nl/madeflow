@@ -1,0 +1,10 @@
+{% extends "settings/wizard/step_choices.html" %}
+{% load i18n %}
+{% block step_title %}
+    {% translate "Vanaf welke maand boekt MadeFlow?" %}
+{% endblock %}
+{% block step_lead %}
+    <p class="sw-lead">
+        {% translate "Wat vóór deze maand valt, boekt MadeFlow niet. Zo staat niets dubbel als je eerdere omzet al in je pakket staat." %}
+    </p>
+{% endblock %}

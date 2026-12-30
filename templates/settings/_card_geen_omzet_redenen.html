@@ -1,0 +1,62 @@
+{# Kaart "Redenen voor geen omzet" (docs/features/afrekenkeuze-bij-afronden.md); tab Facturatie. #}
+{# Context: no_revenue_reasons (alle redenen van de bakkerij, ook de uitgezette). #}
+{% load i18n %}
+<div class="settings-form" id="geen-omzet-redenen">
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Redenen voor geen omzet" %}</h2>
+        </div>
+        <div class="card-body">
+            <p class="form-hint">
+                {% translate "Deze redenen kies je bij het afronden van een bestelling die geen omzet is. Een uitgezette reden is niet meer te kiezen; bestellingen die hem al hadden, houden hem." %}
+            </p>
+            {% for reason in no_revenue_reasons %}
+                <form method="post"
+                      action="{% url 'orders:no_revenue_reason_save' %}"
+                      class="geen-omzet-reden">
+                    {% csrf_token %}
+                    <input type="hidden" name="reason" value="{{ reason.pk }}">
+                    <input type="text"
+                           name="name"
+                           value="{{ reason.name }}"
+                           class="form-input"
+                           maxlength="80"
+                           aria-label="{% translate "Naam van de reden" %}"
+                           {% if not reason.is_active %}disabled{% endif %}>
+                    {% if reason.is_active %}
+                        <button type="submit"
+                                name="action"
+                                value="save"
+                                class="bo-btn bo-btn-secondary bo-btn-sm">{% translate "Opslaan" %}</button>
+                        <button type="submit"
+                                name="action"
+                                value="toggle"
+                                class="bo-btn bo-btn-secondary bo-btn-sm">{% translate "Uitzetten" %}</button>
+                    {% else %}
+                        <span class="badge badge--neutral">{% translate "Uitgezet" %}</span>
+                        <button type="submit"
+                                name="action"
+                                value="toggle"
+                                class="bo-btn bo-btn-secondary bo-btn-sm">{% translate "Aanzetten" %}</button>
+                    {% endif %}
+                </form>
+            {% endfor %}
+            <form method="post"
+                  action="{% url 'orders:no_revenue_reason_save' %}"
+                  class="geen-omzet-reden">
+                {% csrf_token %}
+                <input type="text"
+                       name="name"
+                       class="form-input"
+                       maxlength="80"
+                       placeholder="{% translate "Nieuwe reden" %}"
+                       aria-label="{% translate "Nieuwe reden" %}"
+                       required>
+                <button type="submit"
+                        name="action"
+                        value="save"
+                        class="bo-btn bo-btn-primary bo-btn-sm">{% translate "Toevoegen" %}</button>
+            </form>
+        </div>
+    </div>
+</div>

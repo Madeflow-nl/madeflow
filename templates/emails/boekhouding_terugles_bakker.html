@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+{% comment %}
+Melding aan de bakker: wat het teruglezen uit het boekhoudpakket vannacht nieuw vond (COMMIT_14c,
+keuze eigenaar 26 nov). Opmaak als recurring_start_mislukt_bakker.html. Context:
+notifications/context/boekhouding_terugles.py. Mockup: docs/plans/archive/PLAN_EXACT_KOPPELING_MOCKUP_MELDINGEN.html.
+{% endcomment %}
+<html lang="nl">
+    <head>
+        <meta charset="utf-8">
+        <title>{{ subject }}</title>
+    </head>
+    <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+                 color: #1a1a1a;
+                 background: #fbf9f4;
+                 margin: 0;
+                 padding: 24px">
+        <table role="presentation"
+               cellpadding="0"
+               cellspacing="0"
+               border="0"
+               style="max-width: 600px;
+                      margin: 0 auto;
+                      background: white;
+                      padding: 32px;
+                      border-radius: 8px">
+            <tr>
+                <td>
+                    <h2 style="margin: 0 0 16px 0; font-size: 20px;">{{ subject }}</h2>
+                    <p style="margin: 0 0 16px 0; font-size: 14px; line-height: 1.6;">
+                        Vannacht heeft MadeFlow je boekingen in {{ pakket }} nagekeken. Dit klopt niet meer met wat je kassa en webshop verkochten:
+                    </p>
+                    <ul style="margin: 0 0 16px 0;
+                               padding-left: 20px;
+                               font-size: 14px;
+                               line-height: 1.6">
+                        {% if verwijderd %}
+                            <li>
+                                <b>Verwijderd uit {{ pakket }}:</b> dagomzet {{ verwijderd }}. Die omzet telt nu niet mee in je btw-aangifte. Zet hem terug in {{ pakket }} en klik dan op "Klopt zo" bij Instellingen &gt; Boekhouding.
+                            </li>
+                        {% endif %}
+                        {% if gewijzigd %}
+                            <li>
+                                <b>Gewijzigd in {{ pakket }}:</b> dagomzet {{ gewijzigd }}. Heeft je boekhouder dat bewust gedaan, klik dan op "Klopt zo" bij Instellingen &gt; Boekhouding.
+                            </li>
+                        {% endif %}
+                        {% if te_verwerken %}
+                            <li>
+                                <b>Nog te verwerken:</b> {{ te_verwerken }} {{ te_verwerken|pluralize:"boeking,boekingen" }}, de oudste van {{ oudste }}. Ze tellen pas mee in je btw-aangifte als jij of je boekhouder ze verwerkt: Financieel &gt; Boekingen &gt; Verwerken.
+                            </li>
+                        {% endif %}
+                        {% if inrichting %}
+                            <li>
+                                <b>Inrichting onvolledig:</b> {{ inrichting }} MadeFlow boekt niets tot je die keuze maakt; er gaat niets verloren.
+                            </li>
+                        {% endif %}
+                    </ul>
+                    <p style="margin: 0 0 16px 0; font-size: 14px; line-height: 1.6;">
+                        {{ pakket }} is leidend: MadeFlow verandert niets in je administratie. Stuur deze mail gerust door naar je boekhouder.
+                    </p>
+                    {% if link %}
+                        <p style="margin: 0 0 16px 0; font-size: 14px; line-height: 1.6;">
+                            <a href="{{ link }}" style="color: #1a1a1a;">Bekijk het op Instellingen &gt; Boekhouding</a>
+                        </p>
+                    {% endif %}
+                    <p style="margin: 0; font-size: 13px; color: #8a8a8a;">Je krijgt deze melding eenmalig per bevinding.</p>
+                </td>
+            </tr>
+        </table>
+    </body>
+</html>

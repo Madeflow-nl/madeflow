@@ -1,0 +1,50 @@
+{% extends "emails/base_email.html" %}
+{% load i18n mail_taal %}
+{# Betaalherinnering in de mailtaal (77T013); context: voornaam, bakkerij_naam, order_lines, retry_url. #}
+{% block preheader %}
+    {% mailtaal %}
+        {% translate "Rond je betaling af voor het te laat is" context "preheader" %}
+    {% endmailtaal %}
+{% endblock %}
+{% block status_banner %}
+    {% mailtaal %}
+        {% translate "Rond je bestelling af!" as t_rond_af %}
+    {% endmailtaal %}
+    {% include "emails/components/_status_banner.html" with banner_text=t_rond_af banner_color=warning banner_tint=warning_tint %}
+{% endblock %}
+{% block content %}
+    {% mailtaal %}
+        {% blocktranslate asvar t_hoi with naam=voornaam %}Hoi {{ naam }},{% endblocktranslate %}
+        {% blocktranslate asvar t_niet_af with naam=bakkerij_naam %}Je bestelling bij {{ naam }} is nog niet afgerond.{% endblocktranslate %}
+        {% translate "Als je hem niet afrondt, wordt deze bestelling automatisch geannuleerd." as t_annulering %}
+    {% endmailtaal %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">{{ t_hoi }}</h2>
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ t_niet_af }}</p>
+    <p style="margin: 0 0 24px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ t_annulering }}</p>
+    {% if order_lines %}
+        {% include "emails/components/_order_card.html" %}
+    {% endif %}
+{% endblock %}
+{% block cta %}
+    {% if retry_url %}
+        {% mailtaal %}
+            {% translate "Bestelling afronden" as t_afronden %}
+        {% endmailtaal %}
+        {% include "emails/components/_cta_button.html" with cta_url=retry_url cta_text=t_afronden %}
+    {% endif %}
+{% endblock %}
+{% block extra_content %}
+    {% include "emails/components/_contact_block.html" %}
+{% endblock %}

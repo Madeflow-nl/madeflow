@@ -1,0 +1,41 @@
+{% load i18n navigatie_tags %}
+{# Zijbalk uit één menu-definitie: core/navigatie.py (PLAN_BACKOFFICE_OPRUIMEN COMMIT_5, 6). #}
+{% zijbalk_menu as zijbalk %}
+{% if zijbalk.knop %}
+    <div class="sidebar-actie">
+        <a href="{{ zijbalk.knop.href }}"
+           class="bo-btn bo-btn-primary sidebar-actie-knop"
+           {% if zijbalk.knop.actief %}aria-current="page"{% endif %}>+ {{ zijbalk.knop.label }}</a>
+    </div>
+{% endif %}
+<div class="sidebar-nav-container">
+    {% for groep in zijbalk.groepen %}
+        <nav aria-label="{{ groep.label }}">
+            <div class="sidebar-section-label">{{ groep.label }}</div>
+            {% for item in groep.items %}
+                <a href="{{ item.href }}"
+                   class="sidebar-link{% if item.actief %} active{% endif %}"
+                   {% if item.actief %}aria-current="page"{% endif %}>
+                    {{ item.label }}
+                    {% if item.badge > 0 %}<span class="sidebar-badge sidebar-badge--warning">{{ item.badge }}</span>{% endif %}
+                </a>
+            {% endfor %}
+        </nav>
+    {% endfor %}
+</div>
+{% if zijbalk.voet %}
+    <nav class="sidebar-voet" aria-label="{% translate "Overig" %}">
+        {% for item in zijbalk.voet %}
+            {% if item.extern %}
+                <a href="{{ item.href }}"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   class="sidebar-link sidebar-link-voet sidebar-link-external">{{ item.label }}</a>
+            {% else %}
+                <a href="{{ item.href }}"
+                   class="sidebar-link sidebar-link-voet{% if item.actief %} active{% endif %}"
+                   {% if item.actief %}aria-current="page"{% endif %}>{{ item.label }}</a>
+            {% endif %}
+        {% endfor %}
+    </nav>
+{% endif %}

@@ -1,0 +1,198 @@
+{% comment %} Limieten-modal: de dag-instelling is de draaiknop, de planning staat
+eronder als informatie. Data via Alpine.store('limitsModal') uit
+static/js/backoffice/limits-modal.js; openen vanuit elk component:
+$store.limitsModal.show(productId, naam, 'YYYY-MM-DD').
+Anker: variant C uit docs/mockups/limieten-modal-varianten.html, met de betekenis
+omgedraaid conform de voorrangsregel (docs/features/voorraadlimiet-per-periode.md).
+{% endcomment %}
+{% load i18n static %}
+{% blocktranslate asvar t_deegpot with naam="%(naam)s" %}Deegpot {{ naam }}{% endblocktranslate %}
+{% blocktranslate asvar t_kilos_voor with bak="%(bak)s" %}Kilo's deeg voor {{ bak }}{% endblocktranslate %}
+<link rel="stylesheet" href="{% static 'css/backoffice/bo-modal.css' %}">
+<link rel="stylesheet"
+      href="{% static 'css/backoffice/limits-modal.css' %}">
+<div x-data
+     x-init="$store.limitsModal.breakdownUrlTemplate = '{% url 'api:product-manage-capacity-breakdown' pk=0 %}'; $store.limitsModal.editUrlTemplate = '{% url 'products:edit' pk=0 %}'; $store.limitsModal.manageUrlTemplate = '{% url 'api:product-manage-detail' pk=0 %}'; $store.limitsModal.overrideUrlTemplate = '{% url 'api:product-manage-capacity-override' pk=0 %}'; $store.limitsModal.dayKilosUrlTemplate = '{% url 'api:dough-pool-day-kilos' pk=0 %}'; $store.limitsModal.csrfToken = '{{ csrf_token }}'"
+     @keydown.escape.window="$store.limitsModal.close()">
+    <template x-if="$store.limitsModal.open">
+        <div class="bo-modal-overlay" @click.self="$store.limitsModal.close()">
+            <div class="bo-modal-card">
+                <h2 class="bo-modal-title" x-text="$store.limitsModal.titel"></h2>
+                <div class="limiet-datum">
+                    <button type="button"
+                            class="datum-pijl"
+                            aria-label="{% translate 'Vorige dag' %}"
+                            @click="$store.limitsModal.prevDay()">&#8249;</button>
+                    <span class="datum-huidig" x-text="$store.limitsModal.dateLabel"></span>
+                    <button type="button"
+                            class="datum-pijl"
+                            aria-label="{% translate 'Volgende dag' %}"
+                            @click="$store.limitsModal.nextDay()">&#8250;</button>
+                </div>
+                <p class="limiet-fout"
+                   x-show="$store.limitsModal.error"
+                   x-text="$store.limitsModal.error"
+                   x-cloak></p>
+                {% comment %} Alles onder de datum dimt tijdens laden in plaats van
+                te verdwijnen, zodat een datum-sprong geen lege flits geeft. {% endcomment %}
+                <div x-show="!$store.limitsModal.error"
+                     :class="{ 'limiet-laadt': $store.limitsModal.loading }">
+                    {% comment %} De uitkomst rekent client-side mee tijdens typen;
+                    na opslaan wint altijd de server-response. {% endcomment %}
+                    <div class="limiet-uitkomst">
+                        <span x-text="$store.limitsModal.uitkomstZin"></span>
+                        <span class="limiet-uitkomst__waarom"
+                              x-text="$store.limitsModal.uitkomstWaarom"></span>
+                    </div>
+                    {% comment %} Ligt het deeg vast, dan is de bereide stand het dak
+                    (zoals op de webshop); de limieten hieronder tellen niet meer. {% endcomment %}
+                    <template x-if="$store.limitsModal.deegVast">
+                        <div class="limiet-deegvast" x-text="$store.limitsModal.deegVastMelding"></div>
+                    </template>
+                    {% comment %} Meldingsblok: alleen als de dag-instelling een
+                    planningslaag over zijn plafond duwt. Blokkeert niets, informeert. {% endcomment %}
+                    <template x-if="$store.limitsModal.meldingen.length">
+                        <div class="limiet-melding">
+                            <div class="limiet-melding__kop">{% translate "Dit gaat boven je planning" %}</div>
+                            <template x-for="melding in $store.limitsModal.meldingen" :key="melding.key">
+                                <p class="limiet-melding__regel" x-text="melding.tekst"></p>
+                            </template>
+                        </div>
+                    </template>
+                    {% comment %} De planning eronder: rustig, bewerkbaar, informatief. {% endcomment %}
+                    <template x-if="$store.limitsModal.planLayers.length">
+                        <div :class="{ 'limiet-plan--deeg-vast': $store.limitsModal.deegVast }">
+                            <div class="limiet-plan-kop">
+                                <span>{% translate "Je limieten" %}</span><span>{% translate "restant" %}</span>
+                            </div>
+                            <template x-if="$store.limitsModal.deegVast">
+                                <p class="limiet-plan-dimuitleg">
+                                    {% translate "Deze limieten tellen niet meer zolang het deeg vastligt. Je kunt ze wel alvast zetten voor volgende week." %}
+                                </p>
+                            </template>
+                            {% comment %} rowKey draagt het fetch-volgnummer: zonder dat
+                            hergebruikt Alpine de rij tussen twee producten of twee dagen in
+                            dezelfde week, en blijft het restant stil op de oude waarde staan.
+                            {% endcomment %}
+                            <template x-for="laag in $store.limitsModal.planLayers" :key="laag.rowKey">
+                                <div class="limiet-plan-rij"
+                                     :class="{ 'limiet-plan-rij--pot': laag.kind === 'pool', 'limiet-plan-rij--bindt': laag === $store.limitsModal.bindendeLaag }">
+                                    {% comment %} De stuks-lagen: een veld per laag. {% endcomment %}
+                                    <template x-if="laag.kind !== 'pool'">
+                                        <span class="limiet-plan-naam">
+                                            <span x-text="$store.limitsModal.rowLabel(laag)"></span>
+                                            <span class="badge--accent"
+                                                  x-show="laag === $store.limitsModal.bindendeLaag">{% translate "deze bepaalt het nu" %}</span>
+                                            <small x-text="$store.limitsModal.rowWindow(laag)"></small>
+                                            <small x-show="$store.limitsModal.gebruiktTekst(laag)"
+                                                   x-text="$store.limitsModal.gebruiktTekst(laag)"></small>
+                                        </span>
+                                    </template>
+                                    <template x-if="laag.kind !== 'pool'">
+                                        <input type="number"
+                                               min="0"
+                                               step="1"
+                                               class="limiet-plan-input"
+                                               placeholder="{% translate 'geen' %}"
+                                               x-model="laag.input"
+                                               :aria-label="$store.limitsModal.rowLabel(laag)">
+                                    </template>
+                                    {% comment %} De pot rekent in kilo's per BAK: de
+                                    uitzondering hangt aan de bakdag, dus elke bak krijgt
+                                    zijn eigen veld. Bewerkbaar sinds sep 2026: de matrix is
+                                    waar de bakker staat als hij dit nodig heeft. {% endcomment %}
+                                    <template x-if="laag.kind === 'pool'">
+                                        <template x-for="bak in laag.bakken" :key="laag.rowKey + '-' + bak.date">
+                                            <span class="limiet-pot-bak">
+                                                <span class="limiet-plan-naam">
+                                                    <span x-text="'{{ t_deegpot|escapejs }}'.split('%(naam)s').join(laag.pool.pool_name)"></span>
+                                                    <span class="badge--accent"
+                                                          x-show="laag === $store.limitsModal.bindendeLaag">{% translate "deze bepaalt het nu" %}</span>
+                                                    <span class="limiet-bron"
+                                                          :class="{ 'limiet-bron--uitz': bak.isOverride }"
+                                                          x-text="$store.limitsModal.potBronTekst(bak)"></span>
+                                                    <small>
+                                                        <span x-text="$store.limitsModal.bakLabel(bak)"></span>
+                                                        <a class="limiet-plan-link"
+                                                           href="{% url 'core:settings_tab' tab='deegpotten' %}">{% translate "weekschema" %}</a>
+                                                    </small>
+                                                </span>
+                                                <input type="number"
+                                                       min="0"
+                                                       step="0.5"
+                                                       class="limiet-plan-input limiet-plan-input--kg"
+                                                       :class="{ 'limiet-plan-input--uitz': bak.isOverride }"
+                                                       placeholder="{% translate 'weekschema' %}"
+                                                       x-model="bak.input"
+                                                       :aria-label="'{{ t_kilos_voor|escapejs }}'.split('%(bak)s').join($store.limitsModal.bakLabel(bak))">
+                                                <span class="limiet-plan-eenheid">kg</span>
+                                            </span>
+                                        </template>
+                                    </template>
+                                    <span class="limiet-plan-rest" x-text="$store.limitsModal.planRest(laag)"></span>
+                                    <template x-if="laag.kind === 'pool'">
+                                        <span class="limiet-pot-detail">
+                                            <span x-text="$store.limitsModal.potVerbruikTekst(laag)"></span>
+                                            <span :class="$store.limitsModal.potOverPot(laag) ? 'over' : 'vrij'"
+                                                  x-text="$store.limitsModal.potRuimteTekst(laag)"></span>
+                                        </span>
+                                    </template>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
+                    {% comment %} De dag-instelling staat onder de lagen (akkoord mockup 3 okt):
+                    hij wint van week en periode, en zet je alleen voor een losse dag. {% endcomment %}
+                    <div class="limiet-knop-blok"
+                         :class="{ 'limiet-plan--deeg-vast': $store.limitsModal.deegVast }">
+                        <label class="limiet-knop-label" :for="'limiet-dag-instelling'">{% translate "Deze dag maximaal verkopen" %}</label>
+                        <div class="limiet-knop-rij">
+                            <input type="number"
+                                   id="limiet-dag-instelling"
+                                   min="0"
+                                   step="1"
+                                   class="limiet-knop-input"
+                                   placeholder="{% translate 'geen' %}"
+                                   aria-label="{% translate 'Dag-instelling: maximaal te verkopen op deze dag' %}"
+                                   x-model="$store.limitsModal.dayInput">
+                            <span class="limiet-knop-hint" x-text="$store.limitsModal.dayHint"></span>
+                            <button type="button"
+                                    class="limiet-knop-wis"
+                                    x-show="$store.limitsModal.dayInput !== ''"
+                                    @click="$store.limitsModal.dayInput = ''"
+                                    x-cloak>{% translate "Wissen" context "filter" %}</button>
+                        </div>
+                    </div>
+                    {% comment %} Deeg vast: alles blijft bewerkbaar; deze melding zegt wat een
+                    wijziging doet (productowner 14 dec). Geen grendel en geen extra bevestiging. {% endcomment %}
+                    <template x-if="$store.limitsModal.deegVastMeldingen.length">
+                        <div class="limiet-melding" role="status" aria-live="polite">
+                            <div class="limiet-melding__kop">{% translate "Het deeg ligt vast" %}</div>
+                            <template x-for="melding in $store.limitsModal.deegVastMeldingen"
+                                      :key="melding.key">
+                                <p class="limiet-melding__regel" x-text="melding.tekst"></p>
+                            </template>
+                        </div>
+                    </template>
+                    <p class="limiet-hint">
+                        {% translate "Stuks: leeg is geen limiet, 0 is uitverkocht. Kilo's: leeg is het weekschema, 0 is geen deeg uit deze pot." %}
+                    </p>
+                </div>
+                <p class="limiet-fout"
+                   x-show="$store.limitsModal.saveError"
+                   x-text="$store.limitsModal.saveError"
+                   x-cloak></p>
+                <div class="bo-modal-actions">
+                    <a class="limiet-alle-instellingen" :href="$store.limitsModal.editUrl">{% translate "Alle instellingen" %}</a>
+                    <button type="button"
+                            class="bo-btn bo-btn-secondary"
+                            @click="$store.limitsModal.close()">{% translate "Sluiten" %}</button>
+                    <button type="button"
+                            class="bo-btn bo-btn-primary"
+                            :disabled="$store.limitsModal.saving"
+                            @click="$store.limitsModal.save()">{% translate "Opslaan" %}</button>
+                </div>
+            </div>
+        </div>
+    </template>
+</div>

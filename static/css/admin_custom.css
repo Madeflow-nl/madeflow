@@ -1,0 +1,86 @@
+/*
+ * BrandKit Admin Custom CSS
+ *
+ * Uses --color-* design tokens defined in base_site.html inline <style>.
+ * Django's built-in CSS variables are also overridden there.
+ *
+ * This file is for element selectors that need explicit styling
+ * beyond what Django's variables control.
+ */
+
+/* Admin header */
+#header {
+  background: var(--color-accent, #c9a961);
+}
+
+#header a:link, #header a:visited,
+#header h1, #header h1 a {
+  color: var(--color-text-button, #fff);
+}
+
+/* Logo in header */
+.admin-logo {
+  max-height: 36px;
+  margin-right: 10px;
+  vertical-align: middle;
+}
+
+/* Breadcrumbs */
+div.breadcrumbs {
+  background: var(--color-text-accent, #a6893f);
+}
+
+div.breadcrumbs a {
+  color: var(--color-text-button, #fff);
+}
+
+/* Submit buttons */
+.submit-row input[type="submit"],
+.submit-row .button,
+input[type="submit"].default,
+.button.default {
+  background: var(--color-button, #c9a961);
+  border-color: var(--color-button-hover, #a6893f);
+}
+
+.submit-row input[type="submit"]:hover,
+.submit-row .button:hover,
+input[type="submit"].default:hover,
+.button.default:hover {
+  background: var(--color-button-hover, #a6893f);
+}
+
+/* Delete button - keep danger color */
+.deletelink,
+.submit-row a.deletelink {
+  color: var(--color-error, #c17a6b) !important;
+}
+
+/* Border radius — consistent with app design system */
+/* --radius-card: 12px, --radius-md: 8px */
+
+.module,
+fieldset,
+#changelist-filter,
+#changelist-form .results,
+.inline-group,
+.inline-related {
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+  border-radius: 8px;
+}
+
+.button,
+input[type="submit"],
+.submit-row input,
+.submit-row .button,
+a.button {
+  border-radius: 12px;
+}
+
+/* Typography — handled by --font-family-primary override in base_site.html */

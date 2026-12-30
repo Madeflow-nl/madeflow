@@ -1,0 +1,712 @@
+/* Pakbon-controle (.pb-*) - tenant-backoffice.
+ * Leent de opbouw van het recepten-import-controlescherm (kaart + vlag + rij + picker),
+ * maar in de rustige backoffice-stijl via de K5-tokens i.p.v. het platform_admin-palet. */
+
+[x-cloak] {
+    display: none;
+}
+
+.pb-wrap {
+    max-width: 820px;
+}
+
+.pb-intro {
+    font-size: 14px;
+    color: var(--color-text-light);
+    margin: 0 0 16px;
+}
+
+/* Upload-voordeur (camera/foto) - C4c. Mobiel-first: grote hitbox, meel-aan-handen. */
+.pb-upload {
+    margin: 0 0 20px;
+}
+
+.pb-upload-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 64px;
+    padding: 16px;
+    box-sizing: border-box;
+    border: 2px dashed var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-background);
+    color: var(--color-text);
+    font-size: 16px;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+}
+
+.pb-upload-btn:hover {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+}
+
+/* Native file-input verbergen maar bereikbaar houden (label is de hitbox). */
+.pb-upload-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    border: 0;
+}
+
+.pb-upload-icon {
+    font-size: 22px;
+    line-height: 1;
+}
+
+.pb-upload-staged {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 12px;
+    padding: 12px;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-md);
+    background: var(--color-background);
+}
+
+.pb-upload-preview {
+    width: 72px;
+    height: 72px;
+    object-fit: cover;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+}
+
+.pb-upload-name {
+    font-size: 14px;
+    color: var(--color-text);
+    word-break: break-all;
+}
+
+.pb-upload-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-left: auto;
+}
+
+.pb-upload-msg {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-success);
+    margin: 12px 0 0;
+}
+
+.pb-upload-error {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-error);
+    margin: 12px 0 0;
+}
+
+/* Center-states (laden / fout / leeg) */
+.pb-center {
+    text-align: center;
+    padding: 48px 16px;
+}
+
+.pb-msg {
+    font-size: 15px;
+    color: var(--color-text);
+    margin: 12px 0 0;
+}
+
+.pb-msg-error {
+    color: var(--color-error);
+    font-weight: 600;
+}
+
+.pb-spinner {
+    display: inline-block;
+    width: 28px;
+    height: 28px;
+    border: 3px solid var(--color-border);
+    border-top-color: var(--color-text-light);
+    border-radius: 50%;
+    animation: pb-spin 0.8s linear infinite;
+}
+
+@keyframes pb-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Levering-kaart */
+.pb-card {
+    background: var(--color-background-light);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-xl);
+    box-shadow: 0 1px 3px var(--color-shadow);
+    margin-bottom: 16px;
+    overflow: hidden;
+}
+
+.pb-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--color-border-light);
+}
+
+.pb-supplier {
+    font-size: 15px;
+    color: var(--color-text);
+}
+
+.pb-date {
+    font-size: 13px;
+    color: var(--color-text-light);
+    margin-left: 8px;
+}
+
+.pb-flag {
+    flex-shrink: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-warning);
+    background: var(--color-warning-bg);
+    border: 1px solid var(--color-warning);
+    border-radius: var(--radius-lg);
+    padding: 2px 10px;
+}
+
+/* Wordt-gelezen-staat (kaart zonder regels: worker bezig of mislukt) */
+.pb-reading {
+    padding: 16px;
+    border-top: 1px solid var(--color-border-light);
+}
+
+.pb-reading-busy {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.pb-reading-text {
+    font-size: 14px;
+    color: var(--color-text-light);
+}
+
+.pb-reading-fail {
+    margin: 0;
+    font-size: 14px;
+    color: var(--color-warning);
+}
+
+/* Bon-tabel: compacte leesregels; 1 tbody per regel (uitklap-rij eronder). */
+.pb-tabel {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    background: var(--color-background-light);
+}
+
+.pb-tabel thead th {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--color-text-light);
+    font-weight: 700;
+    text-align: left;
+    padding: 8px 16px 7px;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.pb-tabel thead th.pb-th-r {
+    text-align: right;
+}
+
+.pb-tabel thead th.pb-th-actie {
+    width: 44px;
+}
+
+/* Hele rij is aanraakbaar: tik = Wijzig (bio/voorstel/potlood vangen hun eigen tik af) */
+.pb-tr {
+    cursor: pointer;
+}
+
+.pb-tr > td {
+    padding: 9px 16px;
+    border-bottom: 1px dashed var(--color-border);
+    vertical-align: middle;
+}
+
+/* Ongekoppelde regel: zacht oranje + accentstreep, vraagt aandacht */
+.pb-tb-todo .pb-tr > td {
+    background: var(--color-warning-bg);
+}
+
+.pb-tb-todo .pb-tr > td:first-child {
+    box-shadow: inset 3px 0 0 var(--color-warning);
+}
+
+.pb-td-nm {
+    font-weight: 600;
+    color: var(--color-text);
+}
+
+.pb-td-gel {
+    color: var(--color-text-light);
+    white-space: nowrap;
+}
+
+.pb-td-net {
+    font-weight: 700;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.pb-net-q {
+    color: var(--color-warning);
+    font-weight: 600;
+}
+
+.pb-td-ing {
+    white-space: nowrap;
+}
+
+/* Wijzig-kolom: vast helemaal rechts, op elke rij dezelfde plek */
+.pb-td-actie {
+    width: 44px;
+    text-align: right;
+}
+
+.pb-ing-ok {
+    font-size: 13px;
+    color: var(--color-success);
+    font-weight: 600;
+}
+
+.pb-ing-todo {
+    font-size: 13px;
+    color: var(--color-warning);
+    font-weight: 600;
+}
+
+/* AI-voorstel: een-tik overnemen op de rij zelf (badge-stijl: accent getint) */
+.pb-voorstel {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--color-text-accent);
+    background: var(--color-accent-light-bg);
+    border: 1px solid var(--color-accent);
+    border-radius: var(--radius-sm);
+    padding: 6px 11px;
+    cursor: pointer;
+}
+
+.pb-voorstel .pb-v-label {
+    color: var(--color-text-light);
+}
+
+.pb-voorstel .pb-v-check {
+    color: var(--color-success);
+    font-weight: 700;
+}
+
+/* Het ene Wijzig: potlood, vast in de actie-kolom */
+.pb-pen {
+    width: 32px;
+    height: 32px;
+    border: none;
+    background: none;
+    cursor: pointer;
+    border-radius: var(--radius-md);
+    color: var(--color-text-accent);
+    font-size: 15px;
+}
+
+.pb-pen:hover {
+    background: var(--color-border-light);
+}
+
+/* Bio-badge (tikbaar), zelfde maat/stijl als de bestellingen-badges: getint + rand + 13/700 */
+.pb-bio {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 56px;
+    box-sizing: border-box;
+    font-size: 13px;
+    font-weight: 700;
+    font-family: inherit;
+    color: var(--color-success);
+    background: var(--color-success-light-bg);
+    border: 1px solid var(--color-success);
+    border-radius: var(--radius-sm);
+    padding: 6px 11px;
+    cursor: pointer;
+}
+
+/* Bio onbekend: amber badge (vraagt aandacht), tik om bio aan te zetten (bv. Demeter) */
+.pb-bio-uit {
+    color: var(--color-warning);
+    background: var(--color-warning-bg);
+    border: 1px solid var(--color-warning);
+}
+
+/* Uitklap-rij: het Wijzig-paneel onder de regel (rustige neutrale strip) */
+.pb-expand > td {
+    padding: 0 16px 14px;
+    background: var(--color-background);
+}
+
+/* Koppel-picker */
+.pb-link-btn {
+    font-size: 13px;
+    color: var(--color-accent);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px 0;
+    font-weight: 600;
+}
+
+.pb-link-btn:hover {
+    text-decoration: underline;
+}
+
+.pb-link-danger {
+    color: var(--color-error);
+}
+
+.pb-picker {
+    position: relative;
+    min-width: 220px;
+}
+
+.pb-picker-box {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 8px;
+    background: var(--color-background);
+}
+
+.pb-picker-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 7px 9px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+}
+
+.pb-picker-results {
+    list-style: none;
+    margin: 6px 0 0;
+    padding: 0;
+    max-height: 180px;
+    overflow-y: auto;
+}
+
+.pb-picker-results li button {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 7px 9px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--color-text);
+    border-radius: var(--radius-sm);
+}
+
+.pb-picker-results li button:hover {
+    background: var(--color-border-light);
+}
+
+.pb-picker-hint {
+    font-size: 12px;
+    color: var(--color-text-light);
+    margin: 6px 0 0;
+}
+
+/* Voet met bevestig-knop */
+.pb-card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    padding: 12px 16px;
+    border-top: 1px solid var(--color-border-light);
+}
+
+.pb-foot-hint {
+    font-size: 12px;
+    color: var(--color-warning);
+    margin: 0 auto 0 0;
+}
+
+/* Wijzig-paneel (in de uitklap-rij): koppelen + velden + bio. */
+.pb-edit {
+    padding: 10px;
+    background: var(--color-background);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-sm);
+}
+
+/* Nette form-kolom: labels links uitgelijnd op een vaste breedte, velden rechts */
+.pb-edit-velden {
+    display: grid;
+}
+
+.pb-form-row {
+    display: grid;
+    grid-template-columns: 84px 1fr;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 0;
+}
+
+.pb-lbl {
+    font-size: 13px;
+    color: var(--color-text-light);
+}
+
+.pb-fields {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--color-text-light);
+}
+
+.pb-calc {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.pb-edit-eh {
+    width: 64px;
+    box-sizing: border-box;
+    padding: 6px 8px;
+    font-size: 13px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+}
+
+.pb-edit-massa {
+    color: var(--color-text-light);
+}
+
+.pb-edit-input {
+    width: 66px;
+    box-sizing: border-box;
+    padding: 6px 8px;
+    font-size: 13px;
+    text-align: right;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+}
+
+.pb-edit-name {
+    width: 100%;
+    min-width: 180px;
+    box-sizing: border-box;
+    padding: 6px 8px;
+    font-size: 13px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+}
+
+.pb-edit-sel {
+    padding: 6px 7px;
+    font-size: 13px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-background);
+}
+
+.pb-edit-tot {
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+.pb-edit-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 10px;
+}
+
+.pb-edit-opslaan {
+    font-size: 13px;
+    padding: 6px 14px;
+}
+
+.pb-reken-fout {
+    margin: 6px 0 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-error);
+}
+
+/* --- C6 mobiele taakflow: suggestie / nieuw ingredient / Regel klopt --- */
+
+.pb-suggestie {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    margin-bottom: 8px;
+    padding: 10px 12px;
+    text-align: left;
+    border: 1px solid var(--color-accent);
+    border-radius: var(--radius-md);
+    background: var(--color-background);
+    color: var(--color-text);
+    cursor: pointer;
+}
+
+.pb-suggestie strong {
+    color: var(--color-accent);
+}
+
+.pb-nieuw-link {
+    text-decoration: underline;
+}
+
+.pb-nieuw-box {
+    margin-top: 10px;
+    padding: 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-background);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.pb-nieuw-veld {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+    color: var(--color-text-light);
+}
+
+.pb-nieuw-bio {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    color: var(--color-text);
+}
+
+.pb-nieuw-acties {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 12px;
+}
+
+.pb-nieuw-fout {
+    margin: 0;
+    color: var(--color-error);
+    font-size: 13px;
+}
+
+/* --- Wijzig-paneel: koppel-sectie + bio (in de uitklap-rij) --- */
+
+.pb-edit-koppel {
+    display: grid;
+    gap: 8px;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--color-border-light);
+}
+
+.pb-edit-label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--color-text-light);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.pb-edit-current {
+    margin: 0;
+    font-size: 14px;
+    color: var(--color-text);
+}
+
+/* Toch-bevestigen-venster (bo-modal): veel redenen scrollen binnen het venster. */
+.pb-toch-redenen {
+    max-height: 40vh;
+    overflow-y: auto;
+    margin: 0 0 12px;
+    padding-left: 20px;
+}
+
+.pb-toch-label {
+    display: block;
+    font-weight: 600;
+    margin: 12px 0 6px;
+}
+
+/* Melding: de bondatum lijkt een besteldatum; voorstel is de factuurdatum (23 nov 2026). */
+.pb-datum-hint {
+    margin: 0;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--color-border-light);
+    font-size: 14px;
+    color: var(--color-warning);
+}
+
+/* Telefoon: de tabel was breder dan de kaart en viel rechts weg. Elke regel wordt twee rijen:
+   naam, netto en potlood; daaronder geleverd, bio en ingredient. */
+@media (max-width: 767px) {
+    .pb-tabel,
+    .pb-tabel tbody,
+    .pb-expand > td,
+    .vr-rij,
+    .vr-rij > td {
+        display: block;
+    }
+
+    .pb-tabel thead {
+        display: none;
+    }
+
+    .pb-tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        align-items: center;
+        gap: 4px 12px;
+        padding: 10px 16px;
+        border-bottom: 1px dashed var(--color-border);
+    }
+
+    .pb-tr > td {
+        padding: 0;
+        border-bottom: 0;
+    }
+
+    .pb-tr > .pb-td-nm { grid-area: 1 / 1; }
+    .pb-tr > .pb-td-net { grid-area: 1 / 2; }
+    .pb-tr > .pb-td-actie { grid-area: 1 / 3; }
+    .pb-tr > .pb-td-gel { grid-area: 2 / 1; }
+    .pb-tr > .pb-td-ing { grid-column: 1 / -1; white-space: normal; }
+}

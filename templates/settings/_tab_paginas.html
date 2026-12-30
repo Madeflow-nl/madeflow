@@ -1,0 +1,246 @@
+{% load i18n %}
+<div class="locations-header">
+    <h2>{% translate "Pagina's" %}</h2>
+    <button type="button"
+            class="bo-btn bo-btn-primary bo-btn-sm"
+            onclick="document.getElementById('new-page-form').classList.toggle('hidden')">
+        {% translate "+ Pagina toevoegen" %}
+    </button>
+</div>
+<!-- Create form -->
+<form method="post" id="new-page-form" class="card hidden">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="create">
+    <div class="card-header">
+        <h3 class="card-title">{% translate "Nieuwe pagina" %}</h3>
+    </div>
+    <div class="card-body">
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label" for="new_page_title">{% translate "Titel" %}</label>
+                <input type="text"
+                       id="new_page_title"
+                       name="title"
+                       class="form-input"
+                       placeholder="Agenda"
+                       required
+                       data-slug-source="new_page_slug">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="new_page_slug">{% translate "Slug (URL)" %}</label>
+                <input type="text"
+                       id="new_page_slug"
+                       name="slug"
+                       class="form-input"
+                       placeholder="agenda">
+                <span class="form-hint">{% translate "Laat leeg om automatisch te genereren uit de titel." %}</span>
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="new_page_type">{% translate "Type" %}</label>
+            <select id="new_page_type"
+                    name="page_type"
+                    class="form-select"
+                    onchange="document.getElementById('new_page_content_group').style.display = this.value === 'content' ? '' : 'none';">
+                <option value="content">{% translate "Content pagina" %}</option>
+                <option value="shop">{% translate "Webshop" %}</option>
+            </select>
+        </div>
+        <div class="form-group" id="new_page_content_group">
+            <label class="form-label" for="new_page_content">{% translate "Inhoud (HTML)" %}</label>
+            <textarea id="new_page_content"
+                      name="content"
+                      class="form-textarea"
+                      rows="8"
+                      placeholder="{% translate "<p>Pagina inhoud...</p>" %}"></textarea>
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="new_page_meta">{% translate "Meta description" %}</label>
+            <input type="text"
+                   id="new_page_meta"
+                   name="meta_description"
+                   class="form-input"
+                   maxlength="160"
+                   placeholder="{% translate "Korte beschrijving voor zoekmachines (max 160 tekens)" %}">
+        </div>
+        <div class="form-group">
+            <label class="toggle on">
+                <input type="checkbox" name="show_in_nav" checked>
+                <span class="toggle-knob"></span>
+                <span class="toggle-label">{% translate "Toon in navigatie" %}</span>
+            </label>
+        </div>
+    </div>
+    <div class="card-footer">
+        <button type="submit" class="bo-btn bo-btn-primary">{% translate "Aanmaken" %}</button>
+        <button type="button"
+                class="bo-btn bo-btn-secondary"
+                onclick="document.getElementById('new-page-form').classList.add('hidden')">
+            {% translate "Annuleren" %}
+        </button>
+    </div>
+</form>
+<!-- Page list -->
+<div class="locations-grid">
+    {% for page in tenant_pages %}
+        <div class="location-card" id="page-{{ page.id }}">
+            <div class="location-view">
+                <div class="location-header">
+                    <h3 class="location-name">{{ page.title }}</h3>
+                    {% if page.page_type == 'shop' %}
+                        <span class="badge badge-info">{% translate "Webshop" %}</span>
+                    {% else %}
+                        <span class="badge badge-muted">{% translate "Content" %}</span>
+                    {% endif %}
+                    {% if page.is_system %}
+                        <span class="badge badge-muted">{% translate "Systeem" %}</span>
+                    {% endif %}
+                    {% if page.is_landing %}
+                        <span class="badge badge-success" title="{% translate "Landingspagina" %}">&#9733; {% translate "Landing" %}</span>
+                    {% endif %}
+                    {% if not page.is_active %}
+                        <span class="badge badge-muted">{% translate "Inactief" %}</span>
+                    {% endif %}
+                </div>
+                <p class="location-address">
+                    {# djlint:off D018 #}
+                    <a href="/{{ page.slug }}/" target="_blank" class="st-link-onderstreept">/{{ page.slug }}/</a>
+                    {# djlint:on #}
+                    {% if page.show_in_nav %}
+                        <span class="st-nav-vinkje"
+                              title="{% translate "Zichtbaar in navigatie" %}">&#10003; {% translate "nav" %}</span>
+                    {% endif %}
+                </p>
+                <div class="location-actions">
+                    <button type="button" class="bo-btn bo-btn-secondary bo-btn-sm page-edit-btn">{% translate "Bewerken" %}</button>
+                    {% if not page.is_landing %}
+                        <form method="post" class="st-display-inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="set_landing">
+                            <input type="hidden" name="page_id" value="{{ page.id }}">
+                            <button type="submit"
+                                    class="bo-btn bo-btn-secondary bo-btn-sm"
+                                    title="{% translate "Maak dit de landingspagina" %}">
+                                &#9733; {% translate "Landing" %}
+                            </button>
+                        </form>
+                    {% endif %}
+                    <form method="post" class="st-display-inline">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="reorder">
+                        <input type="hidden" name="page_id" value="{{ page.id }}">
+                        <input type="hidden" name="direction" value="up">
+                        <button type="submit"
+                                class="bo-btn bo-btn-secondary bo-btn-sm"
+                                title="{% translate "Omhoog" %}">&uarr;</button>
+                    </form>
+                    <form method="post" class="st-display-inline">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="reorder">
+                        <input type="hidden" name="page_id" value="{{ page.id }}">
+                        <input type="hidden" name="direction" value="down">
+                        <button type="submit"
+                                class="bo-btn bo-btn-secondary bo-btn-sm"
+                                title="{% translate "Omlaag" %}">&darr;</button>
+                    </form>
+                    {% if not page.is_system %}
+                        <form method="post" class="st-display-inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="delete">
+                            <input type="hidden" name="page_id" value="{{ page.id }}">
+                            <button type="button"
+                                    class="bo-btn bo-btn-danger bo-btn-sm page-delete-btn"
+                                    data-page-name="{{ page.title }}">
+                                {% translate "Verwijderen" context "definitief verwijderen" %}
+                            </button>
+                        </form>
+                    {% endif %}
+                </div>
+            </div>
+            <!-- Edit form -->
+            <form method="post" class="location-edit-form">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="update">
+                <input type="hidden" name="page_id" value="{{ page.id }}">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">{% translate "Titel" %}</label>
+                        <input type="text"
+                               name="title"
+                               value="{{ page.title }}"
+                               class="form-input"
+                               required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">{% translate "Slug (URL)" %}</label>
+                        {% if page.is_system %}
+                            <input type="text" value="{{ page.slug }}" class="form-input" readonly>
+                            <input type="hidden" name="slug" value="{{ page.slug }}">
+                        {% else %}
+                            <input type="text" name="slug" value="{{ page.slug }}" class="form-input">
+                            <span class="form-hint">{% translate "Let op: wijzigen breekt bestaande links." %}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% if page.page_type == 'content' and not page.is_system %}
+                    <div class="form-group">
+                        <label class="form-label">{% translate "Inhoud (HTML)" %}</label>
+                        <textarea name="content" class="form-textarea" rows="8">{{ page.content }}</textarea>
+                    </div>
+                {% endif %}
+                {% if not page.is_system %}
+                    <div class="form-group">
+                        <label class="form-label">{% translate "Verwijst naar een andere site" %}</label>
+                        <input type="url"
+                               name="external_url"
+                               value="{{ page.external_url }}"
+                               class="form-input"
+                               placeholder="https://">
+                        <span class="form-hint">
+                            {% translate "Leeg = een gewone pagina hier. Vul een adres in om deze regel in het menu naar een andere site te laten wijzen; er komt dan geen pagina achter te staan." %}
+                        </span>
+                    </div>
+                {% endif %}
+                <div class="form-group">
+                    <label class="form-label">{% translate "Meta description" %}</label>
+                    <input type="text"
+                           name="meta_description"
+                           value="{{ page.meta_description }}"
+                           class="form-input"
+                           maxlength="160">
+                </div>
+                <div class="form-group">
+                    <label class="toggle {% if page.show_in_nav %}on{% endif %}">
+                        <input type="checkbox"
+                               name="show_in_nav"
+                               {% if page.show_in_nav %}checked{% endif %}>
+                        <span class="toggle-knob"></span>
+                        <span class="toggle-label">{% translate "Toon in navigatie" %}</span>
+                    </label>
+                </div>
+                {% if not page.is_system or page.slug != "assortiment" %}
+                    <div class="form-group">
+                        <label class="toggle {% if page.is_active %}on{% endif %}">
+                            <input type="checkbox"
+                                   name="is_active"
+                                   {% if page.is_active %}checked{% endif %}>
+                            <span class="toggle-knob"></span>
+                            <span class="toggle-label">{% translate "Actief" %}</span>
+                        </label>
+                    </div>
+                {% endif %}
+                <div class="form-actions">
+                    <button type="submit" class="bo-btn bo-btn-primary bo-btn-sm">{% translate "Opslaan" %}</button>
+                    <button type="button" class="bo-btn bo-btn-secondary bo-btn-sm page-edit-btn">{% translate "Annuleren" %}</button>
+                </div>
+            </form>
+            {% if page.page_type == "content" %}
+                {% include "settings/_paginas_blokken.html" %}
+            {% endif %}
+        </div>
+    {% empty %}
+        <div class="empty-state">
+            <p>{% translate "Nog geen pagina's. Maak je eerste pagina aan om je website in te richten." %}</p>
+        </div>
+    {% endfor %}
+</div>

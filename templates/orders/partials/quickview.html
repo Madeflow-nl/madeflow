@@ -1,0 +1,244 @@
+{% load i18n static core_tags %}
+{% load slot_tags %}
+<!-- QuickView partial - loaded via AJAX -->
+<!-- Header (parsed by JS for title + badge, then removed from body) -->
+<div class="quickview-header">
+    <div>
+        {% if zending_blok %}
+            {# Post: dezelfde stap als de rij en de kaart (verzendstap), niet de orderstatus. #}
+            <span class="badge-{{ zending_blok.stap.kleur }}">{{ zending_blok.stap.tekst }}</span>
+        {% else %}
+            <span class="badge-{{ order.status }}">{{ order.display_status }}</span>
+        {% endif %}
+        {% if order.invoice %}<span class="qv-invoice-badge">{{ order.invoice.invoice_number }}</span>{% endif %}
+        <strong>{{ order.order_number|default:order.pk }}</strong>
+    </div>
+</div>
+{% if recurring_label %}
+    <div class="qv-recurring-strip"
+         aria-label="{% translate "Herhaalbestelling" %}">
+        <span class="badge--recurring">&#x21BB;</span>
+        <span class="qv-recurring-text">
+            {% blocktranslate trimmed with label=recurring_label %}
+                Herhaling - {{ label }}
+            {% endblocktranslate %}
+        </span>
+    </div>
+{% endif %}
+<!-- Nav placeholder (removed by JS — parent template has its own nav) -->
+<div class="quickview-nav"></div>
+<!-- Hero block: customer + amount -->
+<div class="qv-hero">
+    <div class="qv-hero-info">
+        {% if order.billing_company %}<div class="qv-hero-company">{{ order.billing_company }}</div>{% endif %}
+        <div class="qv-hero-name">{{ order.customer.name }}</div>
+        {% if order.customer.email %}<div class="qv-hero-contact">{{ order.customer.email }}</div>{% endif %}
+        {% if order.customer.phone %}<div class="qv-hero-contact">{{ order.customer.phone }}</div>{% endif %}
+    </div>
+    <div class="qv-hero-amount">{{ display_total|bedrag }}</div>
+</div>
+<!-- Remark card (if notes present) -->
+{% if order.has_remark %}
+    <div class="qv-remark-card{% if order.remark_handled %} remark-handled{% endif %}">
+        <div class="qv-remark-head">
+            <svg viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="2"
+                 stroke-linecap="round">
+                <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
+            </svg>
+            {% translate "Opmerking klant" %}
+        </div>
+        <div class="qv-remark-body">{{ order.notes }}</div>
+    </div>
+{% endif %}
+<!-- Info grid 2x2: Datum + Betaling, Type + Locatie -->
+<div class="qv-info">
+    <div class="qv-info-item">
+        <div class="qv-info-label">{% translate "Datum" %}</div>
+        <div class="qv-info-value">{{ order.fulfilment_date|date:"D j M Y"|default:_("Geen datum") }}</div>
+        {% if tenant.time_slots_enabled %}
+            {% pickup_window order slot_lookup as pw %}
+            {% if pw %}
+                <span class="order-time-pill"
+                      aria-label="{% blocktranslate trimmed %}Afhaaltijd {{ pw }}{% endblocktranslate %}">{{ pw }}</span>
+            {% endif %}
+        {% endif %}
+    </div>
+    <div class="qv-info-item">
+        <div class="qv-info-label">{% translate "Betaling" %}</div>
+        {% if order.paid_via_split_parent %}
+            <div class="qv-info-value">{% translate "Betaald via samengestelde bestelling" %}</div>
+        {% else %}
+            <div class="qv-info-value">{{ order.payment_method_label|default:"-" }}</div>
+        {% endif %}
+    </div>
+    <div class="qv-info-item">
+        <div class="qv-info-label">{% translate "Type" %}</div>
+        <div class="qv-info-value">{{ order.get_fulfilment_type_display }}</div>
+    </div>
+    <div class="qv-info-item">
+        <div class="qv-info-label">{% translate "Locatie" %}</div>
+        <div class="qv-info-value">{{ order.location_display|default:_("Geen locatie") }}</div>
+    </div>
+</div>
+<!-- Email delivery status -->
+{% if email_delivery_logs %}
+    <div class="qv-email-log">
+        <div class="qv-email-log-label">{% translate "E-mail notificaties" %}</div>
+        {% for log in email_delivery_logs %}
+            <div class="qv-email-log-row">
+                {% if log.is_delivered %}
+                    <span class="qv-email-log-icon qv-email-log-icon--ok">&#10003;</span>
+                    <span>
+                        {% blocktranslate trimmed with soort=log.email_type tijd=log.timestamp|date:"D j M H:i" %}
+                            {{ soort }} afgeleverd — {{ tijd }}
+                        {% endblocktranslate %}
+                    </span>
+                {% elif log.is_failure %}
+                    <span class="qv-email-log-icon qv-email-log-icon--fail">&#9888;</span>
+                    <span class="qv-email-log-fail">
+                        {% blocktranslate trimmed with soort=log.email_type %}
+                            {{ soort }} niet bezorgd
+                        {% endblocktranslate %}
+                        {% if log.error %}— {{ log.error }}{% endif %}
+                    </span>
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
+<!-- Products card (checkout-style with thumbnails) -->
+<div class="qv-products-card">
+    <div class="qv-products-head">
+        {% blocktranslate count aantal=total_items|default:0 %}{{ aantal }} product{% plural %}{{ aantal }} producten{% endblocktranslate %}
+    </div>
+    <div class="qv-products-scroll">
+        {% for line in order.lines.all %}
+            <div class="qv-product">
+                {% if line.product.image %}
+                    <img class="qv-product-thumb"
+                         src="{{ line.product.image.url }}"
+                         alt="{{ line.product.name }}"
+                         loading="lazy">
+                {% elif line.product.parent.image %}
+                    <img class="qv-product-thumb"
+                         src="{{ line.product.parent.image.url }}"
+                         alt="{{ line.product.name }}"
+                         loading="lazy">
+                {% else %}
+                    <span class="qv-product-thumb qv-product-thumb-placeholder">
+                        {% if line.product %}
+                            {{ line.product.name|make_list|first }}
+                        {% else %}
+                            {{ line.line_description|make_list|first }}
+                        {% endif %}
+                    </span>
+                {% endif %}
+                <div class="qv-product-text">
+                    <div class="qv-product-row-top">
+                        <span class="qv-product-name">
+                            {% if line.product %}
+                                {{ line.product.name }}
+                            {% else %}
+                                {{ line.line_description }}
+                            {% endif %}
+                        </span>
+                        {% if line.product.variant_name %}<span class="qv-product-variant">{{ line.product.variant_name }}</span>{% endif %}
+                        {% for opt in line.selected_options %}<span class="qv-product-option">{{ opt.name }}</span>{% endfor %}
+                        {% if line.custom_text %}
+                            <span class="qv-product-custom-text">
+                                {% blocktranslate trimmed with tekst=line.custom_text %}
+                                    Tekst: {{ tekst }}
+                                {% endblocktranslate %}
+                            </span>
+                        {% endif %}
+                    </div>
+                    <div class="qv-product-row-bottom">
+                        <span class="qv-product-unit-price">{{ line.unit_price_incl_vat|bedrag }}{% translate "/stuk" %}</span>
+                        <span class="qv-product-qty">{{ line.quantity }}&times;</span>
+                        <span class="qv-product-price">{{ line.display_total_incl_vat|bedrag }}</span>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+    <div class="qv-total-row">
+        <span>{% translate "Totaal" %}</span>
+        <span>{{ display_total|bedrag }}</span>
+    </div>
+</div>
+{% if zending_blok %}
+    {# Post: dezelfde kaart als op de orderdetail; formulieren gaan hier via AJAX (quickview.js). #}
+    <link rel="stylesheet"
+          href="{% static 'css/backoffice/orders-verzenden.css' %}">
+    {# Zelfde wrapper als de zijkolom van de orderdetail: identiek statusblok. #}
+    <div class="order-detail-top-grid__side">{% include "orders/detail/_zending.html" %}</div>
+{% endif %}
+<!-- Action buttons -->
+{% if not order.fulfilment_date %}
+    <div class="qv-action-grid">
+        <a href="{% url 'orders:detail' order.id %}"
+           class="qv-action-btn qv-action-btn--tile">{% translate "Inplannen" %}</a>
+    </div>
+{% elif order.status == "processing" and not order.is_digital %}
+    <div class="qv-action-grid">
+        {% if order.fulfilment_type != "delivery" %}
+            <button type="button"
+                    class="qv-action-btn qv-action-btn--tile qv-ready-btn"
+                    data-order-id="{{ order.id }}"
+                    data-new-status="ready_pickup">{% translate "Klaar voor afhaal" %}</button>
+        {% elif order.shipping_method %}
+            {# Post: acties staan in de kaart Verzending hierboven. #}
+        {% else %}
+            <button type="button"
+                    class="qv-action-btn qv-action-btn--tile qv-ready-btn"
+                    data-order-id="{{ order.id }}"
+                    data-new-status="ready_shipping">{% translate "Klaar voor verzending" %}</button>
+        {% endif %}
+        <a href="{% url 'orders:packing_slip' order.id %}"
+           target="_blank"
+           rel="noopener noreferrer"
+           class="qv-action-btn qv-action-btn--tile">{% translate "Pakbon" %}</a>
+        {% if order.invoice %}
+            <a href="{% url 'orders:order_invoice' order.id %}"
+               target="_blank"
+               rel="noopener noreferrer"
+               class="qv-action-btn qv-action-btn--tile">{% translate "Download factuur" %}</a>
+        {% elif staff_level >= 40 and order.status != "cancelled" %}
+            <form class="qv-action-grid-form"
+                  method="post"
+                  action="{% url 'orders:create_invoice' order.id %}">
+                {% csrf_token %}
+                <button type="submit" class="qv-action-btn qv-action-btn--tile">{% translate "Factuur aanmaken" %}</button>
+            </form>
+        {% endif %}
+    </div>
+{% else %}
+    <div class="qv-action-grid">
+        <a href="{% url 'orders:packing_slip' order.id %}"
+           target="_blank"
+           rel="noopener noreferrer"
+           class="qv-action-btn qv-action-btn--tile">{% translate "Pakbon" %}</a>
+        {% if order.invoice %}
+            <a href="{% url 'orders:order_invoice' order.id %}"
+               target="_blank"
+               rel="noopener noreferrer"
+               class="qv-action-btn qv-action-btn--tile">{% translate "Download factuur" %}</a>
+        {% elif staff_level >= 40 and order.status != "cancelled" %}
+            <form class="qv-action-grid-form"
+                  method="post"
+                  action="{% url 'orders:create_invoice' order.id %}">
+                {% csrf_token %}
+                <button type="submit" class="qv-action-btn qv-action-btn--tile">{% translate "Factuur aanmaken" %}</button>
+            </form>
+        {% endif %}
+    </div>
+{% endif %}
+<div class="qv-action-detail">
+    <a href="{% url 'orders:detail' order.id %}"
+       class="qv-action-btn qv-action-btn--outline">{% translate "Detail openen" %}</a>
+</div>
+<!-- Order ID data attribute (used by shells for pakbon/detail links) -->
+<span class="qv-order-id" data-order-id="{{ order.id }}" hidden></span>

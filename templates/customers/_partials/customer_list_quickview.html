@@ -1,0 +1,196 @@
+{% comment %} QuickView overlay + panel voor klantenlijst (verhuisd uit customer_list.html
+   in COMMIT_6). Geen functionaliteit-wijziging; alleen template-verplaatsing.
+QuickView-API-uitbreiding (customer_profile_url CTA) volgt in COMMIT_8. {% endcomment %}
+{% load i18n %}
+{% translate "Account actief" as t_account_actief %}
+{% translate "Account inactief" as t_account_inactief %}
+{% translate "Email ongeldig" as t_email_ongeldig %}
+<div class="qv-overlay"
+     :class="{ 'is-open': qvOpen }"
+     @click="closeQuickView()"></div>
+<div class="qv-panel" :class="{ 'is-open': qvOpen }">
+    <div class="qv-handle"></div>
+    <div class="qv-head">
+        <div class="qv-head-left">
+            <h3 x-text="qvData ? (qvData.name || qvData.customer_name) : ''"></h3>
+        </div>
+        <div class="qv-head-right">
+            <button class="qv-nav-btn" :disabled="!qvHasPrev" @click="qvNav(-1)">
+                <svg width="14"
+                     height="14"
+                     viewBox="0 0 16 16"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2"
+                     stroke-linecap="round">
+                    <polyline points="10,3 5,8 10,13" />
+                </svg>
+            </button>
+            <span class="qv-counter" x-text="qvCounter"></span>
+            <button class="qv-nav-btn" :disabled="!qvHasNext" @click="qvNav(1)">
+                <svg width="14"
+                     height="14"
+                     viewBox="0 0 16 16"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2"
+                     stroke-linecap="round">
+                    <polyline points="6,3 11,8 6,13" />
+                </svg>
+            </button>
+            <button class="qv-close" @click="closeQuickView()">
+                <svg width="20"
+                     height="20"
+                     viewBox="0 0 16 16"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2"
+                     stroke-linecap="round">
+                    <line x1="4" y1="4" x2="12" y2="12" />
+                    <line x1="12" y1="4" x2="4" y2="12" />
+                </svg>
+            </button>
+        </div>
+    </div>
+    <div class="qv-body" x-show="qvData">
+        <div class="qvc-hero">
+            <template x-if="qvData && qvData.company">
+                <div class="qvc-hero-company" x-text="qvData.company"></div>
+            </template>
+            <div class="qvc-hero-total"
+                 x-text="qvData ? formatTotalSpent(qvData.total_spent) : ''"></div>
+            <div class="qvc-hero-meta">
+                <span x-text="qvData ? orderCountText(qvData.order_count) : ''"></span>
+                <template x-if="qvData && qvData.has_account">
+                    <span class="badge--neutral"
+                          :class="qvData.account_is_active ? 'badge--success' : 'badge--neutral'"
+                          x-text="qvData.account_is_active ? '{{ t_account_actief|escapejs }}' : '{{ t_account_inactief|escapejs }}'"></span>
+                </template>
+            </div>
+        </div>
+        <div class="qvc-section">
+            <div class="qvc-section-title">{% translate "Contact" %}</div>
+            <div class="qvc-contact">
+                <template x-if="qvData && qvData.email">
+                    <div>
+                        <a class="qvc-contact-row" :href="'mailto:' + qvData.email">
+                            <svg width="14"
+                                 height="14"
+                                 viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="2"
+                                 stroke-linecap="round">
+                                <rect x="2" y="4" width="20" height="16" rx="2" />
+                                <path d="M22 7l-10 7L2 7" />
+                            </svg>
+                            <span x-text="qvData.email"></span>
+                        </a>
+                        <template x-if="qvData.email_invalid">
+                            <div style="margin-top:4px;
+                                        padding:6px 10px;
+                                        background:var(--color-error-bg, #fef2f2);
+                                        border-radius:4px;
+                                        font-size:12px;
+                                        color:var(--color-error)">
+                                <span x-text="qvData.email_invalid_reason || '{{ t_email_ongeldig|escapejs }}'"></span>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+                <template x-if="qvData && qvData.phone">
+                    <a class="qvc-contact-row" :href="'tel:' + qvData.phone">
+                        <svg width="14"
+                             height="14"
+                             viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="2"
+                             stroke-linecap="round">
+                            <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6A19.79 19.79 0 012.12 4.18 2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z" />
+                        </svg>
+                        <span x-text="qvData.phone"></span>
+                    </a>
+                </template>
+                <template x-if="qvData && !qvData.email && !qvData.phone">
+                    <div class="qvc-muted">{% translate "Geen contactgegevens bekend" %}</div>
+                </template>
+            </div>
+        </div>
+        <div class="qvc-section">
+            <div class="qvc-section-title">{% translate "Adressen" %}</div>
+            <div class="qvc-addresses">
+                <div class="qvc-address">
+                    <div class="qvc-address-label">{% translate "Factuuradres" %}</div>
+                    <template x-if="qvData && qvData.billing_address">
+                        <div class="qvc-address-body">
+                            <template x-if="qvData.company_name">
+                                <div x-text="qvData.company_name"></div>
+                            </template>
+                            <div x-text="qvData.billing_address.address_1"></div>
+                            <template x-if="qvData.billing_address.address_2">
+                                <div x-text="qvData.billing_address.address_2"></div>
+                            </template>
+                            <div x-text="qvData.billing_address.postcode + ' ' + qvData.billing_address.city"></div>
+                        </div>
+                    </template>
+                    <template x-if="qvData && !qvData.billing_address">
+                        <div class="qvc-muted">{% translate "Geen adres bekend" %}</div>
+                    </template>
+                </div>
+                <div class="qvc-address">
+                    <div class="qvc-address-label">{% translate "Afleveradres" %}</div>
+                    <template x-if="qvData && qvData.shipping_address">
+                        <div class="qvc-address-body">
+                            <template x-if="qvData.shipping_address.company">
+                                <div x-text="qvData.shipping_address.company"></div>
+                            </template>
+                            <div x-text="qvData.shipping_address.address_1"></div>
+                            <template x-if="qvData.shipping_address.address_2">
+                                <div x-text="qvData.shipping_address.address_2"></div>
+                            </template>
+                            <div x-text="qvData.shipping_address.postcode + ' ' + qvData.shipping_address.city"></div>
+                        </div>
+                    </template>
+                    <template x-if="qvData && !qvData.shipping_address">
+                        <div class="qvc-muted">{% translate "Zelfde als factuuradres" %}</div>
+                    </template>
+                </div>
+            </div>
+        </div>
+        <div class="qvc-section">
+            <div class="qvc-section-title">{% translate "Laatste bestellingen" %}</div>
+            <template x-if="qvData && qvData.recent_orders && qvData.recent_orders.length > 0">
+                <div class="qvc-orders">
+                    <template x-for="order in qvData.recent_orders" :key="order.id">
+                        <a class="qvc-order-row" :href="'/orders/' + order.id + '/'">
+                            <span class="qvc-order-nr" x-text="'#' + order.order_number"></span>
+                            <span class="qvc-order-date" x-text="formatOrderDate(order.date)"></span>
+                            <span class="inbox-badge"
+                                  :class="window.__statusBadgeClasses[order.status] || 'badge--neutral'"
+                                  x-text="window.__statusLabels[order.status] || order.status"></span>
+                            <span class="qvc-order-total" x-text="formatTotalSpent(order.total)"></span>
+                        </a>
+                    </template>
+                </div>
+            </template>
+            <template x-if="qvData && (!qvData.recent_orders || qvData.recent_orders.length === 0)">
+                <div class="qvc-muted">{% translate "Geen bestellingen" %}</div>
+            </template>
+        </div>
+    </div>
+    <div class="qv-body"
+         x-show="!qvData && qvOpen"
+         style="align-items:center;
+                justify-content:center">
+        <span class="qvc-muted">{% translate "Laden..." %}</span>
+    </div>
+    <div class="qv-actions" x-show="qvData">
+        <a class="qv-action-btn qv-action-btn--primary"
+           :href="'/orders/create/'">{% translate "Nieuwe bestelling" %}</a>
+        <a class="qv-action-btn qv-action-btn--secondary"
+           :href="qvData ? '/customers/' + qvData.id + '/' : '#'">{% translate "Alle bestellingen" %}</a>
+        <a class="qv-action-btn qv-action-btn--secondary"
+           :href="qvData ? '/customers/' + qvData.id + '/?tab=overzicht&edit=klantgegevens' : '#'">{% translate "Bewerken" %}</a>
+    </div>
+</div>

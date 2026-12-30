@@ -1,0 +1,35 @@
+{% load i18n order_tags %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">
+            <span class="page-title__label">{% translate "Bestelling" %} <span class="page-title__num">#{{ order.order_number|default:order.id }}</span></span>
+            {% if order.is_split_parent %}
+                <span class="split-parent-pill"
+                      style="vertical-align:middle;
+                             margin-left:8px">Gesplitst</span>
+            {% else %}
+                <span class="order-detail-status-pill {{ order.status|status_badge_class }}">{{ order.status|status_label }}</span>
+            {% endif %}
+            {% if order.has_pending_modification %}
+                <span class="badge"
+                      style="vertical-align:middle;
+                             margin-left:8px;
+                             background:#fef3c7;
+                             color:#92400e;
+                             padding:2px 10px;
+                             border-radius:10px;
+                             font-size:12px;
+                             font-weight:600">Wijziging in betaling</span>
+            {% endif %}
+        </h1>
+        <p class="page-subtitle">
+            {% if is_intern %}
+                {% blocktranslate trimmed with punt=order.pickup_location.name %}
+                    Interne bestelling voor {{ punt }}
+                {% endblocktranslate %}
+            {% else %}
+                {{ order.billing_name|default:order.customer.name }}
+            {% endif %}
+        </p>
+    </div>
+</div>

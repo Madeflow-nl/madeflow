@@ -1,0 +1,84 @@
+{% load i18n %}
+<!-- Sync dialog overlay -->
+{% blocktranslate asvar t_overnemen_uit with recept="%(recept)s" %}Gegevens overnemen uit {{ recept }}{% endblocktranslate %}
+{% blocktranslate asvar t_gewicht_voorstel with gebakken="%(gebakken)s" afwegen="%(afwegen)s" %}{{ gebakken }} g per stuk na bakken; je weegt {{ afwegen }} g af (basisdeeg plus de extra's van de variant).{% endblocktranslate %}
+{% blocktranslate asvar t_zonder_voeding with lijst="%(lijst)s" %}Nog zonder voedingswaarden: {{ lijst }}. De tabel zou daardoor te laag uitvallen, dus vul ze eerst aan in de kennisbank.{% endblocktranslate %}
+<div class="pf-dialog-overlay"
+     x-show="showSyncDialog"
+     x-cloak
+     @click.self="cancelSync()">
+    <div class="pf-dialog pf-sync-dialog">
+        <h3 class="pf-dialog-title"
+            x-text="'{{ t_overnemen_uit|escapejs }}'.split('%(recept)s').join(syncData.recipe_name)"></h3>
+        <div class="pf-sync-section">
+            <label class="form-label">{% translate "Ingrediëntentekst" %}</label>
+            <template x-if="syncData.ingredients_text">
+                <div class="pf-sync-preview" x-html="syncData.ingredients_text"></div>
+            </template>
+            <template x-if="!syncData.ingredients_text">
+                <div class="pf-sync-hint">{% translate "Geen ingrediëntentekst beschikbaar" %}</div>
+            </template>
+        </div>
+        <div class="pf-sync-section">
+            <label class="form-label">{% translate "Allergenen" %}</label>
+            <template x-if="syncData.allergen_labels.length > 0">
+                <div class="pf-allergen-pills">
+                    <template x-for="a in syncData.allergen_labels" :key="a.code">
+                        <span class="pf-allergen-pill is-selected" x-text="a.label"></span>
+                    </template>
+                </div>
+            </template>
+            <template x-if="syncData.allergen_labels.length === 0">
+                <div class="pf-sync-hint">{% translate "Geen allergenen gevonden" %}</div>
+            </template>
+        </div>
+        <div class="pf-sync-section">
+            <label class="form-label">{% translate "Voedingswaarden" %}</label>
+            <template x-if="syncData.nutrition_per_100g && syncData.nutrition_per_100g.is_complete">
+                <div class="pf-sync-hint is-ok">{% translate "Alle ingrediënten hebben voedingswaarden" %}</div>
+            </template>
+            <template x-if="syncData.nutrition_per_100g && !syncData.nutrition_per_100g.is_complete">
+                <div class="pf-sync-hint is-blocked"
+                     x-text="'{{ t_zonder_voeding|escapejs }}'.split('%(lijst)s').join(syncData.nutrition_per_100g.missing_ingredients.join(', '))">
+                </div>
+            </template>
+            <template x-if="!syncData.nutrition_per_100g">
+                <div class="pf-sync-hint">{% translate "Geen voedingswaarden beschikbaar" %}</div>
+            </template>
+        </div>
+        <template x-if="gewichtVoorstelTonen()">
+            <div class="pf-sync-section">
+                <label class="form-label">{% translate "Gewicht van de variant" %}</label>
+                <div class="pf-sync-hint"
+                     x-text="'{{ t_gewicht_voorstel|escapejs }}'.split('%(gebakken)s').join(syncData.voorstel_gewicht).split('%(afwegen)s').join(syncData.voorstel_afwegen)">
+                </div>
+            </div>
+        </template>
+        <div class="pf-dialog-checks">
+            <template x-if="gewichtVoorstelTonen()">
+                <label class="pf-check-label">
+                    <input type="checkbox" x-model="syncGewicht">
+                    {% translate "Gewicht overnemen" %}
+                </label>
+            </template>
+            <label class="pf-check-label">
+                <input type="checkbox" x-model="syncIngredients">
+                {% translate "Ingrediëntentekst overnemen" %}
+            </label>
+            <label class="pf-check-label">
+                <input type="checkbox" x-model="syncAllergens">
+                {% translate "Allergenen overnemen" %}
+            </label>
+            <label class="pf-check-label">
+                <input type="checkbox"
+                       x-model="syncNutrition"
+                       :disabled="!syncData.nutrition_per_100g || !syncData.nutrition_per_100g.is_complete">
+                {% translate "Voedingswaarden overnemen" %}
+            </label>
+        </div>
+        <div class="pf-dialog-actions">
+            <button type="button" class="bo-btn bo-btn-primary" @click="confirmSync()">{% translate "Overnemen" %}</button>
+            <button type="button" class="bo-btn bo-btn-secondary" @click="cancelSync()">{% translate "Overslaan" %}</button>
+        </div>
+    </div>
+</div>

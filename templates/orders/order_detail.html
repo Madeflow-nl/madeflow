@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% load i18n static order_tags core_tags %}
+{% block title_prefix %}
+    {% blocktranslate trimmed with nummer=order.order_number|default:order.id %}
+        Bestelling #{{ nummer }} -
+    {% endblocktranslate %}
+{% endblock %}
+{% block header_title %}
+    {% blocktranslate trimmed with nummer=order.order_number|default:order.id %}
+        Bestelling #{{ nummer }}
+    {% endblocktranslate %}
+{% endblock %}
+{% block breadcrumbs %}
+    <nav class="breadcrumbs" aria-label="{% translate "Kruimelpad" %}">
+        <a href="{% url 'orders:list' %}">{% translate "Bestellingen" %}</a>
+        <span class="sep" aria-hidden="true">›</span>
+        <span class="current" aria-current="page">#{{ order.order_number|default:order.id }}</span>
+    </nav>
+{% endblock %}
+{% block content %}
+    <link rel="stylesheet"
+          href="{% static 'css/backoffice/order-detail.css' %}">
+    <link rel="stylesheet"
+          href="{% static 'css/backoffice/order-refund.css' %}">
+    <link rel="stylesheet" href="{% static 'css/backoffice/pos.css' %}">
+    <link rel="stylesheet"
+          href="{% static 'css/backoffice/orders-verzenden.css' %}">
+    <link rel="stylesheet"
+          href="{% static 'webshop/css/components/_scroll-chevron.css' %}">
+    {% include "orders/detail/_child_lint.html" %}
+    <script src="{% static 'js/webshop/recurring.js' %}"></script>
+    <div id="order-detail-root"
+         x-data="orderDetail"
+         x-init=" const validTabs = ['overzicht', 'communicatie', 'logs']; const hash = window.location.hash.substring(1); if (validTabs.includes(hash)) { activeTab = hash; } $watch('activeTab', t => { window.location.hash = t; }); ">
+        {% include "orders/detail/_page_header.html" %}
+        {% include "orders/detail/_split_success_card.html" %}
+        {% include "orders/detail/_split_banners.html" %}
+        {% include "orders/detail/_cancellation_note.html" %}
+        <div class="order-detail-tabbar">
+            <nav class="tabs" role="tablist">
+                <button type="button"
+                        class="tab"
+                        :class="{ 'is-active': activeTab === 'overzicht' }"
+                        @click="activeTab = 'overzicht'"
+                        role="tab"
+                        :aria-selected="activeTab === 'overzicht'">{% translate "Overzicht" %}</button>
+                <button type="button"
+                        class="tab"
+                        :class="{ 'is-active': activeTab === 'communicatie' }"
+                        @click="activeTab = 'communicatie'"
+                        role="tab"
+                        :aria-selected="activeTab === 'communicatie'">{% translate "Communicatie" %}</button>
+                <button type="button"
+                        class="tab"
+                        :class="{ 'is-active': activeTab === 'logs' }"
+                        @click="activeTab = 'logs'"
+                        role="tab"
+                        :aria-selected="activeTab === 'logs'">{% translate "Logs" %}</button>
+            </nav>
+            {% include "orders/detail/_toolbar.html" %}
+        </div>
+        {% include "orders/detail/_tab_overzicht.html" %}
+        {% include "orders/detail/_tab_communicatie.html" %}
+        {% include "orders/detail/_tab_logs.html" %}
+        {% include "orders/detail/_sticky_bottom.html" %}
+        {% include "orders/detail/_modal_status_change.html" %}
+        {% include "orders/detail/_modal_log_details.html" %}
+        {% if not order.is_split_parent and not order.split_parent %}
+            {% include "orders/detail/_modal_split_order.html" %}
+        {% endif %}
+        {% include "orders/detail/_modal_product_selection.html" %}
+        {% include "orders/detail/_modal_capacity_override.html" %}
+        {% include "backoffice/includes/_limits_modal.html" %}
+        {% include "orders/detail/_modal_cancel_order.html" %}
+        {% include "orders/detail/_modal_revert_status.html" %}
+        {% include "orders/detail/_modal_settlement.html" %}
+        {% include "orders/detail/_modal_save_mail.html" %}
+        {% include "orders/detail/_modal_refund_difference.html" %}
+        {% include "orders/detail/_modal_unsaved_changes.html" %}
+        {% if staff_level >= 20 %}
+            {% include "orders/detail/_scripts_block.html" %}
+        {% endif %}
+    </div>
+{% endblock %}
+{% block extra_js %}
+    {% if staff_level >= 20 %}
+        <script src="{% static 'js/product-picker.js' %}"></script>
+        <script src="{% static 'js/backoffice/limits-modal.js' %}"></script>
+        <script src="{% static 'js/order-detail-split.js' %}"></script>
+        <script src="{% static 'js/order-detail-korting.js' %}"></script>
+        <script src="{% static 'js/order-detail-capaciteit.js' %}"></script>
+        <script src="{% static 'js/order-detail-refund.js' %}"></script>
+        <script src="{% static 'js/order-detail.js' %}"></script>
+        <script src="{% static 'js/mail-actions.js' %}"></script>
+    {% endif %}
+    {% if is_demo_tenant %}
+        <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            const demoEmail = params.get('demo_email');
+            if (demoEmail) {
+                window.history.replaceState({}, '', window.location.pathname);
+                const contextTexts = {
+                    'order_confirmation': 'De klant zou nu een bevestigingsmail ontvangen.',
+                    'ready_for_pickup': 'De klant zou nu een "klaar voor afhalen" mail ontvangen.',
+                    'order_shipped': 'De klant zou nu een verzendbevestiging ontvangen.',
+                    'order_cancelled': 'De klant zou nu een annuleringsmail ontvangen.',
+                };
+                requestAnimationFrame(() => {
+                    window.dispatchEvent(new CustomEvent('demo-email-capture', {
+                        detail: {
+                            template: demoEmail,
+                            contextText: contextTexts[demoEmail] || 'De klant zou nu een email ontvangen.',
+                        }
+                    }));
+                });
+            }
+        });
+        </script>
+    {% endif %}
+{% endblock %}

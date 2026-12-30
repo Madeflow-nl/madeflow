@@ -1,0 +1,82 @@
+{% comment %}
+Paneel "Open tafels": op tablet een schuifpaneel van rechts dat opent vanuit de
+smalle balk (_open_tafels_balk.html, open_tafels.css); op telefoon de pil-rij.
+
+Leest `openTafels` uit de tafel_paneel-mixin, die op zijn beurt dezelfde payload
+gebruikt als de plattegrond. Tikken opent de tafel in het paneel (COMMIT_5B);
+tot dan is de tegel al een knop zodat de hitbox en het toetsenbordpad kloppen.
+
+Leeft binnen de Alpine-root van het verkoopscherm (x-data="kassaVerkoop()").
+{% endcomment %}
+{% load i18n %}
+{% translate "Open tafels" as t_open_tafels %}
+{% blocktranslate asvar t_tafel_kop with naam="%(naam)s" context "bonkop" %}Tafel {{ naam }}{% endblocktranslate %}
+{% blocktranslate asvar t_tafels_aantal with aantal="%(aantal)s" %}{{ aantal }} tafel(s){% endblocktranslate %}
+{% translate "geen" context "aantal open tafels" as t_geen %}
+{% blocktranslate asvar t_tafel_aria with naam="%(naam)s" bedrag="%(bedrag)s" %}Tafel {{ naam }}, {{ bedrag }}{% endblocktranslate %}
+{% blocktranslate asvar t_bezet with aantal="%(aantal)s" bedrag="%(bedrag)s" %}{{ aantal }} bezet · {{ bedrag }} open{% endblocktranslate %}
+<aside class="k-opentafels{% if schuifpaneel %} k-opentafels--paneel{% endif %}"
+       {% if schuifpaneel %}:class="{ 'is-paneel-open': tafelsPaneelOpen, 'is-leeg': !tafelsSkelet && !zaalFout && openTafels.length === 0 }"{% endif %}
+       x-show="{{ zichtbaar|default:'true' }}"
+       @keydown.escape.window="tafelsPaneelOpen = false"
+       aria-label="{% translate "Open tafels" %}">
+    <div class="pos-summary-header k-opentafels-kop">
+        <h2 class="pos-section-title">{% translate "Open tafels" %}</h2>
+        <span class="pos-line-count"
+              x-text="openTafels.length ? '{{ t_tafels_aantal|escapejs }}'.split('%(aantal)s').join(openTafels.length) : '{{ t_geen|escapejs }}'"></span>
+        {# Alleen op de Kassa-tab op tablet, waar dit een schuifpaneel is (open_tafels.css). #}
+        {% if schuifpaneel %}
+            <button type="button"
+                    class="k-opentafels-sluit"
+                    @click="tafelsPaneelOpen = false"
+                    aria-label="{% translate "Open tafels sluiten" %}">×</button>
+        {% endif %}
+    </div>
+    {# Tik op een vrije tafel in de Zaal: alleen uitleg, geen paneel. #}
+    <p class="k-opentafels-hint" x-show="zaalHint" x-cloak x-text="zaalHint"></p>
+    {# Skelet: alleen de allereerste laadbeurt, niet bij elke verversing. #}
+    <div class="k-opentafels-skelet" x-show="tafelsSkelet" x-cloak>
+        <span class="k-opentafels-skelet-rij"></span>
+        <span class="k-opentafels-skelet-rij"></span>
+        <span class="k-opentafels-skelet-rij"></span>
+    </div>
+    {# Fout: de kolom zegt het, het mandje werkt gewoon door. #}
+    <div class="k-opentafels-fout" x-show="!tafelsSkelet && zaalFout" x-cloak>
+        <strong>{% translate "De tafels konden niet geladen worden" %}</strong>
+        <button type="button"
+                class="pos-btn pos-btn-secondary"
+                @click="laadOpenTafels()">{% translate "Opnieuw proberen" %}</button>
+    </div>
+    <div class="k-opentafels-leeg"
+         x-show="!tafelsSkelet && !zaalFout && openTafels.length === 0"
+         x-cloak>
+        <strong>{% translate "Geen open tafels" %}</strong>
+        <span>{% translate "Bestellen doe je op de Kassa-tab en dan Tafel opslaan." %}</span>
+    </div>
+    <div class="k-opentafels-lijst"
+         x-show="!tafelsSkelet && !zaalFout && openTafels.length"
+         x-cloak>
+        <template x-for="tafel in openTafels" :key="tafel.id">
+            <button type="button"
+                    class="k-tegel"
+                    :class="{ 'is-lang-stil': isLangStil(tafel), 'is-open-tafel': isOpenTafel(tafel) }"
+                    @click="tafelsPaneelOpen = false; openTafel(tafel)"
+                    :aria-label="'{{ t_tafel_aria|escapejs }}'.split('%(naam)s').join(tafel.naam).split('%(bedrag)s').join(formatPrice(tafel.bedrag))">
+                <span class="k-tegel-kop">
+                    <span class="k-tegel-naam">
+                        <span x-text="/^\d/.test(tafel.naam) ? '{{ t_tafel_kop|escapejs }}'.split('%(naam)s').join(tafel.naam) : tafel.naam"></span>
+                        <span class="k-tegel-badge" x-show="isOpenTafel(tafel)" x-cloak>{% translate "open" context "tafelbadge" %}</span>
+                    </span>
+                    <span class="k-tegel-bedrag" x-text="formatPrice(tafel.bedrag)"></span>
+                </span>
+                <span class="k-tegel-stil" x-text="tegelStil(tafel)"></span>
+                <span class="k-tegel-producten" x-text="tegelRegels(tafel)"></span>
+            </button>
+        </template>
+    </div>
+    <div class="k-opentafels-voet"
+         x-show="!tafelsSkelet && !zaalFout"
+         x-cloak
+         x-text="'{{ t_bezet|escapejs }}'.split('%(aantal)s').join(openTafels.length).split('%(bedrag)s').join(openTafelsBedrag)">
+    </div>
+</aside>

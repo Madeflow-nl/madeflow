@@ -1,0 +1,123 @@
+/* ========================================
+   Split-indicatoren (COMMIT_8: D1 parent, D2 child, D3 lijst).
+
+   Tekst-only labels (geen iconen) op:
+   - Parent-detail: GESPLITST-pill + info-banner met child-links.
+   - Child-detail: lint bovenaan met DEEL X/Y + link naar moeder.
+   - Lijst: badges + inspringing voor split-groepen.
+
+   Geladen via templates/base.html. Geen overlap met _split_modal.css
+   (dat dekt alleen de modal).
+   ======================================== */
+
+/* ── D1: parent-banner ───────────────────────────────────────── */
+.split-parent-banner {
+  background: rgba(212, 165, 116, 0.06);
+  border: 1px solid var(--color-warning);
+}
+.split-parent-banner__h {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.split-parent-banner__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font: 600 13px var(--font-ui);
+  color: var(--color-text);
+}
+.split-parent-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--color-warning);
+  color: #fff;
+  font: 700 10px var(--font-ui);
+  letter-spacing: 0.6px;
+}
+.split-parent-banner__hint {
+  font: 400 12px var(--font-ui);
+  color: var(--color-text-light);
+  margin-bottom: 8px;
+}
+.split-parent-banner__children {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.split-parent-banner__child {
+  display: inline-block;
+  padding: 6px 10px;
+  border: 1px solid var(--color-border-light);
+  border-radius: 6px;
+  background: #fff;
+  font: 600 12px var(--font-ui);
+  color: var(--color-text-accent);
+  text-decoration: none;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.split-parent-banner__child:hover {
+  border-color: var(--color-accent);
+  background: rgba(201, 169, 97, 0.06);
+}
+
+/* ── D2: child-lint (komt in 8b) ─────────────────────────────── */
+.split-child-lint {
+  background: rgba(212, 165, 116, 0.10);
+  border: 1px solid var(--color-warning);
+  border-radius: 8px;
+  padding: 8px 14px;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 500 12px var(--font-ui);
+}
+.split-child-lint__pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--color-warning);
+  color: #fff;
+  font: 700 10px var(--font-ui);
+  letter-spacing: 0.6px;
+}
+.split-child-lint__text {
+  color: var(--color-text);
+}
+.split-child-lint__link {
+  margin-left: auto;
+  color: var(--color-text-accent);
+  font: 600 12px var(--font-ui);
+  text-decoration: none;
+}
+.split-child-lint__link:hover {
+  text-decoration: underline;
+}
+
+/* ── D3: lijst-badges (komt in 8c) ───────────────────────────── */
+.split-list-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: var(--color-warning);
+  color: #fff;
+  font: 700 9px var(--font-ui);
+  letter-spacing: 0.4px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.split-list-badge--child {
+  background: rgba(212, 165, 116, 0.20);
+  color: var(--color-text-accent);
+  border: 1px solid var(--color-warning);
+}
+.split-list-row--child {
+  background: rgba(212, 165, 116, 0.04);
+}
+.split-list-row--child .split-list-indent {
+  padding-left: 18px;
+  border-left: 2px solid var(--color-warning);
+  margin-left: 6px;
+}

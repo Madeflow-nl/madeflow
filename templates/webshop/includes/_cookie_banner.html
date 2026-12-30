@@ -1,0 +1,16 @@
+{% load i18n %}
+{# Cookie banner - functional cookies only, informative #}
+<div class="cookie-banner"
+     x-data="{ show: !localStorage.getItem('cookie_banner_dismissed') }"
+     x-show="show"
+     x-transition:enter="cookie-banner-enter"
+     x-transition:leave="cookie-banner-leave"
+     x-cloak>
+    <p class="cookie-banner-text">
+        {% translate "Wij gebruiken alleen functionele cookies voor je winkelwagen." %}
+        <a href="{% url 'shop-cookies' %}" class="cookie-banner-link">{% translate "Meer informatie" %}</a>
+    </p>
+    <button class="cookie-banner-close"
+            @click="localStorage.setItem('cookie_banner_dismissed', '1'); show = false"
+            aria-label="{% translate "Sluiten" %}">&times;</button>
+</div>

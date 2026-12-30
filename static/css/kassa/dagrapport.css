@@ -1,0 +1,140 @@
+/* Orders › Dagrapport (PLAN_KASSA_RECHTEN_EN_DAGRAPPORT), vorm van de Ventoso-demo. */
+.k-dr {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px;
+}
+
+.k-dr-kop {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.k-dr-dag {
+    margin-right: auto;
+    font-size: 14px;
+    color: var(--k-soft);
+}
+
+.k-dr-pijl {
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--k-line);
+    border-radius: var(--k-radius-knop, 10px);
+    background: var(--k-card);
+    color: var(--k-ink);
+    font-size: 20px;
+}
+
+.k-dr-pijl:disabled {
+    opacity: 0.4;
+}
+
+.k-dr-inhoud {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.k-dr-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.k-dr-kpi,
+.k-dr-paneel {
+    border: 1px solid var(--k-line);
+    border-radius: var(--k-radius-kaart, 12px);
+    background: var(--k-card);
+    padding: 12px 14px;
+}
+
+.k-dr-kpi span {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--k-soft);
+}
+
+.k-dr-kpi b {
+    font: 700 24px/1.2 var(--k-font-kop);
+    color: var(--k-ink);
+    font-variant-numeric: tabular-nums;
+}
+
+.k-dr-panelen {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.k-dr-paneel h3 {
+    margin: 0 0 8px;
+    font: 700 15px var(--k-font-kop);
+    color: var(--k-ink);
+}
+
+.k-dr-rij {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 3px 0;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+}
+
+.k-dr-staven {
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    gap: 5px;
+    height: 130px;
+}
+
+.k-dr-staaf {
+    flex: 1;
+    max-width: 48px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    height: 100%;
+    gap: 4px;
+}
+
+.k-dr-baan {
+    flex: 1;
+    display: flex;
+    align-items: flex-end;
+    width: 100%;
+}
+
+.k-dr-staaf i {
+    width: 100%;
+    border-radius: 4px 4px 0 0;
+    background: var(--k-accent);
+}
+
+.k-dr-staaf span {
+    font-size: 11px;
+    color: var(--k-soft);
+}
+
+.k-dr-leeg {
+    margin: 0;
+    color: var(--k-soft);
+}
+
+@media (max-width: 768px) {
+    .k-dr-kpis,
+    .k-dr-panelen {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .k-dr-panelen {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

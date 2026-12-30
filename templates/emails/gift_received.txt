@@ -1,0 +1,29 @@
+{% load i18n core_tags %}{% autoescape off %}{% if signup %}{% translate "Een warm welkom" %}
+
+{% translate "Een broodje als cadeautje." %}
+
+{% if first_name %}{% blocktranslate with naam=first_name %}Hoi {{ naam }}, wat leuk dat je erbij bent.{% endblocktranslate %}{% else %}{% translate "Hoi, wat leuk dat je erbij bent." %}{% endif %}
+
+{% translate "Dit broodje is helemaal voor jou. Met jouw code kies je eenvoudig wanneer je het komt ophalen." %}{% else %}{% translate "Een klein gebaar voor jou" %}
+
+{% blocktranslate with gever=giver_name %}{{ gever }} geeft je een broodje als cadeautje.{% endblocktranslate %}
+
+{% if first_name %}{% blocktranslate with naam=first_name %}Hoi {{ naam }},{% endblocktranslate %}{% else %}{% translate "Hoi," %}{% endif %}
+
+{% blocktranslate with gever=giver_name %}{{ gever }} wil jou blij maken met een cadeautje. Daarom krijg je een heerlijk broodje uit onze bakkerij.{% endblocktranslate %}{% endif %}
+
+{% translate "Jouw persoonlijke cadeaucode" as kop %}{{ kop|upper }}
+    {{ code }}
+
+{% if signup %}{% blocktranslate with datum=last_order_day|taaldatum:"j F Y" %}Goed voor 1 gratis cadeaubroodje, te bestellen tot en met {{ datum }}. Geen aankoop nodig.{% endblocktranslate %}{% else %}{% blocktranslate with datum=last_order_day|taaldatum:"j F Y" bakkerij=bakkerij_naam %}Met deze code bestel je één gratis cadeaubroodje, tot en met {{ datum }}. Kies zelf wanneer je het bij {{ bakkerij }} komt ophalen. Je hoeft verder niets te kopen.{% endblocktranslate %}{% endif %}
+
+{{ cta_text }}: {{ main_url }}
+
+{% translate "Een warme groet," %}
+{{ bakkerij_naam }}
+{{ tenant_address }} {{ tenant_city }}
+
+{% if not signup %}{% translate "Dit cadeau meldt je niet aan voor onze nieuwsbrieven." %}{% endif %}
+{% endautoescape %}
+
+{% if afmeld_url %}{% blocktranslate with url=afmeld_url %}Geen campagneberichten meer ontvangen? Afmelden: {{ url }}{% endblocktranslate %}{% endif %}

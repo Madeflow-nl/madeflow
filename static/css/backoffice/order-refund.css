@@ -1,0 +1,34 @@
+/* Refundstatus uit de bestaande bestelgegevenskaart, zonder inline styles. */
+.order-refund-row {
+    margin: 0 0 var(--space-md);
+}
+
+.order-refund-complete {
+    margin: 0;
+}
+
+.order-refund-amount {
+    margin-left: var(--space-sm);
+}
+
+/* Verschil terugstorten na verlagen: bedrag groot in de modal, knoppen 44px. */
+.order-refund-verschil-bedrag {
+    margin: var(--space-md) 0 0;
+    font-size: 1.75rem;
+    font-weight: 600;
+    color: var(--color-text);
+}
+
+.order-refund-verschil-acties .bo-btn {
+    min-height: 44px;
+}
+
+@media (max-width: 560px) {
+    .order-refund-verschil-acties {
+        flex-direction: column-reverse;
+    }
+
+    .order-refund-verschil-acties .bo-btn {
+        width: 100%;
+    }
+}

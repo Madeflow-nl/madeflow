@@ -1,0 +1,30 @@
+{% load i18n static %}
+{% comment %}
+Biologisch keurmerk van de bakker (BrandKit.keurmerk_*, docs/features/winkelpaginas.md): alleen
+met nummer én code (keurmerk_aan). Orgaan, nummer en code staan er letterlijk; met een link kan een bezoeker het
+zelf nakijken, zonder link is het geen link.
+{% endcomment %}
+{% if brandkit.keurmerk_aan %}
+    {% if brandkit.keurmerk_link %}
+        <a class="keurmerk"
+           href="{{ brandkit.keurmerk_link }}"
+           rel="noopener"
+           target="_blank">
+        {% else %}
+            <span class="keurmerk">
+            {% endif %}
+            <img class="keurmerk__logo"
+                 src="{% static 'img/eu-biologo.jpg' %}"
+                 alt="EU-biologo"
+                 width="54"
+                 height="36">
+            <span class="keurmerk__tekst">
+                <b>{% translate "Biologisch gecertificeerd" %}</b>
+                <small>{{ brandkit.keurmerk_regel }}</small>
+            </span>
+            {% if brandkit.keurmerk_link %}
+            </a>
+        {% else %}
+        </span>
+    {% endif %}
+{% endif %}

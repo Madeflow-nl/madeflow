@@ -1,0 +1,275 @@
+{% extends "base.html" %}
+{% load i18n static support_tags navigatie_tags %}
+{% block title_prefix %}
+    {% translate "Uitbetalingen" %} -
+{% endblock %}
+{% block header_title %}
+    {% translate "Uitbetalingen" %}
+{% endblock %}
+{% block content %}
+    <link rel="stylesheet" href="{% static 'css/backoffice/orders-list.css' %}">
+    <style>
+/* Pagina-prefix .po-* (payouts), conform UI_PRELUDE: eigen prefix, alleen
+   bestaande design-tokens, geen globale CSS geraakt. Detail-uitklap op de plek
+   zelf (backoffice-conventie: uitklappen i.p.v. popup). */
+.po-cumulatief { margin: 0 0 12px; font-size: 13px; color: var(--color-text); }
+.po-cumulatief strong { font-variant-numeric: tabular-nums; }
+.po-cumulatief-sub { display: block; font-size: 12px; color: var(--color-text-light); }
+.po-row-open > td { background: var(--color-hover-tint); }
+.po-detail td { padding: 0 14px 14px; background: var(--color-background-dark); }
+.po-detail-inner { padding: 14px 2px 4px; max-width: 560px; }
+.po-section {
+  font: 600 11px var(--font-ui); text-transform: uppercase; letter-spacing: 0.8px;
+  color: var(--color-text-light); margin: 12px 0 6px;
+}
+.po-section:first-child { margin-top: 0; }
+.po-line {
+  display: flex; align-items: baseline; gap: 10px; padding: 6px 0;
+  border-bottom: 1px dashed var(--color-border-light); font-size: 13px;
+}
+.po-line:last-child { border-bottom: none; }
+.po-line-label { flex: 1; min-width: 0; }
+.po-line-sub { font-size: 12px; color: var(--color-text-light); }
+.po-line-val { font-variant-numeric: tabular-nums; text-align: right; min-width: 84px; }
+.po-line-mark { width: 20px; text-align: center; font-size: 12px; color: var(--color-success); flex-shrink: 0; }
+.po-line.is-afwijkend .po-line-val,
+.po-line.is-afwijkend .po-line-mark { color: var(--color-error); font-weight: 600; }
+.po-conclusie {
+  margin-top: 12px; padding: 10px 12px; border-left: 3px solid var(--color-error);
+  background: rgba(193, 122, 107, 0.06); border-radius: var(--radius-xs); font-size: 13px;
+}
+.po-support { margin-top: 12px; font-size: 13px; color: var(--color-text-light); }
+.po-support .bo-btn, .po-support a { margin-top: 8px; }
+.po-mobile-detail { padding: 0 10px 14px; background: var(--color-background-dark); }
+.po-badge-note { font-size: 10px; color: var(--color-text-light); margin-left: 3px; vertical-align: super; line-height: 1; }
+.po-ack-btn { min-height: 44px; }
+/* Niet gekoppeld (NL-9), op de norm van de stijlgids: kop schermletter 16 vet, tekst 13,
+   knop 32 hoog (smal scherm 44), binnenruimte 24. */
+.po-leeg { padding: 24px; text-align: center; }
+.po-leeg-kop { font: 700 16px var(--font-ui); color: var(--color-text); margin-bottom: 6px; }
+.po-leeg-tekst { font-size: 13px; color: var(--color-text-light); max-width: 420px; margin: 0 auto 16px; line-height: 1.5; }
+.po-leeg-acties { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; }
+.po-leeg-knop { min-height: 32px; height: 32px; padding: 0 14px; font-size: 13px; font-weight: 600; }
+.po-leeg-link { font: 400 13px var(--font-ui); color: var(--color-text-accent); text-decoration: underline; }
+@media (max-width: 767px) {
+  .po-ack-btn { width: 100%; }
+  .po-leeg-knop { min-height: 44px; height: 44px; }
+}
+    </style>
+    <div class="page-container" x-data="{ open: null }" x-cloak>
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">{% translate "Uitbetalingen" %}</h1>
+                {% if coupled %}
+                    <span class="header-count">
+                        {% blocktranslate trimmed count counter=total_count %}
+                            {{ counter }} uitbetaling
+                        {% plural %}
+                            {{ counter }} uitbetalingen
+                        {% endblocktranslate %}
+                    </span>
+                {% endif %}
+            </div>
+        </div>
+        {% subnav "rapportage" %}
+        {% if not coupled %}
+            {# Mollie kent twee koppelingen: de sleutel (betalen) en inloggen bij Mollie (uitbetalingen). #}
+            {# De knop staat er alleen met een eigen sleutel, net als de koppelkaart bij Instellingen. #}
+            <div class="table-card">
+                <div class="po-leeg">
+                    <div class="po-leeg-kop">{% translate "Uitbetalingen zijn nog niet gekoppeld" %}</div>
+                    <p class="po-leeg-tekst">
+                        {% translate "Voor uitbetalingen is de koppeling via inloggen bij Mollie nodig." %}
+                        {% if mollie_key_set %}
+                            {% translate "Betalen werkt al met de sleutel die je hebt ingevuld; dit is een tweede koppeling." %}
+                        {% endif %}
+                    </p>
+                    <div class="po-leeg-acties">
+                        {% if mollie_key_set %}
+                            <a href="{% url 'payments:mollie_oauth_start' %}"
+                               class="bo-btn bo-btn-primary po-leeg-knop">{% translate "Verbind met Mollie" %}</a>
+                        {% endif %}
+                        <a href="{% url 'core:settings' %}" class="po-leeg-link">{% translate "Naar instellingen" %}</a>
+                    </div>
+                </div>
+            </div>
+        {% elif not rows %}
+            <div class="table-card">
+                <div class="empty-state">
+                    <div class="empty-state-title">{% translate "Nog geen uitbetalingen" %}</div>
+                    <p class="empty-state-desc">
+                        {% translate "Nog geen uitbetalingen opgehaald. De eerste verschijnt na de nachtelijke controle." %}
+                    </p>
+                </div>
+            </div>
+        {% else %}
+            {% if cumulatief %}
+                <div class="po-cumulatief">
+                    {% translate "Onverklaard dit jaar:" %} <strong>&euro;&nbsp;{{ cumulatief }}</strong>
+                    <span class="po-cumulatief-sub">{% translate "Blijft staan tot het verklaard of opgelost is." %}</span>
+                </div>
+            {% endif %}
+            <div class="table-card">
+                {# Desktop #}
+                <table class="desktop-table">
+                    <thead>
+                        <tr>
+                            <th class="dt-date po-th-datum">{% translate "Uitbetaald op" %}</th>
+                            <th>{% translate "Periode" %}</th>
+                            <th class="dt-amount">{% translate "Omzet via Mollie" %}</th>
+                            <th class="dt-amount">{% translate "Mollie-kosten" %}</th>
+                            <th class="dt-amount">{% translate "Op de bank" %}</th>
+                            <th class="dt-status po-th-status">{% translate "Status" %}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in rows %}
+                            <tr style="cursor:pointer"
+                                @click="open = (open === {{ row.id }} ? null : {{ row.id }})"
+                                :class="{ 'po-row-open': open === {{ row.id }} }">
+                                <td class="dt-date">
+                                    {% if row.settled_at %}
+                                        {{ row.settled_at|date:"j F" }}
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if row.periode_first %}
+                                        {% if row.periode_last and row.periode_last != row.periode_first %}
+                                            {% blocktranslate trimmed with start=row.periode_first|date:"j F" eind=row.periode_last|date:"j F" %}
+                                                {{ start }} t/m {{ eind }}
+                                            {% endblocktranslate %}
+                                        {% else %}
+                                            {{ row.periode_first|date:"j F" }}
+                                        {% endif %}
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td class="dt-amount">&euro;&nbsp;{{ row.gross }}</td>
+                                <td class="dt-amount">&euro;&nbsp;{{ row.cost }}</td>
+                                <td class="dt-amount">
+                                    {% if row.is_onderweg %}
+                                        -
+                                    {% else %}
+                                        &euro;&nbsp;{{ row.net }}
+                                    {% endif %}
+                                </td>
+                                <td class="dt-status">
+                                    <span class="{{ row.badge_class }}">{{ row.status_label }}
+                                        {% if row.is_onverklaard %}&euro;&nbsp;{{ row.unexplained }}{% endif %}
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr class="po-detail" x-show="open === {{ row.id }}" x-cloak>
+                                <td colspan="6">{% include "payments/_payout_detail.html" with row=row %}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {# Mobiel #}
+                <div class="mobile-rows">
+                    {% for row in rows %}
+                        <div class="row"
+                             style="padding:0 10px"
+                             @click="open = (open === {{ row.id }} ? null : {{ row.id }})">
+                            <span class="r-date">
+                                {% if row.settled_at %}
+                                    {{ row.settled_at|date:"j b" }}
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </span>
+                            <div class="r-body">
+                                <span class="r-name">
+                                    {% if row.periode_first %}
+                                        {% if row.periode_last and row.periode_last != row.periode_first %}
+                                            {% blocktranslate trimmed with start=row.periode_first|date:"j b" eind=row.periode_last|date:"j b" %}
+                                                {{ start }} t/m {{ eind }}
+                                            {% endblocktranslate %}
+                                        {% else %}
+                                            {{ row.periode_first|date:"j b" }}
+                                        {% endif %}
+                                    {% endif %}
+                                </span>
+                                <span class="{{ row.badge_class }}">
+                                    {% if row.is_onverklaard %}
+                                        {% translate "Verschil" %}
+                                    {% elif row.is_verklaard %}
+                                        {% translate "Verklaard" %}
+                                    {% elif row.is_onderweg %}
+                                        {% translate "Onderweg" context "uitbetaling" %}
+                                    {% else %}
+                                        {% translate "Sluit" context "uitbetaling" %}
+                                    {% endif %}
+                                </span>
+                                {% if row.is_bijzonderheden %}
+                                    <sup class="po-badge-note" title="{% translate "met bijzonderheden" %}">&middot;</sup>
+                                {% endif %}
+                            </div>
+                            <span class="r-amount">
+                                {% if row.is_onderweg %}
+                                    -
+                                {% else %}
+                                    {{ row.net }}
+                                {% endif %}
+                            </span>
+                        </div>
+                        <div class="po-mobile-detail" x-show="open === {{ row.id }}" x-cloak>
+                            {% include "payments/_payout_detail.html" with row=row %}
+                        </div>
+                    {% endfor %}
+                </div>
+                <div class="table-footer">
+                    <span>
+                        {% blocktranslate trimmed count counter=total_count with aantal=rows|length %}
+                            {{ aantal }} van {{ counter }} uitbetaling
+                        {% plural %}
+                            {{ aantal }} van {{ counter }} uitbetalingen
+                        {% endblocktranslate %}
+                    </span>
+                </div>
+            </div>
+            {% if page_obj.paginator.num_pages > 1 %}
+                <div class="table-footer">
+                    {% if page_obj.has_previous %}
+                        <a href="?page={{ page_obj.previous_page_number }}"
+                           class="bo-btn bo-btn-secondary bo-btn-sm">{% translate "Vorige" %}</a>
+                    {% else %}
+                        <span>&nbsp;</span>
+                    {% endif %}
+                    <span>
+                        {% blocktranslate trimmed with nummer=page_obj.number totaal=page_obj.paginator.num_pages %}
+                            Pagina {{ nummer }} van {{ totaal }}
+                        {% endblocktranslate %}
+                    </span>
+                    {% if page_obj.has_next %}
+                        <a href="?page={{ page_obj.next_page_number }}"
+                           class="bo-btn bo-btn-secondary bo-btn-sm">{% translate "Volgende" %}</a>
+                    {% else %}
+                        <span>&nbsp;</span>
+                    {% endif %}
+                </div>
+            {% endif %}
+        {% endif %}
+    </div>
+    <script>
+    // PRG scroll-behoud (feedback_prg_scroll_restore): na "Dit klopt" niet naar boven
+    // schieten. Patroon: templates/orders/boekhouding_controle.html.
+    (function () {
+        var KEY = 'uitbetalingen_scroll';
+        if ('scrollRestoration' in history) { history.scrollRestoration = 'manual'; }
+        document.querySelectorAll('form[data-ack-form]').forEach(function (form) {
+            form.addEventListener('submit', function () {
+                sessionStorage.setItem(KEY, String(window.scrollY));
+            });
+        });
+        var saved = sessionStorage.getItem(KEY);
+        if (saved !== null) {
+            window.scrollTo(0, parseInt(saved, 10));
+            sessionStorage.removeItem(KEY);
+        }
+    })();
+    </script>
+{% endblock %}

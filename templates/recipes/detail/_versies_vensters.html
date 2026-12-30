@@ -1,0 +1,85 @@
+{# Receptversies (ADR-0023, B8b): naam van een nieuwe proef en keuze per gedeeld subrecept. #}
+{# Frame = gedeeld bo-modal-component (bo-modal.css), zoals _variant_modal.html. #}
+{% load i18n %}
+{% blocktranslate asvar t_alle with aantal="%(aantal)s" %}Alle {{ aantal }} recepten{% endblocktranslate %}
+<template x-if="proefNaamOpen">
+    <div class="bo-modal-overlay"
+         @click.self="proefNaamOpen = false"
+         @keydown.escape.window="proefNaamOpen = false">
+        <div class="bo-modal-card"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="rd-proef-titel">
+            <h2 class="bo-modal-title" id="rd-proef-titel">{% translate "Opslaan als proef" %}</h2>
+            <p class="rd-variant-desc">
+                {% translate "Je wijziging wordt een proef. Productie, allergenen en webshop blijven op de versie in gebruik tot je de proef in gebruik neemt." %}
+            </p>
+            <input type="text"
+                   class="rd-variant-search"
+                   maxlength="80"
+                   placeholder="{% translate "Bijvoorbeeld: meer water" %}"
+                   aria-label="{% translate "Naam van de proef" %}"
+                   x-model="proefNaam"
+                   @keydown.enter.prevent="maakProefEnBewaar()"
+                   x-init="$nextTick(() => $el.focus())">
+            <div class="bo-modal-actions">
+                <button type="button"
+                        class="bo-btn bo-btn-secondary bo-btn-sm"
+                        @click="proefNaamOpen = false">{% translate "Annuleren" %}</button>
+                <button type="button"
+                        class="bo-btn bo-btn-primary bo-btn-sm"
+                        :disabled="isSaving || !proefNaam.trim()"
+                        @click="maakProefEnBewaar()">{% translate "Proef opslaan" %}</button>
+            </div>
+        </div>
+    </div>
+</template>
+<template x-if="subreceptKeuzeOpen">
+    <div class="bo-modal-overlay"
+         @click.self="subreceptKeuzeOpen = false"
+         @keydown.escape.window="subreceptKeuzeOpen = false">
+        <div class="bo-modal-card"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="rd-subrecept-titel">
+            <h2 class="bo-modal-title" id="rd-subrecept-titel">{% translate "Gedeeld subrecept gewijzigd" %}</h2>
+            <template x-for="k in subreceptKeuzes" :key="k.id">
+                <div class="rd-subkeuze">
+                    <p class="rd-variant-desc">
+                        <strong x-text="k.naam"></strong>
+                        <span>{% translate "wordt ook gebruikt in:" %}</span>
+                        <span x-text="k.gebruikers.join(', ')"></span>
+                    </p>
+                    <div class="connected-btn-group" role="radiogroup" :aria-label="k.naam">
+                        <button type="button"
+                                role="radio"
+                                class="connected-btn-group__btn"
+                                :aria-checked="k.keuze === 'eigen'"
+                                :class="{ 'is-active': k.keuze === 'eigen' }"
+                                @click="k.keuze = 'eigen'">{% translate "Alleen dit recept" %}</button>
+                        <button type="button"
+                                role="radio"
+                                class="connected-btn-group__btn"
+                                :aria-checked="k.keuze === 'alle'"
+                                :class="{ 'is-active': k.keuze === 'alle' }"
+                                @click="k.keuze = 'alle'"
+                                x-text="'{{ t_alle|escapejs }}'.replace('%(aantal)s', k.gebruikers.length + 1)">
+                        </button>
+                    </div>
+                </div>
+            </template>
+            <p class="rd-subkeuze__uitleg">
+                {% translate "Alleen dit recept: bij in gebruik nemen krijgt dit recept een eigen kopie van het subrecept. Alle recepten: het subrecept zelf verandert." %}
+            </p>
+            <div class="bo-modal-actions">
+                <button type="button"
+                        class="bo-btn bo-btn-secondary bo-btn-sm"
+                        @click="subreceptKeuzeOpen = false">{% translate "Annuleren" %}</button>
+                <button type="button"
+                        class="bo-btn bo-btn-primary bo-btn-sm"
+                        :disabled="isSaving"
+                        @click="bevestigSubreceptKeuzes()">{% translate "Proef opslaan" %}</button>
+            </div>
+        </div>
+    </div>
+</template>

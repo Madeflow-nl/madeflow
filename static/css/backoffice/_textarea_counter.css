@@ -1,0 +1,29 @@
+/* Live char-counter onder textareas in backoffice forms.
+ * Kit-pattern uit docs/reference/mf-ui-kit.html (regels 162-169).
+ */
+
+.bo-textarea-counter-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-top: 4px;
+    font-size: 11px;
+    color: var(--color-text-light);
+    font-family: var(--font-ui);
+}
+
+.bo-textarea-counter-row > :first-child {
+    flex: 1;
+    min-width: 0;
+}
+
+.bo-textarea-counter-row > :last-child {
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-family: var(--font-mono, "SF Mono", Menlo, Consolas, monospace);
+}
+
+.bo-textarea-counter-val.is-max {
+    color: var(--color-error, #b84c4c);
+    font-weight: 600;
+}

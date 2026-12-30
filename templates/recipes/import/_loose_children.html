@@ -1,0 +1,186 @@
+{% comment %}Losse sub-recepten: gededupte childs die GEEN recept aanroept. Eigen partial
+onder de ADR-0007 size-backstop; draait in dezelfde Alpine-scope als
+recipe_import_review.html (Django-include = inline, deelt x-data + children).{% endcomment %}
+<div class="ri-subs" x-show="children.length" x-cloak>
+    <h2 class="ri-subs-title">Losse sub-recepten (niet aan een recept gekoppeld)</h2>
+    <ul class="ri-list">
+        <template x-for="ch in children" :key="ch.normalized">
+            <li class="ri-row"
+                :class="{ 'is-flagged': !ch.defined, 'is-open': ch.defined && isOpen(ch) }">
+                <div class="ri-namebar">
+                    <button type="button"
+                            class="ri-row-toggle ri-namebar-toggle"
+                            x-show="ch.defined"
+                            :aria-expanded="isOpen(ch)"
+                            @click="toggleChild(ch)">
+                        <span class="ri-row-name" x-text="ch.canonical_name"></span>
+                    </button>
+                    <span class="ri-row-name ri-namebar-toggle"
+                          x-show="!ch.defined"
+                          x-cloak
+                          x-text="ch.canonical_name"></span>
+                    {# Naam altijd aanpasbaar; verbergen zodra gekoppeld (dan telt de bestaande naam). #}
+                    <button type="button"
+                            class="ri-rename-btn"
+                            x-show="!ch.linked_recipe_id"
+                            :disabled="busy"
+                            @click="openRenameComponent(ch)"
+                            title="Naam aanpassen"
+                            aria-label="Naam aanpassen">&#9998;</button>
+                    <span class="ri-tag ri-tag-ok" x-show="ch.defined">uitgewerkt</span>
+                    <span class="ri-tag ri-tag-warn" x-show="!ch.defined" x-cloak>ongedefinieerd</span>
+                </div>
+                <p class="ri-sub"
+                   x-text="'Gebruikt in ' + ch.link_count + ' recept(en)'"></p>
+                <p class="ri-sub ri-linked" x-show="ch.linked_recipe_id" x-cloak>
+                    &#10003; Gekoppeld aan <strong x-text="linkedName(ch.linked_recipe_id)"></strong>
+                </p>
+                {# Match-voorstel los sub-recept: bestaat al -> koppelen of hernoemen (zelfde als in de boom) #}
+                <div class="ri-convention ri-match"
+                     x-show="ch.match_suggestion && !ch.linked_recipe_id"
+                     x-cloak>
+                    <p class="ri-convention-body">
+                        Deze '<span x-text="ch.canonical_name"></span>' bestaat al in je module.
+                    </p>
+                    {# Waar lijkt dit op: ingredienten van het bestaande recept + vinkje bij overlap. #}
+                    <div class="ri-match-preview"
+                         x-show="ch.match_suggestion?.ingredients"
+                         x-cloak>
+                        <p class="ri-match-preview-h">Het bestaande recept bevat:</p>
+                        <ul class="ri-match-ings">
+                            <template x-for="ing in (ch.match_suggestion?.ingredients || [])" :key="ing">
+                                <li class="ri-match-ing"
+                                    :class="{ 'is-shared': (ch.match_suggestion?.shared || []).includes(ing) }">
+                                    <span class="ri-match-ing-mark"
+                                          x-text="(ch.match_suggestion?.shared || []).includes(ing) ? '✓' : '·'"></span>
+                                    <span x-text="ing"></span>
+                                </li>
+                            </template>
+                        </ul>
+                        <p class="ri-match-preview-foot">Aangevinkt = zit ook in jouw import. Klopt dit niet? Houd 'm dan apart.</p>
+                    </div>
+                    <div class="ri-convention-actions">
+                        <button type="button"
+                                class="ri-btn ri-btn-primary"
+                                :disabled="busy"
+                                @click="linkExisting(ch.canonical_name, ch.match_suggestion?.recipe_id)">
+                            Koppelen - gebruik de bestaande
+                        </button>
+                        <button type="button"
+                                class="ri-btn"
+                                :disabled="busy"
+                                @click="openRenameComponent(ch)">Apart houden - hernoemen</button>
+                    </div>
+                    <p class="ri-match-done"
+                       x-show="ch.conflict_resolution"
+                       x-cloak
+                       x-text="riConflictLabel(ch)"></p>
+                </div>
+                {# Naam bezet door een GEARCHIVEERD recept: koppelen kan niet, dus hernoemen. #}
+                <div class="ri-convention ri-match"
+                     x-show="ch.archived_name_conflict && !ch.linked_recipe_id && !ch.conflict_resolution"
+                     x-cloak>
+                    <p class="ri-convention-body">
+                        Er bestaat al een recept met de naam '<span x-text="ch.canonical_name"></span>' (een gearchiveerd recept, daarom zie je het niet in je lijst). Hernoem dit onderdeel om het te importeren.
+                    </p>
+                    <div class="ri-convention-actions">
+                        <button type="button"
+                                class="ri-btn ri-btn-primary"
+                                :disabled="busy"
+                                @click="openRenameComponent(ch)">Hernoemen</button>
+                    </div>
+                </div>
+                <div class="ri-picker-wrap"
+                     x-show="!ch.match_suggestion && !ch.linked_recipe_id && !ch.archived_name_conflict"
+                     x-cloak>
+                    <button type="button"
+                            class="ri-picker-toggle"
+                            @click="togglePicker(ch.normalized)">Koppelen aan een bestaand recept?</button>
+                    <div class="ri-picker" x-show="pickerOpenFor === ch.normalized" x-cloak>
+                        <input type="search"
+                               class="ri-picker-input"
+                               placeholder="Zoek in je recepten..."
+                               x-model="pickerQuery"
+                               :aria-label="'Zoek een recept om aan ' + ch.canonical_name + ' te koppelen'">
+                        <ul class="ri-picker-list">
+                            <template x-for="cand in filteredCandidates()" :key="cand.recipe_id">
+                                <li class="ri-picker-item"
+                                    @click="linkExisting(ch.canonical_name, cand.recipe_id)"
+                                    x-text="cand.name"></li>
+                            </template>
+                        </ul>
+                        <p class="ri-picker-empty" x-show="!filteredCandidates().length" x-cloak>
+                            Geen bestaand recept gevonden - dan maak ik 'm nieuw aan.
+                        </p>
+                    </div>
+                </div>
+                <div class="ri-detail" x-show="ch.defined && isOpen(ch)" x-cloak>
+                    <table class="ri-ing-table">
+                        <thead>
+                            <tr>
+                                <th>Bron uit het bestand</th>
+                                <th>Ingredient</th>
+                                <th>%</th>
+                                <th>Gewicht</th>
+                                <th>Bloem</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <template x-for="(ing, ii) in ch.ingredients" :key="ii">
+                                <tr :class="{ 'is-uncertain': ing.confidence !== 'hoog' }">
+                                    <td class="ri-bron" x-text="ing.source_text"></td>
+                                    <td x-text="ing.ingredient_name"></td>
+                                    <td x-text="displayPct(ch, ii) != null ? displayPct(ch, ii) : '-'"></td>
+                                    <td class="ri-gram"
+                                        x-text="displayGram(ch, ii) ? Math.round(displayGram(ch, ii)) + ' g' : '-'">
+                                    </td>
+                                    <td x-text="ing.is_flour ? 'ja' : ''"></td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="ri-resolve" x-show="!ch.defined" x-cloak>
+                    <label :for="'res-' + ch.normalized">Wat is dit?</label>
+                    <select class="ri-select"
+                            :id="'res-' + ch.normalized"
+                            @change="resolveChild(ch, $event.target.value)">
+                        <option value="">- kies -</option>
+                        <option value="ingredient">Een ingredient (uit de bak)</option>
+                        <option value="stub">Recept dat ik later invul</option>
+                    </select>
+                </div>
+                {# Koppel dit losse stuk onder een recept uit DEZE import (move_under, promoot zo nodig de platte regel tot component). #}
+                <div class="ri-move-wrap">
+                    <button type="button"
+                            class="ri-picker-toggle"
+                            @click="toggleMovePicker(ch.normalized)">Koppel onder een recept ...</button>
+                    <div class="ri-picker" x-show="movePickerFor === ch.normalized" x-cloak>
+                        <ul class="ri-picker-list">
+                            <template x-for="cand in looseMoveCandidates()" :key="cand.parent_name">
+                                <li class="ri-picker-item"
+                                    @click="moveUnder(ch, cand.parent_name)"
+                                    x-text="cand.label"></li>
+                            </template>
+                        </ul>
+                        <p class="ri-picker-empty"
+                           x-show="!looseMoveCandidates().length"
+                           x-cloak>Nog geen recept in deze import om onder te koppelen.</p>
+                    </div>
+                    <p class="ri-move-error"
+                       x-show="moveErrorFor === ch.normalized && moveErrorMsg"
+                       x-cloak
+                       x-text="moveErrorMsg"></p>
+                </div>
+                {# Helemaal weghalen (boom-index + component + links + de platte starter-regel). #}
+                <div class="ri-detail-comps">
+                    <button type="button" class="ri-btn" @click="deleteChild(ch)">Verwijderen</button>
+                    <span class="ri-msg-error"
+                          x-show="childActionErrorFor === ch.normalized && childActionErrorMsg"
+                          x-cloak
+                          x-text="childActionErrorMsg"></span>
+                </div>
+            </li>
+        </template>
+    </ul>
+</div>

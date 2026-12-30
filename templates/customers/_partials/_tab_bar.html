@@ -1,0 +1,30 @@
+{% comment %} Tab-bar voor klantprofiel. Rendert tabs uit `tab_choices` (6 tabs:
+   Overzicht/Instellingen/Bestellingen/Facturen/Mail/Tijdlijn). Alpine `activeTab`-state
+   leeft op de orchestrator-div in customer_detail.html. Tab-counts worden
+   alleen getoond voor tabs met een numerieke count (overzicht/instellingen: None).
+
+   Tabs: de enige tabstijl uit static/css/components/_tabs.css (`.tab.is-active`);
+   `.tab-bar--sticky` houdt de balk onder de hero (PLAN_BACKOFFICE_OPRUIMEN COMMIT_12).
+{% endcomment %}
+{# Context-keys: tab_choices (list of (slug, label, count_or_None) tuples). #}
+{% load i18n %}
+<div class="tab-bar tab-bar--sticky"
+     role="tablist"
+     aria-label="{% translate "Klantprofiel secties" %}">
+    <div class="tab-bar-tabs">
+        {% for slug, label, count in tab_choices %}
+            <button class="tab"
+                    type="button"
+                    role="tab"
+                    :class="{ 'is-active': activeTab === '{{ slug }}' }"
+                    :aria-selected="activeTab === '{{ slug }}' ? 'true' : 'false'"
+                    @click="switchTab('{{ slug }}')">
+                {{ label }}
+                {% if count is not None %}
+                    <span class="tab-count"
+                          :class="{ 'is-active-count': activeTab === '{{ slug }}' }">{{ count }}</span>
+                {% endif %}
+            </button>
+        {% endfor %}
+    </div>
+</div>

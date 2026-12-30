@@ -1,0 +1,29 @@
+{% extends "emails/base_email.html" %}
+{% block preheader %}Test-mail: zo komen je bestellingen straks binnen{% endblock %}
+{% block content %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-size: 22px;
+               color: {{ text_accent }}">Dit is een test-mail</h2>
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">
+        Goed nieuws: op dit adres ontvang je straks elke nieuwe bestelling en notificatie
+        van {{ bakkerij_naam }}. Krijg je deze mail, dan klopt je adres en hoef je niets te doen.
+    </p>
+    <p style="margin: 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text_light }}">
+        Verwacht je deze mail niet, of klopt het adres niet? Pas het aan bij Bedrijfsgegevens
+        in je onboarding, dan sturen we automatisch een nieuwe test.
+    </p>
+{% endblock %}
+{% block email_footer_reason %}
+    Je ontvangt deze test-mail omdat dit adres is ingevuld als notificatie-adres
+    voor {{ bakkerij_naam }}.
+{% endblock %}
+{% block email_footer_actions %}{% endblock %}

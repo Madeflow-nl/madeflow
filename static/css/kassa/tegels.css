@@ -1,0 +1,145 @@
+/* Producttegels van de kassa zoals de Ventoso-demo (PLAN_KASSA_ZOALS_DE_DEMO, COMMIT_05).
+ * Demo: .tile, .tile.in, .badge, .tp em (de klikbare kassademo).
+ * De maat blijft zoals hij was (besloten 9): kolom minimaal 96 px, foto 96 px hoog,
+ * naam 12 px. Alleen de vorm van de demo: rand, radius, teller en label.
+ * Alleen .k-ptegel (templates/kassa/_tegel.html); de backoffice-kiezer houdt pos.css.
+ */
+
+.k-ptegel {
+    text-align: left;
+    border: 1px solid var(--k-line);
+    border-radius: var(--k-radius-tegel);
+    background: var(--k-tile);
+    box-shadow: none;
+}
+
+.k-ptegel:hover {
+    border-color: var(--k-accent);
+    box-shadow: none;
+}
+
+/* Geen blauwe tik-kleur van Chrome op Android over de hele kassa (erft door naar elke knop):
+ * de kassa geeft zelf terugkoppeling (ingedrukt, puls, trilling). De productowner 12 dec, "1a". */
+body.kassa {
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* Touchscherm: geen tekst selecteren. Snel tikken op tekst (bijv. in Splitsen) selecteerde een woord
+ * en Chrome op Android opende dan "Tikken om te zoeken" (Google). Invoervelden blijven gewoon
+ * selecteerbaar. De productowner 12 dec. */
+@media (pointer: coarse) {
+    body.kassa {
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+    }
+
+    body.kassa input,
+    body.kassa textarea,
+    body.kassa [contenteditable="true"] {
+        -webkit-user-select: text;
+        user-select: text;
+    }
+}
+
+/* Ingedrukt: is-ingedrukt komt bij pointerdown (static/js/kassa/tik.js), :active pas na
+ * ruim 100 ms. Zonder overgang: een overgang kost op de L2s een extra laag en ~60 ms voor de
+ * regel op de bon. touch-action: geen dubbeltik-zoom, dus geen wachttijd op de klik (C7). */
+.k-ptegel {
+    touch-action: manipulation;
+    transition: none;
+}
+
+.k-ptegel:active,
+.k-ptegel.is-ingedrukt {
+    transform: scale(0.97);
+    /* Zichtbaar oplichten in de accentkleur (productowner 12 dec, "2a"): krimpen alleen zag je niet. */
+    border-color: var(--k-accent);
+    background: var(--k-accent-wash);
+}
+
+/* Keuzes in het keuzeblad (smaken, extra's) lichten net zo meteen op als een tegel (tik.js). */
+.k-blad-chip {
+    touch-action: manipulation;
+}
+
+.k-blad-chip.is-ingedrukt {
+    border-color: var(--k-accent);
+    background: var(--k-accent-wash);
+    transform: scale(0.97);
+}
+
+/* In het mandje: accentrand, geen tint (de foto blijft zoals hij is). */
+.k-ptegel.is-in-cart {
+    border-color: var(--k-accent);
+    background: var(--k-tile);
+}
+
+/* Ook een tegel die al in het mandje zit licht op (anders won de regel hierboven na de eerste tik). */
+.k-ptegel.is-in-cart.is-ingedrukt {
+    background: var(--k-accent-wash);
+}
+
+.k-ptegel .pos-tile-qty-badge {
+    top: 7px;
+    right: 7px;
+    padding: 1px 6px;
+    border-radius: 7px;
+    background: var(--k-accent);
+    color: var(--k-knop-tekst);
+    font: 700 11.5px/1.4 var(--k-font-ui);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+}
+
+.k-ptegel .pos-tile-body {
+    padding: 7px 8px 8px;
+    gap: 4px;
+}
+
+.k-ptegel .pos-tile-name {
+    font: 600 12px/1.3 var(--k-font-ui);
+    color: var(--k-ink);
+}
+
+/* Prijs links, label rechts, op één regel als het past. */
+.k-ptegel-prijsrij {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2px 4px;
+    margin-top: auto;
+}
+
+.k-ptegel .pos-tile-price {
+    font: 500 11px var(--k-font-ui);
+    color: var(--k-soft);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.k-ptegel-label {
+    font-style: normal;
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--k-accent-ink);
+    white-space: nowrap;
+}
+
+/* Zonder foto (of uitstraling "tekst"): een teksttegel zoals de demo. */
+.k-ptegel.k-ptegel--tekst,
+body.kassa.k-tegels-tekst .k-ptegel {
+    min-height: 74px;
+}
+
+.k-ptegel.k-ptegel--tekst .pos-tile-body {
+    padding: 10px 9px 9px;
+    justify-content: space-between;
+}
+
+/* Tegels per categorie (PLAN_KASSA_HANDHELD COMMIT_10b): de groep voor "Alles" telt niet mee in het
+   raster, de tegels erin wel. Het verbergen per categorie doet kassa/kiezer_groepen.js. */
+.k-groep,
+.k-tegelvak { display: contents; }

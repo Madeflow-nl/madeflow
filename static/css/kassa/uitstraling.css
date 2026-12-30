@@ -1,0 +1,74 @@
+/* Uitstraling per zaak (PLAN_KEUZELIJSTEN COMMIT_22, anker K5a, ADR-0025).
+ * Ontwerp: docs/mockups/keuzelijsten_uitstraling.html.
+ * - Kleurset: een vaste token-set op <body> (k-set-<naam>); "huisstijl" laat de BrandKit staan.
+ *   Alleen hier staan kleurwaarden: het zijn de tokens zelf, de rest van de kassa leest tokens.
+ * - Tegels "tekst": geen foto-vak, naam en prijs op een rustige tegel.
+ * - Het mandje als bonstrook staat sinds PLAN_KASSA_ZOALS_DE_DEMO in bon.css.
+ */
+
+body.kassa.k-set-korenbruin {
+    --color-accent: #b8540f;
+    --color-accent-light: #f6e3d4;
+    --color-text-accent: #8a3f0b;
+    --color-button: #b8540f;
+    --color-button-hover: #9a460c;
+    --color-text-button: #fff;
+}
+
+body.kassa.k-set-kers {
+    --color-accent: #c2263a;
+    --color-accent-light: #fbe3e6;
+    --color-text-accent: #9b1c2e;
+    --color-button: #c2263a;
+    --color-button-hover: #a11f31;
+    --color-text-button: #fff;
+}
+
+body.kassa.k-set-pistache {
+    --color-accent: #5e7d2e;
+    --color-accent-light: #e8f0da;
+    --color-text-accent: #46601f;
+    --color-button: #5e7d2e;
+    --color-button-hover: #4d6825;
+    --color-text-button: #fff;
+}
+
+body.kassa.k-set-zee {
+    --color-accent: #1f5f8b;
+    --color-accent-light: #ddebf5;
+    --color-text-accent: #174a6c;
+    --color-button: #1f5f8b;
+    --color-button-hover: #194f74;
+    --color-text-button: #fff;
+}
+
+/* Met een gekozen set draagt de kop de kleur van de zaak, zoals de mockup. */
+body.kassa[class*="k-set-"] .k-topbar {
+    background: var(--color-accent);
+    border-bottom-color: var(--color-accent);
+}
+
+body.kassa[class*="k-set-"] .k-brand { color: var(--color-text-button); }
+
+body.kassa[class*="k-set-"] .k-brand-logo {
+    background: color-mix(in srgb, var(--color-text-button) 25%, transparent);
+}
+
+/* Het logo van de zaak wit op de gekleurde kop: een donker logo verdween erin (keuze productowner). */
+body.kassa[class*="k-set-"] .k-brand-logo-img { filter: brightness(0) invert(1); }
+
+/* Tegels met alleen tekst: geen foto-vak; naam en prijs blijven, minstens 64 px hoog. */
+body.kassa.k-tegels-tekst .pos-tile-img-wrap { display: none; }
+
+body.kassa.k-tegels-tekst .pos-tile {
+    min-height: 64px;
+    justify-content: flex-end;
+}
+
+body.kassa.k-tegels-tekst .pos-tile-name {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    white-space: normal;
+}

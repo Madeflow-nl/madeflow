@@ -1,0 +1,81 @@
+{% load i18n %}
+<form method="post" class="settings-form">
+    {% csrf_token %}
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Algemene voorwaarden" %}</h2>
+        </div>
+        <div class="card-body">
+            <div class="form-group">
+                <label class="form-label" for="legal_terms_title">{% translate "Paginatitel" %}</label>
+                <input type="text"
+                       id="legal_terms_title"
+                       name="legal_terms_title"
+                       value="{{ tenant.legal_terms_title }}"
+                       class="form-input">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="legal_terms_content">{% translate "Inhoud" %}</label>
+                <textarea id="legal_terms_content"
+                          name="legal_terms_content"
+                          class="form-textarea form-textarea-lg"
+                          rows="10"
+                          placeholder="Artikel 1. Definities...">{{ tenant.legal_terms_content }}</textarea>
+                <span class="form-hint">{% translate "Markdown wordt ondersteund" %}</span>
+            </div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Privacyverklaring" %}</h2>
+        </div>
+        <div class="card-body">
+            <div class="form-group">
+                <label class="form-label" for="legal_privacy_title">{% translate "Paginatitel" %}</label>
+                <input type="text"
+                       id="legal_privacy_title"
+                       name="legal_privacy_title"
+                       value="{{ tenant.legal_privacy_title }}"
+                       class="form-input">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="legal_privacy_content">{% translate "Inhoud" %}</label>
+                <textarea id="legal_privacy_content"
+                          name="legal_privacy_content"
+                          class="form-textarea form-textarea-lg"
+                          rows="10"
+                          placeholder="Wij respecteren uw privacy...">{{ tenant.legal_privacy_content }}</textarea>
+                <span class="form-hint">{% translate "Markdown wordt ondersteund" %}</span>
+            </div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Cookiebeleid" %}</h2>
+        </div>
+        <div class="card-body">
+            <div class="form-group">
+                <label class="form-label" for="legal_cookies_title">{% translate "Paginatitel" %}</label>
+                <input type="text"
+                       id="legal_cookies_title"
+                       name="legal_cookies_title"
+                       value="{{ tenant.legal_cookies_title }}"
+                       class="form-input">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="legal_cookies_content">{% translate "Inhoud" %}</label>
+                <textarea id="legal_cookies_content"
+                          name="legal_cookies_content"
+                          class="form-textarea form-textarea-lg"
+                          rows="10"
+                          placeholder="Wij gebruiken cookies...">{{ tenant.legal_cookies_content }}</textarea>
+                <span class="form-hint">{% translate "Markdown wordt ondersteund" %}</span>
+            </div>
+        </div>
+    </div>
+    <div class="form-actions">
+        <button type="submit" class="bo-btn bo-btn-primary">{% translate "Opslaan" %}</button>
+        <a href="{% url 'core:settings_tab' tab='juridisch' %}"
+           class="bo-btn bo-btn-secondary">{% translate "Annuleren" %}</a>
+    </div>
+</form>

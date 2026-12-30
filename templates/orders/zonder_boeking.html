@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% load i18n navigatie_tags core_tags %}
+{% block title_prefix %}
+    {% translate "Zonder boeking" %} -
+{% endblock %}
+{% block header_title %}
+    {% translate "Zonder boeking" %}
+{% endblock %}
+{% block content %}
+    <div class="page-container">
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">{% translate "Zonder boeking" %}</h1>
+            </div>
+        </div>
+        {% subnav "rapportage" %}
+        <p class="form-hint">
+            {% translate "Elke bestelling hoort in een dagomzet, op een factuur, of heeft een reden waarom er geen omzet is. Hier staat wat daarbuiten valt." %}
+        </p>
+        {% for group in groups %}
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">{{ group.title }} ({{ group.count }}, {{ group.total|bedrag }})</h2>
+                </div>
+                <div class="card-body">
+                    <p class="form-hint">{{ group.hint }}</p>
+                    <div class="table-container">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>{% translate "Nummer" %}</th>
+                                    <th>{% translate "Klant" %}</th>
+                                    <th>{% translate "Datum" %}</th>
+                                    <th>{% translate "Bedrag" %}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in group.rows %}
+                                    <tr>
+                                        <td>
+                                            <a href="{{ row.url }}">{{ row.label }}</a>
+                                        </td>
+                                        <td>{{ row.who }}</td>
+                                        <td>{{ row.date|date:"j M Y" }}</td>
+                                        <td>{{ row.amount|bedrag }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% if group.more %}
+                        <p class="form-hint">
+                            {% blocktranslate trimmed with aantal=group.more %}
+                                En nog {{ aantal }} meer; de oudste staan bovenaan.
+                            {% endblocktranslate %}
+                        </p>
+                    {% endif %}
+                </div>
+            </div>
+        {% empty %}
+            <div class="table-card">
+                <div class="empty-state">
+                    <div class="empty-state-title">{% translate "Alles heeft een boeking" %}</div>
+                    <p class="empty-state-desc">{% translate "Er is geen bestelling of factuur die buiten de boekhouding valt." %}</p>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% endblock %}

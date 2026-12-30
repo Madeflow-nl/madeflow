@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block title_prefix %}
+    {% if recipe.name %}
+        {{ recipe.name }}
+    {% else %}
+        {% translate "Nieuw recept" %}
+    {% endif %}
+    -
+{% endblock %}
+{% block header_title %}
+    {% if recipe.name %}
+        {{ recipe.name }}
+    {% else %}
+        {% translate "Nieuw recept" %}
+    {% endif %}
+{% endblock %}
+{% block breadcrumbs %}
+    <nav class="breadcrumbs" aria-label="{% translate "Kruimelpad" %}">
+        <a href="{% url 'recipes:recipe_list' %}">{% translate "Recepten" %}</a>
+        <span class="sep" aria-hidden="true">›</span>
+        <span class="current" aria-current="page">
+            {% if recipe.name %}
+                {{ recipe.name }}
+            {% else %}
+                {% translate "Nieuw recept" %}
+            {% endif %}
+        </span>
+    </nav>
+{% endblock %}
+{% block content %}
+    {% blocktranslate asvar t_kader_proef with naam="%(naam)s" %}Proef: {{ naam }}{% endblocktranslate %}
+    {# Include-router (DESIGN_SYSTEM Pattern 2): partials in templates/recipes/detail/. #}
+    {# Page-CSS bovenaan content (orderdetail-patroon; base.html heeft geen head-block). #}
+    {# De bk-taal komt uit _quickview-recipe.css, al globaal geladen in base.html. #}
+    <link rel="stylesheet"
+          href="{% static 'css/backoffice/_recipe_detail.css' %}">
+    {# Gedeeld modal-frame (variant-van-deeg-dialoog), zelfde bron als klant-detail/settings. #}
+    <link rel="stylesheet" href="{% static 'css/backoffice/bo-modal.css' %}">
+    <link rel="stylesheet"
+          href="{% static 'css/backoffice/nieuw-ingredient-modal.css' %}">
+    <link rel="stylesheet"
+          href="{% static 'css/backoffice/_recipe_versies.css' %}">
+    <link rel="stylesheet"
+          href="{% static 'css/backoffice/_recipe_maak.css' %}">
+    <link rel="stylesheet"
+          href="{% static 'css/backoffice/_recipe_weergave.css' %}">
+    <link rel="stylesheet"
+          href="{% static 'css/backoffice/_recipe_print.css' %}">
+    {{ detail_config|json_script:"detail-config" }}
+    <div id="recipe-detail-root"
+         x-data="recipeDetail"
+         :class="{ 'rd-lezen': inLeesStand() }">
+        {% include "recipes/detail/_variant_modal.html" %}
+        {% include "recipes/detail/_versies_vensters.html" %}
+        {% include "recipes/detail/_binnenkomst.html" %}
+        {% include "recipes/detail/_versie_paneel.html" %}
+        {% include "recipes/detail/_versie_datum.html" %}
+        {% include "recipes/detail/_los_subrecept.html" %}
+        {# Alleen op papier (Recept printen, printen.js): naam, aantal, datum en in een proef de naam. #}
+        {# In de stijl van het werkvel (productowner 9 dec, "1a"): titel in spatiëring links, bakkerij en logo #}
+        {# rechts, een accentlijn eronder; kleuren en logo uit de brandkit (recept_afdruk.py). #}
+        <div class="rd-printkop" aria-hidden="true">
+            <template x-if="printKopNu">
+                <div class="rd-printkop__rij">
+                    <div>
+                        <p class="rd-printkop__titel">
+                            <span>{% translate "Recept" %}</span> · <span x-text="printKopNu.naam"></span>
+                        </p>
+                        <p class="rd-printkop__regel"
+                           x-text="[printKopNu.aantal, printKopNu.datum].join(' · ')"></p>
+                        <p class="rd-printkop__regel"
+                           x-show="printKopNu.proef"
+                           x-text="'{{ t_kader_proef|escapejs }}'.replace('%(naam)s', printKopNu.proef)"></p>
+                    </div>
+                    <div class="rd-printkop__rechts">
+                        <span class="rd-printkop__bakkerij" x-text="printKopNu.bakkerij"></span>
+                        <template x-if="printKopNu.logo">
+                            <img class="rd-printkop__logo" :src="printKopNu.logo" alt="">
+                        </template>
+                    </div>
+                </div>
+            </template>
+        </div>
+        {# Proefkader (wens productowner 5 dec 2026): werk je in een proef, dan staat het hele recept in een #}
+        {# groot kader met de naam van de proef erin; zo twijfel je nooit of je in de versie in gebruik zit. #}
+        <div class="rd-proefkader"
+             :class="{ 'is-aan': geladen && proefInScherm() }">
+            <div class="rd-proefkader__titel"
+                 x-show="geladen && proefInScherm()"
+                 x-cloak
+                 role="status">
+                <span class="rd-proefkader__naam"
+                      x-text="'{{ t_kader_proef|escapejs }}'.replace('%(naam)s', proefInScherm())"></span>
+                <span class="rd-proefkader__stand" x-text="proefKaderStand()"></span>
+            </div>
+            {% include "recipes/detail/_page_header.html" %}
+            {# Tot de gegevens er zijn: een laadregel, geen leeg recept (vlag "geladen", common/state.js). #}
+            <div class="rd-laden" x-show="!geladen" role="status">
+                <span class="form-hint">{% translate "Even laden..." %}</span>
+            </div>
+            <div class="rd-grid" x-show="geladen" x-cloak>
+                <div class="rd-grid__main">
+                    {# Desem/voordeeg (Ruben, 3 dec 2026): zeg in welk gedeeld recept je zit en geef een weg terug. #}
+                    {# Bij wijzigen zegt de regel boven de opslagknop (V-gevolg) het; dan alleen de knop terug. #}
+                    <div class="rd-productmelding"
+                         x-show="desemBandTekst() || terugRecept()"
+                         x-cloak
+                         role="status">
+                        <p class="rd-productmelding__tekst"
+                           x-show="desemBandTekst()"
+                           x-text="desemBandTekst()"></p>
+                        <template x-if="terugRecept()">
+                            <a class="bo-btn bo-btn-secondary bo-btn-sm"
+                               :href="'/recipes/' + terugRecept().id + '/'"
+                               x-text="'← ' + terugTekst()"></a>
+                        </template>
+                    </div>
+                    {% include "recipes/detail/_vergelijkbalk.html" %}
+                    {# Bekijkstand (R2): de velden zitten in een fieldset die uit staat zolang er geen proef open is. #}
+                    {# De structuurkaart zet zijn eigen slot (rd-slot) om de ingrediënten. #}
+                    <div class="rd-velden">
+                        {% include "recipes/detail/_structuur.html" %}
+                        {# Bereiding in de recept-kolom, direct onder de structuur #}
+                        {# (smaak-feedback render-gate COMMIT_5: niet onder de zijkolom laten vallen). #}
+                        <fieldset class="rd-velden" :disabled="inLeesStand()">
+                            {% include "recipes/detail/_bereiding.html" %}
+                        </fieldset>
+                    </div>
+                </div>
+                <div class="rd-grid__side">
+                    {% include "recipes/detail/_side_versies.html" %}
+                    {% include "recipes/detail/_side_over.html" %}
+                    {# R3: in de bekijkstand staan de feiten in "Over dit recept"; een voordeeg heeft geen stuk-, verlies- of voorraadblok. #}
+                    <fieldset class="rd-velden"
+                              :disabled="inLeesStand()"
+                              x-show="!inLeesStand() && !isVoordeegScherm()">
+                        {% include "recipes/detail/_side_productie.html" %}
+                    </fieldset>
+                    {# Voorraad blijft in een proef ook op een voordeeg te zetten (koude blik R3, punt 3). #}
+                    <fieldset class="rd-velden" :disabled="inLeesStand()" x-show="!inLeesStand()">
+                        {% include "recipes/detail/_side_voorraad.html" %}
+                    </fieldset>
+                    {% include "recipes/detail/_side_kostprijs.html" %}
+                    {% include "recipes/detail/_side_allergenen.html" %}
+                    {% include "recipes/detail/_side_gebruikt_in.html" %}
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="{% static 'js/nieuw-ingredient-modal.js' %}"></script>
+    <script src="{% static 'js/sheets/recipe-detail.bundle.js' %}"></script>
+{% endblock %}

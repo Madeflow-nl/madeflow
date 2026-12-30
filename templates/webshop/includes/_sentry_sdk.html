@@ -1,0 +1,90 @@
+{% load static %}
+{% comment %}
+Sentry browser-SDK (vendored v8) met Session Replay errors-only. Fail-closed:
+rendert alleen als de observability-context-processor een sentry_config levert
+(DSN gezet, geen demo-tenant). Naast de bestaande JS-error-beacon, niet in
+plaats van.
+
+- Bundle laadt met `defer` (niet render-blokkerend).
+- Init wacht op DOMContentLoaded zodat window.Sentry bestaat (deferred scripts
+  draaien daarvoor). Vroege fouten vangt de beacon in base.html al op.
+- Replay: alleen sessies met een error (replaysSessionSampleRate 0,
+  replaysOnErrorSampleRate 1.0); maskAllText staat default aan (geen PII).
+- Geheimen: static/js/telemetry-scrub.js (geladen in webshop/base.html) scrubt
+  events, breadcrumbs, replay-events en replay-spans; op een pagina met een
+  token in pad of DOM start replay niet. Zonder scrubber geen Sentry.
+- ES5-conservatief geschreven: webshop-baseline is iOS 14 (Safari 14).
+{% endcomment %}
+{% if sentry_config %}
+    {{ sentry_config|json_script:"sentry-config" }}
+    <script defer src="{% static 'vendor/sentry-8.55.2.replay.min.js' %}"></script>
+    <script>
+        (function () {
+            "use strict";
+            window.addEventListener("DOMContentLoaded", function () {
+                if (!window.Sentry) return;
+                var cfgEl = document.getElementById("sentry-config");
+                if (!cfgEl) return;
+                var cfg;
+                try {
+                    cfg = JSON.parse(cfgEl.textContent);
+                } catch (e) {
+                    return;
+                }
+                // Geheimen (tokens, cadeaucodes) eruit via static/js/telemetry-scrub.js.
+                // Fail-closed: zonder scrubber geen Sentry (de beacon blijft).
+                var scrub = window.MadeFlowScrub;
+                if (!scrub) return;
+                // Pagina met token in pad/DOM: geen replay (attributen zijn niet gemaskeerd).
+                var replay = scrub.isTokenPage(window.location)
+                    ? []
+                    : [
+                          Sentry.replayIntegration({
+                              beforeAddRecordingEvent: function (ev) {
+                                  // 4 = meta (href), 5 = custom (navigatie, netwerk-spans).
+                                  if (ev && (ev.type === 4 || ev.type === 5)) scrub.deep(ev);
+                                  return ev;
+                              }
+                          })
+                      ];
+                Sentry.init({
+                    dsn: cfg.dsn,
+                    release: cfg.release || undefined,
+                    environment: cfg.environment || undefined,
+                    // Browser-extensie-ruis (geen app-fout): bekende add-in-
+                    // handtekening, komt nooit uit onze eigen code. Bewust niet
+                    // de bredere "Non-Error promise rejection" matchen - dat zou
+                    // ook echte eigen promise-bugs dempen. Zie
+                    // docs/features/sentry-ruis-filter.md.
+                    ignoreErrors: [/Object Not Found Matching Id/],
+                    integrations: replay,
+                    replaysSessionSampleRate: 0,
+                    replaysOnErrorSampleRate: 1.0,
+                    beforeBreadcrumb: function (crumb) {
+                        try {
+                            return scrub.deep(crumb);
+                        } catch (e) {
+                            return null;
+                        }
+                    },
+                    beforeSend: function (event) {
+                        // Scrub kapot = event niet versturen (fail-closed).
+                        try {
+                            return scrub.deep(event);
+                        } catch (e) {
+                            return null;
+                        }
+                    }
+                });
+                // Replay-events (urls, request) gaan niet door beforeSend.
+                Sentry.addEventProcessor(function (event) {
+                    try {
+                        return scrub.deep(event);
+                    } catch (e) {
+                        return null;
+                    }
+                });
+            });
+        })();
+    </script>
+{% endif %}

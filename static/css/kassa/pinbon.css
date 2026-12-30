@@ -1,0 +1,60 @@
+/* Pinbon in de kassa (CCV_9b): de bon zoals de aanbieder hem aanlevert, in vaste breedte. */
+.k-pinbon-tabs {
+    display: flex;
+    gap: var(--space-xs, 4px);
+    margin-bottom: var(--space-md, 12px);
+}
+.k-pinbon-tab {
+    flex: 1;
+    min-height: 44px;
+    padding: var(--space-sm, 8px);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-md, 8px);
+    background: transparent;
+    color: var(--color-text);
+    font: 600 0.9rem var(--font-ui, sans-serif);
+    cursor: pointer;
+}
+.k-pinbon-tab.is-active {
+    border-color: var(--color-accent);
+    color: var(--color-text-accent);
+}
+.k-pinbon-tekst {
+    margin: 0 0 var(--space-md, 12px);
+    padding: var(--space-md, 12px);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-md, 8px);
+    background: var(--color-background);
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.85rem;
+    line-height: 1.35;
+    white-space: pre;
+    overflow-x: auto;
+}
+
+/* Melding van de pinautomaat onder het wachtscherm en de popup voor de kassier (CCV_10b). */
+.k-pin-melding {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs, 4px);
+    margin: var(--space-sm, 8px) 0;
+    padding: var(--space-md, 12px);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-md, 8px);
+    background: var(--color-background);
+    text-align: center;
+}
+.k-pin-melding-label {
+    font: 600 0.75rem var(--font-ui, sans-serif);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-text-light);
+}
+.k-pin-melding-tekst {
+    font: 600 1.15rem var(--font-ui, sans-serif);
+    color: var(--color-text);
+}
+.k-pin-vraag-knop {
+    width: 100%;
+    min-height: 64px;
+}

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="nl">
+    <head>
+        <meta charset="utf-8" />
+        <title>Batch Pakbonnen</title>
+    </head>
+    <body>
+        <h1>Batch Pakbonnen</h1>
+        <p>
+            <a href="?format=pdf">pakbonnen printen</a>
+        </p>
+        <div id="batch-meta">
+            <span>total_slips={{ total_slips }}</span>
+        </div>
+        {% if skipped_orders %}
+            <div class="skipped">
+                <h2>Overgeslagen</h2>
+                <ul>
+                    {% for s in skipped_orders %}<li>{{ s }}</li>{% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+        <div id="packing-slips">
+            {% for slip in packing_slips %}
+                <div class="packing-slip">
+                    <div class="packing-slip__header">
+                        <strong>Pakbon</strong>
+                        <span>Pakbon nr: {{ slip.pakbon_number }}</span>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </body>
+</html>

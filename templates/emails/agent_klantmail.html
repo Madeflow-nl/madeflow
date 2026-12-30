@@ -1,0 +1,22 @@
+{% extends "emails/base_email.html" %}
+{# Mail die een AI-assistent namens de bakkerij aan één klant stuurt, na akkoord van de eigenaar (ADR-0019, COMMIT_14). #}
+{% block preheader %}{{ preheader }}{% endblock %}
+{% block content %}
+    {% for alinea in alineas %}
+        <p style="margin: 0 0 14px 0;
+                  font-family: {{ font_body }};
+                  font-size: 15px;
+                  line-height: 1.6;
+                  color: {{ text }}">{{ alinea|linebreaksbr }}</p>
+    {% endfor %}
+    <p style="margin: 30px 0 14px 0;
+              font-family: {{ font_body }};
+              font-size: 15px;
+              line-height: 1.6;
+              color: {{ text }}">
+        {% for regel in groet %}
+            {{ regel }}
+            {% if not forloop.last %}<br>{% endif %}
+        {% endfor %}
+    </p>
+{% endblock %}

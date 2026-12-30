@@ -1,0 +1,111 @@
+{# Categorietabs en zoekknop van de rasterweergave; binnen de webshop()-component. #}
+{% load i18n %}
+<!-- Category tabs + search -->
+<div class="categories">
+    <!-- Tabs (visible when search is closed) -->
+    <div class="tabs-wrap"
+         x-show="!searchOpen"
+         x-data="{ canRight: false, canLeft: false, recalc() { var el = this.$refs.tabs; if (!el || el.offsetParent === null) return; this.canRight = el.scrollWidth - el.scrollLeft - el.clientWidth > 4; this.canLeft = el.scrollLeft > 4; } }"
+         x-init="window.addEventListener('resize', () => recalc()); setTimeout(() => recalc(), 200); setTimeout(() => recalc(), 1500)"
+         @categories-loaded.window="$nextTick(() => recalc())">
+        <div class="tabs-fade-left" x-show="canLeft" x-cloak aria-hidden="true">
+            <span class="scroll-chevron scroll-chevron--left"
+                  @click="$refs.tabs.scrollBy({left: -$refs.tabs.clientWidth * 0.7, behavior: 'smooth'})">‹</span>
+        </div>
+        <div class="tabs"
+             role="tablist"
+             aria-label="{% translate "Productcategorieën" %}"
+             x-ref="tabs"
+             @scroll="recalc()">
+            <template x-for="tab in tabItems()" :key="tab.id">
+                <button class="tab"
+                        role="tab"
+                        :aria-selected="tab.is_alles ? selectedCategory === null : selectedCategory === tab.id"
+                        :class="{ 'active': tab.is_alles ? selectedCategory === null : selectedCategory === tab.id }"
+                        @click="selectedCategory = tab.is_alles ? null : tab.id; $nextTick(() => recalc())"
+                        x-text="tab.name"></button>
+            </template>
+        </div>
+        <div class="tabs-fade" x-show="canRight" x-cloak>
+            <span class="scroll-chevron"
+                  @click="$refs.tabs.scrollBy({left: $refs.tabs.clientWidth * 0.7, behavior: 'smooth'})">›</span>
+        </div>
+    </div>
+    <!-- Search icon (visible when search is closed) -->
+    <button class="search-toggle"
+            x-show="!searchOpen"
+            @click="searchOpen = true"
+            aria-label="{% translate "Zoeken" %}">
+        <svg width="15"
+             height="15"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="2.5"
+             stroke-linecap="round"
+             stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+    </button>
+    <!-- Expanded search bar (replaces tabs when open) -->
+    <div class="search-expanded"
+         x-show="searchOpen"
+         x-cloak
+         x-transition:enter="search-enter"
+         x-transition:enter-start="search-enter-start"
+         x-transition:enter-end="search-enter-end"
+         x-transition:leave="search-leave"
+         x-transition:leave-start="search-leave-start"
+         x-transition:leave-end="search-leave-end">
+        <svg class="search-expanded-icon"
+             width="15"
+             height="15"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="2.5"
+             stroke-linecap="round"
+             stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+        <input class="search-input-expanded"
+               type="text"
+               placeholder="{% translate "Zoek een product..." %}"
+               x-model="searchQuery"
+               x-ref="searchInput"
+               @keydown.escape="searchOpen = false; searchQuery = ''">
+        <button class="search-close"
+                @click="searchOpen = false; searchQuery = ''"
+                aria-label="{% translate "Zoeken sluiten" %}">&times;</button>
+        <!-- Autosuggest dropdown -->
+        <div class="search-suggestions"
+             x-show="searchQuery.trim().length > 0"
+             x-cloak>
+            <template x-for="product in searchSuggestions" :key="product.id">
+                <button class="search-suggestion" @click="openFromSearch(product)">
+                    <template x-if="product.image">
+                        <img class="search-suggestion-img mf-fade"
+                             :src="product.image_small || product.image"
+                             :alt="product.name"
+                             width="40"
+                             height="40"
+                             loading="lazy"
+                             decoding="async">
+                    </template>
+                    <template x-if="!product.image">
+                        <div class="search-suggestion-img search-suggestion-placeholder"></div>
+                    </template>
+                    <span class="search-suggestion-name" x-text="product.name"></span>
+                    <span class="search-suggestion-price"
+                          x-text="product.price ? formatPrice(product.price) : ''"></span>
+                </button>
+            </template>
+            <div class="search-suggestion-empty"
+                 x-show="searchQuery.trim().length > 0 && searchSuggestions.length === 0">
+                {% translate "Geen producten gevonden" %}
+            </div>
+        </div>
+    </div>
+</div>

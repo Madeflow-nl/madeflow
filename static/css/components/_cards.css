@@ -1,0 +1,41 @@
+/* ========================================
+   Cards component (.card, .card-header, .card-body, .card-title)
+
+   Moved from static/css/main.css (regels 1087-1118, sectie "9. Cards")
+   als onderdeel van PLAN_FRONTEND_GODFILES COMMIT_8f.
+
+   Globaal geladen via templates/base.html.
+   ======================================== */
+
+/* ========================================
+   9. Cards
+   ======================================== */
+
+.card {
+  background: var(--color-background-light);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 1px 3px var(--color-shadow);
+  margin-bottom: 20px;
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  font-weight: 700;
+  color: var(--color-text);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.card-body {
+  padding: 20px;
+  color: var(--color-text);
+}
+
+.card-title {
+  font: 600 15px var(--font-heading);
+  color: var(--color-text-accent);
+  margin: 0;
+}

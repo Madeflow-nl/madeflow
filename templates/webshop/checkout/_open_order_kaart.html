@@ -1,0 +1,32 @@
+{% load i18n %}
+{# Open bestelling na terugkomst uit Mollie (checkout-open-order.js, docs/features/checkout-post.md punt 5). #}
+<div class="date-rechoose open-order"
+     id="open-order-kaart"
+     role="status"
+     tabindex="-1"
+     x-show="openOrder"
+     x-cloak>
+    <div>
+        <p class="open-order-wat">{% translate "Je bestelling staat nog open." %}</p>
+        <p class="open-order-waarom" x-text="openOrderWaarom"></p>
+        <p class="open-order-welke"
+           x-show="openOrderWelke"
+           x-text="openOrderWelke"></p>
+    </div>
+    <template x-if="openOrder && openOrder.checkout_url && !openOrder.datum_voorbij">
+        <a class="btn-pay open-order-verder" :href="openOrder.checkout_url">{% translate "Verder met betalen" %}</a>
+    </template>
+    <template x-if="openOrder && !openOrder.checkout_url && !openOrder.datum_voorbij">
+        <form method="post" :action="openOrder.opnieuw_url">
+            {% csrf_token %}
+            <input type="hidden" name="method" value="mollie">
+            <button type="submit" class="btn-pay open-order-verder">{% translate "Verder met betalen" %}</button>
+        </form>
+    </template>
+    <button type="button"
+            class="open-order-aanpassen"
+            :class="{ 'btn-pay': openOrder && openOrder.datum_voorbij }"
+            :disabled="openOrderBezig"
+            @click="pasOpenOrderAan()">{% translate "Iets aanpassen in je bestelling" %}</button>
+    <p class="open-order-fout" aria-live="polite" x-text="openOrderFout"></p>
+</div>

@@ -1,0 +1,151 @@
+{% load static i18n %}
+{% translate "Waarom geen 2FA? De kassa logt in met een pincode op een vast toestel in de winkel, een aanvaller moet er fysiek bij. Het bereik is klein: alleen kassa en orderlijst. Snel inloggen weegt hier zwaarder dan een extra stap." as t_why_kassa %}
+{% translate "Waarom nodig? Deze rol kan het hele klantenbestand inzien en bewerken: namen, adressen, telefoon, e-mail. Zonder 2FA is een gestolen wachtwoord genoeg voor een datalek, precies waar de AVG om draait." as t_why_medewerker %}
+{% translate "Waarom nodig? Bovenop de klantgegevens beheert deze rol al je recepten en producten, je bedrijfsgeheim en het werk van jaren. Met alleen een wachtwoord kan een gekaapt account dat kopieren of wissen." as t_why_bakker %}
+{% translate "Waarom altijd verplicht? Dit account kan geld omleiden (uitbetaling, bankrekening), nieuwe medewerkers aanmaken en andermans 2FA resetten. Een gekaapt eigenaar-account is je hele bakkerij, daarom kan 2FA hier niet uit zolang de beveiliging aanstaat." as t_why_eigenaar %}
+{% translate "Kassa" context "rol" as t_rol_kassa %}
+{% translate "Medewerker" context "rol" as t_rol_medewerker %}
+{% translate "Productie" context "rol" as t_rol_bakker %}
+{% translate "Eigenaar" context "rol" as t_rol_eigenaar %}
+{% translate "Waarom deze stand?" as t_waarom %}
+{% translate "Aan" as t_aan %}
+{% translate "Uit" as t_uit %}
+{% comment %}
+Beveiliging-tab: 2FA-hoofdschakelaar + per-rol-plicht, compacte tabel (order-detail-
+maatvoering). Lange uitleg zit achter de "?"-modals. UI-anker:
+docs/mockups/rollen-2fa-compact.html.
+{% endcomment %}
+<link rel="stylesheet" href="{% static 'css/backoffice/beveiliging.css' %}">
+<div class="locations-header">
+    <h2>{% translate "Beveiliging" %}</h2>
+</div>
+<form method="post" class="twofa-form">
+    {% csrf_token %}
+    {# ---- tenant-brede hoofdschakelaar ---- #}
+    <div class="twofa-master">
+        <div class="twofa-master-row">
+            <span class="twofa-master-title">{% translate "Tweestapsverificatie voor mijn team" %}</span>
+            <label class="toggle">
+                <input type="checkbox"
+                       name="totp_active"
+                       id="id_totp_active"
+                       {% if totp_active %}checked{% endif %}>
+                <span class="toggle-knob"></span>
+                <span class="toggle-label" data-master-label>{% translate "Aan" %}</span>
+            </label>
+        </div>
+        <p class="twofa-master-sub">
+            {% translate "Standaard aan, zo is je bakkerij beveiligd. Zet je dit uit, dan vervalt tweestapsverificatie voor je hele team, ook voor jou." %}
+        </p>
+        <div class="twofa-confirm" data-master-confirm-row hidden>
+            <p class="twofa-confirm-warn">
+                {% translate "Je zet tweestapsverificatie uit voor je hele team, ook voor jezelf. Een gestolen wachtwoord geeft dan directe toegang tot klantgegevens en geld-instellingen." %}
+            </p>
+            <label class="twofa-confirm-check">
+                <input type="checkbox" name="confirm_master_off" data-master-confirm>
+                <span>{% translate "Ja, ik begrijp het risico en wil het uitzetten." %}</span>
+            </label>
+        </div>
+    </div>
+    {# ---- compacte per-rol tabel ---- #}
+    <p class="twofa-subhead">{% translate "Voor welke rollen is tweestapsverificatie verplicht?" %}</p>
+    <div class="twofa-table-card">
+        <table class="twofa-roles">
+            <tr>
+                <td class="role">
+                    <span class="badge badge-muted">{{ t_rol_kassa }}</span>
+                </td>
+                <td>
+                    <span class="na-text">{% translate "n.v.t. (pincode)" %}</span>
+                </td>
+                <td class="info">
+                    <label for="why-kassa" class="why-badge" title="{{ t_waarom }}">?</label>
+                </td>
+            </tr>
+            <tr>
+                <td class="role">
+                    <span class="badge badge-muted">{{ t_rol_medewerker }}</span>
+                </td>
+                <td>
+                    <label class="toggle">
+                        <input type="checkbox"
+                               name="employee_required"
+                               {% if employee_required %}checked{% endif %}>
+                        <span class="toggle-knob"></span>
+                        <span class="toggle-label"><span class="lbl-on">{% translate "Verplicht" %}</span><span class="lbl-off">{% translate "Niet verplicht" %}</span></span>
+                    </label>
+                </td>
+                <td class="info">
+                    <label for="why-medewerker" class="why-badge" title="{{ t_waarom }}">?</label>
+                </td>
+            </tr>
+            <tr>
+                <td class="role">
+                    <span class="badge badge-muted">{{ t_rol_bakker }}</span>
+                </td>
+                <td>
+                    <label class="toggle">
+                        <input type="checkbox"
+                               name="baker_required"
+                               {% if baker_required %}checked{% endif %}>
+                        <span class="toggle-knob"></span>
+                        <span class="toggle-label"><span class="lbl-on">{% translate "Verplicht" %}</span><span class="lbl-off">{% translate "Niet verplicht" %}</span></span>
+                    </label>
+                </td>
+                <td class="info">
+                    <label for="why-bakker" class="why-badge" title="{{ t_waarom }}">?</label>
+                </td>
+            </tr>
+            <tr>
+                <td class="role">
+                    <span class="badge badge-owner">{{ t_rol_eigenaar }}</span>
+                </td>
+                <td>
+                    <span class="choice-row">
+                        <label class="toggle on locked">
+                            <input type="checkbox" checked disabled>
+                            <span class="toggle-knob"></span>
+                            <span class="toggle-label">{% translate "Altijd verplicht" %}</span>
+                        </label>
+                        <span class="tag">{% translate "aan zolang beveiliging aanstaat" %}</span>
+                    </span>
+                </td>
+                <td class="info">
+                    <label for="why-eigenaar" class="why-badge" title="{{ t_waarom }}">?</label>
+                </td>
+            </tr>
+        </table>
+    </div>
+    <p class="twofa-note">{% translate "Uit = niet verplicht, maar de medewerker mag het later zelf aanzetten." %}</p>
+    <div class="twofa-actions">
+        <button type="submit" class="bo-btn bo-btn-primary" data-save>{% translate "Opslaan" %}</button>
+    </div>
+</form>
+{# ---- "?"-modals (checkbox-hack, overlay, geen layout-shift) ---- #}
+{% include "settings/_beveiliging_modal.html" with mid="why-kassa" titel=t_rol_kassa tekst=t_why_kassa %}
+{% include "settings/_beveiliging_modal.html" with mid="why-medewerker" titel=t_rol_medewerker tekst=t_why_medewerker %}
+{% include "settings/_beveiliging_modal.html" with mid="why-bakker" titel=t_rol_bakker tekst=t_why_bakker %}
+{% include "settings/_beveiliging_modal.html" with mid="why-eigenaar" titel=t_rol_eigenaar tekst=t_why_eigenaar %}
+<script>
+    // Master uit -> bevestig-blok verschijnt + Opslaan geblokkeerd tot het vinkje aan
+    // staat. Zo is de relatie zichtbaar (geen magisch terugspringen).
+    (function () {
+        var master = document.getElementById('id_totp_active');
+        if (!master) return;
+        var confirmRow = document.querySelector('[data-master-confirm-row]');
+        var confirmCb = document.querySelector('[data-master-confirm]');
+        var label = document.querySelector('[data-master-label]');
+        var save = document.querySelector('[data-save]');
+        function sync() {
+            var on = master.checked;
+            if (label) label.textContent = on ? '{{ t_aan|escapejs }}' : '{{ t_uit|escapejs }}';
+            if (confirmRow) confirmRow.hidden = on;      // bevestig-blok alleen zichtbaar bij uit
+            if (on && confirmCb) confirmCb.checked = false;
+            // Opslaan kan niet zolang je uitzet zonder te bevestigen.
+            if (save) save.disabled = (!on && confirmCb && !confirmCb.checked);
+        }
+        master.addEventListener('change', sync);
+        if (confirmCb) confirmCb.addEventListener('change', sync);
+        sync();
+    })();
+</script>

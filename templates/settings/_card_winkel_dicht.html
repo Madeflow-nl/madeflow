@@ -1,0 +1,77 @@
+{# Kaart "Winkel nog dicht" (docs/features/winkel-dicht.md). Eigen formulier: staat buiten het bestelproces-formulier. #}
+{# Context: winkel_dicht_kaart (None = niet tonen), staff_level. #}
+{% load i18n %}
+{% if winkel_dicht_kaart and staff_level >= 40 %}
+    {% translate "Gekopieerd" as t_gekopieerd %}
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Winkel nog dicht" %}</h2>
+        </div>
+        <div class="card-body">
+            <form method="post" action="{% url 'orders:winkel_dicht' %}">
+                {% csrf_token %}
+                {% if winkel_dicht_kaart.dicht %}
+                    <p>
+                        {% if winkel_dicht_kaart.doel %}
+                            {% blocktranslate trimmed with shopdomein=winkel_dicht_kaart.shopdomein doel=winkel_dicht_kaart.doel %}
+                                Je winkel is nog dicht. Wie {{ shopdomein }} opent, gaat naar {{ doel }}.
+                            {% endblocktranslate %}
+                        {% else %}
+                            {% blocktranslate trimmed with shopdomein=winkel_dicht_kaart.shopdomein %}
+                                Je winkel is nog dicht. Wie {{ shopdomein }} opent, ziet dat de winkel nog niet open is.
+                            {% endblocktranslate %}
+                        {% endif %}
+                    </p>
+                    <div class="form-group">
+                        <label class="form-label" for="winkel_voorbeeld_url">{% translate "Jouw voorbeeldlink" %}</label>
+                        <input type="text"
+                               id="winkel_voorbeeld_url"
+                               class="form-input"
+                               value="{{ winkel_dicht_kaart.voorbeeld_url }}"
+                               readonly>
+                        <span class="form-hint">{% translate "Met deze link zie je de echte winkel in deze browser, 30 dagen lang. Deel hem alleen met wie mee mag kijken." %}</span>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button"
+                                class="bo-btn bo-btn-secondary"
+                                data-kopieer="#winkel_voorbeeld_url">{% translate "Kopieer voorbeeldlink" %}</button>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" name="actie" value="open" class="bo-btn bo-btn-primary">
+                            {% translate "Zet de winkel open" %}
+                        </button>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit"
+                                name="actie"
+                                value="nieuwe_link"
+                                class="bo-btn bo-btn-secondary bo-btn-sm">{% translate "Nieuwe link maken" %}</button>
+                    </div>
+                    <span class="form-hint">{% translate "Met een nieuwe link werkt de oude niet meer." %}</span>
+                {% else %}
+                    <p>{% translate "Je winkel is open. Zet hem dicht als je nog wilt inrichten voor klanten erin kunnen." %}</p>
+                    <div class="form-actions">
+                        <button type="submit"
+                                name="actie"
+                                value="dicht"
+                                class="bo-btn bo-btn-secondary">{% translate "Zet de winkel dicht" %}</button>
+                    </div>
+                {% endif %}
+            </form>
+        </div>
+    </div>
+    <script>
+        document.querySelectorAll('[data-kopieer]').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                var veld = document.querySelector(btn.dataset.kopieer);
+                navigator.clipboard.writeText(veld.value).then(function() {
+                    var origineel = btn.textContent;
+                    btn.textContent = '{{ t_gekopieerd|escapejs }}';
+                    setTimeout(function() { btn.textContent = origineel; }, 2000);
+                }).catch(function() {
+                    veld.select();
+                });
+            });
+        });
+    </script>
+{% endif %}

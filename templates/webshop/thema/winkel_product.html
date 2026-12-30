@@ -1,0 +1,142 @@
+{% extends "webshop/thema/base.html" %}
+{% load i18n static core_tags %}
+{% comment %}
+Openbare productpagina (docs/features/winkelpaginas.md). Volgt de akkoord-mockup
+(intern plan) Leesbaar zonder JavaScript: de
+gewichtskeuze is een GET-formulier; winkel.js werkt de prijs alleen sneller bij.
+Elk blok valt weg als de gegevens er niet zijn (UI-anker, States).
+{% endcomment %}
+{% block extra_head %}
+    <link rel="stylesheet"
+          href="{% static 'css/webshop/winkel.css' %}?v={{ static_version }}">
+    <script type="application/ld+json">{{ jsonld|safe }}</script>
+{% endblock %}
+{% block content %}
+    <div class="wrap">
+        <nav class="kruimel" aria-label="{% translate "Kruimelpad" %}">
+            <ol>
+                <li>
+                    <a href="{% url 'shop-home' %}">{{ tenant_name }}</a>
+                </li>
+                <li>
+                    <a href="{% url 'shop-winkel' %}">{% translate "Winkel" %}</a>
+                </li>
+                {% if pagina.categorie %}
+                    <li>
+                        <a href="{% url 'shop-winkel-product' pagina.categorie.slug %}">{{ pagina.categorie.name }}</a>
+                    </li>
+                {% endif %}
+                <li aria-current="page">{{ product.name }}</li>
+            </ol>
+        </nav>
+        <article class="pp">
+            <div class="pp__foto">
+                {% if product.image %}
+                    <img src="{{ product.image.url }}"
+                         alt="{{ product.name }}"
+                         fetchpriority="high">
+                {% else %}
+                    <span class="pp__foto-leeg">{{ product.name }}</span>
+                {% endif %}
+            </div>
+            <div>
+                <h1>{{ product.name }}</h1>
+                {% if pagina.beoordeling %}
+                    <p class="pp__sterren">
+                        <span aria-hidden="true">★</span>
+                        {% blocktranslate trimmed count aantal=pagina.beoordeling.aantal with gemiddelde=pagina.beoordeling.gemiddelde|floatformat:1 %}
+                            {{ gemiddelde }} · {{ aantal }} beoordeling van een klant
+                        {% plural %}
+                            {{ gemiddelde }} · {{ aantal }} beoordelingen van klanten
+                        {% endblocktranslate %}
+                    </p>
+                {% endif %}
+                {% if pagina.herkomst_regel %}<p class="pp__herkomst">{{ pagina.herkomst_regel }}</p>{% endif %}
+                {% if pagina.bio %}
+                    <p class="pp__bio">
+                        Biologisch
+                        {% if product.bio_landbouw %}· {{ product.get_bio_landbouw_display }}{% endif %}
+                        · <a href="#keuring">gecontroleerd door {{ pagina.certificaat_leverancier.controleorgaan }}</a>
+                    </p>
+                {% endif %}
+                {% if product.effective_short_description %}
+                    <p class="pp__kort"
+                       {% if "short_description" in product.nl_terugval %}lang="nl"{% endif %}>
+                        {{ product.effective_short_description }}
+                    </p>
+                {% endif %}
+                <form method="get" class="pp__keuze" data-winkel-keuze>
+                    {% if pagina.zakken|length > 1 %}
+                        <fieldset class="gewicht">
+                            <legend>{% translate "Kies je zak" %}</legend>
+                            <div class="gewicht__opties">
+                                {% for zak, link in zakkeuzes %}
+                                    <input type="radio"
+                                           name="gewicht"
+                                           id="g-{{ zak.sleutel }}"
+                                           value="{{ zak.sleutel }}"
+                                           data-bestel="{{ link }}"
+                                           data-prijs="{% if zak.prijs is not None %}{{ zak.prijs|bedrag }}{% endif %}"
+                                           data-perkg="{% if zak.per_kg is not None %}{% blocktranslate with bedrag=zak.per_kg|bedrag %}{{ bedrag }} per kg{% endblocktranslate %}{% endif %}"
+                                           {% if zak == pagina.gekozen %}checked{% endif %}>
+                                    <label for="g-{{ zak.sleutel }}">
+                                        {{ zak.label }}
+                                        {% if zak.prijs is not None %}<small>{{ zak.prijs|bedrag }}</small>{% endif %}
+                                    </label>
+                                {% endfor %}
+                            </div>
+                            <noscript>
+                                <button type="submit" class="btn btn-outline">{% translate "Toon de prijs" %}</button>
+                            </noscript>
+                        </fieldset>
+                    {% endif %}
+                </form>
+                {% if product.is_digitaal %}
+                    <p class="pp__prijs">{% translate "Gratis" context "prijs" %}</p>
+                    <a class="btn btn-primary pp__knop" href="{{ bestel_url }}">{% translate "Gratis downloaden" %}</a>
+                {% elif pagina.gekozen and pagina.gekozen.prijs is not None %}
+                    <p class="pp__prijs" aria-live="polite">
+                        <span data-winkel-prijs>{{ pagina.gekozen.prijs|bedrag }}</span>
+                        <small data-winkel-perkg>
+                            {% if pagina.gekozen.per_kg is not None %}
+                                {% blocktranslate with bedrag=pagina.gekozen.per_kg|bedrag %}{{ bedrag }} per kg{% endblocktranslate %}
+                            {% endif %}
+                        </small>
+                    </p>
+                    <a class="btn btn-primary pp__knop"
+                       href="{{ bestel_url }}"
+                       data-winkel-knop>{% translate "In het mandje" %}</a>
+                {% else %}
+                    <p class="pp__prijs">{% translate "Nu niet leverbaar" %}</p>
+                {% endif %}
+                {% if product.is_digitaal %}
+                    <p class="pp__afhandeling">{% translate "Je krijgt de pdf per mail." %}</p>
+                {% else %}
+                    <p class="pp__afhandeling">{% translate "Wij versturen per post, of je neemt het mee als je je brood ophaalt." %}</p>
+                {% endif %}
+                {% if tenant.winkelpaginas_auteur %}
+                    <p class="pp__afhandeling pp__auteur">
+                        {% blocktranslate with auteur=tenant.winkelpaginas_auteur bakkerij=tenant_name %}Geschreven door {{ auteur }}, {{ bakkerij }}.{% endblocktranslate %}
+                    </p>
+                {% endif %}
+            </div>
+        </article>
+        <div class="pp__tekst">{% include "webshop/winkel/_product_meer.html" %}</div>
+    </div>
+    {% if verwant %}
+        <section class="verwant" aria-labelledby="verwant-kop">
+            <div class="wrap">
+                <h2 id="verwant-kop">{% translate "Uit hetzelfde schap" %}</h2>
+                <div class="wk-raster">
+                    {% for kaart in verwant %}
+                        {% include "webshop/thema/_winkel_kaart.html" %}
+                    {% endfor %}
+                </div>
+            </div>
+        </section>
+    {% endif %}
+{% endblock content %}
+{% block extra_scripts %}
+    <script src="{% static 'js/webshop/winkel.js' %}?v={{ static_version }}"
+            defer></script>
+{% endblock %}

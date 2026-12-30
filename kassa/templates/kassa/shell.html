@@ -1,0 +1,491 @@
+{% load static core_tags i18n %}
+<!DOCTYPE html>
+<html lang="{{ request.LANGUAGE_CODE|default:'nl' }}">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        {# De kassa heeft geen nachtmodus: zonder dit maakt een browser met "donker thema voor   #}
+        {# websites" hem zelf donker, met zwarte tekst op zwart (productowner 30 nov).                  #}
+        <meta name="color-scheme" content="only light">
+        {% include "components/language_head.html" %}
+        {% include "kassa/_app_head.html" %}
+        <title>
+            {% blocktranslate trimmed with naam=brandkit_app_title %}
+                Kassa - {{ naam }}
+            {% endblocktranslate %}
+        </title>
+        {# brandkit_css levert de K5 design-tokens (--color-*, --space-*, --radius-*) per tenant. #}
+        <link rel="stylesheet"
+              href="{% url 'branding:brandkit_css' %}?v={{ brandkit_updated_at|date:'U' }}">
+        {% include "kassa/_head_fonts.html" %}
+        {# main.css = basis (form-input, [x-cloak], utilities); pos.css = picker + mandje (.pos-*). #}
+        <link rel="stylesheet" href="{% static 'css/main.css' %}">
+        <link rel="stylesheet" href="{% static 'css/kassa/lagen.css' %}">
+        <link rel="stylesheet" href="{% static 'css/backoffice/pos.css' %}">
+        {# scroll-chevron = gedeelde K5-component (accent-blok + bounce); apart geladen, net als order_detail.html. #}
+        <link rel="stylesheet"
+              href="{% static 'webshop/css/components/_scroll-chevron.css' %}">
+        {# Cluster B: 2-tab navigatie + sub-balken (apart bestand; pos.css niet laten groeien). #}
+        <link rel="stylesheet" href="{% static 'css/kassa/cluster_b.css' %}">
+        <link rel="stylesheet" href="{% static 'css/kassa/categorie_paneel.css' %}">
+        <link rel="stylesheet" href="{% static 'css/kassa/pinbon.css' %}">
+        {# Vrije verkoop (COMMIT_7): los-bedrag-numpad + presets (apart bestand, niet pos.css). #}
+        <link rel="stylesheet" href="{% static 'css/kassa/vrije_verkoop.css' %}">
+        {# Offline afrekenen: offline-balk en wachtrij-melding. #}
+        <link rel="stylesheet" href="{% static 'css/kassa/offline.css' %}">
+        {# Tafel opslaan (parked sale): opslaan-knop + modal-chips. #}
+        <link rel="stylesheet" href="{% static 'css/kassa/tafels.css' %}">
+        {# Zaal (tafelplan-prototype): plattegrond met sleepbare tafels. #}
+        <link rel="stylesheet" href="{% static 'css/kassa/zaal.css' %}">
+        {# Kolom "Open tafels" en het tafelpaneel (zaal v4). #}
+        <link rel="stylesheet" href="{% static 'css/kassa/tafel_paneel.css' %}">
+        <link rel="stylesheet" href="{% static 'css/kassa/open_tafels.css' %}">
+        {# Bitcoin (Lightning) aan de toonbank: drie-knoppen-rijtje. #}
+        <link rel="stylesheet" href="{% static 'css/kassa/bitcoin.css' %}">
+        {# Losse bon bij een gefactureerde afhaalbestelling: klant-balk + sheet-uitleg. #}
+        <link rel="stylesheet" href="{% static 'css/kassa/losse_bon.css' %}">
+        {# Korting en actiecode: tegels, mandregel, modal-extra's (PLAN_KASSA_ACTIECODES). #}
+        <link rel="stylesheet" href="{% static 'css/kassa/korting.css' %}">
+        {# Factuur sturen vanuit Geschiedenis: knop, sheet-velden, verstuurd-regel. #}
+        <link rel="stylesheet" href="{% static 'css/kassa/factuur.css' %}">
+        <link rel="stylesheet"
+              href="{% static 'css/kassa/reserveringsmelding.css' %}">
+        {# Bonprinters: storingsbalk, knop La open, terugmelding (PLAN_BONPRINTERS C7). #}
+        <link rel="stylesheet" href="{% static 'css/kassa/bonprinter.css' %}">
+        <link rel="stylesheet" href="{% static 'css/kassa/keuzeblad.css' %}">
+        <link rel="stylesheet" href="{% static 'css/kassa/uitstraling.css' %}">
+        {# Stijlfundament zoals de demo: --k-* tokens op de huisstijl, vormen en letters (PLAN_KASSA_ZOALS_DE_DEMO). #}
+        <link rel="stylesheet" href="{% static 'css/kassa/kassa_stijl.css' %}">
+        <link rel="stylesheet" href="{% static 'css/kassa/kop.css' %}">
+        <link rel="stylesheet" href="{% static 'css/kassa/dagrapport.css' %}">
+        <link rel="stylesheet" href="{% static 'css/kassa/tegels.css' %}">
+        <link rel="stylesheet" href="{% static 'css/kassa/bon.css' %}">
+        <link rel="stylesheet" href="{% static 'css/kassa/zaal_demo.css' %}">
+        <link rel="stylesheet" href="{% static 'css/kassa/vensters.css' %}">
+        <link rel="stylesheet" href="{% static 'css/kassa/splitsen.css' %}">
+        <link rel="stylesheet" href="{% static 'css/kassa/orders_demo.css' %}">
+        <link rel="stylesheet" href="{% static 'css/kassa/handheld.css' %}">
+        <link rel="stylesheet" href="{% static 'css/kassa/handheld_verkoop.css' %}">
+        <link rel="stylesheet" href="{% static 'css/kassa/handheld_zaal.css' %}">
+        <link rel="stylesheet" href="{% static 'css/kassa/handheld_blad.css' %}">
+        <link rel="stylesheet" href="{% static 'css/kassa/handheld_betalen.css' %}">
+        <link rel="stylesheet"
+              href="{% static 'css/kassa/handheld_vensters.css' %}">
+        <link rel="stylesheet" href="{% static 'css/kassa/handheld_tik.css' %}">
+        {% include "kassa/_shell_styles.html" %}
+    </head>
+    <body class="kassa {{ uitstraling.klassen }}"
+          data-autolock-minutes="{{ auto_lock_after_minutes|default:0 }}"
+          data-lock-after-sale="{% if lock_after_each_sale %}1{% else %}0{% endif %}"
+          data-balie="{% if kassa_is_balie %}1{% else %}0{% endif %}"
+          data-orders-tonen="{% if kassa_orders_tonen %}1{% else %}0{% endif %}"
+          data-heeft-tafels="{% if heeft_tafels %}1{% else %}0{% endif %}"
+          data-free-amount-cap="{{ free_amount_cap }}"
+          {% if request.tenant.offline_kassa_enabled %}data-offline-kassa="1" data-offline-sw="/offline-sw.js"{% endif %}>
+        <div id="offline-balk"
+             class="offline-balk"
+             role="status"
+             aria-live="polite"
+             data-offline-staart="{% translate "Afrekenen met contant of pin zonder terminal kan gewoon: de kassa bewaart de verkoop." %}"
+             hidden>
+            <span data-offline-tekst></span>
+        </div>
+        <div id="kassa-wachtrij"
+             class="kassa-wachtrij"
+             role="status"
+             aria-live="polite"
+             hidden></div>
+        {# Bonprinterstoring: printen breekt nooit een verkoop, dus de storing staat hier (bonprinter.js). #}
+        <div class="k-bonprinter-balk"
+             role="alert"
+             x-data
+             x-show="$store.bonprinter.meldingen.length"
+             x-cloak>
+            <ul>
+                <template x-for="melding in $store.bonprinter.meldingen" :key="melding">
+                    <li x-text="melding"></li>
+                </template>
+            </ul>
+        </div>
+        <div class="k-bonprinter-gemeld"
+             role="status"
+             aria-live="polite"
+             x-data
+             x-show="$store.bonprinter.gemeld"
+             x-text="$store.bonprinter.gemeld"
+             x-cloak></div>
+        {% language_choices as language_options %}
+        {% if language_options|length > 1 and not language_base %}
+            {% firstof True as show_language_selector %}
+        {% endif %}
+        <header class="k-topbar{% if show_language_selector %} k-topbar--taal{% endif %}">
+            <div class="k-brand">
+                {# Bedrijfslogo via de context-processor (brandkit_logo); valt terug op de initiaal. #}
+                {# Logo uit (K5a): alleen de naam. #}
+                {% if uitstraling.logo_tonen %}
+                    {% if brandkit_logo %}
+                        <img src="{{ brandkit_logo.url }}"
+                             alt="{{ brandkit_app_title|default:tenant.name }}"
+                             class="k-brand-logo-img">
+                    {% else %}
+                        <span class="k-brand-logo" aria-hidden="true">{{ brandkit_app_title|default:tenant.name|first|upper }}</span>
+                    {% endif %}
+                {% endif %}
+                <span class="k-brand-naam">{{ brandkit_app_title|default:tenant.name }}</span>
+            </div>
+            {# Top-tabs: Kassa (verkopen + bestelling plannen) en Orders (afhalen + geschiedenis). #}
+            <nav class="k-modeseg" aria-label="{% translate "Kassa-navigatie" %}">
+                <button type="button" class="k-modetab is-active" data-toptab="kassa">{% translate "Kassa" %}</button>
+                <button type="button" class="k-modetab" data-toptab="orders">{% translate "Orders" %}</button>
+                {# Zaal = een stand binnen het Verkoop-paneel, geen eigen paneel: de plattegrond leeft in de Alpine-root van het verkoopscherm (die levert het mandje). Zie nav-JS. #}
+                <button type="button" class="k-modetab" data-toptab="zaal">
+                    {% translate "Zaal" %}
+                    {# Aantal bezette tafels; de verkoop-root zet het in de store (tafel_paneel.js). #}
+                    <span class="k-modetab-teller"
+                          x-data
+                          x-show="$store.kassaTafels && $store.kassaTafels.open > 0"
+                          x-text="$store.kassaTafels && $store.kassaTafels.open"
+                          x-cloak></span>
+                </button>
+            </nav>
+            {% comment %}Nieuwe bestelling start je vanuit Orders ("+ Nieuwe
+            bestelling"); op het startscherm staat geen plan-knop meer. De
+            terug-knop verschijnt alleen wanneer je IN de bestelling-modus zit.{% endcomment %}
+            <button type="button" class="k-subbar-back" data-kassa-go="verkoop" hidden>
+                <span aria-hidden="true">&larr;</span> {% translate "Terug naar verkoop" %}
+            </button>
+            <div class="k-topbar-spacer"></div>
+            {# La open: alleen als er een printer met een la is; gelogd in de service. #}
+            <button type="button"
+                    class="k-la-btn"
+                    x-data
+                    x-show="$store.bonprinter.actief && $store.bonprinter.kanLa"
+                    x-cloak
+                    :disabled="$store.bonprinter.bezig"
+                    @click="$store.bonprinter.laOpen()">{% translate "Kassalade open" %}</button>
+            {% if show_language_selector %}
+                {% url 'language' as language_url %}
+                {% include "webshop/_language_selector.html" with choices=language_options language_url=language_url busy_selector=".k-pay-busy, .k-qr-wait, .k-tafelpaneel-wacht" %}
+            {% endif %}
+            {% if toestel_naam %}<span class="k-plek">{{ toestel_naam }}</span>{% endif %}
+            {# Cashier-vakje = link naar het eigen Profiel (COMMIT_4); voornaam-span blijft .k-cashier-name, poppetje wordt een decoratieve avatar (geen losse uitlog-knop meer). #}
+            <a class="k-cashier"
+               href="{% url 'profiel' %}"
+               aria-label="{% translate "Naar mijn profiel" %}">
+                <span class="k-cashier-name">{{ user.first_name|default:user.get_full_name|default:user.username }}</span>
+                <span class="k-cashier-avatar" aria-hidden="true">
+                    <svg viewBox="0 0 22 22"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.8"
+                         stroke-linecap="round"
+                         stroke-linejoin="round">
+                        <circle cx="11" cy="7" r="4" />
+                        <path d="M3 19c0-4 3.6-6 8-6s8 2 8 6" />
+                    </svg>
+                </span>
+            </a>
+        </header>
+        {% if show_language_selector %}
+            {% include "webshop/includes/_language_feedback.html" %}
+        {% endif %}
+        <main class="k-content">
+            {# Orders-balk: schakelaar Afhalen|Geschiedenis links, tools rechts. #}
+            <div class="k-subbar k-orders-bar"
+                 data-subbar="orders"
+                 x-data="{ searchOpen: false }"
+                 hidden>
+                <div class="k-subbar--seg">
+                    <button type="button" class="k-subseg-btn is-active" data-orders-go="afhalen">{% translate "Afhalen" %}</button>
+                    <button type="button" class="k-subseg-btn" data-orders-go="geschiedenis">{% translate "Geschiedenis" %}</button>
+                    {% if factuur_betalen_aan %}
+                        <button type="button" class="k-subseg-btn" data-orders-go="facturen">{% translate "Facturen" %}</button>
+                    {% endif %}
+                    {% if mag_dagrapport %}
+                        <button type="button" class="k-subseg-btn" data-orders-go="dagrapport">{% translate "Dagrapport" %}</button>
+                    {% endif %}
+                </div>
+                <div class="k-orders-tools">
+                    {# Inklapbare zoekknop: icoon klapt uit naar een invoerveld. #}
+                    <div class="k-orders-search-wrap" :class="{ 'is-open': searchOpen }">
+                        <button type="button"
+                                class="k-orders-search-toggle"
+                                x-show="!searchOpen"
+                                @click="searchOpen = true; $nextTick(() => $refs.ordersSearch.focus())"
+                                aria-label="{% translate "Zoeken" %}">
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="2"
+                                 stroke-linecap="round"
+                                 aria-hidden="true">
+                                <circle cx="11" cy="11" r="7" />
+                                <line x1="16.5" y1="16.5" x2="21" y2="21" />
+                            </svg>
+                        </button>
+                        <input type="search"
+                               class="k-afhaal-search k-orders-search"
+                               placeholder="{% translate "Zoek op naam of nummer..." %}"
+                               x-model="$store.kassaOrders.search"
+                               x-ref="ordersSearch"
+                               @blur="if (!$store.kassaOrders.search) searchOpen = false"
+                               aria-label="{% translate "Zoek order" %}">
+                    </div>
+                    {# Nieuwe order vanuit Orders: springt naar de Kassa-tab in de bestelling-modus. #}
+                    <button type="button" class="k-subbar-btn" data-kassa-go="bestelling">
+                        <span aria-hidden="true">+</span> {% translate "Nieuwe bestelling" %}
+                    </button>
+                </div>
+            </div>
+            <section class="k-panel is-active" data-panel="verkoop">
+                {% include "kassa/verkoop.html" %}
+            </section>
+            <section class="k-panel" data-panel="bestelling">
+                {% include "kassa/bestelling.html" %}
+            </section>
+            <section class="k-panel" data-panel="afhalen">
+                {% include "kassa/afhalen.html" %}
+            </section>
+            {# Geschiedenis: read-only lijst van de winkelorders van de afgelopen week. #}
+            <section class="k-panel" data-panel="geschiedenis">
+                {% include "kassa/geschiedenis.html" %}
+            </section>
+            {# Facturen: een open factuur aan de kassa betalen (contant of pin, in delen kan). #}
+            {% if factuur_betalen_aan %}
+                <section class="k-panel" data-panel="facturen">
+                    {% include "kassa/_facturen.html" %}
+                </section>
+            {% endif %}
+            {% if mag_dagrapport %}
+                <section class="k-panel" data-panel="dagrapport">
+                    {% include "kassa/_dagrapport.html" %}
+                </section>
+            {% endif %}
+        </main>
+        {# Keuzeblad (ADR-0025): over alle panelen heen, geopend door picker of mandje. #}
+        {% include "kassa/_keuzeblad.html" %}
+        {# Afhaallocaties voor modus "Nieuwe bestelling" (json_script = veilig). #}
+        {{ pickup_locations_data|json_script:"kassa-pickup-locations" }}
+        {# Pinterminals voor de verkoop-pinflow (lokale DB, geen Mollie-call bij page-load). #}
+        {{ kassa_terminals_data|json_script:"kassa-terminals" }}
+        {{ selected_terminal_id|json_script:"kassa-selected-terminal" }}
+        {# Vrije verkoop (COMMIT_7): presets + BTW-categorieen voor de "Los bedrag"-ingang. #}
+        {{ free_line_presets_data|json_script:"kassa-free-line-presets" }}
+        {# Welke producten en knoppen een cadeaubon zijn: die verkoopt de kassa niet offline. #}
+        {{ cadeaubon_regels_data|json_script:"kassa-cadeaubon-regels" }}
+        {{ vat_categories_data|json_script:"kassa-vat-categories" }}
+        {% comment %}Alpine + de gedeelde picker-factory + de kassa-mandje-kern + controllers.
+        cart.js definieert window.kassaCartMixin (gebruikt door verkoop + bestelling).
+        Factories (window.*) zijn synchroon gedefinieerd voor Alpine (defer) init.{% endcomment %}
+        {# Verlopen sessie -> pin-scherm; als eerste, want het kijkt naar elk antwoord van de server. #}
+        <script src="{% static 'js/kassa/sessie.js' %}"></script>
+        <script src="{% static 'js/kassa/productbron.js' %}"></script>
+        <script src="{% static 'js/product-picker.js' %}"></script>
+        <script src="{% static 'js/kassa/cart.js' %}"></script>
+        {# Label op de producttegel (keuzelijsten), gelezen door kassa/_tegel.html. #}
+        <script src="{% static 'js/kassa/kassa_tegels.js' %}"></script>
+        <script src="{% static 'js/kassa/kiezer_groepen.js' %}"></script>
+        <script src="{% static 'js/kassa/tik.js' %}"></script>
+        <script src="{% static 'js/kassa/vegen.js' %}"></script>
+        {# Lang indrukken op een tegel (handheld C13b): menu Extra's of zonder, 2x-5x, Annuleer. #}
+        {% include "kassa/_lang_indrukken.html" %}
+        <script src="{% static 'js/kassa/lang_indrukken.js' %}"></script>
+        {# Mandje als bonstrook: kop, subregels en tik-gedrag (kassa/_bon.html), vóór verkoop.js. #}
+        <script src="{% static 'js/kassa/bon.js' %}"></script>
+        {# Zaal-mixin (tafelplan): idem, vóór verkoop.js. #}
+        <script src="{% static 'js/kassa/zaal_bouw.js' %}"></script>
+        <script src="{% static 'js/kassa/zaal_ruimtes.js' %}"></script>
+        <script src="{% static 'js/kassa/zaal.js' %}"></script>
+        <script src="{% static 'js/kassa/zaal_bewerken.js' %}"></script>
+        <script src="{% static 'js/kassa/zaal_rekening.js' %}"></script>
+        {# Kolom "Open tafels" en het tafelpaneel; leunt op laadZaal uit zaal.js. #}
+        <script src="{% static 'js/kassa/tafel_paneel.js' %}"></script>
+        <script src="{% static 'js/kassa/splitsen.js' %}"></script>
+        {# Cadeaubon inwisselen: mixin, na splitsen.js (leunt op _openBalie), vóór verkoop.js. #}
+        <script src="{% static 'js/kassa/cadeaubon.js' %}"></script>
+        {# Losse bon (extra's bij gefactureerde afhaalorder): mixin, vóór verkoop.js. #}
+        <script src="{% static 'js/kassa/verkoop_losse_bon.js' %}"></script>
+        {# Korting en actiecode: mixin, vóór verkoop.js. #}
+        <script src="{% static 'js/kassa/korting.js' %}"></script>
+        {# Melding van de pinautomaat en popup voor de kassier: mixin, vóór verkoop.js en afhalen.js. #}
+        <script src="{% static 'js/kassa/pin_feedback.js' %}"></script>
+        {# Pinbon op het scherm: mixin, vóór verkoop.js. #}
+        <script src="{% static 'js/kassa/pinbon.js' %}"></script>
+        {# Offline afrekenen: wachtrij vóór verkoop.js en autolock.js (beide lezen window.kassaWachtrij). #}
+        <script src="{% static 'js/kassa/wachtrij.js' %}"></script>
+        <script src="{% static 'js/offline-lezen.js' %}"></script>
+        {# Online (QR) en bitcoin afrekenen: mixin, vóór verkoop.js. #}
+        <script src="{% static 'js/kassa/verkoop_betalen.js' %}"></script>
+        <script src="{% static 'js/kassa/verkoop.js' %}"></script>
+        <script src="{% static 'js/kassa/bestelling.js' %}"></script>
+        {# Pin-mixin van het afhaalscherm: vóór afhalen.js, net als de zaal-mixins. #}
+        <script src="{% static 'js/kassa/afhalen_pin.js' %}"></script>
+        {# Korting op een onbetaalde afhaal-order: na korting.js, vóór afhalen.js. #}
+        <script src="{% static 'js/kassa/afhaal_korting.js' %}"></script>
+        <script src="{% static 'js/kassa/afhaal_splitsen.js' %}"></script>
+        <script src="{% static 'js/kassa/afhaal_cadeaubon.js' %}"></script>
+        <script src="{% static 'js/kassa/afhalen.js' %}"></script>
+        <script src="{% static 'js/kassa/upsell.js' %}"></script>
+        <script src="{% static 'js/kassa/geschiedenis_factuur.js' %}"></script>
+        <script src="{% static 'js/kassa/geschiedenis.js' %}"></script>
+        <script src="{% static 'js/kassa/dagrapport.js' %}"></script>
+        <script src="{% static 'js/kassa/facturen.js' %}"></script>
+        {# Datumkiezer: gedeelde CalendarUtils-engine (webshop) + de dunne kassa-wrapper. #}
+        <script src="{% static 'js/webshop/calendar-utils.js' %}"></script>
+        <script src="{% static 'js/kassa/datepicker.js' %}"></script>
+        {# Auto-vergrendelen (idle + na verkoop), gestuurd door de body-data-attrs. #}
+        <script src="{% static 'js/kassa/autolock.js' %}"></script>
+        {# Reserveer direct: melding over het hele scherm met geluid tot 'Gezien'. #}
+        <div id="reservering-melding"
+             class="rm-overlay"
+             hidden
+             data-url="{% url 'reservering_meldingen' %}"
+             data-gezien-url="{% url 'reservering_gezien' %}"></div>
+        <script src="{% static 'js/kassa/reserveringsmelding.js' %}"></script>
+        {# 'Toch verkopen?' bij brood dat online vastligt; vóór Alpine (handler in verkoop.html). #}
+        <script src="{% static 'js/kassa/vast_online.js' %}"></script>
+        <script src="{% static 'js/kassa/bonprinter.js' %}"></script>
+        <script src="{% static 'js/kassa/keuzeblad.js' %}"></script>
+        <script defer src="{% static 'vendor/alpinejs-3.14.8.min.js' %}"></script>
+        <script>
+        // Gedeelde zoek-staat voor de Orders-tab: één zoekbalk in de Orders-balk
+        // (shell), gelezen door zowel de Afhalen- als de Geschiedenis-controller.
+        document.addEventListener("alpine:init", function () {
+            Alpine.store("kassaOrders", { search: "" });
+            // Aantal openstaande tafels (kladjes) -> telbadge op de Tafels-knop.
+        });
+        // Twee-niveau navigatie: top-tabs (Kassa | Orders) + een onthouden
+        // sub-staat per tab. Kassa = verkoop/bestelling, Orders = afhalen/geschiedenis.
+        (function () {
+            var topTabs = document.querySelectorAll(".k-modetab");
+            var panels = document.querySelectorAll(".k-panel");
+            var subbars = document.querySelectorAll(".k-subbar");
+            var state = { top: "kassa", kassa: "verkoop", orders: "afhalen" };
+
+            // Bestelling, Afhalen en Geschiedenis starten pas bij het eerste openen (handheld C10f):
+            // bij opstart kostten ze op de L2s ~420 ms in de eerste lange taak. Hun wortel draagt
+            // x-ignore + data-k-later; vóór Alpine klaar is wacht het starten op alpine:initialized.
+            var alpineKlaar = false;
+            function startLater(p) {
+                var w = p.querySelector("[data-k-later][x-ignore]");
+                if (!w || !alpineKlaar) return;
+                w.removeAttribute("x-ignore");
+                delete w._x_ignore;
+                Alpine.initTree(w);
+            }
+            document.addEventListener("alpine:initialized", function () {
+                alpineKlaar = true;
+                panels.forEach(function (p) { if (p.classList.contains("is-active")) startLater(p); });
+            });
+            function showPanel(name) {
+                panels.forEach(function (p) {
+                    var aan = p.getAttribute("data-panel") === name;
+                    p.classList.toggle("is-active", aan);
+                    if (aan) startLater(p);
+                });
+                // Afhaal-lijst verversen zodra die zichtbaar wordt (orders
+                // veranderen terwijl de kassa openstaat).
+                if (name === "afhalen") {
+                    window.dispatchEvent(new CustomEvent("kassa:afhalen-show"));
+                }
+                // Bestelling bouwt zijn kiezer pas bij de eerste keer openen (handheld COMMIT_5).
+                if (name === "bestelling") {
+                    window.dispatchEvent(new CustomEvent("kassa:bestelling-show"));
+                }
+                if (name === "dagrapport") {
+                    window.dispatchEvent(new CustomEvent("kassa:dagrapport-show"));
+                }
+                if (name === "facturen") {
+                    window.dispatchEvent(new CustomEvent("kassa:facturen-show"));
+                }
+                if (name === "geschiedenis") {
+                    window.dispatchEvent(new CustomEvent("kassa:geschiedenis-show"));
+                }
+            }
+            function render() {
+                topTabs.forEach(function (t) {
+                    t.classList.toggle("is-active", t.getAttribute("data-toptab") === state.top);
+                });
+                subbars.forEach(function (b) {
+                    b.hidden = b.getAttribute("data-subbar") !== state.top;
+                });
+                // "Terug naar verkoop" staat in de topbar: alleen tonen wanneer je
+                // op de Kassa-tab IN de bestelling-modus zit. (De plan-knop is weg;
+                // nieuwe bestelling start je via "+ Nieuwe bestelling" in Orders.)
+                var backBtn = document.querySelector(".k-subbar-back[data-kassa-go='verkoop']");
+                if (backBtn) {
+                    var onKassa = state.top === "kassa";
+                    backBtn.hidden = !onKassa || state.kassa !== "bestelling";
+                }
+                document.querySelectorAll("[data-orders-go]").forEach(function (b) {
+                    b.classList.toggle("is-active", b.getAttribute("data-orders-go") === state.orders);
+                });
+                // Zaal is een stand binnen het Verkoop-paneel, geen eigen paneel:
+                // de plattegrond leeft in de Alpine-root van het verkoopscherm.
+                if (state.top === "zaal") {
+                    showPanel("verkoop");
+                } else {
+                    showPanel(state.top === "kassa" ? state.kassa : state.orders);
+                }
+                window.dispatchEvent(new CustomEvent(
+                    state.top === "zaal" ? "kassa:zaal-open" : "kassa:zaal-close"
+                ));
+            }
+
+            topTabs.forEach(function (t) {
+                t.addEventListener("click", function () {
+                    state.top = t.getAttribute("data-toptab");
+                    render();
+                });
+            });
+            document.querySelectorAll("[data-kassa-go]").forEach(function (b) {
+                b.addEventListener("click", function () {
+                    // Ook vanuit de Orders-tab bruikbaar (bv. "+ Nieuwe bestelling"):
+                    // forceer de Kassa-tab zodat het juiste paneel zichtbaar wordt.
+                    state.top = "kassa";
+                    state.kassa = b.getAttribute("data-kassa-go");
+                    render();
+                });
+            });
+            document.querySelectorAll("[data-orders-go]").forEach(function (b) {
+                b.addEventListener("click", function () {
+                    state.orders = b.getAttribute("data-orders-go");
+                    render();
+                });
+            });
+            // "Bijbestellen" in het tafelpaneel op de Zaal-tab: terug naar Kassa,
+            // waar het assortiment staat. De tafel blijft open.
+            window.addEventListener("kassa:ga-naar-kassa", function () {
+                state.top = "kassa";
+                state.kassa = "verkoop";
+                render();
+            });
+            // "Verhuizen" vanaf de Kassa-tab: de kaart staat op de Zaal-tab.
+            window.addEventListener("kassa:ga-naar-zaal", function () {
+                state.top = "zaal";
+                render();
+            });
+            // Vanuit het profiel: /#dagrapport opent meteen Orders › Dagrapport.
+            if (location.hash === "#dagrapport" && document.querySelector("[data-orders-go='dagrapport']")) {
+                state.top = "orders";
+                state.orders = "dagrapport";
+                history.replaceState(null, "", location.pathname);
+            }
+            render();
+            // Een handheld (smal, geen balie) in een zaak met tafels start in Zaal, zoals de demo
+            // (PLAN_KASSA_ZOALS_DE_DEMO COMMIT_20); de balie start in Kassa.
+            // Pas na het opstarten van Alpine: anders luistert de zaal nog niet naar het signaal.
+            var lijf = document.body.dataset;
+            if (lijf.balie !== "1" && lijf.heeftTafels === "1" && window.matchMedia("(max-width: 760px)").matches) {
+                document.addEventListener("alpine:initialized", function () {
+                    state.top = "zaal";
+                    render();
+                });
+            }
+        })();
+        </script>
+        {% if show_language_selector %}
+            {% include "webshop/includes/_language_mount.html" %}
+        {% endif %}
+    </body>
+</html>

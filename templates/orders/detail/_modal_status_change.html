@@ -1,0 +1,75 @@
+{% load i18n order_tags %}
+{% comment %}
+Status-wijzig modal (R2.2). Opent via $dispatch('status-modal-open') vanuit
+de status-track. Toont alle valid transitions als grote knoppen met een
+korte beschrijving. Een klik = transitie via POST naar orders:update_status.
+
+`statuses` context is TRANSITIONS[order.status] minus "cancelled" (die zit
+als aparte rode knop onder de track). Statussen worden gerendered in
+matrix-volgorde.
+
+Geen wijziging aan view-laag of service.
+{% endcomment %}
+{% if statuses and staff_level >= 20 %}
+    <div class="order-detail-modal-overlay"
+         x-data="{ open: false }"
+         @status-modal-open.window="open = true"
+         @keydown.escape.window="if (open) open = false"
+         @click.self="open = false"
+         x-show="open"
+         x-cloak>
+        <div class="order-detail-modal status-change-modal" @click.stop>
+            <button type="button"
+                    class="order-detail-modal-close"
+                    @click="open = false"
+                    aria-label="{% translate "Sluiten" %}">&times;</button>
+            <h2 class="order-detail-modal-title">{% translate "Status wijzigen" %}</h2>
+            <p class="status-change-modal__intro">
+                {% blocktranslate trimmed with status=order.status|status_label %}
+                    Huidige status: <strong>{{ status }}</strong>. Kies de gewenste nieuwe status.
+                {% endblocktranslate %}
+            </p>
+            <div class="status-change-modal__options">
+                {% for status in statuses %}
+                    {% if status == "processing" and can_revert %}
+                        {% comment %}
+                        Terugzetten naar In behandeling: niet direct submitten maar
+                        eerst de bevestigingsmodal openen (met reden-veld). De
+                        andere statussen blijven één klik. Sluit deze modal en
+                        dispatch naar _modal_revert_status.html.
+                        {% endcomment %}
+                        <button type="button"
+                                class="status-change-modal__btn"
+                                @click="open = false; $dispatch('revert-modal-open')">
+                            <span class="status-change-modal__dot"
+                                  style="--dot-color: {{ status|status_dot_color }}"></span>
+                            <span class="status-change-modal__text">
+                                <span class="status-change-modal__label">{{ status|status_label }}</span>
+                                <small class="status-change-modal__hint">{% status_hint status %}</small>
+                            </span>
+                        </button>
+                    {% else %}
+                        <form method="post"
+                              action="{% url 'orders:update_status' order.id %}"
+                              class="status-change-modal__form"
+                              @submit="blockIfUnsaved($event)">
+                            {% csrf_token %}
+                            <input type="hidden" name="new_status" value="{{ status }}">
+                            <button type="submit" class="status-change-modal__btn">
+                                <span class="status-change-modal__dot"
+                                      style="--dot-color: {{ status|status_dot_color }}"></span>
+                                <span class="status-change-modal__text">
+                                    <span class="status-change-modal__label">{{ status|status_label }}</span>
+                                    <small class="status-change-modal__hint">{% status_hint status %}</small>
+                                </span>
+                            </button>
+                        </form>
+                    {% endif %}
+                {% endfor %}
+            </div>
+            <div class="status-change-modal__actions">
+                <button type="button" class="bo-btn bo-btn-secondary" @click="open = false">{% translate "Annuleren" %}</button>
+            </div>
+        </div>
+    </div>
+{% endif %}

@@ -1,0 +1,53 @@
+{% load i18n static %}
+{% comment %} Dupliceren-modal van de productlijst: alle opties in één venster (productowner 10 dec 2026,
+"6b"). Dezelfde opties als het productformulier (form/_duplicate_dialog.html). {% endcomment %}
+<link rel="stylesheet" href="{% static 'css/backoffice/bo-modal.css' %}">
+<template x-if="showDuplicate">
+    <div class="bo-modal-overlay"
+         @click.self="closeDuplicate()"
+         @keydown.escape.window="closeDuplicate()">
+        <div class="bo-modal-card"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="dup-modal-title">
+            <h2 class="bo-modal-title" id="dup-modal-title">{% translate "Product dupliceren" %}</h2>
+            <div class="form-group">
+                <label class="form-label" for="dup-modal-naam">{% translate "Naam" %}</label>
+                <input type="text" id="dup-modal-naam" class="form-input" x-model="dupName">
+            </div>
+            <div class="form-group">
+                <label>
+                    <input type="checkbox" x-model="dupCopyPrices">
+                    {% translate "Prijzen overnemen" %}
+                </label>
+            </div>
+            <div class="form-group">
+                <label>
+                    <input type="checkbox" x-model="dupCopyCategories">
+                    {% translate "Categorieën overnemen" %}
+                </label>
+            </div>
+            <div class="form-group">
+                <label>
+                    <input type="checkbox" x-model="dupCopyRecipe">
+                    {% translate "Recept koppelen" %}
+                </label>
+            </div>
+            <div class="form-group">
+                <label>
+                    <input type="checkbox" x-model="dupZichtbaar">
+                    {% translate "Direct zichtbaar in de webshop" %}
+                </label>
+                <p class="form-hint">{% translate "Uit: de kopie is een concept en staat nergens tot je hem activeert." %}</p>
+            </div>
+            <div class="bo-modal-actions">
+                <button type="button"
+                        class="bo-btn bo-btn-secondary"
+                        @click="closeDuplicate()">{% translate "Annuleren" %}</button>
+                <button type="button"
+                        class="bo-btn bo-btn-primary"
+                        @click="confirmDuplicate()">{% translate "Dupliceren" %}</button>
+            </div>
+        </div>
+    </div>
+</template>

@@ -1,0 +1,191 @@
+{% comment %}
+Guest account-prompt (COMMIT_19).
+
+Vereist context-vars:
+  has_account (bool), account_email (str), create_account_url (str),
+  cutoff (dict of None: days, time, delivery; zie _get_cutoff_parts, 26T007).
+
+Hergebruikt door confirmation.html en order_status.html.
+
+Let op (docs/audit/REDTEAM_2026-08-19.md R1): hier wordt GEEN wachtwoord meer
+gevraagd en er wordt niemand ingelogd. De knop vraagt alleen een uitnodiging
+aan; het wachtwoord zet de klant op de link uit de mail. Zonder die stap kon
+iedereen die het e-mailadres van een klant kende een account op diens
+klantrecord zetten.
+{% endcomment %}
+{% load i18n %}
+<div id="account-blok"
+     class="confirmation-card"
+     x-data="accountBlock()"
+     x-init="init()">
+    <template x-if="state === 'form'">
+        <div>
+            <div class="confirmation-card-header">
+                <span class="confirmation-card-label">{% translate "Bewaar je bestelling" %}</span>
+            </div>
+            <div class="confirmation-details" style="padding: 16px">
+                <p style="margin: 0 0 8px; color: var(--k5-text); line-height: 1.5">
+                    {% blocktranslate trimmed %}
+                        Maak een gratis account aan en je kunt je bestelgeschiedenis terugzien,
+                        met een klik opnieuw bestellen en je gegevens staan op elk apparaat klaar.
+                    {% endblocktranslate %}
+                </p>
+                {% if cutoff %}
+                    <p style="margin: 0 0 8px; color: var(--k5-text); line-height: 1.5">
+                        {% if cutoff.days == 0 and cutoff.delivery %}
+                            {% blocktranslate trimmed with time=cutoff.time %}
+                                <strong>Bonus:</strong> je kunt deze bestelling ook nog wijzigen, op de dag dat je bezorgd wordt voor {{ time }} uur.
+                            {% endblocktranslate %}
+                        {% elif cutoff.days == 0 %}
+                            {% blocktranslate trimmed with time=cutoff.time %}
+                                <strong>Bonus:</strong> je kunt deze bestelling ook nog wijzigen, op de dag dat je afhaalt voor {{ time }} uur.
+                            {% endblocktranslate %}
+                        {% elif cutoff.days == 1 and cutoff.delivery %}
+                            {% blocktranslate trimmed with time=cutoff.time %}
+                                <strong>Bonus:</strong> je kunt deze bestelling ook nog wijzigen, de dag voor je bezorgdag voor {{ time }} uur.
+                            {% endblocktranslate %}
+                        {% elif cutoff.days == 1 %}
+                            {% blocktranslate trimmed with time=cutoff.time %}
+                                <strong>Bonus:</strong> je kunt deze bestelling ook nog wijzigen, de dag voor je afhaaldag voor {{ time }} uur.
+                            {% endblocktranslate %}
+                        {% elif cutoff.delivery %}
+                            {% blocktranslate trimmed with time=cutoff.time days=cutoff.days %}
+                                <strong>Bonus:</strong> je kunt deze bestelling ook nog wijzigen, {{ days }} dagen voor je bezorgdag voor {{ time }} uur.
+                            {% endblocktranslate %}
+                        {% else %}
+                            {% blocktranslate trimmed with time=cutoff.time days=cutoff.days %}
+                                <strong>Bonus:</strong> je kunt deze bestelling ook nog wijzigen, {{ days }} dagen voor je afhaaldag voor {{ time }} uur.
+                            {% endblocktranslate %}
+                        {% endif %}
+                    </p>
+                {% endif %}
+                <p style="margin: 0;
+                          color: var(--k5-text-muted);
+                          line-height: 1.5;
+                          font-size: 14px">
+                    {% if account_email %}
+                        {% blocktranslate trimmed with email=account_email %}
+                            We sturen een e-mail naar <strong>{{ email }}</strong>.
+                        {% endblocktranslate %}
+                    {% else %}
+                        {% translate "We sturen een e-mail naar het adres van deze bestelling." %}
+                    {% endif %}
+                    {% translate "Daarin kies je zelf een wachtwoord, zodat alleen jij bij je gegevens kunt." %}
+                </p>
+                <template x-if="errors.length > 0">
+                    <ul style="margin: 8px 0 0;
+                               padding-left: 18px;
+                               color: var(--color-error, #c17a6b);
+                               font-size: 14px;
+                               list-style: disc">
+                        <template x-for="err in errors" :key="err">
+                            <li x-text="err"></li>
+                        </template>
+                    </ul>
+                </template>
+                <button type="button"
+                        class="btn btn-primary"
+                        style="margin-top: 12px;
+                               width: 100%"
+                        :disabled="loading"
+                        @click="submit()">
+                    <span x-show="!loading">{% translate "Account aanmaken" %}</span>
+                    <span x-show="loading">{% translate "Bezig..." %}</span>
+                </button>
+            </div>
+        </div>
+    </template>
+    <template x-if="state === 'sent'">
+        <div>
+            <div class="confirmation-card-header">
+                <span class="confirmation-card-label">{% translate "Check je mailbox" %}</span>
+            </div>
+            <div class="confirmation-details" style="padding: 16px">
+                <div style="display: flex;
+                            align-items: center;
+                            gap: 8px;
+                            color: var(--color-success, #6b8e5a)">
+                    <svg width="20"
+                         height="20"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="2.5"
+                         stroke-linecap="round"
+                         stroke-linejoin="round">
+                        <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                    <strong>{% translate "We hebben je een e-mail gestuurd" %}</strong>
+                </div>
+                <p style="margin: 8px 0 0; color: var(--k5-text); line-height: 1.5">
+                    {% if account_email %}
+                        {% blocktranslate trimmed with email=account_email %}
+                            Klik op de link in de mail aan <strong>{{ email }}</strong> om je wachtwoord te kiezen. Dan is je account klaar.
+                        {% endblocktranslate %}
+                    {% else %}
+                        {% translate "Klik op de link in de mail om je wachtwoord te kiezen. Dan is je account klaar." %}
+                    {% endif %}
+                    {% translate "De link is 24 uur geldig." %}
+                </p>
+                <p style="margin: 8px 0 0;
+                          color: var(--k5-text-muted);
+                          line-height: 1.5;
+                          font-size: 14px">{% translate "Geen mail ontvangen? Kijk ook even in je spam-map." %}</p>
+            </div>
+        </div>
+    </template>
+    <template x-if="state === 'exists'">
+        <div>
+            <div class="confirmation-card-header">
+                <span class="confirmation-card-label">{% translate "Account" %}</span>
+            </div>
+            <div class="confirmation-details" style="padding: 16px">
+                <p style="margin: 0; color: var(--k5-text); line-height: 1.5">
+                    {% url 'shop-login' as login_url %}
+                    {% blocktranslate trimmed with email=account_email %}
+                        Heb je al een account met <strong>{{ email }}</strong>? <a href="{{ login_url }}" style="color: var(--k5-primary)">Log hier in</a>.
+                    {% endblocktranslate %}
+                </p>
+            </div>
+        </div>
+    </template>
+</div>
+{% translate "Er ging iets mis. Probeer het later opnieuw." as fout_later %}
+{% translate "Er ging iets mis. Probeer het opnieuw." as fout_opnieuw %}
+<script>
+    function accountBlock() {
+        return {
+            state: '{{ has_account|yesno:"exists,form" }}',
+            errors: [],
+            loading: false,
+            init() {
+                if (new URLSearchParams(window.location.search).has('account')) {
+                    this.$el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            },
+            async submit() {
+                this.errors = [];
+                this.loading = true;
+                try {
+                    const resp = await fetch('{{ create_account_url }}', {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': '{{ csrf_token }}',
+                            'Content-Type': 'application/json',
+                        },
+                        body: '{}',
+                    });
+                    if (resp.ok) {
+                        this.state = 'sent';
+                        return;
+                    }
+                    this.errors = ['{{ fout_later|escapejs }}'];
+                } catch {
+                    this.errors = ['{{ fout_opnieuw|escapejs }}'];
+                } finally {
+                    this.loading = false;
+                }
+            }
+        }
+    }
+</script>

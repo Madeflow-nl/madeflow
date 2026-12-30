@@ -1,0 +1,95 @@
+/* === ACTION SHEET (mobile) === */
+.as-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.3);
+    z-index: 200;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms;
+}
+
+.as-overlay.is-open {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.as-panel {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--color-background-light);
+    border-radius: 10px 10px 0 0;
+    z-index: 201;
+    transform: translateY(100%);
+    transition: transform 250ms cubic-bezier(0.4, 0, 0.2, 1);
+    padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+}
+
+.as-panel.is-open {
+    transform: translateY(0);
+}
+
+.as-content {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.as-title {
+    font: 600 15px var(--font-ui);
+    color: var(--color-text-accent);
+    text-align: center;
+    padding: 4px 0 8px;
+}
+
+.as-action {
+    display: block;
+    width: 100%;
+    padding: 14px;
+    border: 1px solid var(--color-border-light);
+    background: var(--color-background-dark);
+    color: var(--color-text);
+    font: 500 14px var(--font-ui);
+    cursor: pointer;
+    text-align: center;
+    border-radius: var(--radius-md);
+    text-decoration: none;
+    transition: background 100ms;
+    min-height: 48px;
+}
+
+.as-action:hover {
+    text-decoration: none;
+}
+
+.as-action--primary {
+    background: var(--color-button);
+    color: var(--color-text-button);
+    border-color: var(--color-button);
+    font-weight: 600;
+}
+
+.as-action--danger {
+    color: var(--color-error);
+    border-color: rgba(176, 90, 74, 0.3);
+}
+
+.as-action--cancel {
+    background: transparent;
+    border-color: transparent;
+    color: var(--color-text-light);
+    margin-top: 2px;
+}
+
+.as-action--current {
+    font-weight: 700;
+    opacity: 0.6;
+    cursor: default;
+}
+
+/* Hide action sheet on desktop */
+@media (min-width: 768px) {
+    .as-overlay, .as-panel { display: none; }
+}

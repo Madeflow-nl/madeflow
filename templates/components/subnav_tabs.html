@@ -1,0 +1,16 @@
+{% load i18n %}
+{# Subpagina's als tabs onder de paginakop: core/navigatie.py SUBNAV (PLAN_BACKOFFICE_OPRUIMEN COMMIT_7). #}
+{% if tabs %}
+    <nav class="tab-bar subnav" aria-label="{% translate "Onderdelen" %}">
+        <div class="tab-bar-tabs">
+            {% for tab in tabs %}
+                <a href="{{ tab.href }}"
+                   class="tab{% if tab.actief %} is-active{% endif %}"
+                   {% if tab.actief %}aria-current="page"{% endif %}>
+                    <span>{{ tab.label }}</span>
+                    {% if tab.badge > 0 %}<span class="tab-count">{{ tab.badge }}</span>{% endif %}
+                </a>
+            {% endfor %}
+        </div>
+    </nav>
+{% endif %}

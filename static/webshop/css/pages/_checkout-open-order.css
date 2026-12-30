@@ -1,0 +1,73 @@
+/* Kaart "Je bestelling staat nog open" (docs/features/checkout-post.md, punt 5).
+   Zelfde .date-rechoose-vorm als de mandje-melding; goedgekeurde mockup
+   docs/mockups/checkout_post_voorstel.html, sectie 4. */
+.date-rechoose.open-order {
+    display: grid;
+    gap: 10px;
+    margin: 0 0 16px;
+    padding: 14px 16px;
+    text-align: left;
+    color: var(--color-text);
+}
+.open-order .open-order-wat {
+    margin: 0;
+    font: 600 15px/1.35 var(--font-ui);
+}
+.open-order .open-order-waarom {
+    margin: 2px 0 0;
+    font-size: 13px;
+    color: var(--color-text-light);
+}
+.open-order .open-order-welke {
+    margin: 6px 0 0;
+    font: 600 13px var(--font-ui);
+    font-variant-numeric: tabular-nums;
+}
+.open-order .open-order-verder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 48px;
+    text-decoration: none;
+}
+.open-order form {
+    margin: 0;
+}
+.open-order .open-order-aanpassen {
+    justify-self: center;
+    min-height: 44px;
+    padding: 4px 8px;
+    border: 0;
+    background: none;
+    font: 600 13px var(--font-ui);
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+/* Datum voorbij: aanpassen is de enige weg, dus de hoofdknop. */
+.open-order .open-order-aanpassen.btn-pay {
+    justify-self: stretch;
+    min-height: 48px;
+    background: var(--color-button);
+    color: var(--color-text-button);
+    text-decoration: none;
+}
+.open-order .open-order-aanpassen:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+.open-order .open-order-aanpassen:focus-visible,
+.date-rechoose.open-order:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+}
+.open-order .open-order-fout {
+    margin: 0;
+    font-size: 13px;
+    color: var(--color-error);
+}
+.open-order .open-order-fout:empty {
+    display: none;
+}

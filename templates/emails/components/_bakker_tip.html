@@ -1,0 +1,45 @@
+{# Eén tip van de bakker in de orderbevestiging (docs/features/winkelweergave.md); context bakker_tip uit notifications/context/_bakker_tip.py. #}
+{% if bakker_tip %}
+    <table role="presentation"
+           width="100%"
+           cellspacing="0"
+           cellpadding="0"
+           border="0"
+           style="margin: 16px 0;
+                  border: 1.5px solid {{ accent }};
+                  border-radius: 12px;
+                  background-color: {{ bg_light }}">
+        <tr>
+            {% if bakker_tip.portret_url %}
+                <td width="64"
+                    valign="top"
+                    style="padding: 12px 0 12px 14px;
+                           width: 64px">
+                    <img src="{{ bakker_tip.portret_url }}"
+                         width="48"
+                         height="48"
+                         alt=""
+                         style="display: block;
+                                width: 48px;
+                                height: 48px;
+                                border-radius: 50%;
+                                border: 0">
+                </td>
+            {% endif %}
+            <td valign="top" style="padding: 12px 14px">
+                <p style="margin: 0 0 2px 0;
+                          font-family: {{ font_body }};
+                          font-size: 10px;
+                          font-weight: 700;
+                          letter-spacing: 0.14em;
+                          text-transform: uppercase;
+                          color: {{ text_accent }}">{{ bakker_tip.kop }}</p>
+                <p style="margin: 0;
+                          font-family: {{ font_body }};
+                          font-size: 14px;
+                          line-height: 1.55;
+                          color: {{ text }}">{{ bakker_tip.tekst }}</p>
+            </td>
+        </tr>
+    </table>
+{% endif %}

@@ -1,0 +1,46 @@
+{% comment %}
+Het mandje als bonstrook zoals de demo (PLAN_KASSA_ZOALS_DE_DEMO, COMMIT_06/07).
+Geen bonkop (productowner 29 nov: neemt ruimte in); regels "1× NAAM ..... prijs" in bonletter, daaronder de
+subregels (bon.js), per regel een kruisje; één hint onderaan (geen "wijzig" per regel: De productowner 29 nov, scheelt ruimte). Tik op een regel met keuzelijsten
+opent het keuzeblad; een gewone regel klapt een aantal-knop open. Leeft in de Alpine-root
+van het verkoopscherm (verkoop.html); t_vrij_bedrag komt van daar.
+{% endcomment %}
+{% load i18n %}
+<div class="k-bon" x-show="orderLineCount > 0">
+    <template x-for="(line, i) in orderLines" :key="i">
+        <div class="k-bon-regel"
+             :class="{ 'is-gekozen': bonGekozen === i }"
+             @click="tikBonRegel(line, i)">
+            <span class="k-bon-q" x-text="line.qty + '×'"></span>
+            <span class="k-bon-n"><span x-text="line.productName"></span></span>
+            <span class="k-bon-p" x-text="formatPrice(lineTotal(line))"></span>
+            <button type="button"
+                    class="k-bon-x"
+                    @click.stop="bonGekozen = null; removeOrderLine(i)"
+                    aria-label="{% translate "Verwijderen" %}">×</button>
+            <template x-for="(s, j) in kassaBonSubregels(line)" :key="j">
+                <span class="k-bon-s" :class="'is-' + s.soort">
+                    <i class="k-bon-stip"
+                       x-show="s.kleur"
+                       x-effect="$el.style.background = s.kleur || ''"></i>
+                    <span x-text="s.tekst"></span>
+                </span>
+            </template>
+            <span class="k-bon-s"
+                  x-show="line.isFree"
+                  x-text="'{{ t_vrij_bedrag|escapejs }}'.split('%(aantal)s').join(line.qty)"></span>
+            <span class="k-bon-stappen"
+                  x-show="bonGekozen === i && !line.isFree"
+                  x-cloak
+                  @click.stop>
+                <button type="button"
+                        @click="decQty(i)"
+                        aria-label="{% translate "Minder" %}">&minus;</button>
+                <b x-text="line.qty"></b>
+                <button type="button" @click="incQty(i)" aria-label="{% translate "Meer" %}">+</button>
+            </span>
+        </div>
+    </template>
+    {% include "kassa/_korting_regel.html" %}
+</div>
+<div class="k-bon-hint" x-show="orderLineCount > 0">{% translate "tik op een product om te wijzigen" %}</div>

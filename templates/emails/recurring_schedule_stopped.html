@@ -1,0 +1,63 @@
+{% extends "emails/base_email.html" %}
+{% load i18n mail_taal %}
+{% comment %}
+"Je vaste bestelling is gestopt" (PLAN_HERHAALBESTELLING_BEGRIJPELIJK COMMIT_06), in de mailtaal (78T011).
+Context: notifications/context/vaste_bestelling_gestopt.py.
+{% endcomment %}
+{% block preheader %}{{ preheader }}{% endblock %}
+{% block status_banner %}
+    {% mailtaal %}
+        {% translate "Je vaste bestelling is gestopt" as t_banner %}
+    {% endmailtaal %}
+    {% include "emails/components/_status_banner.html" with banner_text=t_banner banner_color=warning banner_tint=warning_tint %}
+{% endblock %}
+{% block content %}
+    {% mailtaal %}
+        {% blocktranslate asvar t_hoi with naam=voornaam %}Hoi {{ naam }},{% endblocktranslate %}
+        {% blocktranslate asvar t_gestopt with bakkerij=bakkerij_naam %}Je vaste bestelling bij {{ bakkerij }} is gestopt. Er komen geen nieuwe bestellingen meer.{% endblocktranslate %}
+        {% translate "Wat al klaarstond, gaat nog door:" as t_doorgaand %}
+        {% translate "Toch weer een vaste bestelling? Je kunt altijd een nieuwe beginnen vanuit een bestelling in je account." as t_opnieuw %}
+    {% endmailtaal %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">{{ t_hoi }}</h2>
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ t_gestopt }}</p>
+    {% if doorgaand %}
+        <p style="margin: 0 0 8px 0;
+                  font-family: {{ font_body }};
+                  font-size: 14px;
+                  line-height: 1.6;
+                  color: {{ text }}">
+            <strong>{{ t_doorgaand }}</strong>
+        </p>
+        {% for zin in doorgaand %}
+            <p style="margin: 0 0 4px 0;
+                      font-family: {{ font_body }};
+                      font-size: 14px;
+                      line-height: 1.6;
+                      color: {{ text }}">{{ zin }}</p>
+        {% endfor %}
+    {% endif %}
+    <p style="margin: 16px 0 0 0;
+              font-family: {{ font_body }};
+              font-size: 13px;
+              line-height: 1.6;
+              color: {{ text_light }}">{{ t_opnieuw }}</p>
+{% endblock %}
+{% block cta %}
+    {% if shop_url %}
+        {% mailtaal %}
+            {% translate "Naar de webshop" as t_webshop %}
+        {% endmailtaal %}
+        {% include "emails/components/_cta_button.html" with cta_url=shop_url cta_text=t_webshop %}
+    {% endif %}
+{% endblock %}
+{% block extra_content %}
+    {% include "emails/components/_contact_block.html" %}
+{% endblock %}

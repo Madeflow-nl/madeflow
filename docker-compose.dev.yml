@@ -1,0 +1,28 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: bakery_backoffice
+      POSTGRES_USER: bakery
+      POSTGRES_PASSWORD: bakery
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  web:
+    build: .
+    depends_on:
+      - db
+    environment:
+      DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_MODULE:-bakery_backoffice.settings.test}
+    command: ["python", "manage.py", "test"]
+
+  cron:
+    build: .
+    entrypoint: /app/entrypoint.cron.sh
+    env_file:
+      - .env
+    depends_on:
+      - db
+
+volumes:
+  pgdata:

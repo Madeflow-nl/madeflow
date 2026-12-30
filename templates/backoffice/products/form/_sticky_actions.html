@@ -1,0 +1,20 @@
+{% load i18n %}
+<!-- Sticky action bar -->
+<div class="pf-sticky-actions">
+    <button type="button"
+            class="bo-btn bo-btn-primary"
+            @click="save()"
+            :disabled="saving">
+        <span x-show="saving">{% translate "Opslaan..." %}</span>
+        <span x-show="!saving">{% translate "Opslaan" %}</span>
+    </button>
+    <a href="{% url 'products:list' %}" class="bo-btn bo-btn-secondary">{% translate "Annuleren" %}</a>
+    <template x-if="!isNew">
+        <div class="pf-sticky-right">
+            <button type="button"
+                    class="bo-btn bo-btn-secondary"
+                    @click="openDuplicateDialog()">{% translate "Dupliceren" %}</button>
+            <button type="button" class="bo-btn bo-btn-danger" @click="confirmArchive()">{% translate "Archiveren" %}</button>
+        </div>
+    </template>
+</div>

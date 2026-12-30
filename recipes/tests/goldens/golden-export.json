@@ -1,0 +1,2970 @@
+{
+  "version": 2,
+  "generated_at": "2026-11-16T00:00:00",
+  "recipes": [
+    {
+      "name": "Liberte",
+      "category": "Brood / Spelt",
+      "notes": "",
+      "settings": {
+        "stuksgewicht_g": 780,
+        "aantal_stuks": 10,
+        "productieverlies_pct": 0,
+        "bakverlies_pct": 0,
+        "input_mode": "gram"
+      },
+      "vorm": "eigen",
+      "basisdeeg_name": "",
+      "hoofddeeg_rows": [
+        {
+          "kind": "ref",
+          "name": "Voordeeg",
+          "grams": 1163,
+          "percentage": null
+        },
+        {
+          "kind": "ing",
+          "name": "Zout",
+          "grams": 98,
+          "is_flour": false,
+          "category": "zout",
+          "percentage": null,
+          "allergenen": []
+        },
+        {
+          "kind": "ing",
+          "name": "H2O",
+          "grams": 2306,
+          "is_flour": false,
+          "category": "vloeistof",
+          "percentage": null,
+          "allergenen": []
+        },
+        {
+          "kind": "ing",
+          "name": "Speltbloem",
+          "grams": 2464,
+          "is_flour": true,
+          "category": "bloem",
+          "percentage": null,
+          "allergenen": [
+            "gluten"
+          ]
+        },
+        {
+          "kind": "ing",
+          "name": "Speltmeel",
+          "grams": 1770,
+          "is_flour": true,
+          "category": "bloem",
+          "percentage": null,
+          "allergenen": [
+            "gluten"
+          ]
+        }
+      ],
+      "voorbereidingen": [
+        {
+          "id": "v1d",
+          "name": "Speltdesem",
+          "parent": "Voordeeg",
+          "prep_time_hours": null,
+          "rows": [
+            {
+              "kind": "ing",
+              "name": "Desemstarter",
+              "grams": 1.82,
+              "is_flour": false,
+              "category": "gist_desem",
+              "percentage": null,
+              "allergenen": []
+            },
+            {
+              "kind": "ing",
+              "name": "Speltmeel",
+              "grams": 48.59,
+              "is_flour": true,
+              "category": "bloem",
+              "percentage": null,
+              "allergenen": [
+                "gluten"
+              ]
+            },
+            {
+              "kind": "ing",
+              "name": "H2O",
+              "grams": 48.59,
+              "is_flour": false,
+              "category": "vloeistof",
+              "percentage": null,
+              "allergenen": []
+            }
+          ]
+        },
+        {
+          "id": "v1",
+          "name": "Voordeeg",
+          "parent": "Hoofddeeg",
+          "prep_time_hours": null,
+          "rows": [
+            {
+              "kind": "ref",
+              "name": "Speltdesem",
+              "grams": 99,
+              "percentage": null
+            },
+            {
+              "kind": "ing",
+              "name": "H2O",
+              "grams": 532,
+              "is_flour": false,
+              "category": "vloeistof",
+              "percentage": null,
+              "allergenen": []
+            },
+            {
+              "kind": "ing",
+              "name": "Speltmeel",
+              "grams": 532,
+              "is_flour": true,
+              "category": "bloem",
+              "percentage": null,
+              "allergenen": [
+                "gluten"
+              ]
+            }
+          ]
+        }
+      ],
+      "afwerkingen": [],
+      "expected": {
+        "totaal_deeg_g": 7800,
+        "allergenen": "gluten",
+        "allergenen_lijst": [
+          "gluten"
+        ],
+        "nutrition_per_100g": {
+          "kcal": 206.2,
+          "eiwit": 8.3,
+          "vet": 1.5,
+          "verz": 0.2,
+          "koolh": 41.1,
+          "suiker": 1.2,
+          "vezel": 5.2,
+          "zout": 1.2
+        },
+        "declaratie": "H2O, Speltbloem, Speltmeel, Zout, Desemstarter"
+      },
+      "verified": true
+    },
+    {
+      "name": "Germé",
+      "category": "Brood / Spelt",
+      "notes": "",
+      "settings": {
+        "stuksgewicht_g": 875,
+        "aantal_stuks": 10,
+        "productieverlies_pct": 0,
+        "bakverlies_pct": 0,
+        "input_mode": "gram"
+      },
+      "vorm": "wrapper",
+      "basisdeeg_name": "Liberte",
+      "hoofddeeg_rows": [
+        {
+          "kind": "ref",
+          "name": "Soaker",
+          "grams": 835,
+          "percentage": null
+        },
+        {
+          "kind": "ing",
+          "name": "Kiemen",
+          "grams": 521,
+          "is_flour": false,
+          "category": "overig",
+          "percentage": null,
+          "allergenen": [
+            "gluten"
+          ]
+        },
+        {
+          "kind": "ref",
+          "name": "Kiemen",
+          "percentage": null,
+          "grams": 400
+        }
+      ],
+      "voorbereidingen": [
+        {
+          "id": "v2b",
+          "name": "Soaker",
+          "parent": "Hoofddeeg",
+          "prep_time_hours": null,
+          "rows": [
+            {
+              "kind": "ing",
+              "name": "Lijnzaad",
+              "grams": 209,
+              "is_flour": false,
+              "category": "overig",
+              "percentage": null,
+              "allergenen": []
+            },
+            {
+              "kind": "ing",
+              "name": "Zonnebloempit",
+              "grams": 209,
+              "is_flour": false,
+              "category": "overig",
+              "percentage": null,
+              "allergenen": []
+            },
+            {
+              "kind": "ing",
+              "name": "H2O",
+              "grams": 417,
+              "is_flour": false,
+              "category": "vloeistof",
+              "percentage": null,
+              "allergenen": []
+            }
+          ]
+        },
+        {
+          "id": "v17757853337521",
+          "name": "Kiemen",
+          "parent": "Hoofddeeg",
+          "prep_time_hours": 92,
+          "rows": [
+            {
+              "kind": "ing",
+              "name": "Speltzaad gekiemd",
+              "percentage": null,
+              "is_flour": false,
+              "category": "overig",
+              "grams": 200,
+              "allergenen": [
+                "gluten"
+              ]
+            },
+            {
+              "kind": "ing",
+              "name": "Zonnebloempitten gekiemd",
+              "percentage": null,
+              "is_flour": false,
+              "category": "overig",
+              "grams": 200,
+              "allergenen": []
+            }
+          ]
+        }
+      ],
+      "afwerkingen": [],
+      "expected": {
+        "totaal_deeg_g": 9151,
+        "allergenen": "gluten",
+        "allergenen_lijst": [
+          "gluten"
+        ],
+        "nutrition_per_100g": {
+          "kcal": 222.4,
+          "eiwit": 8.8,
+          "vet": 4.3,
+          "verz": 0.5,
+          "koolh": 38.6,
+          "suiker": 1.4,
+          "vezel": 5.7,
+          "zout": 1
+        },
+        "declaratie": "H2O, Speltbloem, Speltmeel, Kiemen, Lijnzaad, Zonnebloempit, Speltzaad gekiemd, Zonnebloempitten gekiemd, Zout, Desemstarter"
+      },
+      "verified": true
+    },
+    {
+      "name": "Masteluin",
+      "category": "Brood / Rogge",
+      "notes": "",
+      "settings": {
+        "stuksgewicht_g": 1050,
+        "aantal_stuks": 10,
+        "productieverlies_pct": 0,
+        "bakverlies_pct": 0,
+        "input_mode": "gram"
+      },
+      "vorm": "eigen",
+      "basisdeeg_name": "",
+      "hoofddeeg_rows": [
+        {
+          "kind": "ref",
+          "name": "Voordeeg",
+          "grams": 1355,
+          "percentage": null
+        },
+        {
+          "kind": "ing",
+          "name": "Zout",
+          "grams": 129,
+          "is_flour": false,
+          "category": "zout",
+          "percentage": null,
+          "allergenen": []
+        },
+        {
+          "kind": "ing",
+          "name": "H2O",
+          "grams": 3469,
+          "is_flour": false,
+          "category": "vloeistof",
+          "percentage": null,
+          "allergenen": []
+        },
+        {
+          "kind": "ing",
+          "name": "Tarwebloem",
+          "grams": 5238,
+          "is_flour": true,
+          "category": "bloem",
+          "percentage": null,
+          "allergenen": [
+            "gluten"
+          ]
+        },
+        {
+          "kind": "ing",
+          "name": "Roggemeel",
+          "grams": 308,
+          "is_flour": true,
+          "category": "bloem",
+          "percentage": null,
+          "allergenen": [
+            "gluten"
+          ]
+        }
+      ],
+      "voorbereidingen": [
+        {
+          "id": "v3d",
+          "name": "Roggedesem",
+          "parent": "Voordeeg",
+          "prep_time_hours": null,
+          "rows": [
+            {
+              "kind": "ing",
+              "name": "Desemstarter",
+              "grams": 2.26,
+              "is_flour": false,
+              "category": "gist_desem",
+              "percentage": null,
+              "allergenen": []
+            },
+            {
+              "kind": "ing",
+              "name": "Roggemeel",
+              "grams": 60.37,
+              "is_flour": true,
+              "category": "bloem",
+              "percentage": null,
+              "allergenen": [
+                "gluten"
+              ]
+            },
+            {
+              "kind": "ing",
+              "name": "H2O",
+              "grams": 60.37,
+              "is_flour": false,
+              "category": "vloeistof",
+              "percentage": null,
+              "allergenen": []
+            }
+          ]
+        },
+        {
+          "id": "v3",
+          "name": "Voordeeg",
+          "parent": "Hoofddeeg",
+          "prep_time_hours": null,
+          "rows": [
+            {
+              "kind": "ref",
+              "name": "Roggedesem",
+              "grams": 123,
+              "percentage": null
+            },
+            {
+              "kind": "ing",
+              "name": "H2O",
+              "grams": 616,
+              "is_flour": false,
+              "category": "vloeistof",
+              "percentage": null,
+              "allergenen": []
+            },
+            {
+              "kind": "ing",
+              "name": "Roggemeel",
+              "grams": 616,
+              "is_flour": true,
+              "category": "bloem",
+              "percentage": null,
+              "allergenen": [
+                "gluten"
+              ]
+            }
+          ]
+        }
+      ],
+      "afwerkingen": [],
+      "expected": {
+        "totaal_deeg_g": 10500,
+        "allergenen": "gluten",
+        "allergenen_lijst": [
+          "gluten"
+        ],
+        "nutrition_per_100g": {
+          "kcal": 200.1,
+          "eiwit": 5.8,
+          "vet": 0.9,
+          "verz": 0.2,
+          "koolh": 42.4,
+          "suiker": 0.6,
+          "vezel": 2.9,
+          "zout": 1.2
+        },
+        "declaratie": "Tarwebloem, H2O, Roggemeel, Zout, Desemstarter"
+      },
+      "verified": true
+    },
+    {
+      "name": "Stokbrood",
+      "category": "Brood / Rogge",
+      "notes": "",
+      "settings": {
+        "stuksgewicht_g": 525,
+        "aantal_stuks": 10,
+        "productieverlies_pct": 0,
+        "bakverlies_pct": 0,
+        "input_mode": "gram"
+      },
+      "vorm": "wrapper",
+      "basisdeeg_name": "Masteluin",
+      "hoofddeeg_rows": [],
+      "voorbereidingen": [],
+      "afwerkingen": [],
+      "expected": {
+        "totaal_deeg_g": 5250,
+        "allergenen": "gluten",
+        "allergenen_lijst": [
+          "gluten"
+        ],
+        "nutrition_per_100g": {
+          "kcal": 200.1,
+          "eiwit": 5.8,
+          "vet": 0.9,
+          "verz": 0.2,
+          "koolh": 42.4,
+          "suiker": 0.6,
+          "vezel": 2.9,
+          "zout": 1.2
+        },
+        "declaratie": "Tarwebloem, H2O, Roggemeel, Zout, Desemstarter"
+      },
+      "verified": true
+    },
+    {
+      "name": "Lebrain",
+      "category": "Brood / Rogge",
+      "notes": "",
+      "settings": {
+        "stuksgewicht_g": 750,
+        "aantal_stuks": 10,
+        "productieverlies_pct": 0,
+        "bakverlies_pct": 0,
+        "input_mode": "gram"
+      },
+      "vorm": "wrapper",
+      "basisdeeg_name": "Masteluin",
+      "hoofddeeg_rows": [
+        {
+          "kind": "ref",
+          "name": "Walnoten/abrikozenmix",
+          "percentage": null,
+          "grams": 1953
+        }
+      ],
+      "voorbereidingen": [
+        {
+          "id": "v1775785537465721",
+          "name": "Walnoten/abrikozenmix",
+          "parent": "Hoofddeeg",
+          "prep_time_hours": null,
+          "rows": [
+            {
+              "kind": "ing",
+              "name": "Geroosterde walnoten",
+              "percentage": null,
+              "is_flour": false,
+              "category": "overig",
+              "grams": 911,
+              "allergenen": [
+                "nuts"
+              ]
+            },
+            {
+              "kind": "ing",
+              "name": "Gewelde abrikozenstukjes",
+              "percentage": null,
+              "is_flour": false,
+              "category": "overig",
+              "grams": 521,
+              "allergenen": []
+            },
+            {
+              "kind": "ing",
+              "name": "Water",
+              "percentage": null,
+              "is_flour": false,
+              "category": "vloeistof",
+              "grams": 521,
+              "allergenen": []
+            }
+          ]
+        }
+      ],
+      "afwerkingen": [],
+      "expected": {
+        "totaal_deeg_g": 7500,
+        "allergenen": "gluten, noten",
+        "allergenen_lijst": [
+          "gluten",
+          "nuts"
+        ],
+        "nutrition_per_100g": {
+          "kcal": 244.2,
+          "eiwit": 6.4,
+          "vet": 8.6,
+          "verz": 0.9,
+          "koolh": 37.4,
+          "suiker": 4.4,
+          "vezel": 3.2,
+          "zout": 0.9
+        },
+        "declaratie": "Tarwebloem, H2O, Geroosterde walnoten, Gewelde abrikozenstukjes, Water, Roggemeel, Zout, Desemstarter"
+      },
+      "verified": true
+    },
+    {
+      "name": "Zondag",
+      "category": "Brood / Tarwe",
+      "notes": "",
+      "settings": {
+        "stuksgewicht_g": 780,
+        "aantal_stuks": 10,
+        "productieverlies_pct": 0,
+        "bakverlies_pct": 0,
+        "input_mode": "gram"
+      },
+      "vorm": "eigen",
+      "basisdeeg_name": "",
+      "hoofddeeg_rows": [
+        {
+          "kind": "ref",
+          "name": "Voordeeg",
+          "grams": 2465,
+          "percentage": null
+        },
+        {
+          "kind": "ing",
+          "name": "Zout",
+          "grams": 101,
+          "is_flour": false,
+          "category": "zout",
+          "percentage": null,
+          "allergenen": []
+        },
+        {
+          "kind": "ing",
+          "name": "H2O",
+          "grams": 1812,
+          "is_flour": false,
+          "category": "vloeistof",
+          "percentage": null,
+          "allergenen": []
+        },
+        {
+          "kind": "ing",
+          "name": "Tarwebloem",
+          "grams": 3422,
+          "is_flour": true,
+          "category": "bloem",
+          "percentage": null,
+          "allergenen": [
+            "gluten"
+          ]
+        }
+      ],
+      "voorbereidingen": [
+        {
+          "id": "v6d",
+          "name": "Roggedesem",
+          "parent": "Voordeeg",
+          "prep_time_hours": null,
+          "rows": [
+            {
+              "kind": "ing",
+              "name": "Desemstarter",
+              "grams": 2.78,
+              "is_flour": false,
+              "category": "gist_desem",
+              "percentage": null,
+              "allergenen": []
+            },
+            {
+              "kind": "ing",
+              "name": "Roggemeel",
+              "grams": 74.11,
+              "is_flour": true,
+              "category": "bloem",
+              "percentage": null,
+              "allergenen": [
+                "gluten"
+              ]
+            },
+            {
+              "kind": "ing",
+              "name": "H2O",
+              "grams": 74.11,
+              "is_flour": false,
+              "category": "vloeistof",
+              "percentage": null,
+              "allergenen": []
+            }
+          ]
+        },
+        {
+          "id": "v6",
+          "name": "Voordeeg",
+          "parent": "Hoofddeeg",
+          "prep_time_hours": null,
+          "rows": [
+            {
+              "kind": "ref",
+              "name": "Roggedesem",
+              "grams": 151,
+              "percentage": null
+            },
+            {
+              "kind": "ing",
+              "name": "H2O",
+              "grams": 1157,
+              "is_flour": false,
+              "category": "vloeistof",
+              "percentage": null,
+              "allergenen": []
+            },
+            {
+              "kind": "ing",
+              "name": "Tarwebloem",
+              "grams": 1157,
+              "is_flour": true,
+              "category": "bloem",
+              "percentage": null,
+              "allergenen": [
+                "gluten"
+              ]
+            }
+          ]
+        }
+      ],
+      "afwerkingen": [],
+      "expected": {
+        "totaal_deeg_g": 7800,
+        "allergenen": "gluten",
+        "allergenen_lijst": [
+          "gluten"
+        ],
+        "nutrition_per_100g": {
+          "kcal": 202.7,
+          "eiwit": 6,
+          "vet": 0.9,
+          "verz": 0.2,
+          "koolh": 42.9,
+          "suiker": 0.6,
+          "vezel": 1.9,
+          "zout": 1.3
+        },
+        "declaratie": "Tarwebloem, H2O, Zout, Roggemeel, Desemstarter"
+      },
+      "verified": true
+    },
+    {
+      "name": "Cereal",
+      "category": "Brood / Tarwe",
+      "notes": "",
+      "settings": {
+        "stuksgewicht_g": 800,
+        "aantal_stuks": 10,
+        "productieverlies_pct": 0,
+        "bakverlies_pct": 0,
+        "input_mode": "gram"
+      },
+      "vorm": "wrapper",
+      "basisdeeg_name": "Zondag",
+      "hoofddeeg_rows": [
+        {
+          "kind": "ref",
+          "name": "Soaker",
+          "grams": 954,
+          "percentage": null
+        }
+      ],
+      "voorbereidingen": [
+        {
+          "id": "v7b",
+          "name": "Soaker",
+          "parent": "Hoofddeeg",
+          "prep_time_hours": null,
+          "rows": [
+            {
+              "kind": "ing",
+              "name": "Lijnzaad",
+              "grams": 78,
+              "is_flour": false,
+              "category": "overig",
+              "percentage": null,
+              "allergenen": []
+            },
+            {
+              "kind": "ing",
+              "name": "Pompoenpit",
+              "grams": 117,
+              "is_flour": false,
+              "category": "overig",
+              "percentage": null,
+              "allergenen": []
+            },
+            {
+              "kind": "ing",
+              "name": "Zonnebloempit",
+              "grams": 78,
+              "is_flour": false,
+              "category": "overig",
+              "percentage": null,
+              "allergenen": []
+            },
+            {
+              "kind": "ing",
+              "name": "Sesamzaad wit",
+              "grams": 78,
+              "is_flour": false,
+              "category": "overig",
+              "percentage": null,
+              "allergenen": [
+                "sesame"
+              ]
+            },
+            {
+              "kind": "ing",
+              "name": "Sesamzaad zw",
+              "grams": 39,
+              "is_flour": false,
+              "category": "overig",
+              "percentage": null,
+              "allergenen": [
+                "sesame"
+              ]
+            },
+            {
+              "kind": "ing",
+              "name": "Havervlokken",
+              "grams": 78,
+              "is_flour": false,
+              "category": "overig",
+              "percentage": null,
+              "allergenen": [
+                "gluten"
+              ]
+            },
+            {
+              "kind": "ing",
+              "name": "H2O",
+              "grams": 486,
+              "is_flour": false,
+              "category": "vloeistof",
+              "percentage": null,
+              "allergenen": []
+            }
+          ]
+        }
+      ],
+      "afwerkingen": [],
+      "expected": {
+        "totaal_deeg_g": 8000,
+        "allergenen": "gluten, sesame",
+        "allergenen_lijst": [
+          "gluten",
+          "sesame"
+        ],
+        "nutrition_per_100g": {
+          "kcal": 209.1,
+          "eiwit": 6.4,
+          "vet": 3,
+          "verz": 0.5,
+          "koolh": 39.7,
+          "suiker": 0.6,
+          "vezel": 2.3,
+          "zout": 1.1
+        },
+        "declaratie": "Tarwebloem, H2O, Pompoenpit, Zout, Havervlokken, Lijnzaad, Sesamzaad wit, Zonnebloempit, Roggemeel, Sesamzaad zw, Desemstarter"
+      },
+      "verified": true
+    },
+    {
+      "name": "Stok Cereal",
+      "category": "Brood / Tarwe",
+      "notes": "",
+      "settings": {
+        "stuksgewicht_g": 600,
+        "aantal_stuks": 10,
+        "productieverlies_pct": 0,
+        "bakverlies_pct": 0,
+        "input_mode": "gram"
+      },
+      "vorm": "wrapper",
+      "basisdeeg_name": "Zondag",
+      "hoofddeeg_rows": [
+        {
+          "kind": "ref",
+          "name": "Soaker",
+          "grams": 712,
+          "percentage": null
+        }
+      ],
+      "voorbereidingen": [
+        {
+          "id": "v8b",
+          "name": "Soaker",
+          "parent": "Hoofddeeg",
+          "prep_time_hours": null,
+          "rows": [
+            {
+              "kind": "ing",
+              "name": "Lijnzaad",
+              "grams": 58,
+              "is_flour": false,
+              "category": "overig",
+              "percentage": null,
+              "allergenen": []
+            },
+            {
+              "kind": "ing",
+              "name": "Pompoenpit",
+              "grams": 87,
+              "is_flour": false,
+              "category": "overig",
+              "percentage": null,
+              "allergenen": []
+            },
+            {
+              "kind": "ing",
+              "name": "Zonnebloempit",
+              "grams": 58,
+              "is_flour": false,
+              "category": "overig",
+              "percentage": null,
+              "allergenen": []
+            },
+            {
+              "kind": "ing",
+              "name": "Sesamzaad wit",
+              "grams": 58,
+              "is_flour": false,
+              "category": "overig",
+              "percentage": null,
+              "allergenen": [
+                "sesame"
+              ]
+            },
+            {
+              "kind": "ing",
+              "name": "Sesamzaad zw",
+              "grams": 29,
+              "is_flour": false,
+              "category": "overig",
+              "percentage": null,
+              "allergenen": [
+                "sesame"
+              ]
+            },
+            {
+              "kind": "ing",
+              "name": "Havervlokken",
+              "grams": 58,
+              "is_flour": false,
+              "category": "overig",
+              "percentage": null,
+              "allergenen": [
+                "gluten"
+              ]
+            },
+            {
+              "kind": "ing",
+              "name": "H2O",
+              "grams": 364,
+              "is_flour": false,
+              "category": "vloeistof",
+              "percentage": null,
+              "allergenen": []
+            }
+          ]
+        }
+      ],
+      "afwerkingen": [],
+      "expected": {
+        "totaal_deeg_g": 6000,
+        "allergenen": "gluten, sesame",
+        "allergenen_lijst": [
+          "gluten",
+          "sesame"
+        ],
+        "nutrition_per_100g": {
+          "kcal": 209.6,
+          "eiwit": 6.4,
+          "vet": 3.2,
+          "verz": 0.5,
+          "koolh": 39.4,
+          "suiker": 0.6,
+          "vezel": 2.2,
+          "zout": 1.1
+        },
+        "declaratie": "Tarwebloem, H2O, Pompoenpit, Zout, Havervlokken, Lijnzaad, Sesamzaad wit, Zonnebloempit, Roggemeel, Sesamzaad zw, Desemstarter"
+      },
+      "verified": true
+    },
+    {
+      "name": "Rozijnen",
+      "category": "Brood / Tarwe",
+      "notes": "",
+      "settings": {
+        "stuksgewicht_g": 625,
+        "aantal_stuks": 10,
+        "productieverlies_pct": 0,
+        "bakverlies_pct": 0,
+        "input_mode": "gram"
+      },
+      "vorm": "wrapper",
+      "basisdeeg_name": "Zondag",
+      "hoofddeeg_rows": [
+        {
+          "kind": "ing",
+          "name": "Gewelde rozijnen",
+          "grams": 1831,
+          "is_flour": false,
+          "category": "overig",
+          "percentage": null,
+          "allergenen": []
+        }
+      ],
+      "voorbereidingen": [],
+      "afwerkingen": [
+        {
+          "id": "a_roz_panela",
+          "name": "Panelasuiker",
+          "component_percentage": null,
+          "rows": [
+            {
+              "kind": "ing",
+              "name": "Panelasuiker",
+              "grams": 174,
+              "is_flour": false,
+              "category": "overig",
+              "percentage": null,
+              "allergenen": []
+            }
+          ],
+          "scaling": "per_batch"
+        }
+      ],
+      "expected": {
+        "totaal_deeg_g": 6250,
+        "allergenen": "gluten",
+        "allergenen_lijst": [
+          "gluten"
+        ],
+        "nutrition_per_100g": {
+          "kcal": 235.0,
+          "eiwit": 5.0,
+          "vet": 0.8,
+          "verz": 0.2,
+          "koolh": 55.0,
+          "suiker": 20.2,
+          "vezel": 2.2,
+          "zout": 0.9
+        },
+        "declaratie": "Tarwebloem, Gewelde rozijnen, H2O, Panelasuiker, Zout, Roggemeel, Desemstarter"
+      },
+      "verified": true
+    },
+    {
+      "name": "Couronne",
+      "category": "Brood / Tarwe",
+      "notes": "",
+      "settings": {
+        "stuksgewicht_g": 800,
+        "aantal_stuks": 10,
+        "productieverlies_pct": 0,
+        "bakverlies_pct": 0,
+        "input_mode": "gram"
+      },
+      "vorm": "wrapper",
+      "basisdeeg_name": "Zondag",
+      "hoofddeeg_rows": [],
+      "voorbereidingen": [],
+      "afwerkingen": [],
+      "expected": {
+        "totaal_deeg_g": 8000,
+        "allergenen": "gluten",
+        "allergenen_lijst": [
+          "gluten"
+        ],
+        "nutrition_per_100g": {
+          "kcal": 202.7,
+          "eiwit": 6,
+          "vet": 0.9,
+          "verz": 0.2,
+          "koolh": 42.9,
+          "suiker": 0.6,
+          "vezel": 1.9,
+          "zout": 1.3
+        },
+        "declaratie": "Tarwebloem, H2O, Zout, Roggemeel, Desemstarter"
+      },
+      "verified": true
+    },
+    {
+      "name": "Spijs",
+      "category": "Gebak",
+      "notes": "Standalone batch. Wordt ook als vulling gebruikt in Gevulde Speculaas.",
+      "settings": {
+        "stuksgewicht_g": 3500,
+        "aantal_stuks": 1,
+        "productieverlies_pct": 0,
+        "bakverlies_pct": 0,
+        "input_mode": "gram"
+      },
+      "vorm": "eigen",
+      "basisdeeg_name": "",
+      "hoofddeeg_rows": [
+        {
+          "kind": "ing",
+          "name": "Amandelen met vlies (Gemalen)",
+          "grams": 530,
+          "is_flour": false,
+          "category": "overig",
+          "percentage": null,
+          "allergenen": [
+            "nuts"
+          ]
+        },
+        {
+          "kind": "ing",
+          "name": "Amandelmeel",
+          "grams": 1060,
+          "is_flour": false,
+          "category": "overig",
+          "percentage": null,
+          "allergenen": [
+            "nuts"
+          ]
+        },
+        {
+          "kind": "ing",
+          "name": "Suiker",
+          "grams": 1734,
+          "is_flour": false,
+          "category": "overig",
+          "percentage": null,
+          "allergenen": []
+        },
+        {
+          "kind": "ing",
+          "name": "Eieren",
+          "grams": 80,
+          "is_flour": false,
+          "category": "overig",
+          "percentage": null,
+          "allergenen": [
+            "eggs"
+          ]
+        },
+        {
+          "kind": "ing",
+          "name": "Citroensap",
+          "grams": 32,
+          "is_flour": false,
+          "category": "vloeistof",
+          "percentage": null,
+          "allergenen": []
+        },
+        {
+          "kind": "ing",
+          "name": "Sinaasappelsap",
+          "grams": 64,
+          "is_flour": false,
+          "category": "vloeistof",
+          "percentage": null,
+          "allergenen": []
+        }
+      ],
+      "voorbereidingen": [],
+      "afwerkingen": [],
+      "expected": {
+        "totaal_deeg_g": 3500,
+        "allergenen": "eggs, nuts",
+        "allergenen_lijst": [
+          "eggs",
+          "nuts"
+        ],
+        "nutrition_per_100g": {
+          "kcal": 464.4,
+          "eiwit": 9.9,
+          "vet": 23,
+          "verz": 1.8,
+          "koolh": 54.4,
+          "suiker": 52,
+          "vezel": 4.5,
+          "zout": 0
+        },
+        "declaratie": "Suiker, Amandelmeel, Amandelen met vlies (Gemalen), Eieren, Sinaasappelsap, Citroensap"
+      },
+      "verified": true
+    },
+    {
+      "name": "Gevulde Speculaas",
+      "category": "Gebak",
+      "notes": "",
+      "settings": {
+        "stuksgewicht_g": 8236,
+        "aantal_stuks": 1,
+        "productieverlies_pct": 0,
+        "bakverlies_pct": 0,
+        "input_mode": "gram"
+      },
+      "vorm": "eigen",
+      "basisdeeg_name": "",
+      "hoofddeeg_rows": [
+        {
+          "kind": "ref",
+          "name": "Spijs",
+          "grams": 3643,
+          "percentage": null
+        },
+        {
+          "kind": "ing",
+          "name": "Tarwebloem",
+          "grams": 2000,
+          "is_flour": true,
+          "category": "bloem",
+          "percentage": null,
+          "allergenen": [
+            "gluten"
+          ]
+        },
+        {
+          "kind": "ing",
+          "name": "Boter",
+          "grams": 1400,
+          "is_flour": false,
+          "category": "vet",
+          "percentage": null,
+          "allergenen": [
+            "milk"
+          ]
+        },
+        {
+          "kind": "ing",
+          "name": "Suiker",
+          "grams": 1000,
+          "is_flour": false,
+          "category": "overig",
+          "percentage": null,
+          "allergenen": []
+        },
+        {
+          "kind": "ing",
+          "name": "Speculaaskruiden",
+          "grams": 64,
+          "is_flour": false,
+          "category": "overig",
+          "percentage": null,
+          "allergenen": []
+        },
+        {
+          "kind": "ing",
+          "name": "Bakpoeder",
+          "grams": 50,
+          "is_flour": false,
+          "category": "overig",
+          "percentage": null,
+          "allergenen": []
+        },
+        {
+          "kind": "ing",
+          "name": "Zout",
+          "grams": 12,
+          "is_flour": false,
+          "category": "zout",
+          "percentage": null,
+          "allergenen": []
+        }
+      ],
+      "voorbereidingen": [
+        {
+          "id": "v12s",
+          "name": "Spijs",
+          "parent": "Hoofddeeg",
+          "prep_time_hours": null,
+          "rows": [
+            {
+              "kind": "ing",
+              "name": "Amandelen met vlies (Gemalen)",
+              "grams": 530,
+              "is_flour": false,
+              "category": "overig",
+              "percentage": null,
+              "allergenen": [
+                "nuts"
+              ]
+            },
+            {
+              "kind": "ing",
+              "name": "Amandelmeel",
+              "grams": 1060,
+              "is_flour": false,
+              "category": "overig",
+              "percentage": null,
+              "allergenen": [
+                "nuts"
+              ]
+            },
+            {
+              "kind": "ing",
+              "name": "Suiker",
+              "grams": 1734,
+              "is_flour": false,
+              "category": "overig",
+              "percentage": null,
+              "allergenen": []
+            },
+            {
+              "kind": "ing",
+              "name": "Eieren",
+              "grams": 80,
+              "is_flour": false,
+              "category": "overig",
+              "percentage": null,
+              "allergenen": [
+                "eggs"
+              ]
+            },
+            {
+              "kind": "ing",
+              "name": "Citroensap",
+              "grams": 32,
+              "is_flour": false,
+              "category": "vloeistof",
+              "percentage": null,
+              "allergenen": []
+            },
+            {
+              "kind": "ing",
+              "name": "Sinaasappelsap",
+              "grams": 64,
+              "is_flour": false,
+              "category": "vloeistof",
+              "percentage": null,
+              "allergenen": []
+            },
+            {
+              "kind": "ing",
+              "name": "Water",
+              "percentage": null,
+              "is_flour": false,
+              "category": "vloeistof",
+              "grams": 143,
+              "allergenen": []
+            }
+          ]
+        }
+      ],
+      "afwerkingen": [
+        {
+          "id": "a177578674064972",
+          "name": "Zwaar strijksel",
+          "component_percentage": null,
+          "rows": [
+            {
+              "kind": "ing",
+              "name": "eiwit",
+              "percentage": null,
+              "is_flour": false,
+              "category": "overig",
+              "grams": 100,
+              "allergenen": [
+                "eggs"
+              ]
+            },
+            {
+              "kind": "ing",
+              "name": "eidooier",
+              "percentage": null,
+              "is_flour": false,
+              "category": "overig",
+              "grams": 200,
+              "allergenen": [
+                "eggs"
+              ]
+            }
+          ],
+          "scaling": "per_batch"
+        },
+        {
+          "id": "a1775786799153970",
+          "name": "Amandelen heel",
+          "component_percentage": null,
+          "rows": [
+            {
+              "kind": "ing",
+              "name": "Amndelen heel met vlies",
+              "percentage": null,
+              "is_flour": false,
+              "category": "overig",
+              "grams": 100,
+              "allergenen": [
+                "nuts"
+              ]
+            }
+          ],
+          "scaling": "per_batch"
+        }
+      ],
+      "expected": {
+        "totaal_deeg_g": 8570,
+        "allergenen": "eggs, gluten, nuts",
+        "allergenen_lijst": [
+          "eggs",
+          "gluten",
+          "milk",
+          "nuts"
+        ],
+        "nutrition_per_100g": {
+          "kcal": 449.9,
+          "eiwit": 7.3,
+          "vet": 24.2,
+          "verz": 9.4,
+          "koolh": 51.4,
+          "suiker": 33.3,
+          "vezel": 2.8,
+          "zout": 0.6
+        },
+        "declaratie": "Suiker, Tarwebloem, Boter, Amandelmeel, Amandelen met vlies (Gemalen), eidooier, Water, Amndelen heel met vlies, eiwit, Eieren, Sinaasappelsap, Speculaaskruiden, Bakpoeder, Citroensap, Zout"
+      },
+      "verified": true
+    },
+    {
+      "name": "Boterkoek",
+      "category": "Gebak",
+      "notes": "",
+      "settings": {
+        "stuksgewicht_g": 6000,
+        "aantal_stuks": 1,
+        "productieverlies_pct": 0,
+        "bakverlies_pct": 0,
+        "input_mode": "gram"
+      },
+      "vorm": "eigen",
+      "basisdeeg_name": "",
+      "hoofddeeg_rows": [
+        {
+          "kind": "ing",
+          "name": "Tarwebloem",
+          "grams": 2079,
+          "is_flour": true,
+          "category": "bloem",
+          "percentage": null,
+          "allergenen": [
+            "gluten"
+          ]
+        },
+        {
+          "kind": "ing",
+          "name": "Boter",
+          "grams": 2079,
+          "is_flour": false,
+          "category": "vet",
+          "percentage": null,
+          "allergenen": [
+            "milk"
+          ]
+        },
+        {
+          "kind": "ing",
+          "name": "Suiker",
+          "grams": 1663,
+          "is_flour": false,
+          "category": "overig",
+          "percentage": null,
+          "allergenen": []
+        },
+        {
+          "kind": "ing",
+          "name": "Eidooier",
+          "grams": 166,
+          "is_flour": false,
+          "category": "overig",
+          "percentage": null,
+          "allergenen": [
+            "eggs"
+          ]
+        },
+        {
+          "kind": "ing",
+          "name": "Zout",
+          "percentage": null,
+          "is_flour": false,
+          "category": "zout",
+          "grams": 12,
+          "allergenen": []
+        }
+      ],
+      "voorbereidingen": [],
+      "afwerkingen": [
+        {
+          "id": "a1775786956686462",
+          "name": "Melkstrijksel",
+          "component_percentage": null,
+          "rows": [
+            {
+              "kind": "ing",
+              "name": "Melk",
+              "percentage": null,
+              "is_flour": false,
+              "category": "vloeistof",
+              "grams": 50,
+              "allergenen": [
+                "milk"
+              ]
+            }
+          ],
+          "scaling": "per_batch"
+        }
+      ],
+      "expected": {
+        "totaal_deeg_g": 6050,
+        "allergenen": "eggs, gluten, melk (boter)",
+        "allergenen_lijst": [
+          "eggs",
+          "gluten",
+          "milk"
+        ],
+        "nutrition_per_100g": {
+          "kcal": 482.4,
+          "eiwit": 4.2,
+          "vet": 29.1,
+          "verz": 17.9,
+          "koolh": 52.4,
+          "suiker": 27.9,
+          "vezel": 1,
+          "zout": 0.7
+        },
+        "declaratie": "Boter, Tarwebloem, Suiker, Eidooier, Melk, Zout"
+      },
+      "verified": true
+    },
+    {
+      "name": "Wit desembrood",
+      "category": "Brood / Tarwe [Bakkerij B]",
+      "notes": "",
+      "settings": {
+        "stuksgewicht_g": 736,
+        "aantal_stuks": 10,
+        "productieverlies_pct": 0,
+        "bakverlies_pct": 0,
+        "input_mode": "gram"
+      },
+      "vorm": "eigen",
+      "basisdeeg_name": "",
+      "voorbereidingen": [
+        {
+          "id": "vBL",
+          "name": "Levain",
+          "parent": "Hoofddeeg",
+          "prep_time_hours": null,
+          "rows": [
+            {
+              "kind": "ing",
+              "name": "Desemstarter",
+              "grams": 33.0,
+              "is_flour": false,
+              "category": "gist_desem",
+              "percentage": null,
+              "allergenen": []
+            },
+            {
+              "kind": "ing",
+              "name": "Tarwebloem",
+              "grams": 719.47,
+              "is_flour": true,
+              "category": "bloem",
+              "percentage": null,
+              "allergenen": [
+                "gluten"
+              ]
+            },
+            {
+              "kind": "ing",
+              "name": "H2O",
+              "grams": 673.38,
+              "is_flour": false,
+              "category": "vloeistof",
+              "percentage": null,
+              "allergenen": []
+            }
+          ]
+        }
+      ],
+      "hoofddeeg_rows": [
+        {
+          "kind": "ref",
+          "name": "Levain",
+          "grams": 1426,
+          "percentage": null
+        },
+        {
+          "kind": "ing",
+          "name": "Tarwebloem",
+          "grams": 2932,
+          "is_flour": true,
+          "category": "bloem",
+          "percentage": null,
+          "allergenen": [
+            "gluten"
+          ]
+        },
+        {
+          "kind": "ing",
+          "name": "Eenkoorn meel",
+          "grams": 893,
+          "is_flour": true,
+          "category": "bloem",
+          "percentage": null,
+          "allergenen": [
+            "gluten"
+          ]
+        },
+        {
+          "kind": "ing",
+          "name": "H2O",
+          "grams": 2058,
+          "is_flour": false,
+          "category": "vloeistof",
+          "percentage": null,
+          "allergenen": []
+        },
+        {
+          "kind": "ing",
+          "name": "Zout",
+          "grams": 102,
+          "is_flour": false,
+          "category": "zout",
+          "percentage": null,
+          "allergenen": []
+        },
+        {
+          "kind": "ing",
+          "name": "H2O (2e gift)",
+          "grams": 395,
+          "is_flour": false,
+          "category": "vloeistof",
+          "percentage": null,
+          "allergenen": []
+        }
+      ],
+      "afwerkingen": [],
+      "expected": {
+        "totaal_deeg_g": 7806,
+        "allergenen": "gluten",
+        "allergenen_lijst": [
+          "gluten"
+        ],
+        "nutrition_per_100g": {
+          "kcal": 198.1,
+          "eiwit": 6.2,
+          "vet": 1.0,
+          "verz": 0.2,
+          "koolh": 41.3,
+          "suiker": 0.6,
+          "zout": 1.3
+        },
+        "declaratie": "TARWEBLOEM, h2o, EENKOORN MEEL, h2o (2e gift), zout, desemstarter"
+      },
+      "verified": false,
+      "id": "rB14"
+    },
+    {
+      "name": "Donker desembrood",
+      "category": "Brood / Tarwe-Rogge [Bakkerij B]",
+      "notes": "",
+      "settings": {
+        "stuksgewicht_g": 903,
+        "aantal_stuks": 10,
+        "productieverlies_pct": 0,
+        "bakverlies_pct": 0,
+        "input_mode": "gram"
+      },
+      "vorm": "eigen",
+      "basisdeeg_name": "",
+      "voorbereidingen": [
+        {
+          "id": "vHL",
+          "name": "Levain",
+          "parent": "Hoofddeeg",
+          "prep_time_hours": null,
+          "rows": [
+            {
+              "kind": "ing",
+              "name": "Desemstarter",
+              "grams": 34.72,
+              "is_flour": false,
+              "category": "gist_desem",
+              "percentage": null,
+              "allergenen": []
+            },
+            {
+              "kind": "ing",
+              "name": "Tarwebloem",
+              "grams": 770.99,
+              "is_flour": true,
+              "category": "bloem",
+              "percentage": null,
+              "allergenen": [
+                "gluten"
+              ]
+            },
+            {
+              "kind": "ing",
+              "name": "H2O",
+              "grams": 851.16,
+              "is_flour": false,
+              "category": "vloeistof",
+              "percentage": null,
+              "allergenen": []
+            }
+          ]
+        }
+      ],
+      "hoofddeeg_rows": [
+        {
+          "kind": "ref",
+          "name": "Levain",
+          "grams": 1657,
+          "percentage": null
+        },
+        {
+          "kind": "ing",
+          "name": "Tarwebloem",
+          "grams": 2356,
+          "is_flour": true,
+          "category": "bloem",
+          "percentage": null,
+          "allergenen": [
+            "gluten"
+          ]
+        },
+        {
+          "kind": "ing",
+          "name": "Tarwemeel",
+          "grams": 642,
+          "is_flour": true,
+          "category": "bloem",
+          "percentage": null,
+          "allergenen": [
+            "gluten"
+          ]
+        },
+        {
+          "kind": "ing",
+          "name": "Roggemeel",
+          "grams": 836,
+          "is_flour": true,
+          "category": "bloem",
+          "percentage": null,
+          "allergenen": [
+            "gluten"
+          ]
+        },
+        {
+          "kind": "ing",
+          "name": "H2O",
+          "grams": 2601,
+          "is_flour": false,
+          "category": "vloeistof",
+          "percentage": null,
+          "allergenen": []
+        },
+        {
+          "kind": "ing",
+          "name": "Zout",
+          "grams": 80,
+          "is_flour": false,
+          "category": "zout",
+          "percentage": null,
+          "allergenen": []
+        },
+        {
+          "kind": "ing",
+          "name": "H2O (2e gift)",
+          "grams": 349,
+          "is_flour": false,
+          "category": "vloeistof",
+          "percentage": null,
+          "allergenen": []
+        }
+      ],
+      "afwerkingen": [],
+      "expected": {
+        "totaal_deeg_g": 8521,
+        "allergenen": "gluten",
+        "allergenen_lijst": [
+          "gluten"
+        ],
+        "nutrition_per_100g": {
+          "kcal": 182.4,
+          "eiwit": 5.4,
+          "vet": 0.9,
+          "verz": 0.1,
+          "koolh": 38.3,
+          "suiker": 0.6,
+          "zout": 0.9
+        },
+        "declaratie": "h2o, TARWEBLOEM, ROGGEMEEL, TARWEMEEL, h2o (2e gift), zout, desemstarter"
+      },
+      "verified": false,
+      "id": "rB15"
+    },
+    {
+      "name": "Grijsbrood",
+      "category": "Brood / Tarwe [Bakkerij B]",
+      "notes": "",
+      "settings": {
+        "stuksgewicht_g": 844,
+        "aantal_stuks": 10,
+        "productieverlies_pct": 0,
+        "bakverlies_pct": 0,
+        "input_mode": "gram"
+      },
+      "vorm": "eigen",
+      "basisdeeg_name": "",
+      "voorbereidingen": [
+        {
+          "id": "vPG",
+          "name": "Voordeeg",
+          "parent": "Hoofddeeg",
+          "prep_time_hours": null,
+          "rows": [
+            {
+              "kind": "ing",
+              "name": "H2O (koud)",
+              "grams": 1205,
+              "is_flour": false,
+              "category": "vloeistof",
+              "percentage": null,
+              "allergenen": []
+            },
+            {
+              "kind": "ing",
+              "name": "Gist",
+              "grams": 31,
+              "is_flour": false,
+              "category": "gist_desem",
+              "percentage": null,
+              "allergenen": []
+            },
+            {
+              "kind": "ing",
+              "name": "Roggemeel",
+              "grams": 415,
+              "is_flour": true,
+              "category": "bloem",
+              "percentage": null,
+              "allergenen": [
+                "gluten"
+              ]
+            },
+            {
+              "kind": "ing",
+              "name": "Tarwemeel",
+              "grams": 353,
+              "is_flour": true,
+              "category": "bloem",
+              "percentage": null,
+              "allergenen": [
+                "gluten"
+              ]
+            }
+          ]
+        }
+      ],
+      "hoofddeeg_rows": [
+        {
+          "kind": "ref",
+          "name": "Voordeeg",
+          "grams": 2004,
+          "percentage": null
+        },
+        {
+          "kind": "ing",
+          "name": "Tarwebloem",
+          "grams": 2952,
+          "is_flour": true,
+          "category": "bloem",
+          "percentage": null,
+          "allergenen": [
+            "gluten"
+          ]
+        },
+        {
+          "kind": "ing",
+          "name": "H2O",
+          "grams": 1165,
+          "is_flour": false,
+          "category": "vloeistof",
+          "percentage": null,
+          "allergenen": []
+        },
+        {
+          "kind": "ing",
+          "name": "Levain",
+          "grams": 446,
+          "is_flour": false,
+          "category": "overig",
+          "percentage": null,
+          "allergenen": [
+            "gluten"
+          ]
+        },
+        {
+          "kind": "ing",
+          "name": "Zout",
+          "grams": 63,
+          "is_flour": false,
+          "category": "zout",
+          "percentage": null,
+          "allergenen": []
+        }
+      ],
+      "afwerkingen": [],
+      "expected": {
+        "totaal_deeg_g": 6630,
+        "allergenen": "gluten",
+        "allergenen_lijst": [
+          "gluten"
+        ],
+        "nutrition_per_100g": {
+          "kcal": 201.2,
+          "eiwit": 6.0,
+          "vet": 0.9,
+          "verz": 0.2,
+          "koolh": 42.4,
+          "suiker": 0.6,
+          "zout": 0.9
+        },
+        "declaratie": "TARWEBLOEM, h2o (koud), h2o, LEVAIN, ROGGEMEEL, TARWEMEEL, zout, gist"
+      },
+      "verified": false,
+      "id": "rB16"
+    },
+    {
+      "name": "Spelt-eenkoornbrood",
+      "category": "Brood / Spelt [Bakkerij B]",
+      "notes": "",
+      "settings": {
+        "stuksgewicht_g": 864,
+        "aantal_stuks": 10,
+        "productieverlies_pct": 0,
+        "bakverlies_pct": 0,
+        "input_mode": "gram"
+      },
+      "vorm": "eigen",
+      "basisdeeg_name": "",
+      "voorbereidingen": [
+        {
+          "id": "vSEL",
+          "name": "Levain",
+          "parent": "Hoofddeeg",
+          "prep_time_hours": null,
+          "rows": [
+            {
+              "kind": "ing",
+              "name": "Desemstarter",
+              "grams": 32.39,
+              "is_flour": false,
+              "category": "gist_desem",
+              "percentage": null,
+              "allergenen": []
+            },
+            {
+              "kind": "ing",
+              "name": "Speltmeel",
+              "grams": 697.88,
+              "is_flour": true,
+              "category": "bloem",
+              "percentage": null,
+              "allergenen": [
+                "gluten"
+              ]
+            },
+            {
+              "kind": "ing",
+              "name": "H2O",
+              "grams": 877.16,
+              "is_flour": false,
+              "category": "vloeistof",
+              "percentage": null,
+              "allergenen": []
+            }
+          ]
+        }
+      ],
+      "hoofddeeg_rows": [
+        {
+          "kind": "ref",
+          "name": "Levain",
+          "grams": 1607,
+          "percentage": null
+        },
+        {
+          "kind": "ing",
+          "name": "Speltbloem",
+          "grams": 1629,
+          "is_flour": true,
+          "category": "bloem",
+          "percentage": null,
+          "allergenen": [
+            "gluten"
+          ]
+        },
+        {
+          "kind": "ing",
+          "name": "Speltmeel",
+          "grams": 889,
+          "is_flour": true,
+          "category": "bloem",
+          "percentage": null,
+          "allergenen": [
+            "gluten"
+          ]
+        },
+        {
+          "kind": "ing",
+          "name": "Eenkoorn meel",
+          "grams": 870,
+          "is_flour": true,
+          "category": "bloem",
+          "percentage": null,
+          "allergenen": [
+            "gluten"
+          ]
+        },
+        {
+          "kind": "ing",
+          "name": "H2O",
+          "grams": 2681,
+          "is_flour": false,
+          "category": "vloeistof",
+          "percentage": null,
+          "allergenen": []
+        },
+        {
+          "kind": "ing",
+          "name": "Zout",
+          "grams": 94,
+          "is_flour": false,
+          "category": "zout",
+          "percentage": null,
+          "allergenen": []
+        },
+        {
+          "kind": "ing",
+          "name": "H2O (2e gift)",
+          "grams": 108,
+          "is_flour": false,
+          "category": "vloeistof",
+          "percentage": null,
+          "allergenen": []
+        }
+      ],
+      "afwerkingen": [],
+      "expected": {
+        "totaal_deeg_g": 7878,
+        "allergenen": "gluten",
+        "allergenen_lijst": [
+          "gluten"
+        ],
+        "nutrition_per_100g": {
+          "kcal": 174.0,
+          "eiwit": 7.0,
+          "vet": 1.3,
+          "verz": 0.2,
+          "koolh": 34.5,
+          "suiker": 1.0,
+          "zout": 1.2
+        },
+        "declaratie": "h2o, SPELTBLOEM, SPELTMEEL, EENKOORN MEEL, h2o (2e gift), zout, desemstarter"
+      },
+      "verified": false,
+      "id": "rB17"
+    },
+    {
+      "name": "Zadenbrood",
+      "category": "Brood / Tarwe [Bakkerij B]",
+      "notes": "",
+      "settings": {
+        "stuksgewicht_g": 872,
+        "aantal_stuks": 10,
+        "productieverlies_pct": 0,
+        "bakverlies_pct": 0,
+        "input_mode": "gram"
+      },
+      "vorm": "eigen",
+      "basisdeeg_name": "",
+      "voorbereidingen": [
+        {
+          "id": "vGZL",
+          "name": "Levain",
+          "parent": "Hoofddeeg",
+          "prep_time_hours": null,
+          "rows": [
+            {
+              "kind": "ing",
+              "name": "Desemstarter",
+              "grams": 28.63,
+              "is_flour": false,
+              "category": "gist_desem",
+              "percentage": null,
+              "allergenen": []
+            },
+            {
+              "kind": "ing",
+              "name": "Tarwebloem",
+              "grams": 758.42,
+              "is_flour": true,
+              "category": "bloem",
+              "percentage": null,
+              "allergenen": [
+                "gluten"
+              ]
+            },
+            {
+              "kind": "ing",
+              "name": "H2O",
+              "grams": 642.52,
+              "is_flour": false,
+              "category": "vloeistof",
+              "percentage": null,
+              "allergenen": []
+            }
+          ]
+        }
+      ],
+      "hoofddeeg_rows": [
+        {
+          "kind": "ref",
+          "name": "Levain",
+          "grams": 1430,
+          "percentage": null
+        },
+        {
+          "kind": "ing",
+          "name": "Tarwebloem",
+          "grams": 1932,
+          "is_flour": true,
+          "category": "bloem",
+          "percentage": null,
+          "allergenen": [
+            "gluten"
+          ]
+        },
+        {
+          "kind": "ing",
+          "name": "Tarwemeel",
+          "grams": 2305,
+          "is_flour": true,
+          "category": "bloem",
+          "percentage": null,
+          "allergenen": [
+            "gluten"
+          ]
+        },
+        {
+          "kind": "ing",
+          "name": "H2O",
+          "grams": 1931,
+          "is_flour": false,
+          "category": "vloeistof",
+          "percentage": null,
+          "allergenen": []
+        },
+        {
+          "kind": "ing",
+          "name": "Zout",
+          "grams": 104,
+          "is_flour": false,
+          "category": "zout",
+          "percentage": null,
+          "allergenen": []
+        },
+        {
+          "kind": "ing",
+          "name": "H2O (2e gift)",
+          "grams": 282,
+          "is_flour": false,
+          "category": "vloeistof",
+          "percentage": null,
+          "allergenen": []
+        },
+        {
+          "kind": "ing",
+          "name": "Granenmix",
+          "grams": 1019,
+          "is_flour": false,
+          "category": "overig",
+          "percentage": null,
+          "allergenen": [
+            "gluten",
+            "sesame"
+          ]
+        }
+      ],
+      "afwerkingen": [],
+      "expected": {
+        "totaal_deeg_g": 9003,
+        "allergenen": "gluten, sesame",
+        "allergenen_lijst": [
+          "gluten",
+          "sesame"
+        ],
+        "nutrition_per_100g": {
+          "kcal": 232.1,
+          "eiwit": 7.6,
+          "vet": 2.6,
+          "verz": 0.5,
+          "koolh": 44.8,
+          "suiker": 0.9,
+          "zout": 1.1
+        },
+        "declaratie": "TARWEBLOEM, h2o, TARWEMEEL, GRANENMIX, h2o (2e gift), zout, desemstarter"
+      },
+      "verified": false,
+      "id": "rB18"
+    },
+    {
+      "id": "rB19",
+      "name": "Croissant",
+      "category": "Viennoiserie [Bakkerij B]",
+      "notes": "",
+      "settings": {
+        "stuksgewicht_g": 96,
+        "aantal_stuks": 20,
+        "productieverlies_pct": 5,
+        "bakverlies_pct": 12,
+        "input_mode": "gram"
+      },
+      "vorm": "eigen",
+      "basisdeeg_name": "",
+      "voorbereidingen": [],
+      "hoofddeeg_rows": [
+        {
+          "kind": "ing",
+          "name": "Tarwebloem",
+          "grams": 1150,
+          "is_flour": true,
+          "category": "bloem",
+          "percentage": null,
+          "allergenen": [
+            "gluten"
+          ]
+        },
+        {
+          "kind": "ing",
+          "name": "Melk",
+          "grams": 462,
+          "is_flour": false,
+          "category": "vloeistof",
+          "percentage": null,
+          "allergenen": [
+            "milk"
+          ]
+        },
+        {
+          "kind": "ing",
+          "name": "H2O",
+          "grams": 45,
+          "is_flour": false,
+          "category": "vloeistof",
+          "percentage": null,
+          "allergenen": []
+        },
+        {
+          "kind": "ing",
+          "name": "Suiker",
+          "grams": 117,
+          "is_flour": false,
+          "category": "overig",
+          "percentage": null,
+          "allergenen": []
+        },
+        {
+          "kind": "ing",
+          "name": "Zout",
+          "grams": 16,
+          "is_flour": false,
+          "category": "zout",
+          "percentage": null,
+          "allergenen": []
+        },
+        {
+          "kind": "ing",
+          "name": "Gist",
+          "grams": 25,
+          "is_flour": false,
+          "category": "gist_desem",
+          "percentage": null,
+          "allergenen": []
+        },
+        {
+          "kind": "ing",
+          "name": "Boter (deeg)",
+          "grams": 59,
+          "is_flour": false,
+          "category": "vet",
+          "percentage": null,
+          "allergenen": [
+            "milk"
+          ]
+        }
+      ],
+      "afwerkingen": [
+        {
+          "id": "aCT",
+          "name": "Toureerboter",
+          "component_percentage": null,
+          "rows": [
+            {
+              "kind": "ing",
+              "name": "Boter (plak)",
+              "grams": 536,
+              "is_flour": false,
+              "category": "vet",
+              "percentage": null,
+              "allergenen": [
+                "milk"
+              ]
+            }
+          ],
+          "scaling": "proportional"
+        },
+        {
+          "id": "aCE",
+          "name": "Eistrijksel",
+          "component_percentage": null,
+          "rows": [
+            {
+              "kind": "ing",
+              "name": "Eidooier",
+              "grams": 44,
+              "is_flour": false,
+              "category": "overig",
+              "percentage": null,
+              "allergenen": [
+                "eggs"
+              ]
+            },
+            {
+              "kind": "ing",
+              "name": "Melk",
+              "grams": 9,
+              "is_flour": false,
+              "category": "vloeistof",
+              "percentage": null,
+              "allergenen": [
+                "milk"
+              ]
+            }
+          ],
+          "scaling": "per_batch"
+        }
+      ],
+      "expected": {
+        "totaal_deeg_g": 2463,
+        "allergenen": "eggs, gluten, milk",
+        "allergenen_lijst": [
+          "eggs",
+          "gluten",
+          "milk"
+        ],
+        "nutrition_per_100g": {
+          "kcal": 365.9,
+          "eiwit": 5.9,
+          "vet": 21.0,
+          "verz": 12.8,
+          "koolh": 39.6,
+          "suiker": 6.2,
+          "zout": 1.0
+        },
+        "declaratie": "TARWEBLOEM, BOTER (PLAK), MELK, suiker, BOTER (DEEG), h2o, EIDOOIER, gist, zout"
+      },
+      "verified": false
+    }
+  ],
+  "ingredients_database": {
+    "Tarwebloem": {
+      "a": [
+        "gluten"
+      ],
+      "n": {
+        "kcal": 340,
+        "eiwit": 10,
+        "vet": 1.5,
+        "verz": 0.3,
+        "koolh": 72,
+        "suiker": 1,
+        "vezel": 3,
+        "zout": 0
+      }
+    },
+    "Tarwemeel": {
+      "a": [
+        "gluten"
+      ],
+      "n": {
+        "kcal": 330,
+        "eiwit": 11.5,
+        "vet": 1.8,
+        "verz": 0.3,
+        "koolh": 66,
+        "suiker": 1.5,
+        "vezel": 9,
+        "zout": 0
+      }
+    },
+    "Speltbloem": {
+      "a": [
+        "gluten"
+      ],
+      "n": {
+        "kcal": 338,
+        "eiwit": 14,
+        "vet": 2.5,
+        "verz": 0.4,
+        "koolh": 68,
+        "suiker": 2,
+        "vezel": 6,
+        "zout": 0
+      }
+    },
+    "Speltmeel": {
+      "a": [
+        "gluten"
+      ],
+      "n": {
+        "kcal": 330,
+        "eiwit": 13,
+        "vet": 2.4,
+        "verz": 0.4,
+        "koolh": 65,
+        "suiker": 2,
+        "vezel": 11,
+        "zout": 0
+      }
+    },
+    "Roggemeel": {
+      "a": [
+        "gluten"
+      ],
+      "n": {
+        "kcal": 325,
+        "eiwit": 9,
+        "vet": 1.7,
+        "verz": 0.2,
+        "koolh": 69,
+        "suiker": 1,
+        "vezel": 15,
+        "zout": 0
+      }
+    },
+    "Eenkoorn meel": {
+      "a": [
+        "gluten"
+      ],
+      "n": {
+        "kcal": 335,
+        "eiwit": 13,
+        "vet": 2.5,
+        "verz": 0.4,
+        "koolh": 65,
+        "suiker": 1.5,
+        "vezel": 7,
+        "zout": 0
+      }
+    },
+    "H2O": {
+      "a": [],
+      "n": {
+        "kcal": 0,
+        "eiwit": 0,
+        "vet": 0,
+        "verz": 0,
+        "koolh": 0,
+        "suiker": 0,
+        "vezel": 0,
+        "zout": 0
+      }
+    },
+    "H2O (koud)": {
+      "a": [],
+      "n": {
+        "kcal": 0,
+        "eiwit": 0,
+        "vet": 0,
+        "verz": 0,
+        "koolh": 0,
+        "suiker": 0,
+        "vezel": 0,
+        "zout": 0
+      }
+    },
+    "H2O (2e gift)": {
+      "a": [],
+      "n": {
+        "kcal": 0,
+        "eiwit": 0,
+        "vet": 0,
+        "verz": 0,
+        "koolh": 0,
+        "suiker": 0,
+        "vezel": 0,
+        "zout": 0
+      }
+    },
+    "Water": {
+      "a": [],
+      "n": {
+        "kcal": 0,
+        "eiwit": 0,
+        "vet": 0,
+        "verz": 0,
+        "koolh": 0,
+        "suiker": 0,
+        "vezel": 0,
+        "zout": 0
+      }
+    },
+    "Melk": {
+      "a": [
+        "milk"
+      ],
+      "n": {
+        "kcal": 42,
+        "eiwit": 3.4,
+        "vet": 1,
+        "verz": 0.6,
+        "koolh": 5,
+        "suiker": 5,
+        "vezel": 0,
+        "zout": 0.1
+      }
+    },
+    "Citroensap": {
+      "a": [],
+      "n": {
+        "kcal": 22,
+        "eiwit": 0.4,
+        "vet": 0.1,
+        "verz": 0,
+        "koolh": 6.5,
+        "suiker": 2.5,
+        "vezel": 0.3,
+        "zout": 0
+      }
+    },
+    "Sinaasappelsap": {
+      "a": [],
+      "n": {
+        "kcal": 43,
+        "eiwit": 0.7,
+        "vet": 0.1,
+        "verz": 0,
+        "koolh": 10,
+        "suiker": 8.4,
+        "vezel": 0.2,
+        "zout": 0
+      }
+    },
+    "Zout": {
+      "a": [],
+      "n": {
+        "kcal": 0,
+        "eiwit": 0,
+        "vet": 0,
+        "verz": 0,
+        "koolh": 0,
+        "suiker": 0,
+        "vezel": 0,
+        "zout": 97
+      }
+    },
+    "Boter": {
+      "a": [
+        "milk"
+      ],
+      "n": {
+        "kcal": 717,
+        "eiwit": 0.9,
+        "vet": 81,
+        "verz": 51,
+        "koolh": 0.1,
+        "suiker": 0.1,
+        "vezel": 0,
+        "zout": 1.6
+      }
+    },
+    "Boter (deeg)": {
+      "a": [
+        "milk"
+      ],
+      "n": {
+        "kcal": 717,
+        "eiwit": 0.9,
+        "vet": 81,
+        "verz": 51,
+        "koolh": 0.1,
+        "suiker": 0.1,
+        "vezel": 0,
+        "zout": 1.6
+      }
+    },
+    "Boter (plak)": {
+      "a": [
+        "milk"
+      ],
+      "n": {
+        "kcal": 717,
+        "eiwit": 0.9,
+        "vet": 81,
+        "verz": 51,
+        "koolh": 0.1,
+        "suiker": 0.1,
+        "vezel": 0,
+        "zout": 1.6
+      }
+    },
+    "Suiker": {
+      "a": [],
+      "n": {
+        "kcal": 400,
+        "eiwit": 0,
+        "vet": 0,
+        "verz": 0,
+        "koolh": 100,
+        "suiker": 100,
+        "vezel": 0,
+        "zout": 0
+      }
+    },
+    "Poedersuiker": {
+      "a": [],
+      "n": {
+        "kcal": 400,
+        "eiwit": 0,
+        "vet": 0,
+        "verz": 0,
+        "koolh": 100,
+        "suiker": 100,
+        "vezel": 0,
+        "zout": 0
+      }
+    },
+    "Panelasuiker": {
+      "a": [],
+      "n": {
+        "kcal": 380,
+        "eiwit": 0.5,
+        "vet": 0,
+        "verz": 0,
+        "koolh": 95,
+        "suiker": 90,
+        "vezel": 0,
+        "zout": 0.1
+      }
+    },
+    "Eieren": {
+      "a": [
+        "eggs"
+      ],
+      "n": {
+        "kcal": 155,
+        "eiwit": 13,
+        "vet": 11,
+        "verz": 3.3,
+        "koolh": 1.1,
+        "suiker": 1.1,
+        "vezel": 0,
+        "zout": 0.4
+      }
+    },
+    "Eidooier": {
+      "a": [
+        "eggs"
+      ],
+      "n": {
+        "kcal": 322,
+        "eiwit": 16,
+        "vet": 27,
+        "verz": 9.6,
+        "koolh": 3.6,
+        "suiker": 0.6,
+        "vezel": 0,
+        "zout": 0.2
+      }
+    },
+    "eiwit": {
+      "a": [
+        "eggs"
+      ],
+      "n": {
+        "kcal": 52,
+        "eiwit": 11,
+        "vet": 0.2,
+        "verz": 0,
+        "koolh": 0.7,
+        "suiker": 0.7,
+        "vezel": 0,
+        "zout": 0.5
+      }
+    },
+    "eidooier": {
+      "a": [
+        "eggs"
+      ],
+      "n": {
+        "kcal": 322,
+        "eiwit": 16,
+        "vet": 27,
+        "verz": 9.6,
+        "koolh": 3.6,
+        "suiker": 0.6,
+        "vezel": 0,
+        "zout": 0.2
+      }
+    },
+    "Gist": {
+      "a": [],
+      "n": {
+        "kcal": 105,
+        "eiwit": 8.4,
+        "vet": 1.9,
+        "verz": 0.3,
+        "koolh": 18,
+        "suiker": 0,
+        "vezel": 8,
+        "zout": 0.1
+      }
+    },
+    "Desemstarter": {
+      "a": [],
+      "n": {
+        "kcal": 170,
+        "eiwit": 5,
+        "vet": 1,
+        "verz": 0.1,
+        "koolh": 36,
+        "suiker": 0.5,
+        "vezel": 2,
+        "zout": 0
+      }
+    },
+    "Levain": {
+      "a": [
+        "gluten"
+      ],
+      "n": {
+        "kcal": 170,
+        "eiwit": 5,
+        "vet": 1,
+        "verz": 0.1,
+        "koolh": 36,
+        "suiker": 0.5,
+        "vezel": 2,
+        "zout": 0
+      }
+    },
+    "Amandelen met vlies (Gemalen)": {
+      "a": [
+        "nuts"
+      ],
+      "n": {
+        "kcal": 576,
+        "eiwit": 21,
+        "vet": 50,
+        "verz": 3.8,
+        "koolh": 10,
+        "suiker": 5,
+        "vezel": 10,
+        "zout": 0
+      }
+    },
+    "Amandelmeel": {
+      "a": [
+        "nuts"
+      ],
+      "n": {
+        "kcal": 576,
+        "eiwit": 21,
+        "vet": 50,
+        "verz": 3.8,
+        "koolh": 10,
+        "suiker": 5,
+        "vezel": 10,
+        "zout": 0
+      }
+    },
+    "Amndelen heel met vlies": {
+      "a": [
+        "nuts"
+      ],
+      "n": {
+        "kcal": 576,
+        "eiwit": 21,
+        "vet": 50,
+        "verz": 3.8,
+        "koolh": 10,
+        "suiker": 5,
+        "vezel": 10,
+        "zout": 0
+      }
+    },
+    "Geroosterde walnoten": {
+      "a": [
+        "nuts"
+      ],
+      "n": {
+        "kcal": 654,
+        "eiwit": 15,
+        "vet": 65,
+        "verz": 6.1,
+        "koolh": 14,
+        "suiker": 2.6,
+        "vezel": 6.7,
+        "zout": 0
+      }
+    },
+    "Lijnzaad": {
+      "a": [],
+      "n": {
+        "kcal": 534,
+        "eiwit": 18,
+        "vet": 42,
+        "verz": 3.7,
+        "koolh": 29,
+        "suiker": 1.5,
+        "vezel": 27,
+        "zout": 0
+      }
+    },
+    "Pompoenpit": {
+      "a": [],
+      "n": {
+        "kcal": 559,
+        "eiwit": 30,
+        "vet": 49,
+        "verz": 8.7,
+        "koolh": 5,
+        "suiker": 1.4,
+        "vezel": 6,
+        "zout": 0
+      }
+    },
+    "Zonnebloempit": {
+      "a": [],
+      "n": {
+        "kcal": 584,
+        "eiwit": 21,
+        "vet": 51,
+        "verz": 4.5,
+        "koolh": 20,
+        "suiker": 2.6,
+        "vezel": 8.6,
+        "zout": 0
+      }
+    },
+    "Zonnebloempitten gekiemd": {
+      "a": [],
+      "n": {
+        "kcal": 300,
+        "eiwit": 12,
+        "vet": 25,
+        "verz": 2.5,
+        "koolh": 15,
+        "suiker": 2,
+        "vezel": 5,
+        "zout": 0
+      }
+    },
+    "Sesamzaad wit": {
+      "a": [
+        "sesame"
+      ],
+      "n": {
+        "kcal": 573,
+        "eiwit": 18,
+        "vet": 50,
+        "verz": 7,
+        "koolh": 23,
+        "suiker": 0.3,
+        "vezel": 12,
+        "zout": 0
+      }
+    },
+    "Sesamzaad zw": {
+      "a": [
+        "sesame"
+      ],
+      "n": {
+        "kcal": 573,
+        "eiwit": 18,
+        "vet": 50,
+        "verz": 7,
+        "koolh": 23,
+        "suiker": 0.3,
+        "vezel": 12,
+        "zout": 0
+      }
+    },
+    "Havervlokken": {
+      "a": [
+        "gluten"
+      ],
+      "n": {
+        "kcal": 379,
+        "eiwit": 13,
+        "vet": 6.5,
+        "verz": 1.1,
+        "koolh": 67,
+        "suiker": 1,
+        "vezel": 10,
+        "zout": 0
+      }
+    },
+    "Gewelde rozijnen": {
+      "a": [],
+      "n": {
+        "kcal": 296,
+        "eiwit": 3.1,
+        "vet": 0.5,
+        "verz": 0.1,
+        "koolh": 79,
+        "suiker": 59,
+        "vezel": 3.7,
+        "zout": 0
+      }
+    },
+    "Gewelde abrikozenstukjes": {
+      "a": [],
+      "n": {
+        "kcal": 241,
+        "eiwit": 3.4,
+        "vet": 0.5,
+        "verz": 0,
+        "koolh": 63,
+        "suiker": 53,
+        "vezel": 7.3,
+        "zout": 0.1
+      }
+    },
+    "Kiemen": {
+      "a": [
+        "gluten"
+      ],
+      "n": {
+        "kcal": 300,
+        "eiwit": 12,
+        "vet": 5,
+        "verz": 0.8,
+        "koolh": 50,
+        "suiker": 3,
+        "vezel": 8,
+        "zout": 0
+      }
+    },
+    "Speltzaad gekiemd": {
+      "a": [
+        "gluten"
+      ],
+      "n": {
+        "kcal": 300,
+        "eiwit": 12,
+        "vet": 5,
+        "verz": 0.8,
+        "koolh": 50,
+        "suiker": 3,
+        "vezel": 8,
+        "zout": 0
+      }
+    },
+    "Speculaaskruiden": {
+      "a": [],
+      "n": {
+        "kcal": 250,
+        "eiwit": 5,
+        "vet": 8,
+        "verz": 2,
+        "koolh": 45,
+        "suiker": 5,
+        "vezel": 20,
+        "zout": 0
+      }
+    },
+    "Bakpoeder": {
+      "a": [],
+      "n": {
+        "kcal": 53,
+        "eiwit": 0,
+        "vet": 0,
+        "verz": 0,
+        "koolh": 28,
+        "suiker": 0,
+        "vezel": 0,
+        "zout": 27.6
+      }
+    },
+    "Granenmix": {
+      "a": [
+        "gluten",
+        "sesame"
+      ],
+      "n": {
+        "kcal": 400,
+        "eiwit": 15,
+        "vet": 15,
+        "verz": 2.5,
+        "koolh": 55,
+        "suiker": 2,
+        "vezel": 10,
+        "zout": 0
+      }
+    }
+  },
+  "_toelichting": "Dertien recepten zijn eigen recepten van de projecteigenaar, met door de bakker gecontroleerde verwachte waarden. De zes andere (Wit desembrood, Donker desembrood, Grijsbrood, Spelt-eenkoornbrood, Zadenbrood, Croissant) zijn voorbeeldrecepten; hun verwachte waarden zijn een momentopname van de rekenkern."
+}

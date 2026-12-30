@@ -1,0 +1,655 @@
+{% extends "base.html" %}
+{% load i18n static navigatie_tags %}
+{% block title_prefix %}
+    {% translate "Rapportage" %} -
+{% endblock %}
+{% block header_title %}
+    {% translate "Rapportage" %}
+{% endblock %}
+{% block content %}
+    {% translate "Geen openstaande facturen." as t_geen_facturen %}
+    {% translate "Geen omzetdata voor deze periode." as t_geen_omzet %}
+    {% translate "Product" as t_product %}
+    {% translate "Productgroep" as t_productgroep %}
+    {% blocktranslate asvar t_verstuur_naar with pakket="%(pakket)s" %}Verstuur naar {{ pakket }}{% endblocktranslate %}
+    <link rel="stylesheet" href="{% static 'css/backoffice/reports.css' %}">
+    <link rel="stylesheet" href="{% static 'css/backoffice/orders-list.css' %}">
+    <div class="page-container"
+         x-data="reportsPage"
+         x-cloak
+         data-url-products="{% url 'orders:reports_product_api' %}"
+         data-url-categories="{% url 'orders:reports_category_api' %}"
+         data-url-debtors="{% url 'orders:reports_debtors_api' %}"
+         data-url-keuzelijst="{% url 'orders:reports_keuzelijst_api' %}"
+         data-url-kpi="{% url 'orders:reports_kpi_api' %}"
+         data-url-chart="{% url 'orders:reports_chart_api' %}"
+         data-locations='{{ pickup_locations_json|escapejs }}'
+         data-accounting-enabled="{{ accounting_enabled|yesno:'true,false' }}"
+         data-accounting-active="{{ accounting_active|yesno:'true,false' }}"
+         data-accounting-provider="{{ accounting_provider }}"
+         data-export-format="{{ export_format }}"
+         data-export-format-label="{{ export_format_label }}"
+         data-url-export-csv="{% url 'orders:reports_export_csv' %}"
+         data-url-accounting-export="{% url 'orders:reports_accounting_export' %}"
+         data-url-boekhouding="{% url 'orders:reports_boekhouding_api' %}"
+         data-url-sync="{% url 'orders:reports_sync' %}">
+        {% csrf_token %}
+        <!-- Page header -->
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">{% translate "Rapportage" %}</h1>
+            </div>
+            <div style="position:relative" @click.outside="exportOpen = false">
+                <button type="button"
+                        class="bo-btn bo-btn-secondary"
+                        @click="exportOpen = !exportOpen">
+                    <svg viewBox="0 0 20 20"
+                         width="16"
+                         height="16"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.5"
+                         stroke-linecap="round"
+                         style="vertical-align:-3px;
+                                margin-right:4px">
+                        <path d="M10 3v10M6 9l4 4 4-4" />
+                        <path d="M3 14v2a1 1 0 001 1h12a1 1 0 001-1v-2" />
+                    </svg>
+                    {% translate "Exporteer" %}
+                </button>
+                <div x-show="exportOpen"
+                     x-transition
+                     style="position:absolute;
+                            right:0;
+                            top:100%;
+                            margin-top:4px;
+                            background:var(--color-background-light);
+                            border:1px solid var(--color-border-light);
+                            border-radius:var(--radius-md);
+                            padding:12px 16px;
+                            min-width:280px;
+                            z-index:10;
+                            box-shadow:0 4px 12px var(--color-shadow)">
+                    <div style="font-size:13px;
+                                color:var(--color-text-light);
+                                margin-bottom:8px">
+                        {% translate "Periode:" %}
+                        <strong x-text="dateRangeLabel" style="color:var(--color-text)"></strong>
+                    </div>
+                    <!-- Rapportage CSV: altijd -->
+                    <button type="button"
+                            class="bo-btn bo-btn-primary bo-btn-sm"
+                            style="width:100%"
+                            @click="doExportCsv()">{% translate "Rapportage CSV" %}</button>
+                    <!-- Boekhoudexport: als format gekozen EN niet moneybird -->
+                    <template x-if="exportFormat && exportFormat !== 'moneybird'">
+                        <button type="button"
+                                class="bo-btn bo-btn-sm"
+                                style="width:100%;
+                                       margin-top:6px"
+                                @click="doAccountingExport()">
+                            {% translate "Boekhoudexport" %} (<span x-text="exportFormatLabel"></span>)
+                        </button>
+                    </template>
+                    <!-- Moneybird melding -->
+                    <template x-if="exportFormat === 'moneybird'">
+                        <p style="font-size:12px;color:var(--color-text-light);margin-top:8px">
+                            {% translate "Moneybird ondersteunt geen CSV-import. Gebruik de API-koppeling." %}
+                        </p>
+                    </template>
+                    <!-- Geen format: hint -->
+                    <template x-if="!exportFormat">
+                        <p style="font-size:12px;color:var(--color-text-light);margin-top:8px">
+                            {% url 'core:settings_tab' tab='facturatie' as url_facturatie %}
+                            {% blocktranslate trimmed with url=url_facturatie %}
+                                <a href="{{ url }}">Kies je boekhoudpakket</a> voor boekhoudexport.
+                            {% endblocktranslate %}
+                        </p>
+                    </template>
+                    <!-- API sync: alleen als accounting_active -->
+                    <template x-if="accountingActive">
+                        <div>
+                            <div style="border-top:1px solid var(--color-border-light);
+                                        margin:10px 0 8px;
+                                        padding-top:8px;
+                                        font-size:12px;
+                                        color:var(--color-text-light)">{% translate "Boekhouding" %}</div>
+                            <button type="button"
+                                    class="bo-btn bo-btn-sm"
+                                    style="width:100%"
+                                    :disabled="syncLoading"
+                                    @click="doSyncAccounting()">
+                                <span x-show="!syncLoading"
+                                      x-text="'{{ t_verstuur_naar|escapejs }}'.split('%(pakket)s').join(accountingProvider)"></span>
+                                <span x-show="syncLoading">{% translate "Bezig..." %}</span>
+                            </button>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </div>
+        {% subnav "rapportage" %}
+        <!-- Werkbalk: periode + navigatie + filters (gelden voor tegels, grafiek en tabel) -->
+        <div class="rp-toolbar" x-show="activeTab !== 'debtors'">
+            <div class="rp-period" role="group" aria-label="{% translate 'Periode' %}">
+                <button type="button"
+                        class="rp-period__btn"
+                        :class="{ 'is-active': period === 'day' }"
+                        @click="setPeriod('day')">{% translate "Dag" %}</button>
+                <button type="button"
+                        class="rp-period__btn"
+                        :class="{ 'is-active': period === 'week' }"
+                        @click="setPeriod('week')">{% translate "Week" %}</button>
+                <button type="button"
+                        class="rp-period__btn"
+                        :class="{ 'is-active': period === 'month' }"
+                        @click="setPeriod('month')">{% translate "Maand" %}</button>
+                <button type="button"
+                        class="rp-period__btn"
+                        :class="{ 'is-active': period === 'quarter' }"
+                        @click="setPeriod('quarter')">{% translate "Kwartaal" %}</button>
+                <button type="button"
+                        class="rp-period__btn"
+                        :class="{ 'is-active': period === 'year' }"
+                        @click="setPeriod('year')">{% translate "Jaar" %}</button>
+            </div>
+            <div class="rp-nav">
+                <button type="button"
+                        class="rp-nav__btn"
+                        @click="prevPeriod()"
+                        aria-label="{% translate 'Vorige periode' %}"
+                        title="{% translate 'Vorige periode' %}">&lsaquo;</button>
+                <span class="rp-nav__label" x-text="dateRangeLabel"></span>
+                <button type="button"
+                        class="rp-nav__btn"
+                        :disabled="periodOffset >= 0"
+                        @click="nextPeriod()"
+                        aria-label="{% translate 'Volgende periode' %}"
+                        title="{% translate 'Volgende periode' %}">&rsaquo;</button>
+                <button type="button"
+                        class="rp-nav__today"
+                        x-show="periodOffset !== 0"
+                        @click="resetToday()">{% translate "Vandaag" %}</button>
+            </div>
+            <button type="button"
+                    class="rp-filter-toggle"
+                    :class="{ 'is-active': filtersOpen || activeFilterCount() > 0 }"
+                    :aria-expanded="filtersOpen"
+                    @click="filtersOpen = !filtersOpen">
+                <svg viewBox="0 0 20 20"
+                     width="14"
+                     height="14"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.6"
+                     stroke-linecap="round"
+                     aria-hidden="true">
+                    <path d="M3 5h14M6 10h8M8.5 15h3" />
+                </svg>
+                {% translate "Filters" %}
+                <span class="rp-filter-count"
+                      x-show="activeFilterCount() > 0"
+                      x-text="activeFilterCount()"></span>
+            </button>
+            <div class="rp-filters"
+                 x-show="filtersOpen || activeFilterCount() > 0"
+                 x-cloak>
+                <select x-model="locationFilter"
+                        @change="onFilterChange()"
+                        aria-label="{% translate 'Locatie' %}">
+                    <option value="">{% translate "Alle locaties" %}</option>
+                    {% for loc in locations %}<option value="{{ loc.id }}">{{ loc.name }}</option>{% endfor %}
+                </select>
+                <select x-model="paymentFilter"
+                        @change="onFilterChange()"
+                        aria-label="{% translate 'Betaalwijze' %}">
+                    <option value="">{% translate "Alle betaalwijzen" %}</option>
+                    <option value="mollie">{% translate "iDEAL / online" %}</option>
+                    <option value="on_account">{% translate "Op rekening" %}</option>
+                    <option value="cod">{% translate "Contant / pin" %}</option>
+                </select>
+                <select x-model="channelFilter"
+                        @change="onFilterChange()"
+                        aria-label="{% translate 'Kanaal' %}">
+                    <option value="">{% translate "Alle kanalen" %}</option>
+                    <option value="pickup">{% translate "Afhalen" %}</option>
+                    <option value="delivery">{% translate "Bezorgen" %}</option>
+                    <option value="counter">{% translate "Toonbank" %}</option>
+                </select>
+                <button type="button"
+                        class="rp-filter-reset"
+                        x-show="activeFilterCount() > 0"
+                        @click="clearFilters()">{% translate "Wis filters" %}</button>
+            </div>
+        </div>
+        <!-- Wat telt: één vaste regel, met de keuze afhaal-/bezorgdag of besteldag -->
+        <div class="rp-counts" x-show="activeTab !== 'debtors'">
+            <span class="rp-counts__text" x-text="countsText()"></span>
+            <div class="rp-counts__switch"
+                 role="group"
+                 aria-label="{% translate 'Tel omzet op' %}">
+                <button type="button"
+                        class="rp-counts__btn"
+                        :class="{ 'is-active': datum === 'lever' }"
+                        :aria-pressed="datum === 'lever'"
+                        @click="setDatum('lever')">{% translate "Afhaaldag" %}</button>
+                <button type="button"
+                        class="rp-counts__btn"
+                        :class="{ 'is-active': datum === 'besteld' }"
+                        :aria-pressed="datum === 'besteld'"
+                        @click="setDatum('besteld')">{% translate "Besteldag" %}</button>
+            </div>
+        </div>
+        <!-- Vier kerncijfers, allemaal over de gekozen periode -->
+        <div class="rp-kpis" x-show="activeTab !== 'debtors'">
+            <div class="rp-kpi">
+                <span class="rp-kpi__label">{% translate "Omzet excl. BTW" %}</span>
+                <span class="rp-kpi__value" x-text="formatCurrency(kpi.revenue_excl)"></span>
+                <span class="rp-kpi__sub">
+                    <span class="trend-chip"
+                          x-show="trendShown(kpi.trend_direction)"
+                          :class="kpi.trend_direction === 'up' ? 'trend-chip--up' : 'trend-chip--down'"
+                          x-text="trendText(kpi.trend_direction, kpi.trend_percent)"></span>
+                    <span x-text="trendShown(kpi.trend_direction) ? trendRef() : periodLabel()"></span>
+                </span>
+                <span class="rp-kpi__extra rp-kpi__extra--plan"
+                      x-show="hasPlanned()"
+                      x-text="prognoseText()"></span>
+                <span class="rp-kpi__extra" x-show="hasPlanned()" x-text="plannedText()"></span>
+                <span class="rp-kpi__extra" x-show="unpaidText()" x-text="unpaidText()"></span>
+            </div>
+            <div class="rp-kpi">
+                <span class="rp-kpi__label">{% translate "Brutowinst" %}</span>
+                <span class="rp-kpi__value">
+                    <span x-text="kpi.gross_profit !== null ? formatCurrency(kpi.gross_profit) : '—'"></span>
+                    <span class="rp-kpi__margin"
+                          x-show="kpi.gross_margin_pct !== null"
+                          x-text="marginText(kpi.gross_margin_pct)"></span>
+                </span>
+                <span class="rp-kpi__sub">
+                    <span class="trend-chip"
+                          x-show="trendShown(kpi.profit_trend_direction)"
+                          :class="kpi.profit_trend_direction === 'up' ? 'trend-chip--up' : 'trend-chip--down'"
+                          x-text="trendText(kpi.profit_trend_direction, kpi.profit_trend_percent)"></span>
+                    <span x-text="profitSub()"></span>
+                </span>
+            </div>
+            <div class="rp-kpi">
+                <span class="rp-kpi__label">{% translate "Bestellingen" %}</span>
+                <span class="rp-kpi__value" x-text="kpi.order_count"></span>
+                <span class="rp-kpi__sub">
+                    <span class="trend-chip"
+                          x-show="trendShown(kpi.order_trend_direction)"
+                          :class="kpi.order_trend_direction === 'up' ? 'trend-chip--up' : 'trend-chip--down'"
+                          x-text="trendText(kpi.order_trend_direction, kpi.order_trend_percent)"></span>
+                    <span x-text="trendShown(kpi.order_trend_direction) ? trendRef() : periodLabel()"></span>
+                </span>
+            </div>
+            <div class="rp-kpi">
+                <span class="rp-kpi__label">{% translate "Gem. orderwaarde" %}</span>
+                <span class="rp-kpi__value" x-text="formatCurrency(kpi.avg_order_value)"></span>
+                <span class="rp-kpi__sub">
+                    <span class="trend-chip"
+                          x-show="trendShown(kpi.avg_trend_direction)"
+                          :class="kpi.avg_trend_direction === 'up' ? 'trend-chip--up' : 'trend-chip--down'"
+                          x-text="trendText(kpi.avg_trend_direction, kpi.avg_trend_percent)"></span>
+                    <span x-text="trendShown(kpi.avg_trend_direction) ? trendRef() : periodLabel()"></span>
+                </span>
+            </div>
+        </div>
+        <!-- Openstaande facturen: geen periodecijfer, dus een rustige melding i.p.v. een tegel -->
+        <button type="button"
+                class="rp-due"
+                :class="{ 'is-overdue': kpi.overdue_count > 0 }"
+                x-show="activeTab !== 'debtors' && kpi.invoice_count > 0"
+                @click="switchTab('debtors')">
+            <span class="rp-due__dot" aria-hidden="true"></span>
+            <span class="rp-due__text" x-text="dueText()"></span>
+            <span class="rp-due__link">{% translate "Debiteuren" %} &rsaquo;</span>
+        </button>
+        <!-- Grafiek: vloeiende groene SVG-lijngrafiek
+             (verborgen op periode "Dag" en bij <2 punten - dan een melding) -->
+        <div class="rp-chart-card" x-show="chartVisible()">
+            <div class="rp-chart-head">
+                <div class="rp-chart-title" x-text="chartHeading()"></div>
+                <!-- Legenda = knoppen: euroreeksen samen op één as, bestellingen apart,
+                     vorige periode gestippeld eronder -->
+                <div class="rp-legend"
+                     role="group"
+                     aria-label="{% translate 'Toon reeks' %}">
+                    <button type="button"
+                            class="rp-legend__btn"
+                            :class="{ 'is-on': seriesOn('revenue') }"
+                            :aria-pressed="seriesOn('revenue')"
+                            @click="toggleSeries('revenue')">
+                        <span class="rp-legend__swatch rp-swatch--revenue" aria-hidden="true"></span>
+                        {% translate "Omzet" %}
+                    </button>
+                    <button type="button"
+                            class="rp-legend__btn"
+                            x-show="kpi.gross_profit !== null"
+                            :class="{ 'is-on': seriesOn('profit') }"
+                            :aria-pressed="seriesOn('profit')"
+                            @click="toggleSeries('profit')">
+                        <span class="rp-legend__swatch rp-swatch--profit" aria-hidden="true"></span>
+                        {% translate "Brutowinst" %}
+                    </button>
+                    <button type="button"
+                            class="rp-legend__btn"
+                            :class="{ 'is-on': seriesOn('orders') }"
+                            :aria-pressed="seriesOn('orders')"
+                            @click="toggleSeries('orders')">
+                        <span class="rp-legend__swatch rp-swatch--orders" aria-hidden="true"></span>
+                        {% translate "Bestellingen" %}
+                    </button>
+                    <button type="button"
+                            class="rp-legend__btn rp-legend__btn--prev"
+                            :class="{ 'is-on': comparePrev }"
+                            :aria-pressed="comparePrev"
+                            @click="toggleCompare()">
+                        <span class="rp-legend__swatch rp-swatch--prev" aria-hidden="true"></span>
+                        {% translate "Vorige periode" %}
+                    </button>
+                    <span class="rp-legend__note" x-show="_planOn()">
+                        <span class="rp-legend__swatch rp-swatch--plan" aria-hidden="true"></span>
+                        {% translate "Al besteld" %}
+                    </span>
+                </div>
+            </div>
+            <p class="rp-insight" x-show="insightVisible()">
+                <span x-text="insightPrefix()"></span>
+                <span class="rp-insight-delta"
+                      x-show="insightHasTrend()"
+                      :class="_trendDir() === 'up' ? 'is-up' : 'is-down'"
+                      x-text="insightDelta()"></span>
+                <span x-text="insightPeakText()"></span>
+            </p>
+            <template x-if="chartHasLine()">
+                <div class="rp-chart-wrap">
+                    <svg class="rp-line-svg"
+                         viewBox="0 0 760 260"
+                         preserveAspectRatio="xMidYMid meet"
+                         role="img"
+                         :aria-label="chartAriaLabel()"
+                         @pointermove="onChartMove($event)"
+                         @pointerleave="onChartLeave($event)"
+                         @pointerdown="onChartTap($event)">
+                        <path class="rp-line-grid" :d="chartGridPath()" />
+                        <path class="rp-line-area" :class="'rp-area--' + chartMetric" :d="chartAreaPath()" />
+                        <path class="rp-line rp-line--prev rp-series--revenue" x-show="comparePrev && seriesOn('revenue')" :d="prevPath('revenue')" />
+                        <path class="rp-line rp-line--prev rp-series--profit" x-show="comparePrev && seriesOn('profit')" :d="prevPath('profit')" />
+                        <path class="rp-line rp-line--prev rp-series--orders" x-show="comparePrev && seriesOn('orders')" :d="prevPath('orders')" />
+                        <path class="rp-line rp-line--plan" x-show="_planOn()" :d="seriesPath('plan')" />
+                        <path class="rp-line rp-series--revenue" x-show="seriesOn('revenue')" :d="seriesPath('revenue')" />
+                        <path class="rp-line rp-series--profit" x-show="seriesOn('profit')" :d="seriesPath('profit')" />
+                        <path class="rp-line rp-series--orders" x-show="seriesOn('orders')" :d="seriesPath('orders')" />
+                        <path class="rp-line-dot rp-series--revenue" x-show="seriesOn('revenue')" :d="seriesDots('revenue')" />
+                        <path class="rp-line-dot rp-series--profit" x-show="seriesOn('profit')" :d="seriesDots('profit')" />
+                        <path class="rp-line-dot rp-series--orders" x-show="seriesOn('orders')" :d="seriesDots('orders')" />
+                        <line class="rp-line-lead" x-show="tipActive()" :x1="tipPoint().x" :x2="tipPoint().x" y1="32" y2="212" />
+                        <circle class="rp-line-peak" :class="'rp-series--' + chartMetric" :cx="peakPoint().x" :cy="peakPoint().y" r="6.5" />
+                        <text class="rp-line-peak-label" :x="peakLabelPos().x" :y="peakLabelPos().y" text-anchor="middle" x-text="peakLabel()"></text>
+                        <g class="rp-line-ylabel" x-html="chartYLabels()">
+                        </g>
+                        <g class="rp-line-xlabel" x-html="chartXLabels()">
+                        </g>
+                        <rect class="rp-line-hit" x="0" y="0" width="760" height="260" fill="transparent" />
+                    </svg>
+                    <div class="rp-tooltip"
+                         x-show="tipActive()"
+                         :style="{ left: tipLeftPct() + '%', top: tipTopPct() + '%' }">
+                        <div class="rp-tooltip__day" x-text="tipDayLabel()"></div>
+                        <div class="rp-tooltip__row" x-show="tipHasNow()">
+                            <span class="rp-tooltip__k">{% translate "Omzet" %}</span>
+                            <span class="rp-tooltip__v" x-text="tipRevenue()"></span>
+                        </div>
+                        <div class="rp-tooltip__row"
+                             x-show="tipHasNow() && kpi.gross_profit !== null">
+                            <span class="rp-tooltip__k">{% translate "Brutowinst" %}</span>
+                            <span class="rp-tooltip__v" x-text="tipProfit()"></span>
+                        </div>
+                        <div class="rp-tooltip__row"
+                             x-show="tipHasNow() && kpi.gross_profit !== null">
+                            <span class="rp-tooltip__k">{% translate "Marge" %}</span>
+                            <span class="rp-tooltip__v" x-text="tipMargin()"></span>
+                        </div>
+                        <div class="rp-tooltip__row" x-show="tipHasNow()">
+                            <span class="rp-tooltip__k">{% translate "Bestellingen" %}</span>
+                            <span class="rp-tooltip__v" x-text="tipOrders()"></span>
+                        </div>
+                        <div class="rp-tooltip__row" x-show="tipPlanned()">
+                            <span class="rp-tooltip__k">{% translate "Al besteld" %}</span>
+                            <span class="rp-tooltip__v" x-text="tipPlanned()"></span>
+                        </div>
+                        <div class="rp-tooltip__row rp-tooltip__row--prev" x-show="tipPrevText()">
+                            <span class="rp-tooltip__k">{% translate "Vorige periode" %}</span>
+                            <span class="rp-tooltip__v" x-text="tipPrevText()"></span>
+                        </div>
+                    </div>
+                </div>
+            </template>
+            <template x-if="!chartHasLine()">
+                <p class="rp-line-msg">{% translate "Te weinig gegevens voor een grafiek in deze periode." %}</p>
+            </template>
+        </div>
+        <!-- Detailkaart: tabs + één tabel die op mobiel kolommen inklapt -->
+        <div class="table-card rp-table-card" :class="{ 'is-loading': loading }">
+            <div class="tab-bar">
+                <div class="tab-bar-tabs">
+                    <button class="tab"
+                            :class="{ 'is-active': activeTab === 'product' }"
+                            @click="switchTab('product')">{% translate "Per product" %}</button>
+                    <button class="tab"
+                            :class="{ 'is-active': activeTab === 'category' }"
+                            @click="switchTab('category')">{% translate "Per productgroep" %}</button>
+                    <button class="tab"
+                            :class="{ 'is-active': activeTab === 'debtors' }"
+                            @click="switchTab('debtors')">{% translate "Debiteuren" %}</button>
+                    <button class="tab"
+                            :class="{ 'is-active': activeTab === 'keuzelijst' }"
+                            @click="switchTab('keuzelijst')">{% translate "Keuzelijsten" %}</button>
+                </div>
+            </div>
+            <div class="rp-filter-bar" x-show="activeTab === 'keuzelijst'">
+                <select x-model="keuzeLijst"
+                        @change="fetchAll()"
+                        aria-label="{% translate "Keuzelijst" %}">
+                    <template x-for="l in keuzeLijsten" :key="l.id">
+                        <option :value="String(l.id)" x-text="l.naam"></option>
+                    </template>
+                </select>
+            </div>
+            <!-- === Product- en groepstab: dezelfde tabel === -->
+            <template x-if="activeTab === 'product' || activeTab === 'category'">
+                <div>
+                    <p class="rp-table-note" x-show="activeTab === 'category'">
+                        {% translate "Producten in meerdere groepen tellen bij elke groep mee." %}
+                    </p>
+                    <table class="rp-table" x-show="items.length > 0">
+                        <thead>
+                            <tr>
+                                <th class="sortable-th"
+                                    :class="{ 'is-sorted': sortKey === nameKey(), 'sort-asc': sortKey === nameKey() && sortOrder === 'asc' }"
+                                    @click="toggleSort(nameKey())">
+                                    <span x-text="activeTab === 'category' ? '{{ t_productgroep|escapejs }}' : '{{ t_product|escapejs }}'"></span>
+                                    <span class="sort-tri"></span>
+                                </th>
+                                <th class="sortable-th text-right rp-col-qty"
+                                    :class="{ 'is-sorted': sortKey === 'quantity', 'sort-asc': sortKey === 'quantity' && sortOrder === 'asc' }"
+                                    @click="toggleSort('quantity')">
+                                    {% translate "Aantal" %} <span class="sort-tri"></span>
+                                </th>
+                                <th class="sortable-th text-right"
+                                    :class="{ 'is-sorted': sortKey === 'revenue_excl', 'sort-asc': sortKey === 'revenue_excl' && sortOrder === 'asc' }"
+                                    @click="toggleSort('revenue_excl')">
+                                    {% translate "Omzet excl. BTW" %} <span class="sort-tri"></span>
+                                </th>
+                                <th class="sortable-th text-right rp-col-profit"
+                                    :class="{ 'is-sorted': sortKey === 'gross_profit', 'sort-asc': sortKey === 'gross_profit' && sortOrder === 'asc' }"
+                                    @click="toggleSort('gross_profit')">
+                                    {% translate "Brutowinst" %} <span class="sort-tri"></span>
+                                </th>
+                                <th class="sortable-th text-right"
+                                    :class="{ 'is-sorted': sortKey === 'gross_margin_pct', 'sort-asc': sortKey === 'gross_margin_pct' && sortOrder === 'asc' }"
+                                    @click="toggleSort('gross_margin_pct')">
+                                    {% translate "Marge" %} <span class="sort-tri"></span>
+                                </th>
+                                <th class="text-right rp-col-share">{% translate "Aandeel" %}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <template x-for="item in visibleItems()" :key="rowKey(item)">
+                                <tr>
+                                    <td class="rp-cell-name">
+                                        <span class="rp-name" x-text="rowName(item)"></span>
+                                        <span class="rp-name-sub" x-text="rowSub(item)"></span>
+                                    </td>
+                                    <td class="text-right rp-col-qty" x-text="item.quantity"></td>
+                                    <td class="text-right rp-num" x-text="formatCurrency(item.revenue_excl)"></td>
+                                    <td class="text-right rp-num rp-col-profit"
+                                        x-text="item.gross_profit !== null ? formatCurrency(item.gross_profit) : '—'">
+                                    </td>
+                                    <td class="text-right rp-num">
+                                        <span class="rp-margin"
+                                              :class="marginClass(item.gross_margin_pct)"
+                                              x-text="item.gross_margin_pct !== null ? marginText(item.gross_margin_pct) : '—'"></span>
+                                    </td>
+                                    <td class="text-right rp-col-share">
+                                        <span class="rp-share">
+                                            <meter class="rp-share__bar"
+                                                   min="0"
+                                                   max="100"
+                                                   :value="shareWidth(item)"
+                                                   aria-hidden="true"></meter>
+                                            <span class="rp-share__pct" x-text="pctOfTotal(item.revenue_excl)"></span>
+                                        </span>
+                                    </td>
+                                </tr>
+                            </template>
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td>{% translate "Totaal" %}</td>
+                                <td class="text-right rp-col-qty"
+                                    x-text="activeTab === 'category' ? '' : totals.quantity"></td>
+                                <td class="text-right rp-num"
+                                    x-text="formatCurrency(totals.revenue_excl)"></td>
+                                <td class="text-right rp-num rp-col-profit"
+                                    x-text="kpi.gross_profit !== null ? formatCurrency(kpi.gross_profit) : '—'"></td>
+                                <td class="text-right rp-num"
+                                    x-text="kpi.gross_margin_pct !== null ? marginText(kpi.gross_margin_pct) : '—'">
+                                </td>
+                                <td class="text-right rp-col-share">100%</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                    <button type="button"
+                            class="rp-more"
+                            x-show="hiddenCount() > 0 || showAll"
+                            @click="showAll = !showAll"
+                            x-text="moreLabel()"></button>
+                </div>
+            </template>
+            <div class="rp-keuzelijst">{% include "orders/_reports_keuzelijst.html" %}</div>
+            <!-- === Debiteuren === -->
+            <template x-if="activeTab === 'debtors'">
+                <div>
+                    <p class="rp-table-note"
+                       x-text="dueText()"
+                       x-show="kpi.invoice_count > 0"></p>
+                    <table class="rp-table" x-show="items.length > 0">
+                        <thead>
+                            <tr>
+                                <th class="sortable-th"
+                                    :class="{ 'is-sorted': sortKey === 'customer_name', 'sort-asc': sortKey === 'customer_name' && sortOrder === 'asc' }"
+                                    @click="toggleSort('customer_name')">
+                                    {% translate "Klant" %} <span class="sort-tri"></span>
+                                </th>
+                                <th class="sortable-th text-right"
+                                    :class="{ 'is-sorted': sortKey === 'total', 'sort-asc': sortKey === 'total' && sortOrder === 'asc' }"
+                                    @click="toggleSort('total')">
+                                    {% translate "Totaal" %} <span class="sort-tri"></span>
+                                </th>
+                                <th class="text-right rp-col-qty">{% translate "0-30d" %}</th>
+                                <th class="text-right rp-col-qty">{% translate "31-60d" %}</th>
+                                <th class="text-right rp-col-qty">{% translate "61-90d" %}</th>
+                                <th class="text-right">90+</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <template x-for="d in visibleItems()" :key="d.customer_id">
+                                <tr>
+                                    <td class="rp-cell-name">
+                                        <a class="rp-name rp-link"
+                                           :href="'/orders/facturen/?customer_id=' + d.customer_id"
+                                           x-text="d.customer_name"></a>
+                                    </td>
+                                    <td class="text-right rp-num rp-strong" x-text="formatCurrency(d.total)"></td>
+                                    <td class="text-right rp-num rp-col-qty"
+                                        x-text="formatCurrency(d.bucket_0_30)"></td>
+                                    <td class="text-right rp-num rp-col-qty"
+                                        x-text="formatCurrency(d.bucket_31_60)"></td>
+                                    <td class="text-right rp-num rp-col-qty"
+                                        x-text="formatCurrency(d.bucket_61_90)"></td>
+                                    <td class="text-right rp-num"
+                                        :class="{ 'rp-late': parseFloat(d.bucket_90_plus) > 0 }"
+                                        x-text="formatCurrency(d.bucket_90_plus)"></td>
+                                </tr>
+                            </template>
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td>{% translate "Totaal" %}</td>
+                                <td class="text-right rp-num" x-text="formatCurrency(totals.total)"></td>
+                                <td class="text-right rp-num rp-col-qty"
+                                    x-text="formatCurrency(totals.bucket_0_30)"></td>
+                                <td class="text-right rp-num rp-col-qty"
+                                    x-text="formatCurrency(totals.bucket_31_60)"></td>
+                                <td class="text-right rp-num rp-col-qty"
+                                    x-text="formatCurrency(totals.bucket_61_90)"></td>
+                                <td class="text-right rp-num"
+                                    x-text="formatCurrency(totals.bucket_90_plus)"></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                    <button type="button"
+                            class="rp-more"
+                            x-show="hiddenCount() > 0 || showAll"
+                            @click="showAll = !showAll"
+                            x-text="moreLabel()"></button>
+                </div>
+            </template>
+            <!-- Leeg / laden -->
+            <div class="empty-state"
+                 x-show="!loading && items.length === 0 && activeTab !== 'keuzelijst'">
+                <p x-text="activeTab === 'debtors' ? '{{ t_geen_facturen|escapejs }}' : '{{ t_geen_omzet|escapejs }}'"></p>
+            </div>
+            <div class="empty-state" x-show="loading && items.length === 0">
+                <p>{% translate "Laden..." %}</p>
+            </div>
+        </div>
+        <!-- Onderaan: btw van de periode en hoe er geteld wordt -->
+        <div class="rp-foot" x-show="activeTab !== 'debtors'">
+            <div class="rp-vat"
+                 x-show="kpi.vat_breakdown && kpi.vat_breakdown.length > 0">
+                <span class="rp-vat__title">{% translate "Btw deze periode" %}</span>
+                <template x-for="vat in kpi.vat_breakdown" :key="vat.rate">
+                    <span class="rp-vat__row">
+                        <span x-text="vatLabel(vat.rate)"></span>
+                        <strong x-text="formatCurrency(vat.amount)"></strong>
+                        <span class="rp-vat__base" x-text="vatBaseLabel(vat.base)"></span>
+                    </span>
+                </template>
+            </div>
+            <p class="rp-note">
+                {% translate "De boekhouding boekt contant en pin op de dag van afronden en iDEAL op de besteldag; een dag in je boekhoudpakket kan daardoor iets anders uitkomen." %}
+                {% translate "Brutowinst is omzet excl. btw min de grondstofkosten volgens het recept, op de huidige ingrediëntprijzen. Producten zonder recept of zonder prijs tellen niet mee." %}
+            </p>
+        </div>
+    </div>
+{% endblock %}
+{% block extra_js %}
+    <script src="{% static 'js/reports-chart.js' %}"></script>
+    <script src="{% static 'js/reports-weergave.js' %}"></script>
+    <script src="{% static 'js/reports.js' %}"></script>
+{% endblock %}

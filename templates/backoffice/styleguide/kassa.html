@@ -1,0 +1,428 @@
+{% extends "backoffice/styleguide/_face_base.html" %}
+{% load static %}
+{% block face_title %}Kassa{% endblock %}
+{% block face_h1 %}Styleguide — Kassa{% endblock %}
+{% block face_css %}
+    <link rel="stylesheet" href="{% static 'css/backoffice/pos.css' %}">
+    <link rel="stylesheet" href="{% static 'css/kassa/lagen.css' %}">
+    <link rel="stylesheet" href="{% static 'css/kassa/cluster_b.css' %}">
+    <link rel="stylesheet" href="{% static 'css/kassa/categorie_paneel.css' %}">
+    <link rel="stylesheet" href="{% static 'css/kassa/tafels.css' %}">
+    <link rel="stylesheet" href="{% static 'css/kassa/tafel_paneel.css' %}">
+    <link rel="stylesheet" href="{% static 'css/kassa/zaal.css' %}">
+    {# Dezelfde ene bron als de live kassa-shell (geen kopie). #}
+    {% include "kassa/_shell_styles.html" %}
+    {# De stijl zoals de demo (PLAN_KASSA_ZOALS_DE_DEMO): dezelfde bestanden als shell.html. #}
+    <link rel="stylesheet" href="{% static 'css/kassa/kassa_stijl.css' %}">
+    <link rel="stylesheet" href="{% static 'css/kassa/kop.css' %}">
+    <link rel="stylesheet" href="{% static 'css/kassa/tegels.css' %}">
+    <link rel="stylesheet" href="{% static 'css/kassa/bon.css' %}">
+    <link rel="stylesheet" href="{% static 'css/kassa/zaal_demo.css' %}">
+    <link rel="stylesheet" href="{% static 'css/kassa/vensters.css' %}">
+    <style>
+        /* De kassa-shell zet body.kassa op schermhoogte zonder scroll; de styleguide moet scrollen. */
+        body.sgd-face.kassa { height: auto; overflow: visible; }
+    </style>
+{% endblock %}
+{% block face_body_class %}kassa{% endblock %}
+{% block face_body %}
+    <!-- Topbar + tabs -->
+    <section class="sgd-face-section" data-specimen="tabs">
+        <h2>Topbar + tabs</h2>
+        <p>Twee hoofd-tabs (Kassa/Orders) en de segmented sub-balk eronder.</p>
+        <div class="sgd-demo-frame">
+            <header class="k-topbar">
+                <div class="k-brand">
+                    <span class="k-brand-logo" aria-hidden="true">D</span>
+                    <span class="k-brand-naam">De Korenschoof</span>
+                </div>
+                <nav class="k-modeseg" aria-label="Kassa-navigatie">
+                    <button type="button" class="k-modetab is-active">Kassa</button>
+                    <button type="button" class="k-modetab">Orders</button>
+                    <button type="button" class="k-modetab">
+                        Zaal <span class="k-modetab-teller">3</span>
+                    </button>
+                </nav>
+                <div class="k-topbar-spacer"></div>
+                <span class="k-plek">Balie 1</span>
+                {# Vakje = link naar het eigen Profiel (COMMIT_4); demo-href want de echte profiel-route bestaat alleen op de kassa-host-urlconf. #}
+                <a class="k-cashier" href="#" aria-label="Naar mijn profiel">
+                    <span class="k-cashier-name">Jan</span>
+                    <span class="k-cashier-avatar" aria-hidden="true">
+                        <svg viewBox="0 0 22 22"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="1.8"
+                             stroke-linecap="round"
+                             stroke-linejoin="round">
+                            <circle cx="11" cy="7" r="4" />
+                            <path d="M3 19c0-4 3.6-6 8-6s8 2 8 6" />
+                        </svg>
+                    </span>
+                </a>
+            </header>
+        </div>
+        <div class="k-subbar k-subbar--seg">
+            <button type="button" class="k-subseg-btn is-active">Afhalen</button>
+            <button type="button" class="k-subseg-btn">Geschiedenis</button>
+        </div>
+    </section>
+    <!-- Producttegels -->
+    <section class="sgd-face-section" data-specimen="tiles">
+        <h2>Producttegels</h2>
+        <p>
+            Tegels zoals de demo (foto bovenaan als die er is): in het mandje een accentrand en &quot;2&times;&quot;, het label uit de keuzelijsten.
+        </p>
+        <div class="pos-product-grid">
+            <button type="button" class="pos-tile k-ptegel is-in-cart k-ptegel--tekst">
+                <span class="pos-tile-qty-badge">2&times;</span>
+                <div class="pos-tile-body">
+                    <span class="pos-tile-name">Desembrood wit</span>
+                    <span class="k-ptegel-prijsrij">
+                        <span class="pos-tile-price">&euro; 4,50</span>
+                    </span>
+                </div>
+            </button>
+            <button type="button" class="pos-tile k-ptegel k-ptegel--tekst">
+                <div class="pos-tile-body">
+                    <span class="pos-tile-name">4 bollen</span>
+                    <span class="k-ptegel-prijsrij">
+                        <span class="pos-tile-price">&euro; 9,60</span>
+                        <em class="k-ptegel-label">Smaken</em>
+                    </span>
+                </div>
+            </button>
+            <button type="button" class="pos-tile k-ptegel k-ptegel--tekst">
+                <div class="pos-tile-body">
+                    <span class="pos-tile-name">Gevulde wafel</span>
+                    <span class="k-ptegel-prijsrij">
+                        <span class="pos-tile-price">&euro; 4,50</span>
+                        <em class="k-ptegel-label">Kies</em>
+                    </span>
+                </div>
+            </button>
+            <button type="button" class="pos-tile k-ptegel k-ptegel--tekst">
+                <div class="pos-tile-body">
+                    <span class="pos-tile-name">Croissant</span>
+                    <span class="k-ptegel-prijsrij">
+                        <span class="pos-tile-price">&euro; 1,40</span>
+                    </span>
+                </div>
+            </button>
+        </div>
+    </section>
+    <!-- Mandje -->
+    <section class="sgd-face-section" data-specimen="cart">
+        <h2>Mandje</h2>
+        <p>
+            Het mandje als bonstrook zoals de demo: totaal in de kop, regels &quot;2&times; NAAM ..... prijs&quot; in bonletter met subregels, kruisje per regel, een gekozen regel in de accentkleur.
+        </p>
+        <div class="k-verkoop">
+            <div class="pos-summary-inner">
+                <div class="pos-summary-header k-mandkop">
+                    <div class="k-mandkop-links">
+                        <h2 class="pos-section-title">Mandje</h2>
+                        <span class="k-mandkop-sub">
+                            <span class="k-bon-pers">2 pers.</span>
+                            <span>Subtotaal &euro; 17,52</span>
+                            <span>btw &euro; 1,58</span>
+                        </span>
+                    </div>
+                    <span class="k-totaal-groot">&euro; 19,10</span>
+                </div>
+                <div class="pos-order-lines k-bonput">
+                    <div class="k-bon">
+                        <div class="k-bon-regel">
+                            <span class="k-bon-q">2&times;</span>
+                            <span class="k-bon-n"><span>Desembrood wit</span></span>
+                            <span class="k-bon-p">9,00</span>
+                            <button type="button" class="k-bon-x" aria-label="Verwijderen">&times;</button>
+                            <span class="k-bon-s is-extra">Gesneden</span>
+                        </div>
+                        <div class="k-bon-regel is-gekozen">
+                            <span class="k-bon-q">1&times;</span>
+                            <span class="k-bon-n"><span>4 bollen</span></span>
+                            <span class="k-bon-p">10,10</span>
+                            <button type="button" class="k-bon-x" aria-label="Verwijderen">&times;</button>
+                            <span class="k-bon-s is-pers">2 personen</span>
+                            <span class="k-bon-s is-keuze">Pistache 2&times;</span>
+                            <span class="k-bon-s is-extra">+ Slagroom 0,50</span>
+                        </div>
+                    </div>
+                    <div class="k-bon-hint">tik op een product om te wijzigen</div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!-- Tafel opslaan (parked sale) -->
+    <section class="sgd-face-section" data-specimen="tafelpaneel">
+        <h2>Tafelpaneel</h2>
+        <p>
+            Een tafel is een eigen ding: het afrekenpaneel WORDT de tafel. Hele
+            achtergrond in de donkere accenttint, witte regels erop, en het grote
+            getal is wat er nog moet komen, niet wat de rekening ooit was.
+        </p>
+        <div class="k-block">
+            <div class="k-tafelpaneel">
+                <div class="k-tafelpaneel-kop">
+                    <div class="k-tafelpaneel-titel">
+                        <h2>Tafel 3</h2>
+                        <div class="k-tafelpaneel-meta">
+                            <span>Terras &middot; 12 min stil</span>
+                            <strong>al betaald &euro; 20,00</strong>
+                        </div>
+                    </div>
+                    <button type="button" class="k-tafelpaneel-sluit">
+                        <span aria-hidden="true">&times;</span>
+                        <span>Sluiten</span>
+                    </button>
+                </div>
+                <div class="k-tafelpaneel-regels k-bonput">
+                    <div class="k-bon">
+                        <div class="k-bon-regel is-verzonden">
+                            <span class="k-bon-q">2&times;</span>
+                            <span class="k-bon-n"><span>Cappuccino</span></span>
+                            <span class="k-bon-p">6,00</span>
+                            <button type="button" class="k-bon-x" aria-label="Van de tafel af">&times;</button>
+                            <span class="k-bon-stempel">In keuken</span>
+                        </div>
+                        <div class="k-bon-knip">NIEUW</div>
+                        <div class="k-bon-regel">
+                            <span class="k-bon-q">1&times;</span>
+                            <span class="k-bon-n"><span>Appeltaart</span></span>
+                            <span class="k-bon-p">4,50</span>
+                            <button type="button" class="k-bon-x" aria-label="Van de tafel af">&times;</button>
+                        </div>
+                    </div>
+                    <div class="k-tafelpaneel-hint">
+                        <span class="k-tafelpaneel-plus" aria-hidden="true">+</span>
+                        <span>Tik een product aan: komt op Tafel 3</span>
+                    </div>
+                </div>
+                <div class="k-tafelpaneel-voet">
+                    <div class="k-tafelpaneel-totaal">
+                        <span class="k-tafelpaneel-totaal-sub">
+                            <span>2 regels</span>
+                            <span>al betaald &euro; 20,00</span>
+                            <span class="k-tafelpaneel-label">Nog open</span>
+                        </span>
+                        <span class="k-tafelpaneel-open">&euro; 10,50</span>
+                    </div>
+                    <button type="button" class="k-tafelpaneel-afrekenen">Afrekenen Tafel 3</button>
+                    <div class="k-tafelpaneel-knoppen">
+                        <button type="button" class="k-tafelpaneel-mini">Verhuizen</button>
+                        <button type="button" class="k-tafelpaneel-mini">Splitsen</button>
+                        <button type="button" class="k-tafelpaneel-mini">Fooi</button>
+                        <button type="button" class="k-tafelpaneel-mini">Bon</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!-- Open tafels -->
+    <section class="sgd-face-section" data-specimen="open-tafels">
+        <h2>Open tafels</h2>
+        <p>
+            De kolom rechts op het verkoopscherm. Langst stil bovenaan; vanaf 45
+            minuten stilte krijgt de tegel een oranje linkerrand. De tegel van de
+            tafel die in het paneel open staat heeft een accentrand met badge.
+        </p>
+        <div class="k-block">
+            <aside class="k-opentafels" aria-label="Open tafels">
+                <div class="pos-summary-header k-opentafels-kop">
+                    <h2 class="pos-section-title">Open tafels</h2>
+                    <span class="pos-line-count">3 tafel(s)</span>
+                </div>
+                <div class="k-opentafels-lijst">
+                    <button type="button" class="k-tegel is-lang-stil">
+                        <span class="k-tegel-kop">
+                            <span class="k-tegel-naam">Bij het raam</span>
+                            <span class="k-tegel-bedrag">&euro; 119,93</span>
+                        </span>
+                        <span class="k-tegel-stil">51 min stil</span>
+                        <span class="k-tegel-producten">2x Lunchplank &middot; 2x Cappuccino &middot; +3 meer</span>
+                    </button>
+                    <button type="button" class="k-tegel is-open-tafel">
+                        <span class="k-tegel-kop">
+                            <span class="k-tegel-naam">
+                                <span>Terras 3</span>
+                                <span class="k-tegel-badge">open</span>
+                            </span>
+                            <span class="k-tegel-bedrag">&euro; 30,50</span>
+                        </span>
+                        <span class="k-tegel-stil">12 min stil</span>
+                        <span class="k-tegel-producten">2x Cappuccino &middot; 1x Appeltaart</span>
+                    </button>
+                    <button type="button" class="k-tegel">
+                        <span class="k-tegel-kop">
+                            <span class="k-tegel-naam">Bar 1</span>
+                            <span class="k-tegel-bedrag">&euro; 19,08</span>
+                        </span>
+                        <span class="k-tegel-stil">8 min stil</span>
+                        <span class="k-tegel-producten">1x Aardbeientaart</span>
+                    </button>
+                </div>
+                <div class="k-opentafels-voet">3 bezet &middot; &euro; 169,51 open</div>
+            </aside>
+        </div>
+        <div class="k-block">
+            <div class="k-tafel-chips">
+                <button type="button" class="k-tafel-chip">
+                    <span class="k-tafel-chip-naam">Tafel 5</span>
+                    <span class="k-tafel-chip-meta">4 pers. - vrij</span>
+                </button>
+                <button type="button" class="k-tafel-chip is-bezet">
+                    <span class="k-tafel-chip-naam">Terras 3</span>
+                    <span class="k-tafel-chip-meta">&euro; 30,50 - erbij zetten</span>
+                </button>
+            </div>
+        </div>
+    </section>
+    <!-- Betaalmoment + QR -->
+    <section class="sgd-face-section" data-specimen="payment">
+        <h2>Betaalmoment + QR</h2>
+        <p>Betaalkeuze in een 2x2-grid (QR over de volle breedte) en de QR-weergave met de accent-rand.</p>
+        <div class="k-block">
+            <p class="k-pay-q">Hoe betaalt de klant?</p>
+            <div class="k-pay-grid">
+                <button type="button" class="k-btn-pay">Contant</button>
+                <button type="button" class="k-btn-pay">Pin</button>
+                <button type="button" class="k-btn-pay k-btn-pay--full">QR-code</button>
+            </div>
+        </div>
+        <div class="k-block">
+            <div class="k-qr">
+                <div class="k-qr-img"></div>
+                <span class="k-qr-amt">&euro; 17,85</span>
+            </div>
+        </div>
+    </section>
+    <!-- Afhaalkaarten -->
+    <section class="sgd-face-section" data-specimen="pickup-cards">
+        <h2>Afhaalkaarten</h2>
+        <p>
+            Drie staten: betaald (groen), op rekening (neutraal) en nog te betalen (goud/accent); de rand-kleur links draagt de status.
+        </p>
+        <div class="k-afhaal-list">
+            <div class="k-afhaal-card">
+                <div class="k-afhaal-row">
+                    <div class="k-tile-top">
+                        <span class="k-afhaal-name">Familie Jansen</span>
+                        <span class="k-afhaal-badge is-ok">Betaald</span>
+                    </div>
+                    <div class="k-tile-meta">
+                        <span class="k-afhaal-num">#1024</span>
+                        <span class="k-afhaal-sub">afhaal 10:30 &middot; Bakkerij</span>
+                        <span class="k-afhaal-chev" aria-hidden="true">&rsaquo;</span>
+                    </div>
+                </div>
+            </div>
+            <div class="k-afhaal-card is-account">
+                <div class="k-afhaal-row">
+                    <div class="k-tile-top">
+                        <span class="k-afhaal-name">Restaurant De Lepel</span>
+                        <span class="k-afhaal-badge is-account">Op rekening</span>
+                    </div>
+                    <div class="k-tile-meta">
+                        <span class="k-afhaal-num">#1024B</span>
+                        <span class="k-afhaal-sub">afhaal 10:45 &middot; Bakkerij</span>
+                        <span class="k-afhaal-chev" aria-hidden="true">&rsaquo;</span>
+                    </div>
+                </div>
+            </div>
+            <div class="k-afhaal-card is-due">
+                <div class="k-afhaal-row">
+                    <div class="k-tile-top">
+                        <span class="k-afhaal-name">B. de Vries</span>
+                        <span class="k-afhaal-badge is-due">Nog te betalen &middot; &euro; 12,50</span>
+                    </div>
+                    <div class="k-tile-meta">
+                        <span class="k-afhaal-num">#1025</span>
+                        <span class="k-afhaal-sub">afhaal 11:00 &middot; Bakkerij</span>
+                        <span class="k-afhaal-chev" aria-hidden="true">&rsaquo;</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!-- Succes-vinkje -->
+    <section class="sgd-face-section" data-specimen="success-check">
+        <h2>Succes-vinkje</h2>
+        <p>
+            Bevestiging op "Verkoop afgerond" / "Afgehaald": een witte SVG-check in een goud afgerond vierkant (gedeelde partial, tokens-only). Geen groene cirkel meer.
+        </p>
+        <div class="k-paid">
+            {% include "kassa/_success_check.html" %}
+            <div class="k-paid-big">Verkoop afgerond</div>
+            <div class="k-paid-amt">&euro; 17,85</div>
+            <div class="k-paid-sub">Contant</div>
+        </div>
+    </section>
+    <!-- Datumkiezer (kalender) -->
+    <section class="sgd-face-section" data-specimen="datepicker">
+        <h2>Datumkiezer (kalender)</h2>
+        <p>
+            Het afhaal-/bezorgveld in "Nieuwe bestelling": een kassa-gestylde maandkalender (<code>.k-datefield</code> + <code>.k-cal</code>) i.p.v. de native date-input. Beschikbaar = goud-rand/tikbaar, gesloten = grijs + "dicht", vandaag = accent-rand, gekozen = accent-gevuld. Statisch specimen; de live versie zit in <code>kassa/_datepicker.html</code> (Alpine + gedeelde <code>CalendarUtils</code>).
+        </p>
+        <div class="k-verkoop" style="max-width:340px">
+            <button type="button" class="k-datefield k-datefield--chosen">
+                <svg class="k-datefield-icon"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2"
+                     aria-hidden="true">
+                    <rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" />
+                </svg>
+                <span class="k-datefield-label">Do 18 juni</span>
+                <svg class="k-datefield-chev"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2.5"
+                     aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9" />
+                </svg>
+            </button>
+            <div class="k-cal">
+                <div class="k-cal-header">
+                    <button type="button" class="k-cal-nav" disabled aria-label="Vorige maand">&lsaquo;</button>
+                    <span class="k-cal-title">Juni 2026</span>
+                    <button type="button" class="k-cal-nav" aria-label="Volgende maand">&rsaquo;</button>
+                </div>
+                <div class="k-cal-weekdays">
+                    <span class="k-cal-weekday">Ma</span><span class="k-cal-weekday">Di</span><span class="k-cal-weekday">Wo</span><span class="k-cal-weekday">Do</span><span class="k-cal-weekday">Vr</span><span class="k-cal-weekday">Za</span><span class="k-cal-weekday">Zo</span>
+                </div>
+                <div class="k-cal-grid">
+                    <button type="button" class="k-cal-day is-closed" disabled>
+                        <span class="k-cal-day-num">15</span><span class="k-cal-day-tag">dicht</span>
+                    </button>
+                    <button type="button" class="k-cal-day is-today is-available">
+                        <span class="k-cal-day-num">16</span><span class="k-cal-day-tag">vandaag</span>
+                    </button>
+                    <button type="button" class="k-cal-day is-available">
+                        <span class="k-cal-day-num">17</span>
+                    </button>
+                    <button type="button" class="k-cal-day is-selected">
+                        <span class="k-cal-day-num">18</span><span class="k-cal-day-tag">gekozen</span>
+                    </button>
+                    <button type="button" class="k-cal-day is-available">
+                        <span class="k-cal-day-num">19</span>
+                    </button>
+                    <button type="button" class="k-cal-day is-available">
+                        <span class="k-cal-day-num">20</span>
+                    </button>
+                    <button type="button" class="k-cal-day is-available">
+                        <span class="k-cal-day-num">21</span>
+                    </button>
+                </div>
+                <div class="k-cal-legend">
+                    <span><i class="lg-avail"></i> beschikbaar</span>
+                    <span><i class="lg-today"></i> vandaag</span>
+                    <span><i class="lg-sel"></i> gekozen</span>
+                    <span><i class="lg-closed"></i> gesloten</span>
+                </div>
+            </div>
+        </div>
+    </section>
+{% endblock %}

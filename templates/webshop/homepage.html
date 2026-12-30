@@ -1,0 +1,220 @@
+{% extends "webshop/base.html" %}
+{% load static i18n core_tags %}
+{% block title %}{{ brandkit_app_title|default:tenant_name }}{% endblock %}
+{% block extra_head %}
+    {% if jsonld_data %}<script type="application/ld+json">{{ jsonld_data|safe }}</script>{% endif %}
+{% endblock %}
+{% block page_sidebar %}{% endblock %}
+{% block content %}
+    <!-- Hero Section -->
+    <section class="home-hero">
+        {% if brandkit_hero_image %}
+            <img src="{{ brandkit_hero_image.url }}"
+                 alt="{{ tenant_name }}"
+                 class="home-hero-img"
+                 loading="eager">
+        {% else %}
+            <img src="{% static 'img/defaults/hero-default.jpg' %}"
+                 alt="{{ tenant_name }}"
+                 class="home-hero-img"
+                 loading="eager"
+                 onerror="this.style.display='none'; this.parentElement.classList.add('home-hero--no-image');">
+        {% endif %}
+        <div class="home-hero-overlay"></div>
+        <div class="home-hero-content">
+            <h1 class="home-hero-title">{{ hero_title|default:tenant_name }}</h1>
+            <p class="home-hero-sub">{{ brandkit_tagline|default:"Bestel online, haal op bij ons" }}</p>
+            <a href="{% url 'shop-products' %}" class="home-hero-cta">{% translate "Bekijk ons assortiment" %}</a>
+        </div>
+    </section>
+    <!-- Featured Products -->
+    {% if featured_products %}
+        <div class="home-section-wrap" id="producten">
+            <div class="home-section-header">
+                <h2 class="home-section-title">{% translate "Onze favorieten" %}</h2>
+                <div class="home-section-line"></div>
+            </div>
+            <div class="home-products-grid">
+                {% for product in featured_products %}
+                    <a href="{% url 'shop-products' %}?product={{ product.id }}"
+                       class="home-prod-card">
+                        {% if product.image %}
+                            <img src="{{ product.image.url }}"
+                                 alt="{{ product.name }}"
+                                 class="home-prod-img"
+                                 {% if forloop.counter > 4 %}loading="lazy"{% endif %}
+                                 width="400"
+                                 height="200">
+                        {% endif %}
+                        <div class="home-prod-body">
+                            <h3 class="home-prod-name">{{ product.name }}</h3>
+                            {% if product.effective_short_description %}
+                                <p class="home-prod-desc"
+                                   {% if "short_description" in product.nl_terugval %}lang="nl"{% endif %}>
+                                    {{ product.effective_short_description }}
+                                </p>
+                            {% endif %}
+                        </div>
+                        <div class="home-prod-buy">
+                            <span class="home-prod-price">{{ product.retail_price|default:0|bedrag }}</span>
+                            <span class="home-prod-per">{% translate "per stuk" context "prijs" %}</span>
+                        </div>
+                    </a>
+                {% endfor %}
+            </div>
+            <div class="home-view-all">
+                <a href="{% url 'shop-products' %}" class="btn btn-secondary">{% translate "Bekijk het volledige assortiment" %} &rarr;</a>
+            </div>
+        </div>
+    {% endif %}
+    <!-- Over ons — conditioneel (angled cards, photo left) -->
+    {% include "webshop/includes/_about_cards.html" %}
+    <!-- Google Reviews — conditioneel (recht) -->
+    {% include "shop/includes/_google_reviews.html" %}
+    <!-- FAQ — conditioneel (variant B kaarten) -->
+    {% include "webshop/includes/_faq_section.html" %}
+    <hr class="home-section-divider">
+    <!-- Uit de bakkerij — conditioneel (angled cards, mirrored: photo right) -->
+    {% include "webshop/includes/_bakkerij_cards.html" %}
+    <!-- Locations -->
+    {% if pickup_locations %}
+        <div class="home-section-wrap" id="locaties">
+            <div class="home-section-header">
+                <h2 class="home-section-title">{% translate "Locaties" %}</h2>
+                <div class="home-section-line"></div>
+                {% if show_delivery_banner %}
+                    <div class="delivery-subtext">
+                        <p class="delivery-subtext-main"
+                           {% if bezorgtekst_nl %}lang="nl"{% endif %}>
+                            {% if delivery_day_text %}
+                                {% blocktranslate trimmed with dagen=delivery_day_text gebied=delivery_area_text %}
+                                    {{ dagen }} in {{ gebied }}
+                                {% endblocktranslate %}
+                            {% else %}
+                                {{ delivery_area_text }}
+                            {% endif %}
+                        </p>
+                        {% if free_shipping_display %}
+                            <p class="delivery-subtext-detail">
+                                {% blocktranslate trimmed with bedrag=free_shipping_display %}
+                                    Gratis bezorging vanaf {{ bedrag }}
+                                {% endblocktranslate %}
+                            </p>
+                        {% endif %}
+                        <a href="{% url 'shop-products' %}" class="delivery-subtext-cta">{% translate "Bestel direct" %}</a>
+                    </div>
+                {% endif %}
+            </div>
+            <div class="home-locations-grid">
+                {% for loc in pickup_locations %}
+                    <a href="{% url 'shop-products' %}?pickup={{ loc.id }}&pickup_name={{ loc.name|urlencode }}"
+                       class="card home-loc-card">
+                        <div class="home-loc-media">
+                            {% with loc_img=loc.get_image_url %}
+                                {% if loc_img %}
+                                    <img src="{{ loc_img }}"
+                                         alt="{{ loc.name }}"
+                                         class="home-loc-img"
+                                         loading="lazy"
+                                         onerror="var d=document.createElement('div'),s=document.createElement('span');d.className='home-loc-placeholder';s.className='home-loc-placeholder-name';s.textContent=this.alt;d.appendChild(s);this.replaceWith(d);">
+                                {% else %}
+                                    <div class="home-loc-placeholder">
+                                        <span class="home-loc-placeholder-name">{{ loc.name }}</span>
+                                    </div>
+                                {% endif %}
+                            {% endwith %}
+                            <span class="home-loc-badge home-loc-badge--{{ loc.type }}">
+                                {% if loc.type == "shop" %}
+                                    {% translate "Winkel" context "locatietype" %}
+                                {% elif loc.type == "market" %}
+                                    {% translate "Markt" context "locatietype" %}
+                                {% elif loc.type == "reseller" %}
+                                    {% translate "Afhaalpunt" context "locatietype" %}
+                                {% else %}
+                                    {% translate "Locatie" context "locatietype" %}
+                                {% endif %}
+                            </span>
+                        </div>
+                        <div class="home-loc-body">
+                            <h3 class="home-loc-name">{{ loc.name }}</h3>
+                            {% if loc.address %}
+                                <p class="home-loc-info">
+                                    <svg width="16"
+                                         height="16"
+                                         viewBox="0 0 24 24"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="2"
+                                         stroke-linecap="round"
+                                         stroke-linejoin="round">
+                                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                                        <circle cx="12" cy="10" r="3"></circle>
+                                    </svg>
+                                    <span>{{ loc.address }}</span>
+                                </p>
+                            {% endif %}
+                            {% if loc.phone %}
+                                <p class="home-loc-info">
+                                    <svg width="16"
+                                         height="16"
+                                         viewBox="0 0 24 24"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="2"
+                                         stroke-linecap="round"
+                                         stroke-linejoin="round">
+                                        <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z">
+                                        </path>
+                                    </svg>
+                                    <span>{{ loc.phone }}</span>
+                                </p>
+                            {% endif %}
+                            {% if loc.formatted_opening_hours %}
+                                <p class="home-loc-info">
+                                    <svg width="16"
+                                         height="16"
+                                         viewBox="0 0 24 24"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="2"
+                                         stroke-linecap="round"
+                                         stroke-linejoin="round">
+                                        <circle cx="12" cy="12" r="10"></circle>
+                                        <polyline points="12 6 12 12 16 14"></polyline>
+                                    </svg>
+                                    <span>{{ loc.formatted_opening_hours }}</span>
+                                </p>
+                            {% endif %}
+                            {% if loc.open_days %}
+                                <div class="home-loc-days">
+                                    {% for label in loc.open_day_labels %}<span class="home-loc-day">{{ label }}</span>{% endfor %}
+                                </div>
+                            {% endif %}
+                            <div class="home-loc-action">
+                                {% translate "Online bestellen & afhalen" as bestel_afhalen %}
+                                <span class="home-loc-order-btn">{{ bestel_afhalen|force_escape }}</span>
+                            </div>
+                        </div>
+                    </a>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}
+{% block footer %}
+    {% include "webshop/includes/_footer.html" %}
+{% endblock footer %}
+{% block sticky_bar %}
+    {% if whatsapp_number %}
+        <a href="https://wa.me/{{ whatsapp_number }}"
+           target="_blank"
+           rel="noopener"
+           class="wa-float"
+           aria-label="{% translate "Chat via WhatsApp" %}">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
+            </svg>
+            <span class="wa-tooltip">{% translate "Stel je vraag via WhatsApp" %}</span>
+        </a>
+    {% endif %}
+{% endblock sticky_bar %}

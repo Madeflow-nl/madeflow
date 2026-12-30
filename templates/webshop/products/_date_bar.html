@@ -1,0 +1,123 @@
+{% load i18n %}
+{% translate "Locatie" as t_locatie %}
+{% translate "Kies een locatie" as t_kies_locatie %}
+<!-- Date Bar -->
+<div x-data="datePicker()"
+     class="date-bar"
+     :class="{ 'urgent': isUrgent }"
+     data-checkout-url="{% url 'shop-checkout' %}"
+     data-customer-type="{{ customer_type }}"
+     @keydown.escape.window="isOpen && toggle()"
+     @open-date-picker.window="openGevraagd($event.detail)"
+     x-effect="if (!isOpen && voordeurVraag) { voordeurVraag = false; $dispatch('voordeur-dicht') }"
+     @kies-dag.window="selectDate($event.detail.date)"
+     @checkout-requested.window="handleCheckoutRequested()">
+    <button type="button" class="date-bar-inner" @click="toggle()">
+        <span class="date-bar-dot"></span>
+        <span class="date-bar-label" x-text="barLabel"></span>
+        <svg class="date-bar-chevron"
+             :class="{ 'is-open': isOpen }"
+             width="12"
+             height="12"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="2.5">
+            <polyline points="6 9 12 15 18 9" />
+        </svg>
+    </button>
+    <!-- Panel: x-teleport moves to <body>, no stacking context trap -->
+    <template x-teleport="body">
+        <div x-show="isOpen" x-cloak>
+            <div class="date-bar-backdrop" @click="toggle()"></div>
+            <div class="date-bar-panel" @click.stop>
+                <div class="date-bar-panel-inner">
+                    <div class="voordeur-vraag" x-show="voordeurVraag" x-cloak>
+                        <p class="voordeur-kop">{% translate "Voor welke dag?" %}</p>
+                        <p class="voordeur-sub">{% translate "Dan weten we of je brood die dag gebakken kan worden." %}</p>
+                    </div>
+                    <!-- Onmogelijke kar (#19): geen enkele dag werkt voor alle producten. -->
+                    <div class="cart-conflict-banner"
+                         x-show="cartConflict"
+                         x-cloak
+                         role="alert">
+                        <span class="cart-conflict-banner-mark" aria-hidden="true">!</span>
+                        <span x-text="conflictBannerText"></span>
+                    </div>
+                    <template x-if="!isBusiness && locations.length > 1">
+                        <div style="margin-bottom:16px">
+                            <p class="section-label"
+                               x-text="locCollapsed ? '{{ t_locatie|escapejs }}' : '{{ t_kies_locatie|escapejs }}'">
+                            </p>
+                            <div class="location-tiles" :class="{ 'collapsed': locCollapsed }">
+                                <template x-for="loc in locations" :key="loc.id">
+                                    {% include "webshop/includes/_location_tile.html" %}
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+                    <div x-show="hasLocation" x-transition>
+                        <p class="section-label">{% translate "Datum" %}</p>
+                        <!-- Zachte uitleg (#19): waarom sommige dagen rood zijn + wat te doen.
+                             Alleen bij een kar die nog kan; de onmogelijke kar toont de banner.
+                             Wit kadertje met accent-rand, zelfde vorm als de conflict-banner.
+                             Inline-styled omdat _home.css op zijn regel-grens zit (splitsen = apart). -->
+                        <div x-show="cartRestrictions.length > 0"
+                             x-cloak
+                             style="background:#fff;
+                                    border:1px solid var(--color-accent);
+                                    border-radius:10px;
+                                    padding:10px 12px;
+                                    margin:0 0 12px;
+                                    font-size:13px;
+                                    line-height:1.4">
+                            <template x-for="r in cartRestrictions" :key="r.name">
+                                <p style="margin:0 0 4px" x-text="r.tekst"></p>
+                            </template>
+                            <p style="margin:0;
+                                      opacity:.75"
+                               x-show="!voordeurVraag"
+                               x-text="cartRemoveHint"></p>
+                        </div>
+                        <div class="calendar">
+                            <div class="cal-header">
+                                <button type="button"
+                                        class="cal-nav"
+                                        @click="prevMonth()"
+                                        :disabled="!canGoPrevMonth">&lsaquo;</button>
+                                <span class="cal-title" x-text="calTitle"></span>
+                                <button type="button" class="cal-nav" @click="nextMonth()">&rsaquo;</button>
+                            </div>
+                            <div class="cal-weekdays">
+                                <span>{% translate "Ma" context "weekdag kort" %}</span><span>{% translate "Di" context "weekdag kort" %}</span><span>{% translate "Wo" context "weekdag kort" %}</span><span>{% translate "Do" context "weekdag kort" %}</span><span>{% translate "Vr" context "weekdag kort" %}</span><span>{% translate "Za" context "weekdag kort" %}</span><span>{% translate "Zo" context "weekdag kort" %}</span>
+                            </div>
+                            <div class="cal-grid">
+                                <template x-for="(day, i) in calDays" :key="i">
+                                    <button type="button"
+                                            class="cal-day"
+                                            :class="{ 'available': day.isAvailable, 'selected': day.isSelected, 'today': day.isToday, 'closed': day.isClosed, 'extra': day.isExtra, 'vol': day.isMandjeVol, 'other-month': day.empty }"
+                                            :disabled="!day.isAvailable"
+                                            :aria-disabled="day.isAvailable ? null : 'true'"
+                                            :title="day.isClosed ? day.closedReason : (day.isExtra ? day.extraTitle : null)"
+                                            @click="day.isAvailable && selectDate(day.dateStr)">
+                                        <span class="cal-day-num" x-text="day.day"></span>
+                                        <span class="cal-day-label"
+                                              x-show="day.isToday && !day.isMandjeVol && !day.isExtra"
+                                              x-cloak>{% translate "vandaag" context "kalenderdag" %}</span>
+                                        <span class="cal-day-label"
+                                              x-show="day.isExtra && !day.isMandjeVol"
+                                              x-cloak>{% translate "extra" context "kalender" %}</span>
+                                        <span class="cal-day-label" x-show="day.isMandjeVol" x-cloak>{% translate "vol" context "kalenderdag" %}</span>
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="section-hint"
+                       x-show="!isBusiness && !hasLocation && locations.length > 1"
+                       x-transition>{% translate "Kies eerst een locatie" %}</p>
+                </div>
+            </div>
+        </div>
+    </template>
+</div>

@@ -1,0 +1,131 @@
+{% extends "emails/base_email.html" %}
+{% load i18n mail_taal %}
+{% block preheader %}{{ preheader }}{% endblock %}
+{% block status_banner %}
+    {% mailtaal %}
+        {% translate "Bestelherinnering" as t_banner %}
+    {% endmailtaal %}
+    <table role="presentation"
+           width="100%"
+           cellspacing="0"
+           cellpadding="0"
+           border="0">
+        <tr>
+            <td style="padding: 14px 24px;
+                       background-color: {{ success_tint }};
+                       border-radius: 8px;
+                       text-align: center;
+                       font-family: {{ font_heading }};
+                       font-size: 20px;
+                       font-weight: 700;
+                       color: {{ success }}">{{ t_banner }}</td>
+        </tr>
+    </table>
+{% endblock %}
+{% block content %}
+    <p style="margin: 0 0 12px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">
+        {% mailtaal %}
+            {% if next_date %}
+                {% blocktranslate with naam=voornaam bakkerij=bakkerij_naam datum=next_date %}Hoi {{ naam }}, dit is je bestelherinnering van {{ bakkerij }}. Bestel vandaag zodat je bestelling {{ datum }} voor je klaarligt!{% endblocktranslate %}
+            {% else %}
+                {% blocktranslate with naam=voornaam bakkerij=bakkerij_naam %}Hoi {{ naam }}, dit is je bestelherinnering van {{ bakkerij }}. Bestel vandaag zodat je bestelling op tijd voor je klaarligt!{% endblocktranslate %}
+            {% endif %}
+        {% endmailtaal %}
+    </p>
+{% endblock %}
+{% block cta %}
+    {% if shop_url %}
+        {% mailtaal %}
+            {% translate "Bestel direct" as t_knop %}
+        {% endmailtaal %}
+        {% include "emails/components/_cta_button.html" with cta_url=shop_url cta_text=t_knop %}
+    {% endif %}
+{% endblock %}
+{% block extra_content %}
+    {% mailtaal %}
+        {% translate "In de schijnwerpers" as t_schijnwerpers %}
+        {% translate "Vragen? Neem contact op" as t_contact %}
+    {% endmailtaal %}
+    {% if featured_products %}
+        {# ── In de schijnwerpers ── #}
+        <table role="presentation"
+               width="100%"
+               cellspacing="0"
+               cellpadding="0"
+               border="0"
+               style="margin: 24px 0 0 0;
+                      border: 1px solid {{ border_light }};
+                      border-radius: 8px;
+                      overflow: hidden">
+            <tr>
+                <td style="padding: 16px 20px;
+                           font-family: {{ font_body }};
+                           font-size: 14px;
+                           color: {{ text }}">
+                    <p style="margin: 0 0 12px 0;
+                              font-weight: 700;
+                              font-size: 15px;
+                              color: {{ text_accent }}">{{ t_schijnwerpers }}</p>
+                    <table role="presentation"
+                           width="100%"
+                           cellspacing="0"
+                           cellpadding="0"
+                           border="0">
+                        {% for product in featured_products %}
+                            <tr>
+                                <td style="padding: {% if forloop.last %}0{% else %}0 0 10px 0{% endif %}">
+                                    <table role="presentation"
+                                           width="100%"
+                                           cellspacing="0"
+                                           cellpadding="0"
+                                           border="0">
+                                        <tr>
+                                            {% if product.image_url %}
+                                                <td style="width: 56px; vertical-align: top; padding-right: 12px">
+                                                    <img src="{{ product.image_url }}"
+                                                         alt="{{ product.name }}"
+                                                         width="56"
+                                                         height="56"
+                                                         style="border-radius: 8px;
+                                                                object-fit: cover;
+                                                                display: block">
+                                                </td>
+                                            {% endif %}
+                                            <td style="vertical-align: middle">
+                                                <a href="{{ product.url }}"
+                                                   style="font-weight: 600;
+                                                          color: {{ text }};
+                                                          text-decoration: none;
+                                                          font-size: 14px">{{ product.name }}</a>
+                                                {% if product.price %}
+                                                    <br>
+                                                    <span style="font-size: 13px; color: {{ text_light }}">{{ product.price|mailbedrag:"spatie" }}</span>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                            {% if not forloop.last %}
+                                <tr>
+                                    <td style="padding: 0 0 10px 0">
+                                        <hr style="border: none;
+                                                   border-top: 1px solid {{ border_light }};
+                                                   margin: 0">
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        {% endfor %}
+                    </table>
+                </td>
+            </tr>
+        </table>
+    {% endif %}
+    {# ── Contact blok ── #}
+    {% include "emails/components/_contact_block.html" with contact_header=t_contact %}
+    {# Afmelden/voorkeuren staan nu in het gedeelde footer-acties-block (base_email.html). #}
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "emails/base_email.html" %}
+{% load i18n mail_taal %}
+{# Retourlabel; vaste tekst in de mailtaal (76T004). #}
+{% block preheader %}
+    {% mailtaal %}
+        {% translate "Print het label en plak het op de doos." %}
+    {% endmailtaal %}
+{% endblock %}
+{% block status_banner %}
+    {% mailtaal %}
+        {% translate "Je retourlabel staat klaar" as t_banner %}
+    {% endmailtaal %}
+    {% include "emails/components/_status_banner.html" with banner_text=t_banner banner_color=success banner_tint=success_tint %}
+{% endblock %}
+{% block content %}
+    {% mailtaal %}
+        {% blocktranslate asvar t_hoi with naam=voornaam %}Hoi {{ naam }},{% endblocktranslate %}
+        {% blocktranslate asvar t_label with nummer=order_number %}Je retourlabel voor bestelling #{{ nummer }} zit als PDF bij deze mail. Print het label en plak het op de doos.{% endblocktranslate %}
+        {% translate "Je stuurt terug:" as t_terug %}
+        {% translate "Lever het pakket binnen 14 dagen in bij een PostNL-punt. Zodra het bij ons is, betalen we het aankoopbedrag terug." as t_inleveren %}
+    {% endmailtaal %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">{{ t_hoi }}</h2>
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ t_label }}</p>
+    {% if regels %}
+        <p style="margin: 0 0 16px 0;
+                  font-family: {{ font_body }};
+                  font-size: 14px;
+                  line-height: 1.6;
+                  color: {{ text }}">
+            {{ t_terug }}
+            {% for regel in regels %}
+                <br>
+                {{ regel }}
+            {% endfor %}
+        </p>
+    {% endif %}
+    <p style="margin: 0 0 24px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ t_inleveren }}</p>
+{% endblock %}
+{% block cta %}
+    {% include "emails/components/_cta_button.html" with cta_url=cta_url cta_text=cta_text %}
+{% endblock %}
+{% block extra_content %}
+    {% include "emails/components/_contact_block.html" %}
+{% endblock %}

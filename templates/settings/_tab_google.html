@@ -1,0 +1,97 @@
+{% comment %}
+Google-bedrijfsprofiel: koppeling + per-locatie mapping. States: niet-gekoppeld /
+fout (token verlopen) / gekoppeld. Gebouwd met de bestaande settings-componenten
+(card / badge / form-group / bo-btn).
+{% endcomment %}
+{% load i18n %}
+{% translate "(onbekend)" as t_onbekend %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">{% translate "Google-bedrijfsprofiel" %}</h2>
+        {% if google_connected %}
+            <span class="badge--success">{% translate "Gekoppeld" %}</span>
+        {% elif google_has_error %}
+            <span class="badge--danger">{% translate "Fout" %}</span>
+        {% else %}
+            <span class="badge--neutral">{% translate "Niet gekoppeld" %}</span>
+        {% endif %}
+    </div>
+    <div class="card-body">
+        {% if google_connected %}
+            <p style="margin-bottom:12px">
+                {% blocktranslate trimmed with naam=google_account_name|default:t_onbekend %}
+                    Gekoppeld met Google-account <strong>{{ naam }}</strong>.
+                {% endblocktranslate %}
+                {% if google_config.last_sync_at %}
+                    {% blocktranslate trimmed with datum=google_config.last_sync_at|date:"j M Y H:i" %}
+                        Laatste synchronisatie: {{ datum }}.
+                    {% endblocktranslate %}
+                {% else %}
+                    {% translate "Nog niet gesynchroniseerd." %}
+                {% endif %}
+            </p>
+            {% if google_config.last_error %}
+                <p style="color:var(--color-error); margin-bottom:12px">{{ google_config.last_error }}</p>
+            {% endif %}
+            <form method="post">
+                {% csrf_token %}
+                <button type="submit"
+                        name="disconnect"
+                        value="1"
+                        class="bo-btn bo-btn-secondary bo-btn-sm st-color-error">{% translate "Ontkoppelen" %}</button>
+            </form>
+        {% elif google_has_error %}
+            <p style="color:var(--color-error); margin-bottom:12px">
+                {% translate "Koppeling verlopen - koppel opnieuw om door te blijven synchroniseren." %}
+            </p>
+            <a href="{% url 'core:google_oauth_start' %}"
+               class="bo-btn bo-btn-primary">{% translate "Opnieuw koppelen" %}</a>
+        {% else %}
+            <p style="color:var(--color-text-light); margin-bottom:12px">
+                {% translate "Koppel je Google-bedrijfsprofiel om openingstijden en sluitingen automatisch door te zetten." %}
+            </p>
+            <a href="{% url 'core:google_oauth_start' %}"
+               class="bo-btn bo-btn-primary">{% translate "Koppel Google-bedrijfsprofiel" %}</a>
+        {% endif %}
+    </div>
+</div>
+{% if google_connected %}
+    <div class="card" style="margin-top:24px">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Locaties koppelen" %}</h2>
+        </div>
+        <div class="card-body">
+            {% if has_google_locations %}
+                <p class="form-hint" style="margin-bottom:16px">
+                    {% translate "Wijs per locatie het bijbehorende Google-profiel toe. Locaties zonder koppeling worden niet naar Google gestuurd." %}
+                </p>
+                <form method="post" class="settings-form">
+                    {% csrf_token %}
+                    {% for location, field in mapping_form.location_fields %}
+                        <div class="form-group">
+                            <label class="form-label" for="{{ field.id_for_label }}">
+                                {{ location.name }}
+                                {% if field.value %}
+                                    <span class="badge--success">{% translate "Gekoppeld" %}</span>
+                                {% else %}
+                                    <span class="badge--neutral">{% translate "Niet gekoppeld" %}</span>
+                                {% endif %}
+                            </label>
+                            {{ field }}
+                            {% if not field.value %}
+                                <span class="form-hint">{% translate "Deze locatie wordt niet naar Google gestuurd." %}</span>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                    <div class="form-actions">
+                        <button type="submit" class="bo-btn bo-btn-primary">{% translate "Opslaan" %}</button>
+                    </div>
+                </form>
+            {% else %}
+                <p class="form-hint">
+                    {% translate "Er zijn nog geen Google-locaties opgehaald. Ontkoppel en koppel opnieuw als dit blijft." %}
+                </p>
+            {% endif %}
+        </div>
+    </div>
+{% endif %}

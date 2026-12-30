@@ -1,0 +1,169 @@
+{# Bevestiging bij ontkoppelen (COMMIT_6d, mockup deel E): wat nog openstaat wordt "zelf boeken". #}
+{% load i18n core_tags %}
+{% with s=disconnect_summary pakket=disconnect_summary.provider_label %}
+    <div x-show="confirming" x-cloak data-testid="ontkoppel-bevestiging">
+        <div class="st-flex-gap-8px-wrap">
+            <h3 class="card-title">
+                {% blocktranslate trimmed %}
+                    {{ pakket }} ontkoppelen?
+                {% endblocktranslate %}
+            </h3>
+            <span class="badge--warning">{% translate "Let op" %}</span>
+        </div>
+        <p class="form-hint">
+            {% blocktranslate trimmed %}
+                Wat al in {{ pakket }} staat, blijft daar. MadeFlow boekt het nooit nog een keer in een ander pakket.
+            {% endblocktranslate %}
+        </p>
+        {% if s.busy %}
+            <p class="message message-error" role="status">
+                {% blocktranslate trimmed %}
+                    Er loopt nog een verzending naar {{ pakket }}. Ontkoppel over een kwartier, dan weet MadeFlow of hij is aangekomen.
+                {% endblocktranslate %}
+            </p>
+        {% elif s.unknown %}
+            <div class="message message-error"
+                 role="status"
+                 data-testid="onbekend-gezien">
+                <p>
+                    {% blocktranslate trimmed count n=s.unknown_items|length %}
+                        Van {{ n }} verzending naar {{ pakket }} weet MadeFlow niet of hij is aangekomen. Kijk in {{ pakket }} of hij er staat en kies wat je ziet; MadeFlow legt dat vast met jouw naam. Staat hij er niet in, dan komt hij onder "zelf boeken".
+                    {% plural %}
+                        Van {{ n }} verzendingen naar {{ pakket }} weet MadeFlow niet of ze zijn aangekomen. Kijk in {{ pakket }} of ze er staan en kies per dag wat je ziet; MadeFlow legt dat vast met jouw naam. Wat er niet in staat, komt onder "zelf boeken".
+                    {% endblocktranslate %}
+                </p>
+                <p>
+                    {% if s.by_mark %}
+                        {% blocktranslate trimmed %}
+                            Zoek in {{ pakket }} op het kenmerk in de omschrijving, zoals [MF 12]: op één dag staan meer boekingen met dezelfde omschrijving. Weet je het niet zeker, druk dan bij Rapportage op "Verstuur naar {{ pakket }}" voor een periode met die dag; dan zoekt MadeFlow hem zelf op.
+                        {% endblocktranslate %}
+                    {% else %}
+                        {% blocktranslate trimmed %}
+                            Zoek in {{ pakket }} op het boekstuknummer: op één dag staan meer boekingen met dezelfde omschrijving. Weet je het niet zeker, druk dan bij Rapportage op "Verstuur naar {{ pakket }}" voor een periode met die dag; dan zoekt MadeFlow hem zelf op.
+                        {% endblocktranslate %}
+                    {% endif %}
+                </p>
+                <ul>
+                    {% for u in s.unknown_items %}
+                        <li>
+                            {% with datum=u.day|date %}
+                                {% if u.kind == "correction" %}
+                                    {% blocktranslate trimmed %}
+                                        Correctie op de dagomzet van {{ datum }}
+                                    {% endblocktranslate %}
+                                {% else %}
+                                    {% blocktranslate trimmed %}
+                                        Dagomzet van {{ datum }}
+                                    {% endblocktranslate %}
+                                {% endif %}
+                            {% endwith %}
+                            <br>
+                            {% with nummer=u.number bedrag=u.amount|bedrag ophaalpunt=u.location %}
+                                {% if s.by_mark and ophaalpunt %}
+                                    {% blocktranslate trimmed %}
+                                        Kenmerk {{ nummer }}, {{ bedrag }}, {{ ophaalpunt }}
+                                    {% endblocktranslate %}
+                                {% elif s.by_mark %}
+                                    {% blocktranslate trimmed %}
+                                        Kenmerk {{ nummer }}, {{ bedrag }}
+                                    {% endblocktranslate %}
+                                {% elif ophaalpunt %}
+                                    {% blocktranslate trimmed %}
+                                        Boekstuk {{ nummer }}, {{ bedrag }}, {{ ophaalpunt }}
+                                    {% endblocktranslate %}
+                                {% else %}
+                                    {% blocktranslate trimmed %}
+                                        Boekstuk {{ nummer }}, {{ bedrag }}
+                                    {% endblocktranslate %}
+                                {% endif %}
+                            {% endwith %}
+                            <span class="st-flex-gap-8px-wrap">
+                                <label>
+                                    <input type="radio"
+                                           name="gezien-{{ u.source }}"
+                                           value="{{ u.attempt }}:wel"
+                                           x-model="seen['{{ u.source }}']">
+                                    {% translate "Staat erin" %}
+                                </label>
+                                <label>
+                                    <input type="radio"
+                                           name="gezien-{{ u.source }}"
+                                           value="{{ u.attempt }}:niet"
+                                           x-model="seen['{{ u.source }}']">
+                                    {% translate "Staat er niet in" %}
+                                </label>
+                            </span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+        {% if s.items %}
+            <div class="message message-warning" role="status">
+                <p>
+                    {% blocktranslate trimmed count n=s.items|length %}
+                        {{ n }} boeking staat nog niet in {{ pakket }}. Na het ontkoppelen boekt MadeFlow hem niet meer, ook niet in een ander pakket. Je vindt hem terug op de controlepagina onder "zelf boeken".
+                    {% plural %}
+                        {{ n }} boekingen staan nog niet in {{ pakket }}. Na het ontkoppelen boekt MadeFlow ze niet meer, ook niet in een ander pakket. Je vindt ze terug op de controlepagina onder "zelf boeken".
+                    {% endblocktranslate %}
+                </p>
+                <ul>
+                    {% for item in s.listed %}
+                        <li>
+                            {% with datum=item.day|date nummer=item.number %}
+                                {% if item.kind == "invoice" %}
+                                    {% blocktranslate trimmed %}
+                                        Factuur {{ nummer }} van {{ datum }}
+                                    {% endblocktranslate %}
+                                {% elif item.kind == "payment_invoice" %}
+                                    {% blocktranslate trimmed %}
+                                        Betaling van factuur {{ nummer }} van {{ datum }}
+                                    {% endblocktranslate %}
+                                {% elif item.kind == "payment_day" %}
+                                    {% blocktranslate trimmed %}
+                                        Betaling op de dagomzet van {{ datum }}
+                                    {% endblocktranslate %}
+                                {% elif item.kind == "correction" %}
+                                    {% blocktranslate trimmed %}
+                                        Correctie op de dagomzet van {{ datum }}
+                                    {% endblocktranslate %}
+                                {% else %}
+                                    {% blocktranslate trimmed %}
+                                        Dagomzet van {{ datum }}
+                                    {% endblocktranslate %}
+                                {% endif %}
+                            {% endwith %}
+                        </li>
+                    {% endfor %}
+                    {% if s.more %}
+                        <li>
+                            {% blocktranslate trimmed count n=s.more %}
+                                En nog {{ n }} andere boeking.
+                            {% plural %}
+                                En nog {{ n }} andere boekingen.
+                            {% endblocktranslate %}
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        {% endif %}
+        {% if s.readback_any %}
+            <p class="message message-warning" role="status">
+                {% blocktranslate trimmed with verwijderd=s.readback_gone gewijzigd=s.readback_changed open=s.readback_open %}
+                    Bij het teruglezen stond nog open: {{ verwijderd }} verwijderd, {{ gewijzigd }} gewijzigd en {{ open }} nog te verwerken. Na het ontkoppelen kijkt MadeFlow hier niet meer naar; regel het met je boekhouder in {{ pakket }}.
+                {% endblocktranslate %}
+            </p>
+        {% endif %}
+        <div class="st-flex-gap-8px-wrap">
+            <button type="button"
+                    class="bo-btn bo-btn-primary bo-btn-sm"
+                    @click="disconnect()"
+                    {% if s.busy %}disabled{% elif s.unknown %}:disabled="seenCount() < {{ s.unknown_items|length }}"{% endif %}>
+                {% translate "Ontkoppelen" %}
+            </button>
+            <button type="button"
+                    class="bo-btn bo-btn-secondary bo-btn-sm"
+                    @click="confirming = false">{% translate "Annuleren" %}</button>
+        </div>
+    </div>
+{% endwith %}

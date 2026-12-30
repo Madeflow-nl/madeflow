@@ -1,0 +1,23 @@
+{
+  "private": true,
+  "scripts": {
+    "build": "npm run build:recipe-detail && npm run build:products-form && npm run build:products-list",
+    "build:recipe-detail": "esbuild static/js/sheets/recipe-detail/index.js --bundle --outfile=static/js/sheets/recipe-detail.bundle.js --format=iife --target=safari14",
+    "build:products-form": "esbuild static/js/products-form/index.js --bundle --outfile=static/js/products-form.bundle.js --format=iife --target=safari14",
+    "build:products-list": "esbuild static/js/products-list/index.js --bundle --outfile=static/js/products-list.bundle.js --format=iife --target=safari14",
+    "test:browser": "playwright test",
+    "test:browser:unit": "playwright test --config=playwright.unit.config.js",
+    "test:browser:ui": "playwright test --ui",
+    "test:browser:headed": "playwright test --headed",
+    "test:browser:desktop": "playwright test --project=chromium --project=firefox --project=webkit",
+    "test:browser:mobile": "playwright test --project=mobile-chrome --project=mobile-safari",
+    "test:visual": "playwright test --config=playwright.visual.config.js",
+    "test:visual:update": "playwright test --config=playwright.visual.config.js --update-snapshots",
+    "render": "playwright test --config=playwright.render.config.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.59.1",
+    "dotenv": "^17.4.2",
+    "esbuild": "^0.28.2"
+  }
+}

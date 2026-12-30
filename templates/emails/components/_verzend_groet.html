@@ -1,0 +1,35 @@
+{% load i18n mail_taal %}
+{# Groet onder de verzendmails, met rond fotootje als de bakkerij een eigen foto heeft. #}
+<table role="presentation"
+       cellspacing="0"
+       cellpadding="0"
+       border="0"
+       style="margin: 0 0 20px 0">
+    <tr>
+        {% if groet_foto_url %}
+            <td width="56" style="width: 56px; vertical-align: middle">
+                <img src="{{ groet_foto_url }}"
+                     alt=""
+                     width="44"
+                     height="44"
+                     style="display: block;
+                            width: 44px;
+                            height: 44px;
+                            border: 0;
+                            border-radius: 50%;
+                            object-fit: cover">
+            </td>
+        {% endif %}
+        <td style="vertical-align: middle;
+                   font-family: {{ font_body }};
+                   font-size: 15px;
+                   line-height: 1.4;
+                   color: {{ text }}">
+            {% mailtaal %}
+                {% translate "Liefs uit de bakkerij," %}
+            {% endmailtaal %}
+            <br>
+            <strong>{{ ondertekening }}</strong>
+        </td>
+    </tr>
+</table>

@@ -1,0 +1,209 @@
+{% load i18n order_tags core_tags %}
+<div data-count="{{ action_items|length }}">
+    {% if action_items %}
+        <!-- Desktop table -->
+        <table class="desktop-table">
+            <thead>
+                <tr>
+                    <th class="dt-check">
+                        <input type="checkbox"
+                               class="chk"
+                               @change="toggleSelectAll('section-action', $el.checked)"
+                               :checked="isAllSelected('section-action')"
+                               :indeterminate="isSomeSelected('section-action')"
+                               @click.stop>
+                    </th>
+                    <th class="dt-date{% if action_sort_key == 'pickup' %} is-sorted{% if action_sort_dir == 'asc' %} sort-asc{% endif %}{% endif %}"
+                        @click.stop="setSort('action', 'pickup')"
+                        data-sort="pickup"
+                        data-section="action">
+                        {% translate "Datum" %} <span class="sort-tri"></span>
+                    </th>
+                    <th {% if action_sort_key == 'customer' %} class="is-sorted{% if action_sort_dir == 'asc' %} sort-asc{% endif %}
+                        "
+                        {% endif %}
+                        @click.stop="setSort('action', 'customer')"
+                        data-sort="customer"
+                        data-section="action">
+                        {% translate "Klant" %} <span class="sort-tri"></span>
+                    </th>
+                    <th class="dt-type hide-mobile">{% translate "Type" %}</th>
+                    <th class="dt-opm">{% translate "Opm" %}</th>
+                    <th class="dt-status{% if action_sort_key == 'type' %} is-sorted{% if action_sort_dir == 'asc' %} sort-asc{% endif %}{% endif %}"
+                        @click.stop="setSort('action', 'type')"
+                        data-sort="type"
+                        data-section="action">
+                        {% translate "Type" %} <span class="sort-tri"></span>
+                    </th>
+                    <th class="dt-amount{% if action_sort_key == 'amount' %} is-sorted{% if action_sort_dir == 'asc' %} sort-asc{% endif %}{% endif %}"
+                        @click.stop="setSort('action', 'amount')"
+                        data-sort="amount"
+                        data-section="action">
+                        {% translate "Bedrag" %} <span class="sort-tri"></span>
+                    </th>
+                    <th class="dt-actions"></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in action_items %}
+                    <tr class="{% if item.order.has_remark %}has-remark{% endif %}"
+                        data-order-id="{{ item.order.pk }}"
+                        data-badge="{{ item.badge_text }}"
+                        @click="openQuickView({{ item.order.pk }}, 'section-action')">
+                        <td class="dt-check" @click.stop>
+                            <input type="checkbox"
+                                   class="chk"
+                                   :checked="isOrderSelected('section-action', {{ item.order.pk }})"
+                                   @change.stop="toggleOrderSelection('section-action', {{ item.order.pk }})"
+                                   @click.stop>
+                        </td>
+                        <td class="dt-date">
+                            {{ item.order.fulfilment_date|date:"D d M"|default:"-" }}
+                            <span class="order-number-inline">#{{ item.order.order_number|default:item.order.pk }}</span>
+                        </td>
+                        <td class="dt-customer">{{ item.order.customer_label }}</td>
+                        <td class="dt-type hide-mobile">
+                            {% if item.order.fulfilment_type == 'delivery' %}
+                                {% translate "Bezorgen" %}
+                            {% elif item.order.fulfilment_type == 'counter' %}
+                                {% translate "Winkel" %}
+                            {% elif item.order.is_digital %}
+                                {% translate "Download" %}
+                            {% else %}
+                                {% translate "Afhalen" %}
+                            {% endif %}
+                        </td>
+                        <td class="dt-opm">
+                            {% if item.order.has_remark %}
+                                <span class="opm-tag">{% translate "Opm" %}</span>
+                            {% endif %}
+                        </td>
+                        <td class="dt-status">
+                            {% if item.badge_class == "error" %}
+                                <span class="badge--danger">{{ item.badge_text|dashboard_badge }}</span>
+                            {% else %}
+                                <span class="badge--{{ item.badge_class }}">{{ item.badge_text|dashboard_badge }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="dt-amount">{{ item.order.total_incl_vat|bedrag }}</td>
+                        <td class="dt-actions" @click.stop>
+                            <button type="button"
+                                    class="kebab-btn dt-kebab"
+                                    @click.stop="toggleKebab({{ item.order.pk }})"
+                                    aria-label="{% translate "Acties" %}">
+                                <svg viewBox="0 0 16 16" width="16" height="16">
+                                    <circle cx="8" cy="3" r="1.5" fill="currentColor" /><circle cx="8" cy="8" r="1.5" fill="currentColor" /><circle cx="8" cy="13" r="1.5" fill="currentColor" />
+                                </svg>
+                            </button>
+                            <div class="action-menu"
+                                 :class="{ 'is-open': activeKebab === {{ item.order.pk }} }">
+                                {% if item.badge_text == "Inplannen" %}
+                                    <button type="button"
+                                            class="action-menu-primary"
+                                            @click.stop="planDatum({{ item.order.pk }})">
+                                        {% translate "Datum kiezen" %}
+                                    </button>
+                                {% elif item.badge_text == "Betaling open" %}
+                                    <button type="button"
+                                            class="action-menu-primary"
+                                            @click.stop="stuurBetaallink({{ item.order.pk }})">
+                                        {% translate "Betaallink sturen" %}
+                                    </button>
+                                {% elif item.badge_text == "Factuur open" %}
+                                    <button type="button"
+                                            class="action-menu-primary"
+                                            @click.stop="markeerBetaald({{ item.order.pk }})">
+                                        {% translate "Markeer als betaald" %}
+                                    </button>
+                                {% endif %}
+                                <a class="action-menu-item"
+                                   href="{% url 'orders:detail' item.order.pk %}"
+                                   @click.stop>{% translate "Detail openen" %}</a>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <!-- Mobile rows -->
+        <div class="mobile-rows">
+            {% for item in action_items %}
+                <div class="row{% if item.order.has_remark %} has-remark{% endif %}"
+                     data-order-id="{{ item.order.pk }}"
+                     data-badge="{{ item.badge_text }}"
+                     @click="openQuickView({{ item.order.pk }}, 'section-action')">
+                    <span class="r-check" @click.stop>
+                        <input type="checkbox"
+                               class="chk"
+                               :checked="isOrderSelected('section-action', {{ item.order.pk }})"
+                               @change.stop="toggleOrderSelection('section-action', {{ item.order.pk }})"
+                               @click.stop>
+                    </span>
+                    <span class="r-date">
+                        <span class="day-name">{{ item.order.fulfilment_date|date:"D"|default:"" }}</span>{{ item.order.fulfilment_date|date:"d M"|default:"-" }}
+                        <span class="order-number-inline">#{{ item.order.order_number|default:item.order.pk }}</span>
+                    </span>
+                    <span class="r-body">
+                        <span class="r-name">{{ item.order.customer_label }}</span>
+                        {% if item.order.has_remark %}
+                            <span class="opm-tag">{% translate "Opm" %}</span>
+                        {% endif %}
+                        {% if item.badge_class == "error" %}
+                            <span class="badge--danger">{{ item.badge_text|dashboard_badge }}</span>
+                        {% else %}
+                            <span class="badge--{{ item.badge_class }}">{{ item.badge_text|dashboard_badge }}</span>
+                        {% endif %}
+                    </span>
+                    <span class="r-amount">{{ item.order.total_incl_vat|bedrag }}</span>
+                    <span class="r-kebab" @click.stop>
+                        <button type="button"
+                                class="kebab-btn"
+                                @click.stop="openActionSheetAction({{ item.order.pk }}, '{{ item.badge_text }}')"
+                                aria-label="{% translate "Acties" %}">
+                            <svg viewBox="0 0 16 16" width="16" height="16">
+                                <circle cx="8" cy="3" r="1.5" fill="currentColor" /><circle cx="8" cy="8" r="1.5" fill="currentColor" /><circle cx="8" cy="13" r="1.5" fill="currentColor" />
+                            </svg>
+                        </button>
+                    </span>
+                </div>
+            {% endfor %}
+        </div>
+        <!-- Action sheet (mobile bottom drawer) -->
+        <div class="action-sheet__backdrop"
+             :class="{ 'is-open': actionSheetActionOrder !== null }"
+             @click="closeActionSheetAction()"></div>
+        <div class="action-sheet"
+             :class="{ 'is-open': actionSheetActionOrder !== null }">
+            <div class="action-sheet__handle"></div>
+            <template x-if="actionSheetActionBadge === 'Inplannen'">
+                <button class="action-sheet__item action-sheet__item--primary"
+                        @click="planDatum(actionSheetActionOrder); closeActionSheetAction()">
+                    {% translate "Datum kiezen" %}
+                </button>
+            </template>
+            <template x-if="actionSheetActionBadge === 'Betaling open'">
+                <button class="action-sheet__item action-sheet__item--primary"
+                        @click="stuurBetaallink(actionSheetActionOrder); closeActionSheetAction()">
+                    {% translate "Betaallink sturen" %}
+                </button>
+            </template>
+            <template x-if="actionSheetActionBadge === 'Factuur open'">
+                <button class="action-sheet__item action-sheet__item--primary"
+                        @click="markeerBetaald(actionSheetActionOrder); closeActionSheetAction()">
+                    {% translate "Markeer als betaald" %}
+                </button>
+            </template>
+            <a class="action-sheet__item"
+               :href="actionSheetActionOrder ? '/orders/' + actionSheetActionOrder + '/' : '#'"
+               @click="closeActionSheetAction()">{% translate "Detail openen" %}</a>
+            <button class="action-sheet__cancel" @click="closeActionSheetAction()">{% translate "Annuleren" %}</button>
+        </div>
+    {% else %}
+        <!-- Lege state -->
+        <div class="empty-state">
+            <div class="empty-state-icon">&#10003;</div>
+            <div class="empty-state-title">{% translate "Alles bijgewerkt" %}</div>
+            <div class="empty-state-desc">{% translate "Er zijn geen orders die actie nodig hebben." %}</div>
+        </div>
+    {% endif %}
+</div>

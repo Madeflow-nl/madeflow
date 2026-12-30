@@ -1,0 +1,519 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title_prefix %}Productiematrix |{% endblock %}
+{% block content %}
+    <link rel="stylesheet" href="{% static 'css/backoffice/orders-list.css' %}">
+    <link rel="stylesheet" href="{% static 'css/backoffice/production.css' %}">
+    <div x-data="productionMatrix" class="production-matrix-page">
+        {# --- Header --- #}
+        <div class="page-header">
+            <h1 class="page-title">Productiematrix</h1>
+            <div class="page-actions no-print"
+                 style="display:flex;
+                        gap:6px;
+                        align-items:center">
+                <button type="button"
+                        class="bo-btn bo-btn-secondary bo-btn-sm"
+                        @click="openCopyModal()">Kopieer van…</button>
+                <button type="button"
+                        class="bo-btn bo-btn-primary bo-btn-sm"
+                        @click="openAddProduct()">+ Product</button>
+                <a href="{% url 'production:productielijst_pdf' %}?period={{ period }}{% if period == 'custom' %}&start_date={{ date_from|date:'Y-m-d' }}&end_date={{ date_to|date:'Y-m-d' }}{% endif %}"
+                   class="bo-btn bo-btn-ghost bo-btn-sm"
+                   target="_blank"
+                   title="Productielijst PDF">Productielijst</a>
+                <a href="{% url 'production:bestellingenoverzicht_pdf' %}?period={{ period }}{% if period == 'custom' %}&start_date={{ date_from|date:'Y-m-d' }}&end_date={{ date_to|date:'Y-m-d' }}{% endif %}"
+                   class="bo-btn bo-btn-ghost bo-btn-sm"
+                   target="_blank"
+                   title="Bestellingenoverzicht PDF">Bestellingen</a>
+            </div>
+        </div>
+        {# --- Date filter --- #}
+        <div class="filter-bar no-print">
+            <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px">
+                <div class="date-filter-strip">
+                    <a href="?period=today"
+                       class="date-filter-btn {% if period == 'today' %}is-active{% endif %}">Vandaag</a>
+                    <a href="?period=tomorrow"
+                       class="date-filter-btn {% if period == 'tomorrow' %}is-active{% endif %}">Morgen</a>
+                    <a href="?period=week"
+                       class="date-filter-btn {% if period == 'week' %}is-active{% endif %}">Deze week</a>
+                    <button type="button"
+                            class="date-filter-btn {% if period == 'custom' %}is-active{% endif %}"
+                            @click="toggleCustom()">Aangepast</button>
+                </div>
+                <div class="date-filter-range" :class="{ 'is-open': showCustom }">
+                    <input type="date" x-model="customStart">
+                    <span>t/m</span>
+                    <input type="date" x-model="customEnd">
+                    <button type="button"
+                            class="bo-btn bo-btn-primary bo-btn-sm"
+                            @click="applyCustom()">Toepassen</button>
+                </div>
+            </div>
+            <p class="period-info">
+                {{ date_from|date:"d-m-Y" }} t/m {{ date_to|date:"d-m-Y" }}
+                ({{ production_ctx.days|length }} dag{{ production_ctx.days|length|pluralize:"en" }})
+            </p>
+        </div>
+        {% if has_data %}
+            {# ====== Mobile layout (<768px) ====== #}
+            <div class="mobile-matrix" x-cloak>
+                {# --- Totals bar --- #}
+                <div class="mobile-totals-bar">
+                    <template x-for="(day, idx) in days" :key="idx">
+                        <div class="mobile-totals-day"
+                             :class="{ 'active': mobileDayIdx === idx }"
+                             @click="setMobileDay(idx)">
+                            <div class="mtd-label" x-text="getShortDayName(idx)"></div>
+                            <div class="mtd-total" x-text="getGrandDaySub(idx)"></div>
+                            <div class="mtd-detail">
+                                <span x-text="getGrandDayOrder(idx)"></span> best.
+                            </div>
+                            <div class="mtd-detail">
+                                <span x-text="getGrandDayStock(idx)"></span> voorr.
+                            </div>
+                        </div>
+                    </template>
+                </div>
+                {# --- Day navigation --- #}
+                <div class="mobile-day-nav">
+                    <button type="button"
+                            class="mobile-day-nav-btn"
+                            :disabled="mobileDayIdx === 0"
+                            @click="prevDay()">&#8249;</button>
+                    <span class="mobile-day-nav-label" x-text="getLongDayLabel(mobileDayIdx)"></span>
+                    <button type="button"
+                            class="mobile-day-nav-btn"
+                            :disabled="mobileDayIdx === days.length - 1"
+                            @click="nextDay()">&#8250;</button>
+                </div>
+                {# --- Single-day table --- #}
+                <table class="mobile-day-table">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th>Best.</th>
+                            <th>Voorr.</th>
+                            <th>Totaal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cat in production_ctx.categories %}
+                            {# Category header with subtotals #}
+                            <tr class="mobile-cat-header" @click="toggle('{{ cat.name|escapejs }}')">
+                                <td>
+                                    <span class="matrix-cat-toggle"
+                                          :class="{ 'collapsed': !isOpen('{{ cat.name|escapejs }}') }">&#9660;</span>
+                                    {{ cat.name }}
+                                    <span style="font-weight: 400;
+                                                 color: var(--color-text-light);
+                                                 font-size: 0.75rem">({{ cat.products|length }})</span>
+                                </td>
+                                <td x-text="getCatDayOrder('{{ cat.name|escapejs }}', mobileDayIdx)"></td>
+                                <td x-text="getCatDayStock('{{ cat.name|escapejs }}', mobileDayIdx)"></td>
+                                <td x-text="getCatDaySub('{{ cat.name|escapejs }}', mobileDayIdx)"></td>
+                            </tr>
+                            {# Product rows #}
+                            {% for product in cat.products %}
+                                <tr x-show="isOpen('{{ cat.name|escapejs }}')"
+                                    x-cloak
+                                    :class="{ 'row-excluded': isExcluded({{ product.product_id }}) }">
+                                    <td>
+                                        <input type="checkbox"
+                                               class="mobile-exclude-cb no-print"
+                                               :checked="isExcluded({{ product.product_id }})"
+                                               @change="toggleExclude({{ product.product_id }})">
+                                        <span title="{{ product.product_name }}">{{ product.product_name }}</span>
+                                        {% if product.has_recipe %}
+                                            <span class="recipe-dot"
+                                                  :class="{ 'recipe-dot-active': isRecipeOpen({{ product.product_id }}) }"
+                                                  @click.stop="toggleRecipe({{ product.product_id }})"
+                                                  title="Klik voor ingredienten"
+                                                  style="margin-left: 4px"></span>
+                                        {% endif %}
+                                        {% if product.warning_message %}
+                                            <span class="recipe-warning-badge" title="{{ product.warning_message }}">!</span>
+                                        {% endif %}
+                                    </td>
+                                    <td x-text="orderData[{{ product.product_id }}][mobileDayIdx]"
+                                        :class="{ 'val-zero': orderData[{{ product.product_id }}][mobileDayIdx] === 0 }">
+                                    </td>
+                                    <td>
+                                        <input type="number"
+                                               min="0"
+                                               step="1"
+                                               class="mobile-stock-input"
+                                               x-model.number="stockData[{{ product.product_id }}][mobileDayIdx]"
+                                               @input="debounceSave({{ product.product_id }}, mobileDayIdx)"
+                                               :class="{ 'input-error': hasError({{ product.product_id }}, mobileDayIdx) }">
+                                    </td>
+                                    <td x-text="getRowSub({{ product.product_id }}, mobileDayIdx)"
+                                        :class="{ 'val-zero': getRowSub({{ product.product_id }}, mobileDayIdx) === 0 }">
+                                    </td>
+                                </tr>
+                                {% if product.recipe_data %}
+                                    <tr class="recipe-detail-row"
+                                        x-show="isRecipeOpen({{ product.product_id }}) && isOpen('{{ cat.name|escapejs }}')"
+                                        x-cloak>
+                                        <td colspan="4" style="padding: 0; border-top: none;">
+                                            <div class="recipe-detail-content">
+                                                <div class="recipe-detail-title">{{ product.recipe_data.recipe_name }} ({{ product.recipe_data.quantity }}x)</div>
+                                                {% for ing in product.recipe_data.ingredients %}
+                                                    <div class="recipe-detail-ingredient">
+                                                        <span class="recipe-ing-name">{{ ing.name }}</span>
+                                                        <span class="recipe-ing-amount"
+                                                              x-text="formatWeight({{ ing.amount_grams }})"></span>
+                                                    </div>
+                                                {% endfor %}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endif %}
+                            {% endfor %}
+                            {# Category subtotal #}
+                            <tr class="mobile-cat-subtotal"
+                                x-show="isOpen('{{ cat.name|escapejs }}')"
+                                x-cloak>
+                                <td style="background: var(--color-background-light);">Subtotaal</td>
+                                <td x-text="getCatDayOrder('{{ cat.name|escapejs }}', mobileDayIdx)"></td>
+                                <td x-text="getCatDayStock('{{ cat.name|escapejs }}', mobileDayIdx)"></td>
+                                <td x-text="getCatDaySub('{{ cat.name|escapejs }}', mobileDayIdx)"></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td>
+                                <strong>Totaal</strong>
+                            </td>
+                            <td x-text="getGrandDayOrder(mobileDayIdx)"></td>
+                            <td x-text="getGrandDayStock(mobileDayIdx)"></td>
+                            <td x-text="getGrandDaySub(mobileDayIdx)"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+            <div class="table-card">
+                <div class="matrix-table-wrap">
+                    <table class="matrix-table">
+                        <thead>
+                            {# Row 1: Day group headers #}
+                            <tr>
+                                <th class="col-product" rowspan="2">Product</th>
+                                {% for day in production_ctx.days %}<th colspan="3">{{ day|date:"D d/m" }}</th>{% endfor %}
+                                <th colspan="3">Totaal</th>
+                                <th class="col-recipe" rowspan="2"></th>
+                            </tr>
+                            {# Row 2: Sub-column headers #}
+                            <tr>
+                                {% for day in production_ctx.days %}
+                                    <th class="col-sub-header">Best</th>
+                                    <th class="col-sub-header">Vrrd</th>
+                                    <th class="col-sub-header">Sub</th>
+                                {% endfor %}
+                                <th class="col-sub-header">Best</th>
+                                <th class="col-sub-header">Vrrd</th>
+                                <th class="col-sub-header col-total">Tot</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for cat in production_ctx.categories %}
+                                {# Category header #}
+                                <tr class="matrix-cat-header" @click="toggle('{{ cat.name|escapejs }}')">
+                                    <td colspan="{{ col_count }}">
+                                        <span class="matrix-cat-toggle"
+                                              :class="{ 'collapsed': !isOpen('{{ cat.name|escapejs }}') }">&#9660;</span>
+                                        {{ cat.name }}
+                                        <span style="font-weight: 400;
+                                                     color: var(--color-text-light);
+                                                     font-size: 0.8rem">({{ cat.products|length }})</span>
+                                    </td>
+                                </tr>
+                                {# Product rows #}
+                                {% for product in cat.products %}
+                                    <tr x-show="isOpen('{{ cat.name|escapejs }}')"
+                                        x-cloak
+                                        :class="{ 'row-excluded': isExcluded({{ product.product_id }}) }">
+                                        <td class="col-product" title="{{ product.product_name }}">
+                                            <input type="checkbox"
+                                                   class="exclude-cb no-print"
+                                                   :checked="isExcluded({{ product.product_id }})"
+                                                   @change="toggleExclude({{ product.product_id }})">
+                                            <span>{{ product.product_name }}</span>
+                                            {% if product.warning_message %}
+                                                <span class="recipe-warning-badge" title="{{ product.warning_message }}">!</span>
+                                            {% endif %}
+                                        </td>
+                                        {% for dq in product.per_day_list %}
+                                            <td class="col-sub"
+                                                x-text="orderData[{{ product.product_id }}][{{ forloop.counter0 }}]"
+                                                :class="{ 'val-zero': orderData[{{ product.product_id }}][{{ forloop.counter0 }}] === 0 }">
+                                            </td>
+                                            <td class="col-sub">
+                                                <input type="number"
+                                                       min="0"
+                                                       step="1"
+                                                       class="stock-input"
+                                                       x-model.number="stockData[{{ product.product_id }}][{{ forloop.counter0 }}]"
+                                                       @input="debounceSave({{ product.product_id }}, {{ forloop.counter0 }})"
+                                                       :class="{ 'input-error': hasError({{ product.product_id }}, {{ forloop.counter0 }}) }">
+                                                <span class="print-stock-val"
+                                                      x-text="stockData[{{ product.product_id }}][{{ forloop.counter0 }}]"></span>
+                                            </td>
+                                            <td x-text="getRowSub({{ product.product_id }}, {{ forloop.counter0 }})"
+                                                :class="{ 'val-zero': getRowSub({{ product.product_id }}, {{ forloop.counter0 }}) === 0 }">
+                                            </td>
+                                        {% endfor %}
+                                        <td class="col-sub"
+                                            x-text="getProductGrandOrder({{ product.product_id }})"
+                                            :class="{ 'val-zero': getProductGrandOrder({{ product.product_id }}) === 0 }">
+                                        </td>
+                                        <td class="col-sub"
+                                            x-text="getProductGrandStock({{ product.product_id }})"
+                                            :class="{ 'val-zero': getProductGrandStock({{ product.product_id }}) === 0 }">
+                                        </td>
+                                        <td class="col-total"
+                                            x-text="getProductGrandTotal({{ product.product_id }})"></td>
+                                        <td class="col-recipe">
+                                            {% if product.has_recipe %}
+                                                <span class="recipe-dot"
+                                                      :class="{ 'recipe-dot-active': isRecipeOpen({{ product.product_id }}) }"
+                                                      @click.stop="toggleRecipe({{ product.product_id }})"
+                                                      title="Klik voor ingredienten"></span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% if product.recipe_data %}
+                                        <tr class="recipe-detail-row"
+                                            x-show="isRecipeOpen({{ product.product_id }})"
+                                            x-cloak>
+                                            <td colspan="{{ col_count }}" style="padding: 0; border-top: none;">
+                                                <div class="recipe-detail-content">
+                                                    <div class="recipe-detail-title">{{ product.recipe_data.recipe_name }} ({{ product.recipe_data.quantity }}x)</div>
+                                                    {% for ing in product.recipe_data.ingredients %}
+                                                        <div class="recipe-detail-ingredient">
+                                                            <span class="recipe-ing-name">{{ ing.name }}</span>
+                                                            <span class="recipe-ing-amount"
+                                                                  x-text="formatWeight({{ ing.amount_grams }})"></span>
+                                                        </div>
+                                                    {% endfor %}
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    {% endif %}
+                                {% endfor %}
+                                {# Category subtotal #}
+                                <tr class="matrix-cat-subtotal"
+                                    x-show="isOpen('{{ cat.name|escapejs }}')"
+                                    x-cloak>
+                                    <td class="col-product" style="background: var(--color-background-light)">Subtotaal {{ cat.name }}</td>
+                                    {% for dt in cat.day_totals_list %}
+                                        <td class="col-sub"
+                                            x-text="getCatDayOrder('{{ cat.name|escapejs }}', {{ forloop.counter0 }})">
+                                        </td>
+                                        <td class="col-sub"
+                                            x-text="getCatDayStock('{{ cat.name|escapejs }}', {{ forloop.counter0 }})">
+                                        </td>
+                                        <td x-text="getCatDaySub('{{ cat.name|escapejs }}', {{ forloop.counter0 }})"></td>
+                                    {% endfor %}
+                                    <td class="col-sub" x-text="getCatGrandOrder('{{ cat.name|escapejs }}')"></td>
+                                    <td class="col-sub" x-text="getCatGrandStock('{{ cat.name|escapejs }}')"></td>
+                                    <td class="col-total"
+                                        x-text="getCatGrandTotal('{{ cat.name|escapejs }}')"></td>
+                                    <td class="col-recipe"></td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td class="col-product" style="background: var(--color-background-dark);">
+                                    <strong>Totaal</strong>
+                                </td>
+                                {% for dt in production_ctx.day_totals_list %}
+                                    <td class="col-sub" x-text="getGrandDayOrder({{ forloop.counter0 }})"></td>
+                                    <td class="col-sub" x-text="getGrandDayStock({{ forloop.counter0 }})"></td>
+                                    <td x-text="getGrandDaySub({{ forloop.counter0 }})"></td>
+                                {% endfor %}
+                                <td class="col-sub" x-text="getGrandOrder()"></td>
+                                <td class="col-sub" x-text="getGrandStock()"></td>
+                                <td class="col-total" x-text="getGrandTotal()"></td>
+                                <td class="col-recipe"></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+            {# /.table-card #}
+            {# ====== Ingredient totals ====== #}
+            {% if production_ctx.recipe_data and ingredient_totals_display %}
+                <div class="ingredient-totals-section no-print">
+                    <button type="button"
+                            class="ingredient-totals-toggle"
+                            @click="showIngredientTotals = !showIngredientTotals">
+                        <span class="matrix-cat-toggle"
+                              :class="{ 'collapsed': !showIngredientTotals }">&#9660;</span>
+                        Ingrediententotalen
+                        <span class="ingredient-totals-count">({{ production_ctx.recipe_data.ingredient_totals|length }})</span>
+                    </button>
+                    <div x-show="showIngredientTotals" x-cloak class="ingredient-totals-body">
+                        {% for label, ingredients in ingredient_totals_display %}
+                            <div class="ingredient-totals-category">
+                                <div class="ingredient-totals-cat-header">{{ label }}</div>
+                                {% for ing_name, ing_grams in ingredients %}
+                                    <div class="recipe-detail-ingredient">
+                                        <span class="recipe-ing-name">{{ ing_name }}</span>
+                                        <span class="recipe-ing-amount" x-text="formatWeight({{ ing_grams }})"></span>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+        {% else %}
+            <div class="empty-state">
+                <div class="empty-state-title">Geen productiegegevens</div>
+                <div class="empty-state-desc">Er zijn geen bestellingen of winkelvoorraad voor de geselecteerde periode.</div>
+            </div>
+        {% endif %}
+        {# ====== Copy stock modal ====== #}
+        <div class="matrix-modal-overlay"
+             :class="{ 'is-visible': showCopyModal }"
+             @click.self="closeCopyModal()"
+             @keydown.escape.window="if (showCopyModal) closeCopyModal()"
+             x-cloak>
+            <div class="matrix-modal" style="position: relative;">
+                <button type="button" class="matrix-modal-close" @click="closeCopyModal()">&times;</button>
+                <h3 class="matrix-modal-title">Kopieer voorraad van...</h3>
+                {# Step 1: select source date #}
+                <template x-if="copyStep === 'select'">
+                    <div>
+                        <template x-if="copyLoading">
+                            <p style="color: var(--color-text-light); font-size: 0.85rem;">Laden...</p>
+                        </template>
+                        <template x-if="!copyLoading && copyDates.length === 0">
+                            <p style="color: var(--color-text-light); font-size: 0.85rem;">Geen recente productiedagen gevonden.</p>
+                        </template>
+                        <ul class="copy-date-list" x-show="!copyLoading && copyDates.length > 0">
+                            <template x-for="(d, i) in copyDates" :key="d.date">
+                                <li class="copy-date-item"
+                                    :class="{ 'selected': copySourceDate === d.date }"
+                                    @click="copySourceDate = d.date">
+                                    <span x-text="formatCopyDate(d.date)"></span>
+                                    <span class="copy-date-count" x-text="d.count + ' producten'"></span>
+                                </li>
+                            </template>
+                        </ul>
+                        <template x-if="numDays > 1">
+                            <div>
+                                <p style="font-size: 0.8rem;
+                                          color: var(--color-text-light);
+                                          margin: 0 0 8px">Kopieer naar:</p>
+                                <div class="copy-target-selector">
+                                    <template x-for="(day, idx) in days" :key="idx">
+                                        <button type="button"
+                                                class="copy-target-day"
+                                                :class="{ 'selected': copyTargetDayIdx === idx }"
+                                                @click="copyTargetDayIdx = idx"
+                                                x-text="getShortDayName(idx)"></button>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+                        <button type="button"
+                                class="bo-btn bo-btn-primary bo-btn-sm"
+                                :disabled="!copySourceDate"
+                                @click="doCopyDryRun()">Bekijk preview</button>
+                    </div>
+                </template>
+                {# Step 2: preview #}
+                <template x-if="copyStep === 'preview'">
+                    <div>
+                        <div class="copy-preview">
+                            <div>
+                                <strong x-text="copyPreview.copied"></strong> producten kopiëren
+                            </div>
+                            <div>
+                                <strong x-text="copyPreview.overwritten"></strong> bestaande overschrijven
+                            </div>
+                            <div x-show="copyPreview.skipped_archived > 0">
+                                <strong x-text="copyPreview.skipped_archived"></strong> gearchiveerd, overgeslagen
+                            </div>
+                        </div>
+                        <div style="display: flex; gap: 8px;">
+                            <button type="button"
+                                    class="bo-btn bo-btn-secondary bo-btn-sm"
+                                    @click="copyStep = 'select'">Terug</button>
+                            <button type="button"
+                                    class="bo-btn bo-btn-primary bo-btn-sm"
+                                    :disabled="copyLoading"
+                                    @click="executeCopy()">
+                                <span x-text="copyLoading ? 'Bezig...' : 'Kopiëren'"></span>
+                            </button>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </div>
+        {# ====== Product search modal ====== #}
+        <div class="matrix-modal-overlay"
+             :class="{ 'is-visible': showAddProduct }"
+             @click.self="closeAddProduct()"
+             @keydown.escape.window="if (showAddProduct) closeAddProduct()"
+             x-cloak>
+            <div class="matrix-modal" style="position: relative;">
+                <button type="button" class="matrix-modal-close" @click="closeAddProduct()">&times;</button>
+                <h3 class="matrix-modal-title">Product toevoegen</h3>
+                <input type="text"
+                       class="product-search-input"
+                       placeholder="Zoek op productnaam..."
+                       x-model="productSearch"
+                       x-ref="productSearchInput">
+                <ul class="product-search-list" x-show="filteredProducts().length > 0">
+                    <template x-for="p in filteredProducts()" :key="p[0]">
+                        <li class="product-search-item"
+                            @click="addProduct(p[0], p[1])"
+                            x-text="p[1]"></li>
+                    </template>
+                </ul>
+                <div class="product-search-empty"
+                     x-show="productSearch.length > 0 && filteredProducts().length === 0">Geen producten gevonden</div>
+                <div class="product-search-empty"
+                     x-show="productSearch.length === 0 && availableProducts.length === 0">
+                    Alle producten staan al in de matrix
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+{% block extra_js %}
+    <script>
+    window.__matrixData = {
+        saveUrl: '{% url "production:save_stock" %}',
+        copyUrl: '{% url "production:copy_stock" %}',
+        recentDatesUrl: '{% url "production:recent_stock_dates" %}',
+        csrfToken: '{{ csrf_token }}',
+        period: '{{ period }}',
+        dateFrom: '{{ date_from|date:"Y-m-d" }}',
+        dateTo: '{{ date_to|date:"Y-m-d" }}',
+        days: [{% for day in production_ctx.days %}'{{ day|date:"Y-m-d" }}'{% if not forloop.last %}, {% endif %}{% endfor %}],
+        categories: [{% for cat in production_ctx.categories %}'{{ cat.name|escapejs }}'{% if not forloop.last %}, {% endif %}{% endfor %}],
+        stockData: {
+            {% for cat in production_ctx.categories %}{% for product in cat.products %}{{ product.product_id }}: [{% for dq in product.per_day_list %}{{ dq.stock_qty }}{% if not forloop.last %}, {% endif %}{% endfor %}],
+            {% endfor %}{% endfor %}
+        },
+        orderData: {
+            {% for cat in production_ctx.categories %}{% for product in cat.products %}{{ product.product_id }}: [{% for dq in product.per_day_list %}{{ dq.order_qty }}{% if not forloop.last %}, {% endif %}{% endfor %}],
+            {% endfor %}{% endfor %}
+        },
+        allProductIds: [{% for cat in production_ctx.categories %}{% for product in cat.products %}{{ product.product_id }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if not forloop.last %}, {% endif %}{% endfor %}],
+        catProducts: {
+            {% for cat in production_ctx.categories %}'{{ cat.name|escapejs }}': [{% for p in cat.products %}{{ p.product_id }}{% if not forloop.last %}, {% endif %}{% endfor %}]{% if not forloop.last %}, {% endif %}
+            {% endfor %}
+        },
+        availableProducts: [{% for p in all_active_products %}[{{ p.0 }}, '{{ p.1|escapejs }}']{% if not forloop.last %}, {% endif %}{% endfor %}]
+    };
+    </script>
+    <script src="{% static 'js/production-matrix.js' %}"></script>
+{% endblock %}

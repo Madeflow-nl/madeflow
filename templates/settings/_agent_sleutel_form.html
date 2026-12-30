@@ -1,0 +1,114 @@
+{# Formulier "Nieuwe sleutel" van de kaart Agent-toegang; vraagt een verse 2FA-code (besluit 4a). #}
+{# Inkoopsleutel staat alleen (ADR-0019 Regel 8): inkoop zet andere rechten uit en de looptijd op 30 dagen. Websitesleutel (boekingsdag.dichtzetten) staat ook alleen. #}
+{% load i18n %}
+<form method="post" class="agt-form" x-show="nieuw" x-cloak>
+    {% csrf_token %}
+    <input type="hidden" name="agent_nieuw" value="1">
+    <input type="hidden" name="dagen" :value="dagen">
+    <div class="agt-form__title">{% translate "Nieuwe sleutel" %}</div>
+    <div class="form-group">
+        <label class="form-label" for="agtLabel">{% translate "Naam van de sleutel" %}</label>
+        <input id="agtLabel"
+               name="label"
+               class="form-input"
+               maxlength="40"
+               autocomplete="off"
+               required
+               placeholder="{% translate "Bijvoorbeeld: Claude op laptop" %}">
+        <span class="form-hint">{% translate "Zo herken je later welke AI-assistent welke sleutel heeft." %}</span>
+    </div>
+    <fieldset>
+        <legend class="form-label">{% translate "Wat mag deze sleutel?" %}</legend>
+        {% for scope, titel, uitleg in agent_rechten %}
+            <label class="agt-right"
+                   {% if scope == "bestellingen.lezen" or scope == "beheer" %}:class="{ 'is-disabled': apart() }"{% elif scope == "bestellingen.regels" %}:class="{ 'is-disabled': !lezen || apart() }"{% elif scope == "capaciteit.overrulen" %}:class="{ 'is-disabled': !regels || apart() }"{% elif scope == "inkoop.lezen" or scope == "inkoop.schrijven" %}:class="{ 'is-disabled': website }"{% endif %}>
+                <input type="checkbox"
+                       class="form-checkbox"
+                       name="scopes"
+                       value="{{ scope }}"
+                       {% if scope == "bestellingen.lezen" %}x-model="lezen" :disabled="apart()" @change="if (!lezen) { regels = false; overrulen = false }"{% elif scope == "bestellingen.regels" %}x-model="regels" :disabled="!lezen || apart()" @change="if (!regels) overrulen = false"{% elif scope == "capaciteit.overrulen" %}x-model="overrulen" :disabled="!regels || apart()"{% elif scope == "beheer" %}x-model="beheer" :disabled="apart()"{% elif scope == "inkoop.lezen" %}x-model="inkoopLezen" :disabled="website" @change="if (!inkoopLezen) inkoopSchrijven = false; kiesInkoop()"{% elif scope == "inkoop.schrijven" %}x-model="inkoopSchrijven" :disabled="website" @change="if (inkoopSchrijven) inkoopLezen = true; kiesInkoop()"{% elif scope == "boekingsdag.dichtzetten" %}x-model="website" @change="kiesWebsite()"{% endif %}>
+                <span>
+                    <span class="agt-right__title">{{ titel }}</span>
+                    <span class="agt-right__text">{{ uitleg }}</span>
+                    {% if forloop.counter == 3 %}
+                        <span class="agt-owner">{% translate "Alleen de eigenaar mag dit recht geven." %}</span>
+                    {% endif %}
+                </span>
+            </label>
+        {% endfor %}
+    </fieldset>
+    <div class="form-group" x-show="website" x-cloak>
+        <label class="form-label" for="agtBoekingsproduct">Welke boeking mag de website dichtzetten?</label>
+        <select id="agtBoekingsproduct"
+                name="boekingsproduct"
+                class="form-input"
+                :required="website"
+                :disabled="!website">
+            <option value="">Kies een boeking</option>
+            {% for pk, naam in agent_boekingsproducten %}<option value="{{ pk }}">{{ naam }}</option>{% endfor %}
+        </select>
+        <span class="form-hint">Alleen dit product, hooguit 3 dagen per dag, en je krijgt bij elke dag een mail.</span>
+    </div>
+    <div class="form-group">
+        <span class="form-label" id="agtDagenLabel">{% translate "Hoe lang blijft hij geldig?" %}</span>
+        <div class="connected-btn-group agt-expiry"
+             role="radiogroup"
+             aria-labelledby="agtDagenLabel">
+            <button type="button"
+                    role="radio"
+                    class="connected-btn-group__btn"
+                    :class="{ 'is-active': dagen === 30 }"
+                    :aria-checked="dagen === 30"
+                    @click="dagen = 30">
+                {% blocktranslate trimmed count dagen=30 %}
+                    {{ dagen }} dagen
+                {% plural %}
+                    {{ dagen }} dagen
+                {% endblocktranslate %}
+            </button>
+            <button type="button"
+                    role="radio"
+                    class="connected-btn-group__btn"
+                    :class="{ 'is-active': dagen === 60 }"
+                    :aria-checked="dagen === 60"
+                    :disabled="inkoop()"
+                    @click="dagen = 60">
+                {% blocktranslate trimmed count dagen=60 %}
+                    {{ dagen }} dagen
+                {% plural %}
+                    {{ dagen }} dagen
+                {% endblocktranslate %}
+            </button>
+            <button type="button"
+                    role="radio"
+                    class="connected-btn-group__btn"
+                    :class="{ 'is-active': dagen === 90 }"
+                    :aria-checked="dagen === 90"
+                    :disabled="inkoop()"
+                    @click="dagen = 90">
+                {% blocktranslate trimmed count dagen=90 %}
+                    {{ dagen }} dagen
+                {% plural %}
+                    {{ dagen }} dagen
+                {% endblocktranslate %}
+            </button>
+        </div>
+        <span class="form-hint">{% translate "Daarna werkt hij niet meer en maak je een nieuwe." %}</span>
+    </div>
+    <div class="form-group">
+        <label class="form-label" for="agtCode">{% translate "Bevestig met je 2FA-code" %}</label>
+        <input id="agtCode"
+               name="code"
+               class="form-input agt-code"
+               inputmode="numeric"
+               autocomplete="one-time-code"
+               maxlength="6"
+               required
+               placeholder="{% translate "6 cijfers" %}">
+        <span class="form-hint">{% translate "De code uit je authenticator-app. Zo weten we dat jij het bent." %}</span>
+    </div>
+    <div class="form-actions">
+        <button type="submit" class="bo-btn bo-btn-primary">{% translate "Sleutel aanmaken" %}</button>
+        <button type="button" class="bo-btn bo-btn-secondary" @click="nieuw = false">{% translate "Annuleren" %}</button>
+    </div>
+</form>

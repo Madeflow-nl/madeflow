@@ -1,0 +1,113 @@
+{% extends "emails/base_email.html" %}
+{% block preheader %}{{ customer_name }} - {{ fulfilment_type }} - &euro; {{ total }}{% endblock %}
+{% block content %}
+    <h2 style="margin: 0 0 20px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">Nieuwe bestelling #{{ order_number }}</h2>
+    <table role="presentation"
+           width="100%"
+           cellspacing="0"
+           cellpadding="0"
+           border="0"
+           style="margin: 0 0 24px 0;
+                  border: 1px solid {{ border_light }}">
+        <tr>
+            <td style="padding: 12px 16px;
+                       border-bottom: 1px solid {{ border_light }};
+                       font-family: {{ font_body }};
+                       font-size: 13px;
+                       color: {{ text_light }}">Klant</td>
+            <td style="padding: 12px 16px;
+                       border-bottom: 1px solid {{ border_light }};
+                       font-family: {{ font_body }};
+                       font-size: 14px;
+                       color: {{ text }}">{{ customer_name }}</td>
+        </tr>
+        {% if customer_email %}
+            <tr>
+                <td style="padding: 12px 16px;
+                           border-bottom: 1px solid {{ border_light }};
+                           font-family: {{ font_body }};
+                           font-size: 13px;
+                           color: {{ text_light }}">E-mail</td>
+                <td style="padding: 12px 16px;
+                           border-bottom: 1px solid {{ border_light }};
+                           font-family: {{ font_body }};
+                           font-size: 14px;
+                           color: {{ text }}">{{ customer_email }}</td>
+            </tr>
+        {% endif %}
+        {% if customer_phone %}
+            <tr>
+                <td style="padding: 12px 16px;
+                           border-bottom: 1px solid {{ border_light }};
+                           font-family: {{ font_body }};
+                           font-size: 13px;
+                           color: {{ text_light }}">Telefoon</td>
+                <td style="padding: 12px 16px;
+                           border-bottom: 1px solid {{ border_light }};
+                           font-family: {{ font_body }};
+                           font-size: 14px;
+                           color: {{ text }}">{{ customer_phone }}</td>
+            </tr>
+        {% endif %}
+        <tr>
+            <td style="padding: 12px 16px;
+                       border-bottom: 1px solid {{ border_light }};
+                       font-family: {{ font_body }};
+                       font-size: 13px;
+                       color: {{ text_light }}">Type</td>
+            <td style="padding: 12px 16px;
+                       border-bottom: 1px solid {{ border_light }};
+                       font-family: {{ font_body }};
+                       font-size: 14px;
+                       color: {{ text }}">{{ fulfilment_type }}</td>
+        </tr>
+        {% if payment_method_display %}
+            <tr>
+                <td style="padding: 12px 16px;
+                           border-bottom: 1px solid {{ border_light }};
+                           font-family: {{ font_body }};
+                           font-size: 13px;
+                           color: {{ text_light }}">Betaalwijze</td>
+                <td style="padding: 12px 16px;
+                           border-bottom: 1px solid {{ border_light }};
+                           font-family: {{ font_body }};
+                           font-size: 14px;
+                           color: {{ text }}">{{ payment_method_display }}</td>
+            </tr>
+        {% endif %}
+        <tr>
+            <td style="padding: 12px 16px;
+                       font-family: {{ font_body }};
+                       font-size: 13px;
+                       color: {{ text_light }}">Aantal producten</td>
+            <td style="padding: 12px 16px;
+                       font-family: {{ font_body }};
+                       font-size: 14px;
+                       color: {{ text }}">{{ item_count }}</td>
+        </tr>
+    </table>
+    <h3 style="margin: 0 0 12px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 18px;
+               color: {{ text_accent }}">Producten</h3>
+    {% include "emails/components/_product_rows.html" %}
+    {% include "emails/components/_price_breakdown_baker.html" %}
+    {% if fulfilment_type == "pickup" and pickup_date %}
+        <h3 style="margin: 24px 0 12px 0;
+                   font-family: {{ font_heading }};
+                   font-style: {{ font_heading_style }};
+                   font-size: 18px;
+                   color: {{ text_accent }}">Afhaalinfo</h3>
+        {% include "emails/components/_pickup_block.html" %}
+    {% endif %}
+{% endblock %}
+{% block cta %}
+    {% if backoffice_url %}
+        {% include "emails/components/_cta_button.html" with cta_url=backoffice_url cta_text="Bekijk in backoffice" %}
+    {% endif %}
+{% endblock %}

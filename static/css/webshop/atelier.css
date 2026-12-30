@@ -1,0 +1,152 @@
+/* Websiteontwerp Atelier (PLAN_DEMO_MAKERS stap 1). Bovenop thema.css; alleen binnen body.atelier.
+   Kleuren uit de thema-tokens van de bakkerij (/branding/thema.css), dus hier staat geen vaste kleur
+   behalve zwart en wit voor waas en schaduw. Mockup: docs/mockups/demo_makers/DEMO_BAKKERIJ.html. */
+
+body.atelier {
+  --at-display: "Instrument Serif", var(--thema-font-display), serif;
+  --at-zetsel: Inter, var(--thema-font-text), system-ui, sans-serif;
+  --at-mono: "JetBrains Mono", ui-monospace, monospace;
+  --at-rand: clamp(18px, 3vw, 44px);
+  --at-nacht: color-mix(in srgb, var(--thema-primary-deep) 45%, black);
+  --at-gloed: var(--thema-highlight);
+  --at-lijn: color-mix(in srgb, var(--thema-ink) 16%, transparent);
+  background: var(--thema-canvas);
+  color: var(--thema-ink);
+  font-family: var(--at-zetsel);
+  overflow-x: hidden;
+}
+.atelier main em { font-style: italic; color: var(--thema-warm); }
+.atelier .at-mono { font-family: var(--at-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.atelier .at-kicker { color: var(--thema-ink-soft); padding-top: 18px; }
+
+/* ── Held: groot woord over de foto, beeld krimpt bij scrollen ── */
+.at-held { position: relative; height: calc(100svh - 76px); min-height: 520px; overflow: hidden; background: var(--thema-canvas); }
+.atelier .brand__logo { width: auto; max-width: 170px; height: 44px; object-fit: contain; }
+.atelier .brand__logo + .brand__text { display: none; }
+.at-held__beeld { position: absolute; inset: 0; clip-path: inset(var(--at-krimp-y, 0%) var(--at-krimp-x, 0%) var(--at-krimp-o, 0%) var(--at-krimp-x, 0%)); }
+.at-held__beeld img { width: 100%; height: 100%; object-fit: cover; transform: scale(var(--at-zoom, 1)); }
+.at-held__waas { position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(180deg, rgba(0,0,0,.35), rgba(0,0,0,.08) 40%, rgba(0,0,0,.55)); }
+.at-held__woord { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; margin: 0;
+  font-family: var(--at-display); font-weight: 400; color: #fff; text-shadow: 0 10px 60px rgba(0,0,0,.25);
+  font-size: clamp(96px, 24vw, 420px); line-height: .8; letter-spacing: -.04em; white-space: nowrap;
+  transform: translateY(var(--at-woord-y, 0)) scale(var(--at-woord-s, 1)); opacity: var(--at-woord-o, 1); }
+.at-held__hoek { position: absolute; z-index: 3; margin: 0; color: #fff; opacity: var(--at-woord-o, 1); }
+.at-held__hoek--lb { left: var(--at-rand); top: 28px; }
+.at-held__hoek--rb { right: var(--at-rand); top: 28px; text-align: right; }
+.at-held__hoek--lo { left: var(--at-rand); bottom: var(--at-rand); max-width: 320px; font-size: 15px; line-height: 1.6; }
+.at-held__hoek--ro { right: var(--at-rand); bottom: var(--at-rand); text-align: right; display: grid; gap: 14px; justify-items: end; }
+.at-held__knop { color: #fff; text-decoration: none; border: 1px solid rgba(255,255,255,.55); border-radius: 999px; padding: 10px 18px; }
+.at-held__knop:hover, .at-held__knop:focus-visible { background: #fff; color: var(--thema-ink); }
+.at-lamp { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--at-gloed); margin-right: 8px; animation: at-puls 1.8s infinite; }
+@keyframes at-puls { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--at-gloed) 70%, transparent); } 80%, 100% { box-shadow: 0 0 0 10px transparent; } }
+
+/* ── Stelling: woord voor woord oplichten ── */
+.at-stelling { padding: 20vh var(--at-rand) 16vh; display: grid; grid-template-columns: 1fr 3fr; gap: 4vw; }
+.at-stelling__tekst { margin: 0; font-family: var(--at-display); font-size: clamp(36px, 4.6vw, 78px); line-height: 1.04; letter-spacing: -.015em; }
+.atelier.at-beweegt .at-w { opacity: .14; transition: opacity .25s; }
+.atelier.at-beweegt .at-w.is-aan { opacity: 1; }
+
+/* ── De kaart: menukaart met een vaste vierkante foto per regel ── */
+.at-kaart { padding: 6vh var(--at-rand) 16vh; }
+.at-kaart__kop { display: flex; justify-content: space-between; align-items: end; gap: 24px; flex-wrap: wrap; margin-bottom: 4vh; }
+.at-kaart__kop h2 { margin: 0; font-family: var(--at-display); font-weight: 400; font-size: clamp(56px, 9vw, 150px); line-height: .85; letter-spacing: -.03em; color: var(--thema-ink); }
+.at-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.at-tabs button { font: 12px var(--at-zetsel); color: var(--thema-ink); background: none; cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--thema-ink) 25%, transparent); border-radius: 999px; padding: 8px 14px; min-height: 36px; }
+.at-tabs button[aria-pressed="true"] { background: var(--thema-ink); color: var(--thema-canvas); border-color: var(--thema-ink); }
+.at-regels { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--at-lijn); }
+.at-regel[hidden] { display: none; }
+.at-regel a { display: grid; grid-template-columns: 40px 112px 1.5fr 1.2fr 110px; align-items: center; gap: 26px; padding: 18px 0;
+  border-top: 1px solid var(--at-lijn); color: inherit; text-decoration: none; }
+.at-regel__nr { color: var(--thema-ink-soft); }
+.at-regel__foto { width: 112px; aspect-ratio: 1; overflow: hidden; }
+.at-regel__foto img { width: 100%; height: 100%; object-fit: cover; filter: saturate(.9) contrast(1.02); transition: transform .9s cubic-bezier(.2,.7,.1,1); }
+.at-regel__naam { font-family: var(--at-display); font-size: clamp(30px, 3.4vw, 52px); line-height: 1; letter-spacing: -.02em;
+  transition: transform .6s cubic-bezier(.2,.7,.1,1), color .3s; }
+.at-regel__naam small { display: block; margin-top: 6px; font-family: var(--at-zetsel); font-size: 14px; letter-spacing: 0; color: var(--thema-ink-soft); }
+.at-regel__noot { color: var(--thema-ink-soft); font-size: 14px; line-height: 1.5; }
+.at-regel__prijs { font-size: 14px; text-align: right; }
+.at-regel a:hover .at-regel__foto img, .at-regel a:focus-visible .at-regel__foto img { transform: scale(1.06); }
+.at-regel a:hover .at-regel__naam, .at-regel a:focus-visible .at-regel__naam { transform: translateX(18px); font-style: italic; color: var(--thema-warm); }
+.at-kaart__meer { margin: 28px 0 0; text-align: right; }
+.at-kaart__meer a { color: var(--thema-warm); font-size: 15px; }
+
+.at-regel__sterren { display: block; margin-top: 6px; color: var(--thema-warm); font-size: 11px; }
+
+/* ── Recensies: drie naast elkaar, wisselend ── */
+.at-recensies { padding: 4vh var(--at-rand) 10vh; }
+.at-recensies__kop { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; margin-bottom: 4vh; }
+.at-recensies__kop h2 { margin: 0; font-family: var(--at-display); font-weight: 400; font-size: clamp(44px, 6vw, 96px); line-height: .9; letter-spacing: -.03em; color: var(--thema-ink); }
+.at-recensies__kop .at-mono { color: var(--thema-ink-soft); }
+.at-recensies__rij { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.at-recensie { margin: 0; padding: 28px; border: 1px solid var(--at-lijn); display: flex; flex-direction: column; gap: 14px; min-height: 220px;
+  transition: opacity .6s; }
+.at-recensie[hidden] { display: none; }
+.at-recensie.is-weg { opacity: 0; }
+.at-recensie p { margin: 0; flex: 1; font-family: var(--at-display); font-size: clamp(22px, 1.9vw, 30px); line-height: 1.2; }
+.at-recensie__sterren { color: var(--thema-warm); letter-spacing: .15em; }
+.at-recensie cite { font-style: normal; color: var(--thema-ink-soft); margin-top: auto; }
+.at-recensie--sterren { justify-content: center; }
+.at-recensie--sterren .at-recensie__sterren { font-size: clamp(34px, 3.4vw, 52px); letter-spacing: .08em; }
+
+/* ── Citaat ── */
+.at-citaat { margin: 0; font-family: var(--at-display); font-style: italic; font-size: clamp(38px, 5vw, 84px); line-height: 1.04;
+  letter-spacing: -.02em; padding: 16vh var(--at-rand); max-width: 1300px; }
+.at-citaat small { display: block; font-style: normal; color: var(--thema-ink-soft); margin-top: 26px; }
+
+/* ── Tijdlijn: verticaal scrollen schuift hem horizontaal (met JS); zonder JS gewoon scrollen ── */
+.at-nacht { position: relative; background: var(--at-nacht); color: var(--thema-on-dark); }
+.at-nacht__plak { padding: 14vh 0; overflow-x: auto; }
+.atelier.at-beweegt .at-nacht { height: var(--at-nacht-h, auto); }
+.atelier.at-beweegt .at-nacht__plak { position: sticky; top: 0; height: 100svh; display: flex; flex-direction: column; justify-content: center; overflow: hidden; padding: 0; }
+.at-nacht__kop { padding: 0 var(--at-rand) 6vh; display: flex; justify-content: space-between; align-items: end; gap: 24px; flex-wrap: wrap; }
+.at-nacht__kop h2 { margin: 0; font-family: var(--at-display); font-weight: 400; font-size: clamp(50px, 8vw, 130px); line-height: .85; letter-spacing: -.03em; color: var(--thema-on-dark); }
+.atelier .at-nacht em { color: var(--at-gloed); }
+.at-nacht__kop .at-mono { opacity: .65; text-align: right; line-height: 1.8; max-width: 280px; }
+.at-tijdlijn { list-style: none; margin: 0; padding: 0 0 0 var(--at-rand); display: flex; will-change: transform; transform: translateX(var(--at-tijd-x, 0)); }
+.at-moment { flex: 0 0 auto; width: min(420px, 80vw); padding: 0 56px 0 26px; border-left: 1px solid color-mix(in srgb, var(--thema-on-dark) 18%, transparent); }
+.at-moment__tijd { display: block; font-family: var(--at-display); font-size: clamp(64px, 7.5vw, 120px); line-height: 1; color: var(--at-gloed); }
+.at-moment h3 { font-family: var(--at-display); font-weight: 400; font-size: 32px; margin: 12px 0; color: var(--thema-on-dark); }
+.at-moment p { font-size: 15px; line-height: 1.7; opacity: .75; max-width: 340px; margin: 0; }
+.at-moment__data { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px !important; opacity: .9 !important; }
+.at-moment__data span { border: 1px solid color-mix(in srgb, var(--thema-on-dark) 25%, transparent); border-radius: 999px; padding: 6px 10px; }
+.at-moment img { width: 100%; aspect-ratio: 16/10; object-fit: cover; margin-top: 24px; opacity: .9; }
+
+/* ── Bestellen met een echte aftelklok ── */
+.at-bestel { padding: 18vh var(--at-rand) 12vh; display: grid; grid-template-columns: 1.3fr 1fr; gap: 6vw; align-items: end; }
+.at-bestel h2 { margin: 0; font-family: var(--at-display); font-weight: 400; font-size: clamp(56px, 8.5vw, 140px); line-height: .86; letter-spacing: -.03em; color: var(--thema-ink); }
+.at-aftel { margin: 34px 0 0; display: flex; gap: 18px; align-items: baseline; flex-wrap: wrap; }
+.at-aftel__klok { font-family: var(--at-display); font-size: clamp(40px, 5vw, 64px); font-variant-numeric: tabular-nums; line-height: 1; }
+.at-aftel .at-mono { color: var(--thema-ink-soft); }
+.at-opties { display: grid; border-bottom: 1px solid var(--at-lijn); }
+.at-optie { display: grid; grid-template-columns: 1fr auto; gap: 4px 20px; padding: 24px 0; border-top: 1px solid var(--at-lijn);
+  color: inherit; text-decoration: none; transition: padding .4s; }
+.at-optie:hover, .at-optie:focus-visible { padding-left: 16px; }
+.at-optie b { font-family: var(--at-display); font-weight: 400; font-size: 32px; line-height: 1.1; }
+.at-optie small { grid-column: 1; color: var(--thema-ink-soft); font-size: 13px; }
+.at-optie i { grid-row: 1 / span 2; grid-column: 2; align-self: center; font-style: normal; width: 52px; height: 52px; border-radius: 50%;
+  display: grid; place-items: center; border: 1px solid color-mix(in srgb, var(--thema-ink) 25%, transparent); transition: background .3s, color .3s; }
+.at-optie:hover i, .at-optie:focus-visible i { background: var(--thema-ink); color: var(--thema-canvas); }
+
+/* ── Reuzennaam boven de voet ── */
+.at-reus { margin: 4vh 0 0; padding: 0 var(--at-rand); font-family: var(--at-display); font-size: clamp(64px, 16vw, 300px); line-height: .8;
+  letter-spacing: -.05em; white-space: nowrap; overflow: hidden; color: var(--thema-primary-deep); }
+.at-reus em { font-style: normal; color: var(--thema-warm); }
+
+@media (max-width: 860px) {
+  .at-stelling, .at-bestel { grid-template-columns: 1fr; }
+  .at-recensies__rij { grid-template-columns: 1fr; }
+  .at-regel a { grid-template-columns: 64px 1fr auto; gap: 14px; }
+  .at-regel__foto { width: 64px; }
+  .at-regel__nr, .at-regel__noot { display: none; }
+  .at-regel__naam { font-size: 26px; }
+  .at-held__hoek--lo { right: var(--at-rand); max-width: none; bottom: calc(var(--at-rand) + 96px); font-size: 14px; }
+  .at-held__hoek--ro { left: var(--at-rand); justify-items: start; text-align: left; }
+  .at-held__hoek--rb { display: none; }
+  .at-held__woord { font-size: 30vw; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .atelier .at-w { opacity: 1 !important; }
+  .at-lamp { animation: none; }
+}

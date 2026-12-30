@@ -1,0 +1,133 @@
+/* Kop van de kassa zoals de Ventoso-demo (PLAN_KASSA_ZOALS_DE_DEMO, COMMIT_03).
+ * Demo: de klikbare kassademo (.k-top, .k-logo, .k-name, .k-mode, .k-place, .k-user).
+ * Kleuren uit kassa_stijl.css (huisstijl); de oude kopregels in _shell_styles.html gaan er in
+ * COMMIT_23 uit. Tot dan wint dit bestand met body.kassa ervoor (het inline-blok komt later).
+ * Een kleurset (uitstraling.css) kleurt de kop zelf; die regels blijven voorgaan.
+ */
+
+body.kassa .k-topbar {
+    min-height: 64px;
+    gap: 14px;
+    padding: 10px var(--k-ruimte);
+    background: var(--k-card);
+    border-bottom: 1px solid var(--k-line);
+}
+
+body.kassa .k-brand {
+    gap: 10px;
+    min-width: 0;
+    font-family: var(--k-font-kop);
+    font-size: 20px;
+    color: var(--k-accent-ink);
+}
+
+body.kassa .k-brand-naam {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+body.kassa .k-brand-logo {
+    width: 36px;
+    height: 36px;
+    flex: none;
+    border-radius: 9px;
+    background: var(--k-accent);
+    color: var(--k-knop-tekst);
+    font-family: var(--k-font-kop);
+    font-weight: 700;
+    font-size: 17px;
+}
+
+/* Kassa / Orders / Zaal als één segment. */
+body.kassa .k-modeseg {
+    flex: none;
+    border: 1px solid var(--k-line);
+    border-radius: 11px;
+    background: var(--k-card);
+}
+
+body.kassa .k-modetab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 18px;
+    border-right: 1px solid var(--k-line);
+    font: 600 15px var(--k-font-ui);
+    color: var(--k-ink);
+}
+
+body.kassa .k-modetab:last-child {
+    border-right: 0;
+}
+
+body.kassa .k-modetab.is-active {
+    background: var(--k-knop);
+    color: var(--k-knop-tekst);
+}
+
+/* Teller bezette tafels bij Zaal. */
+.k-modetab-teller {
+    display: inline-grid;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--k-accent-wash);
+    color: var(--k-accent-ink);
+    font-size: 11.5px;
+    font-weight: 700;
+}
+
+body.kassa .k-modetab.is-active .k-modetab-teller {
+    background: var(--k-card);
+}
+
+/* Naam van het toestel ("Balie 1"), klein en zacht naast de medewerker. */
+.k-plek {
+    font-size: 12px;
+    line-height: 1.2;
+    color: var(--k-soft);
+    text-align: right;
+    white-space: nowrap;
+}
+
+body.kassa .k-cashier {
+    gap: 10px;
+    padding: 4px 4px 4px 14px;
+    border: 1px solid var(--k-line);
+    border-radius: 12px;
+    background: var(--k-card);
+}
+
+body.kassa .k-cashier-name {
+    color: var(--k-ink);
+    font-weight: 600;
+}
+
+body.kassa .k-cashier-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: var(--k-accent);
+    color: var(--k-knop-tekst);
+}
+
+/* De knop La open rechts in de kop in dezelfde vorm. */
+body.kassa .k-la-btn {
+    border: 1px solid var(--k-line);
+    border-radius: var(--k-radius-knop);
+    background: var(--k-card);
+}
+
+/* Op een gekleurde kop (kleurset) leest de toestelnaam in de knoptekstkleur. */
+body.kassa[class*="k-set-"] .k-plek {
+    color: var(--color-text-button);
+    opacity: 0.85;
+}
+
+@media (max-width: 768px) {
+    .k-plek {
+        display: none;
+    }
+}

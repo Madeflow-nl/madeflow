@@ -1,0 +1,83 @@
+{% load i18n %}
+{% load static %}
+<!DOCTYPE html>
+<html lang="{{ request.LANGUAGE_CODE|default:'nl' }}">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        {% include "components/language_head.html" %}
+        <title>{% translate "Eerdere tellingen" %} - {{ brandkit_app_title }}</title>
+        <link rel="stylesheet"
+              href="{% url 'branding:brandkit_css' %}?v={{ brandkit_updated_at|date:'U' }}">
+        {% include "kassa/_head_fonts.html" %}
+        <link rel="stylesheet" href="{% static 'css/kassa/pin_login.css' %}">
+        <style>
+            /* Eerdere tellingen op de iPad: tikbare rijen in plaats van een tabel.
+               Elke rij is minimaal 48px hoog, net als de stepper-knoppen op het
+               telscherm. Alleen K5-tokens, geen hardcoded kleuren. */
+            .kpin-card.kt-lijst-card { max-width: 640px; }
+            .kt-lijst { display: flex; flex-direction: column; gap: var(--space-sm); width: 100%; text-align: left; }
+            .kt-lijst-title { font-family: var(--font-heading); font-size: 1.3rem; font-weight: 700; color: var(--color-text-accent); }
+            .kt-lijst-rij {
+                display: grid;
+                grid-template-columns: 1fr auto;
+                align-items: center;
+                gap: 2px var(--space-md);
+                min-height: 48px;
+                padding: 10px 12px;
+                border: 1px solid var(--color-border-light);
+                border-radius: var(--radius-md);
+                background: var(--color-background);
+                color: var(--color-text);
+                text-decoration: none;
+            }
+            .kt-lijst-rij:active { background: var(--color-background-dark); }
+            .kt-lijst-periode { grid-column: 1; grid-row: 1; font-weight: 600; }
+            .kt-lijst-sub { grid-column: 1; grid-row: 2; font-size: 0.8rem; color: var(--color-text-light); }
+            /* Kolom en rij expliciet: zonder grid-column pakt het bedrag de eerste vrije
+               cel en duwt het de periode naar rechts. */
+            .kt-lijst-bedrag { grid-column: 2; grid-row: 1 / span 2; font-family: var(--font-heading); font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+            .kt-lijst-leeg { font-size: 0.9rem; color: var(--color-text-light); }
+            .kt-lijst-nav { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); font-size: 0.85rem; color: var(--color-text-light); }
+        </style>
+    </head>
+    <body class="kpin-page">
+        <div class="kpin-card kt-lijst-card">
+            <div class="kt-lijst">
+                <a class="k-pin-link" href="{% url 'kastelling' %}">&larr; {% translate "Terug naar tellen" %}</a>
+                <h1 class="kt-lijst-title">{% translate "Eerdere tellingen" %}</h1>
+                {% for telling in tellingen %}
+                    <a class="kt-lijst-rij" href="{% url 'kastelling-detail' telling.pk %}">
+                        <span class="kt-lijst-periode">
+                            {% blocktranslate with start=telling.periode_start|date:"j M" eind=telling.periode_eind|date:"j M Y" %}{{ start }} t/m {{ eind }}{% endblocktranslate %}
+                        </span>
+                        <span class="kt-lijst-bedrag">&euro; {{ telling.totaal_geteld }}</span>
+                        <span class="kt-lijst-sub">
+                            {% blocktranslate trimmed with verschil=telling.verschil bank=telling.bankafdracht rest=telling.restbedrag %}
+                                Verschil € {{ verschil }}, naar de bank € {{ bank }},
+                                rest € {{ rest }}
+                            {% endblocktranslate %}
+                        </span>
+                    </a>
+                {% empty %}
+                    <p class="kt-lijst-leeg">{% translate "Nog geen telling vastgelegd." %}</p>
+                {% endfor %}
+                {% if page_obj.paginator.num_pages > 1 %}
+                    <div class="kt-lijst-nav">
+                        {% if page_obj.has_previous %}
+                            <a class="k-pin-link" href="?page={{ page_obj.previous_page_number }}">&larr; {% translate "Vorige" %}</a>
+                        {% else %}
+                            <span>&nbsp;</span>
+                        {% endif %}
+                        <span>{% blocktranslate with nummer=page_obj.number totaal=page_obj.paginator.num_pages %}Pagina {{ nummer }} van {{ totaal }}{% endblocktranslate %}</span>
+                        {% if page_obj.has_next %}
+                            <a class="k-pin-link" href="?page={{ page_obj.next_page_number }}">{% translate "Volgende" %} &rarr;</a>
+                        {% else %}
+                            <span>&nbsp;</span>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </body>
+</html>

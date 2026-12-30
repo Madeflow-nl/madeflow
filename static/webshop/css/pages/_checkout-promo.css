@@ -1,0 +1,185 @@
+/* ============================================================
+   Actiecode in de checkout (docs/features/actiecodes.md)
+
+   Markup: templates/webshop/checkout/_promo.html, in de samenvatting, in de
+   mobiele lade en (tot 1000 px) in blok Betalen. Alleen geladen via templates/webshop/checkout.html. Kleuren en
+   fonts uitsluitend tenant-tokens; "nog niet genoeg" is accent (goud), nooit
+   rood. Radius volgens de ladder (8 knoppen/velden/meldingen). Safari 14.
+   ============================================================ */
+
+.checkout-promo {
+    padding: 12px 16px;
+    border-top: 1px solid var(--color-border-light);
+}
+.checkout-promo-label {
+    display: block;
+    margin: 0 0 6px;
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-text);
+}
+.checkout-promo-row {
+    display: flex;
+    gap: 8px;
+}
+.checkout-promo-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 16px; /* iOS zoomt niet in bij 16px */
+    text-transform: uppercase;
+    padding-left: 12px;
+    padding-right: 12px;
+}
+.checkout-promo-apply {
+    flex: none;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--color-accent);
+    border-radius: 8px;
+    background: var(--color-background);
+    color: var(--color-text);
+    font-family: var(--font-ui);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+.checkout-promo-apply:hover {
+    background: var(--color-accent-light-bg);
+}
+.checkout-promo-apply:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+.checkout-promo-apply:focus-visible,
+.checkout-promo-remove:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+}
+
+/* In blok Betalen: zelfde breedte als de knop eronder. Vanaf 1001 px staat
+   het veld in de samenvatting (_checkout-layout.css), dus hier niet dubbel. */
+.checkout-promo--pay {
+    margin: 0 0 16px;
+    padding: 0;
+    border-top: 0;
+}
+@media (min-width: 1001px) {
+    .checkout-promo-pay {
+        display: none;
+    }
+}
+
+/* ---------- Melding: toegepast, bijna, fout ---------- */
+.checkout-promo-msg {
+    margin: 8px 0 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-family: var(--font-ui);
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--color-text);
+}
+.checkout-promo-msg.is-ok {
+    border: 1px solid var(--color-border-light);
+    background: var(--color-background-light);
+}
+.checkout-promo-msg.is-bijna {
+    border: 1px solid var(--color-accent-border);
+    background: var(--color-accent-light-bg);
+}
+.checkout-promo-msg.is-fout {
+    padding: 0;
+    color: var(--color-error);
+}
+.checkout-promo-bar {
+    height: 6px;
+    margin-top: 6px;
+    overflow: hidden;
+    border-radius: 3px;
+    background: var(--color-border-light);
+}
+.checkout-promo-bar-fill {
+    display: block;
+    height: 100%;
+    background: var(--color-accent);
+    transition: width 0.3s ease;
+}
+.checkout-promo-remove {
+    min-height: 32px;
+    margin-top: 4px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-family: var(--font-ui);
+    font-size: 12px;
+    color: var(--color-text-light);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+.checkout-promo-remove:hover {
+    color: var(--color-text);
+}
+
+/* Alleen voor schermlezers: de melding bij toegepast (aria-live) en "cadeau" in de cadeauregel. */
+.checkout-promo-msg.is-stil,
+.checkout-promo-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    border: 0;
+}
+
+/* ---------- Toegepast: code-regel + cadeauregel (maten van een mandregel) ---------- */
+.checkout-promo-applied {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 0 10px;
+}
+.checkout-promo-chip {
+    margin: 0;
+    font-family: var(--font-ui);
+    font-size: 14px;
+    color: var(--color-text);
+}
+.checkout-promo-chip strong {
+    letter-spacing: 0.04em;
+}
+.checkout-promo-applied .checkout-promo-remove {
+    margin-top: 0;
+}
+.checkout-promo-card {
+    padding: 8px 0;
+}
+/* Smalle samenvatting op desktop: naam loopt door op een tweede regel, niet afkappen. */
+.checkout-promo-card .item-name {
+    flex: 1 1 auto;
+    white-space: normal;
+}
+.checkout-promo-card .item-line-total {
+    margin-left: 0;
+}
+/* Korting: zelfde regel; sats-toelichting klein eronder, grijs als hij (nog) niet geldt. */
+.checkout-promo-sats {
+    display: block;
+    font-size: 12px;
+    color: var(--color-text-light);
+}
+.checkout-promo-korting.is-uit .item-name {
+    color: var(--color-text-light);
+}
+
+/* Smalle zijbalk op desktop: de code (tot 14 tekens) past dan in één keer. */
+@media (min-width: 901px) {
+    .checkout-promo-input {
+        font-size: 15px;
+    }
+}

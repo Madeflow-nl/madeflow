@@ -1,0 +1,427 @@
+/* De zaal zoals de Ventoso-demo en bouwplaat 7 (PLAN_KASSA_ZOALS_DE_DEMO COMMIT_16).
+ * Ruimtes als knoppen, vloer met stippen, tafels met diepte: zachte vulling, schaduw en een
+ * stoeltje boven en onder (decoratie). Bezet: accentwas met warme schaduw; lang stil:
+ * waarschuwingsring. Maat en plek blijven die uit de editor (besloten 9); alleen de vorm.
+ * Overschrijft de tafelregels uit zaal.css met body.kassa ervoor; opruimen in COMMIT_23.
+ */
+
+.k-zaal-ruimtes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 4px 0 10px;
+}
+
+.k-zaal-ruimte {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    min-height: 44px;
+    padding: 8px 14px;
+    border: 1px solid var(--k-line);
+    border-radius: 10px;
+    background: var(--k-card);
+    color: var(--k-ink);
+    font: 600 14px var(--k-font-ui);
+    cursor: pointer;
+}
+
+.k-zaal-ruimte small {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--k-soft);
+}
+
+.k-zaal-ruimte[aria-selected="true"] {
+    border-color: var(--k-accent);
+    background: var(--k-knop);
+    color: var(--k-knop-tekst);
+}
+
+.k-zaal-ruimte[aria-selected="true"] small {
+    color: inherit;
+    opacity: 0.85;
+}
+
+/* De vloer: stippen zoals de demo, een rand en een zachte binnenschaduw. */
+body.kassa .k-zaal-vloer {
+    isolation: isolate;
+    border-color: var(--k-line);
+    border-radius: var(--k-radius-kaart);
+    background-color: var(--k-card);
+    background-image: radial-gradient(rgba(0, 0, 0, 0.13) 1px, transparent 1.3px);
+    background-size: 18px 18px;
+    box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.04);
+}
+
+/* Een tafel: lichte vulling met diepte; maat en plek uit de stijl-binding. */
+body.kassa .k-zaal-tafel {
+    border: 1px solid var(--k-line);
+    background: linear-gradient(180deg, var(--k-card) 0%, var(--k-tile) 100%);
+    color: var(--k-ink);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.8),
+        0 1px 2px rgba(0, 0, 0, 0.1),
+        0 10px 18px -8px rgba(0, 0, 0, 0.28);
+}
+
+body.kassa .k-zaal-tafel.is-vierkant {
+    border-radius: var(--k-radius-tegel);
+}
+
+/* Stoeltje boven en onder, achter de tafel (decoratie; het aantal stoelen telt niet). */
+body.kassa .k-zaal-tafel::before {
+    content: "";
+    position: absolute;
+    top: -10px;
+    left: 50%;
+    z-index: -1;
+    width: 28px;
+    height: 7px;
+    margin-left: -14px;
+    border-radius: 5px 5px 2px 2px;
+    background: var(--k-line);
+}
+
+body.kassa .k-zaal-tafel::after {
+    content: "";
+    position: absolute;
+    bottom: -10px;
+    left: 50%;
+    z-index: -1;
+    width: 28px;
+    height: 7px;
+    margin-left: -14px;
+    border-radius: 2px 2px 5px 5px;
+    background: var(--k-line);
+}
+
+body.kassa .k-zaal-tafel.is-bezet {
+    border-color: var(--k-accent);
+    background: var(--k-accent-wash);
+    color: var(--k-accent-ink);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.7),
+        0 1px 2px rgba(0, 0, 0, 0.15),
+        0 12px 22px -8px rgba(0, 0, 0, 0.35);
+}
+
+body.kassa .k-zaal-tafel.is-lang-stil {
+    border-color: var(--k-warn);
+    box-shadow:
+        0 0 0 3px var(--k-warn-wash),
+        0 12px 22px -8px rgba(0, 0, 0, 0.35);
+}
+
+/* De kern: de tekst staat direct op de tafel (geen witte schijf of tijdsring meer). */
+body.kassa .k-zaal-kern {
+    color: inherit;
+}
+
+body.kassa .k-zaal-naam {
+    font: 700 18px/1 var(--k-font-kop);
+    color: var(--k-ink);
+}
+
+body.kassa .k-zaal-bedrag {
+    font: 600 10px/1.2 var(--k-font-ui);
+    color: var(--k-accent-ink);
+}
+
+body.kassa .k-zaal-meta {
+    font: 400 10px/1.2 var(--k-font-ui);
+    color: var(--k-soft);
+    opacity: 1;
+}
+
+body.kassa .k-zaal-tafel.is-bezet .k-zaal-meta {
+    font-weight: 600;
+    color: var(--k-accent-ink);
+}
+
+body.kassa .k-zaal-tafel.is-lang-stil .k-zaal-meta {
+    color: var(--k-warn);
+}
+
+/* Gekozen tafel in de editor: gouden gloed in plaats van een losse omlijning. */
+body.kassa .k-zaal-tafel.is-geselecteerd {
+    outline: 0;
+    border: 2px solid var(--k-accent);
+    box-shadow:
+        0 0 0 5px var(--k-accent-wash),
+        0 22px 30px -10px rgba(0, 0, 0, 0.4);
+}
+
+/* ── Zaal bewerken, kop en palet (COMMIT_16a, bouwplaat 7b) ─────────────────────────── */
+
+body.kassa .k-zaal-titel {
+    font: 700 21px var(--k-font-kop);
+    letter-spacing: -0.01em;
+    text-transform: none;
+    color: var(--k-ink);
+}
+
+/* Bouwen / Inrichten: ingedrukte bak, de actieve stand wit en opgetild. */
+body.kassa .k-zaal-standen {
+    gap: 3px;
+    padding: 3px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--k-tile);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+body.kassa .k-zaal-stand {
+    border-radius: 9px;
+    color: var(--k-soft);
+    font: 600 14px var(--k-font-ui);
+}
+
+body.kassa .k-zaal-stand.is-active {
+    background: var(--k-card);
+    color: var(--k-ink);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15), 0 2px 6px -2px rgba(0, 0, 0, 0.2);
+}
+
+body.kassa .k-zaal-btn {
+    border-color: var(--k-line);
+    border-radius: 11px;
+    background: var(--k-card);
+    color: var(--k-ink);
+    font-family: var(--k-font-ui);
+}
+
+/* Klaar: de accentknop, met diepte. */
+body.kassa .k-zaal-btn.is-active {
+    padding: 0 24px;
+    border-color: var(--k-knop);
+    background: var(--k-knop);
+    color: var(--k-knop-tekst);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.3),
+        0 1px 2px rgba(0, 0, 0, 0.25),
+        0 6px 14px -4px rgba(0, 0, 0, 0.35);
+}
+
+/* Het palet als zwevende kaart; maten blijven (116 breed, tegels 62 hoog). */
+body.kassa .k-zaal-palet {
+    gap: 7px;
+    padding: 9px;
+    border-color: var(--k-line);
+    border-radius: var(--k-radius-kaart);
+    background: var(--k-card);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 14px 30px -14px rgba(0, 0, 0, 0.3);
+}
+
+body.kassa .k-zaal-palet-kop {
+    padding: 6px 2px 2px;
+    border-bottom: 0;
+    color: var(--k-soft);
+    letter-spacing: 0.12em;
+}
+
+body.kassa .k-zaal-tool {
+    border-color: var(--k-line);
+    border-radius: var(--k-radius-tegel);
+    background: var(--k-card);
+    color: var(--k-soft);
+    font-family: var(--k-font-ui);
+    box-shadow: 0 1px 1px rgba(0, 0, 0, 0.06), 0 4px 8px -5px rgba(0, 0, 0, 0.22);
+}
+
+body.kassa .k-zaal-tool.is-active {
+    border-color: var(--k-accent);
+    background: var(--k-accent-wash);
+    color: var(--k-accent-ink);
+    box-shadow: 0 0 0 3px var(--k-accent-wash), 0 6px 12px -6px rgba(0, 0, 0, 0.35);
+}
+
+/* ── Zaal bewerken, vloer, kaartje en voet (COMMIT_16b) ─────────────────────────────── */
+
+/* Tijdens bewerken: de stippen plus halve-meterlijnen. */
+body.kassa .k-zaal-vloer.is-edit {
+    background-image:
+        radial-gradient(rgba(0, 0, 0, 0.13) 1px, transparent 1.3px),
+        linear-gradient(to right, rgba(0, 0, 0, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 0, 0, 0.05) 1px, transparent 1px);
+}
+
+/* Greep: een ronde witte knop met accentrand. */
+body.kassa .k-zaal-greep {
+    border: 2.5px solid var(--k-accent);
+    background: var(--k-card);
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+}
+
+/* Het kaartje van de gekozen tafel: een zwevende kaart met velden in een bak. */
+body.kassa .k-zaal-kaart {
+    border-color: var(--k-line);
+    border-radius: var(--k-radius-kaart);
+    background: var(--k-card);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 18px 36px -14px rgba(0, 0, 0, 0.35);
+    font-family: var(--k-font-ui);
+}
+
+body.kassa .k-zaal-kaart-kop {
+    font: 700 17px var(--k-font-kop);
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--k-ink);
+}
+
+body.kassa .k-zaal-kaart label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--k-soft);
+}
+
+body.kassa .k-zaal-kaart input[type="text"] {
+    border-color: var(--k-line);
+    border-radius: 10px;
+    background: var(--k-card);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.07);
+}
+
+body.kassa .k-zaal-kaart input[type="text"]:focus {
+    border-color: var(--k-accent);
+    outline: 0;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.07), 0 0 0 3px var(--k-accent-wash);
+}
+
+body.kassa .k-zaal-mini {
+    border-color: var(--k-line);
+    border-radius: 8px;
+    background: var(--k-tile);
+    color: var(--k-ink);
+}
+
+/* Vorm (rond/vierkant) als segment zoals de standen. */
+body.kassa .k-zaal-duo {
+    gap: 3px;
+    padding: 3px;
+    border-radius: 10px;
+    background: var(--k-tile);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+body.kassa .k-zaal-vorm {
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--k-soft);
+}
+
+body.kassa .k-zaal-vorm.is-active {
+    background: var(--k-card);
+    color: var(--k-ink);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+}
+
+/* Kleurvakjes rond met een witte rand. */
+body.kassa .k-zaal-kleur {
+    border: 2px solid var(--k-card);
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px var(--k-line), 0 3px 6px -2px rgba(0, 0, 0, 0.3);
+}
+
+body.kassa .k-zaal-kleur.is-active {
+    box-shadow: 0 0 0 2px var(--k-accent), 0 3px 6px -2px rgba(0, 0, 0, 0.3);
+}
+
+/* Verwijderen: rustig rood vlak in plaats van een harde knop. */
+body.kassa .k-zaal-weg {
+    border: 0;
+    border-radius: 10px;
+    background: var(--k-warn-wash);
+    color: var(--k-warn);
+}
+
+body.kassa .k-zaal-voet {
+    font-family: var(--k-font-ui);
+    color: var(--k-soft);
+}
+
+/* ── Tafelbalk en paneel Open tafels (COMMIT_19) ───────────────────────────────────── */
+/* Werking blijft (besloten 8); alleen de vorm van de demo. */
+
+@media (min-width: 769px) {
+    body.kassa .k-opentafels-balk {
+        border-color: var(--k-line);
+        border-radius: var(--k-radius-kaart) 0 0 var(--k-radius-kaart);
+        background: var(--k-card);
+        box-shadow: var(--k-schaduw-kaart);
+    }
+
+    /* Het klembord op een zacht accentvlak. */
+    body.kassa .k-balk-kop {
+        margin: 2px 0;
+        border-radius: 9px;
+        background: var(--k-accent-wash);
+        color: var(--k-accent-ink);
+    }
+
+    /* Elk nummer op een rustige tegel; lang stil in de waarschuwingskleur. */
+    body.kassa .k-balk-tafel {
+        border: 1.5px solid var(--k-line);
+        border-radius: var(--k-radius-tegel);
+        background: var(--k-tile);
+        color: var(--k-ink);
+        font-family: var(--k-font-kop);
+    }
+
+    body.kassa .k-balk-tafel.is-lang-stil {
+        border-color: var(--k-warn);
+        color: var(--k-warn);
+    }
+
+    body.kassa .k-balk-tafel.is-open-tafel {
+        border-color: var(--k-accent);
+        background: var(--k-knop);
+        color: var(--k-knop-tekst);
+        box-shadow: none;
+    }
+
+    body.kassa .k-balk-aantal {
+        border-top-color: var(--k-line);
+        color: var(--k-soft);
+    }
+}
+
+/* Paneel: per tafel een kaart met een accentstreep links, naam en bedrag in serif. */
+body.kassa .k-opentafels .k-tegel {
+    border: 1px solid var(--k-line);
+    border-left: 4px solid var(--k-accent);
+    border-radius: var(--k-radius-tegel);
+    background: var(--k-card);
+    box-shadow: var(--k-schaduw-tegel);
+}
+
+body.kassa .k-opentafels .k-tegel.is-lang-stil {
+    border-left-color: var(--k-warn);
+}
+
+body.kassa .k-opentafels .k-tegel-naam,
+body.kassa .k-opentafels .k-tegel-bedrag {
+    font-family: var(--k-font-kop);
+    font-size: 17px;
+    color: var(--k-ink);
+}
+
+body.kassa .k-opentafels .k-tegel-stil {
+    color: var(--k-soft);
+}
+
+body.kassa .k-opentafels .k-tegel.is-lang-stil .k-tegel-stil {
+    color: var(--k-warn);
+}
+
+/* Slepen of tikken op een tafel selecteert geen tekst (productowner 29 nov: tafelnamen werden blauw).
+   Alleen tafels en de tekening; de velden in het kaartje blijven selecteerbaar. */
+body.kassa .k-zaal-tafel,
+body.kassa .k-zaal-svg {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}

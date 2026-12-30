@@ -1,0 +1,135 @@
+/* Niet-verzonden mail-lijst (mail-queue nooit-kwijt COMMIT_5b).
+   Eigen page-prefix .dlm-*; alleen tokens, geen globale styling overschreven. */
+
+.dlm-page {
+    padding: 16px;
+    max-width: 920px;
+    margin: 0 auto;
+}
+
+.dlm-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.dlm-title {
+    font-family: var(--font-heading);
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--color-text-accent);
+    margin: 0;
+}
+
+.dlm-count {
+    font-family: var(--font-ui);
+    font-size: 13px;
+    color: var(--color-text-light);
+}
+
+.dlm-card {
+    padding: 0;
+}
+
+.dlm-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.dlm-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--color-border-light);
+    flex-wrap: wrap;
+}
+
+.dlm-row:last-child {
+    border-bottom: none;
+}
+
+.dlm-status {
+    flex-shrink: 0;
+}
+
+.dlm-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.dlm-who {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--color-text);
+}
+
+.dlm-meta {
+    font-family: var(--font-ui);
+    font-size: 12px;
+    color: var(--color-text-light);
+}
+
+.dlm-meta a {
+    color: var(--color-accent);
+}
+
+.dlm-reason {
+    font-family: var(--font-ui);
+    font-size: 12px;
+    color: var(--color-text-light);
+    word-break: break-word;
+}
+
+.dlm-time {
+    flex-shrink: 0;
+    font-family: var(--font-ui);
+    font-size: 12px;
+    color: var(--color-text-light);
+}
+
+.dlm-resend {
+    flex-shrink: 0;
+    min-height: 44px;
+}
+
+.dlm-pager {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: 12px 16px;
+    font-family: var(--font-ui);
+    font-size: 13px;
+}
+
+.dlm-pager a {
+    color: var(--color-accent);
+    font-weight: 600;
+}
+
+.dlm-pager-pos {
+    color: var(--color-text-light);
+}
+
+.dlm-empty {
+    text-align: center;
+    padding: 48px 16px;
+    font-size: 14px;
+    color: var(--color-text-light);
+}
+
+@media (max-width: 600px) {
+    .dlm-time {
+        order: 3;
+    }
+
+    .dlm-resend {
+        width: 100%;
+    }
+}

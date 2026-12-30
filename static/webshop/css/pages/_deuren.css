@@ -1,0 +1,158 @@
+/* Twee deuren: brood ophalen of thuis laten bezorgen (intern plan). */
+.deuren {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    max-width: 760px;
+    margin: 8px auto 24px;
+}
+.deur {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 0 18px;
+    overflow: hidden;
+    border: 1.5px solid var(--color-border-light);
+    border-radius: var(--radius, 10px);
+    background: var(--color-background-light);
+    color: var(--color-text);
+    text-decoration: none;
+    transition: border-color .15s, transform .15s;
+}
+.deur:hover,
+.deur:focus-visible {
+    border-color: var(--color-accent);
+    transform: translateY(-2px);
+    outline: none;
+}
+.deur-icoon { width: 34px; height: 34px; color: var(--color-text-accent); }
+.deur-titel {
+    font-family: var(--font-heading);
+    font-size: 1.5rem;
+    line-height: 1.2;
+    margin: 6px 0 0;
+}
+.deur-sub { margin: 0; color: var(--color-text-light); }
+.deur-wat {
+    margin: 10px 0 0;
+    font-size: .875rem;
+    color: var(--color-text-accent);
+}
+.deur-vraag {
+    text-align: center;
+    color: var(--color-text-light);
+    margin: 4px 0 6px;
+}
+.deur-zijregel {
+    text-align: center;
+    font-size: .875rem;
+    color: var(--color-text-light);
+    margin: 18px 0 0;
+}
+.deur-zijregel a { color: var(--color-text-accent); font-weight: 600; }
+.deurbalk {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px 16px;
+    margin: 0 0 14px;
+    padding: 10px 14px;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius, 10px);
+    background: var(--color-background-light);
+    font-size: .875rem;
+}
+.deurbalk a { color: var(--color-text-accent); font-weight: 600; }
+@media (max-width: 700px) {
+    .deuren { grid-template-columns: 1fr; }
+}
+/* De ingang is smal (één kolom kalender); de deuren mogen breder dan die kolom. */
+.landing-page .deuren {
+    width: min(760px, calc(100vw - 32px));
+    position: relative;
+    left: 50%;
+    transform: translateX(-50%);
+}
+.deur-melding {
+    margin: -6px 0 14px;
+    padding: 10px 14px;
+    border: 1px solid var(--color-accent);
+    border-radius: var(--radius, 10px);
+    background: var(--color-accent-light, #ebe8e0);
+    font-size: .875rem;
+}
+.deur-foto {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    margin-bottom: 8px;
+}
+.deur .deur-titel, .deur .deur-sub, .deur .deur-knop { margin-left: 20px; margin-right: 20px; }
+.deur .deur-titel { font-size: 1.75rem; }
+.deur-knop {
+    align-self: flex-start;
+    margin-top: 10px;
+    padding: 10px 16px;
+    border-radius: var(--radius, 10px);
+    background: var(--color-button);
+    color: var(--color-text-button);
+    font-weight: 600;
+    font-size: .9375rem;
+}
+/* Laptop: beide knoppen op dezelfde hoogte, ook als een ondertitel twee regels is. */
+@media (min-width: 701px) {
+    .deur .deur-sub { margin-bottom: 10px; }
+    .deur .deur-knop { margin-top: auto; }
+}
+.deur:hover .deur-knop { background: var(--color-button-hover, var(--color-button)); }
+/* Telefoon: beide deuren in één scherm, foto links, tekst rechts. */
+@media (max-width: 700px) {
+    .deur {
+        display: grid;
+        grid-template-columns: 112px 1fr;
+        grid-template-rows: auto auto auto;
+        column-gap: 14px;
+        padding: 0;
+    }
+    .deur-foto {
+        grid-row: 1 / 4;
+        width: 112px;
+        height: 100%;
+        min-height: 128px;
+        aspect-ratio: auto;
+        margin: 0;
+    }
+    .deur .deur-titel, .deur .deur-sub, .deur .deur-knop { margin-left: 0; margin-right: 12px; }
+    .deur .deur-titel { font-size: 1.375rem; margin-top: 12px; }
+    .deur .deur-knop { margin: 8px 12px 12px 0; padding: 8px 14px; font-size: .875rem; }
+    .deurbalk > span:first-child { display: none; }
+}
+.deur-brood-kaart {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 0 0 14px;
+    padding: 10px 14px 10px 10px;
+    border: 1.5px solid var(--color-accent);
+    border-radius: var(--radius, 10px);
+    background: var(--color-background-light);
+    color: var(--color-text);
+    text-decoration: none;
+}
+.deur-brood-kaart img {
+    width: 72px;
+    height: 72px;
+    object-fit: cover;
+    border-radius: calc(var(--radius, 10px) - 2px);
+    flex: none;
+}
+.deur-brood-tekst { display: flex; flex-direction: column; gap: 2px; flex: 1; font-size: .875rem; }
+.deur-brood-tekst strong { font-family: var(--font-heading); font-size: 1.125rem; }
+.deur-brood-kaart .deur-knop { margin: 0; flex: none; align-self: center; }
+@media (max-width: 560px) {
+    .deur-brood-kaart { flex-wrap: wrap; }
+    .deur-brood-kaart .deur-knop { width: 100%; text-align: center; }
+}

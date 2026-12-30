@@ -1,0 +1,33 @@
+{% load i18n %}
+{# Adresregel bij bezorgen, met de navraag als de server twijfelt (docs/features/verzenden-per-post.md). #}
+{# Eén vak voor straat, nummer en toevoeging; de server splitst. State uit checkout-verzenden.js. #}
+<div class="field" :class="{ 'has-error': fieldError('shippingAddress') }">
+    <label class="field-label" for="checkout-shipping-address">{% translate "Adres *" %}</label>
+    <div class="field-wrap">
+        <input type="text"
+               id="checkout-shipping-address"
+               class="field-input"
+               :class="{ 'valid': fieldValid('shippingAddress'), 'invalid': fieldError('shippingAddress') }"
+               autocomplete="shipping address-line1"
+               x-model="shippingAddress"
+               @blur="touched.shippingAddress = true; validateField('shippingAddress')"
+               @input="if (touched.shippingAddress) validateField('shippingAddress')">
+        <span class="field-check" x-show="fieldValid('shippingAddress')">✓</span>
+    </div>
+    <p class="field-error"
+       :class="{ 'show': fieldError('shippingAddress') }"
+       x-text="fieldError('shippingAddress')"></p>
+    <div class="checkout-adres-navraag" aria-live="polite">
+        <template x-if="adresNavraag">
+            <div>
+                <p class="checkout-adres-navraag-vraag" x-text="adresNavraag"></p>
+                <div class="checkout-adres-knoppen">
+                    <button type="button"
+                            class="checkout-adres-knop checkout-adres-knop--ja"
+                            @click="bevestigAdres()">{% translate "Ja, klopt" %}</button>
+                    <button type="button" class="checkout-adres-knop" @click="pasAdresAan()">{% translate "Aanpassen" %}</button>
+                </div>
+            </div>
+        </template>
+    </div>
+</div>

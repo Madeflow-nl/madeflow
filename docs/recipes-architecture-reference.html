@@ -1,0 +1,1554 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Recepten-module &mdash; architectuur-referentie</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<style>
+  :root {
+    --bg: #faf8f4;
+    --bg-soft: #f5f1eb;
+    --panel: #ffffff;
+    --ink: #3d3526;
+    --ink-soft: #6b5d47;
+    --ink-faint: #9a8d7e;
+    --line: #d4c5b0;
+    --line-soft: #e8ddd0;
+    --accent: #c9a961;
+    --accent-soft: #e5d4a8;
+    --accent-deep: #a6893f;
+    --good: #6b8e5a;
+    --bad: #c17a6b;
+    --warn: #d4a574;
+    --code-bg: #f5f1eb;
+    --shadow: 0 1px 2px rgba(60,40,10,.06), 0 8px 24px rgba(60,40,10,.05);
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 56px 32px 96px; }
+
+  header.page {
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 28px;
+    margin-bottom: 36px;
+  }
+  header.page .eyebrow {
+    text-transform: uppercase;
+    letter-spacing: .14em;
+    font-size: 11px;
+    color: var(--accent-deep);
+    font-weight: 600;
+  }
+  header.page h1 {
+    font-size: 36px;
+    line-height: 1.15;
+    margin: 8px 0 10px;
+    letter-spacing: -0.015em;
+    font-weight: 700;
+  }
+  header.page p.lede {
+    color: var(--ink-soft);
+    max-width: 75ch;
+    margin: 0;
+    font-size: 16.5px;
+  }
+
+  section { margin: 56px 0 0; scroll-margin-top: 24px; }
+  section > h2 {
+    font-size: 26px;
+    margin: 0 0 6px;
+    letter-spacing: -0.01em;
+    font-weight: 700;
+  }
+  section > h2 .num {
+    display: inline-block;
+    width: 32px;
+    height: 32px;
+    line-height: 32px;
+    text-align: center;
+    background: var(--accent);
+    color: #fff;
+    border-radius: 50%;
+    font-size: 13px;
+    font-weight: 700;
+    margin-right: 12px;
+    vertical-align: middle;
+  }
+  section > h3 {
+    font-size: 17px;
+    margin: 26px 0 8px;
+    font-weight: 600;
+  }
+  section > p.lede {
+    color: var(--ink-soft);
+    margin: 4px 0 22px;
+    max-width: 80ch;
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 22px 26px;
+    margin: 16px 0;
+  }
+  .panel h3 {
+    margin-top: 0;
+    font-size: 15px;
+    color: var(--accent-deep);
+  }
+
+  code, pre {
+    font-family: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    font-size: 12.5px;
+  }
+  code.inline {
+    background: var(--code-bg);
+    padding: 1px 6px;
+    border-radius: 4px;
+    color: var(--accent-deep);
+  }
+  pre {
+    background: var(--code-bg);
+    padding: 16px 18px;
+    border-radius: 8px;
+    overflow-x: auto;
+    border: 1px solid var(--line-soft);
+    line-height: 1.55;
+  }
+  pre.tree {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  pre .keyword { color: #a6893f; font-weight: 600; }
+  pre .type { color: #5a8a4a; }
+  pre .string { color: #b8860b; }
+  pre .comment { color: var(--ink-faint); font-style: italic; }
+  pre .ann { color: #7a6b8a; }
+
+  .mermaid {
+    background: #fffefa;
+    border: 1px solid var(--line-soft);
+    border-radius: 10px;
+    padding: 18px;
+    overflow-x: auto;
+    margin: 14px 0;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  .callout {
+    border-left: 4px solid var(--accent);
+    background: var(--accent-soft);
+    padding: 14px 18px;
+    border-radius: 6px;
+    margin: 16px 0;
+  }
+  .callout.warn {
+    border-left-color: var(--warn);
+    background: #fbf3e6;
+  }
+  .callout.bad {
+    border-left-color: var(--bad);
+    background: #f9eae6;
+  }
+  .callout h4 { margin: 0 0 6px; font-size: 14px; }
+  .callout p { margin: 4px 0; font-size: 14px; }
+
+  table.data {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    margin: 8px 0;
+  }
+  table.data th, table.data td {
+    border-bottom: 1px solid var(--line-soft);
+    padding: 9px 10px;
+    text-align: left;
+    vertical-align: top;
+  }
+  table.data th {
+    color: var(--accent-deep);
+    font-weight: 600;
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    background: var(--accent-soft);
+  }
+
+  .toc {
+    background: var(--accent-soft);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 18px 22px;
+    margin: 0 0 30px;
+  }
+  .toc h3 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--accent-deep); }
+  .toc ol { margin: 0; padding-left: 22px; columns: 2; }
+  .toc li { margin: 3px 0; font-size: 13.5px; }
+  .toc a { color: var(--ink); text-decoration: none; }
+  .toc a:hover { text-decoration: underline; color: var(--accent-deep); }
+
+  ul.clean { padding-left: 18px; }
+  ul.clean li { margin: 4px 0; font-size: 14px; }
+
+  .layer-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 16px 0;
+  }
+  .layer {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-left: 6px solid var(--accent);
+    border-radius: 8px;
+    padding: 14px 18px;
+    display: grid;
+    grid-template-columns: 180px 1fr;
+    gap: 16px;
+    align-items: center;
+  }
+  .layer .name {
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--ink);
+  }
+  .layer .desc {
+    font-size: 13px;
+    color: var(--ink-soft);
+  }
+  .layer.l1 { border-left-color: #a6893f; }
+  .layer.l2 { border-left-color: #b8860b; }
+  .layer.l3 { border-left-color: #c9a961; }
+  .layer.l4 { border-left-color: #5a8a4a; }
+  .layer.l5 { border-left-color: #6b8e5a; }
+  .layer.l6 { border-left-color: #7a6b8a; }
+  .layer.l7 { border-left-color: #c17a6b; }
+
+  footer.page {
+    margin-top: 80px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="page">
+  <div class="eyebrow">Architectuur-referentie &middot; recepten-module rebuild</div>
+  <h1>Hoe het achter de schermen eruit gaat zien</h1>
+  <p class="lede">
+    Het technische tegenstuk van de UX-mockup. Hier staat hoe we de recepten-module gaan structureren:
+    de lagen, de bestandsorganisatie, het type-systeem, de calc-engine flow, hoe productie-planning
+    intern werkt, hoe de frontend modulair is, hoe tests zijn georganiseerd, hoe errors gehandled
+    worden. Dit document is onze gezamenlijke referentie tijdens het bouwen.
+  </p>
+</header>
+
+<div class="toc">
+  <h3>Inhoud</h3>
+  <ol>
+    <li><a href="#principles">Code-principes (samenvatting)</a></li>
+    <li><a href="#layers">Layered architecture</a></li>
+    <li><a href="#tree">Bestandsboom (eindstaat)</a></li>
+    <li><a href="#types">Type-systeem &amp; dataclasses</a></li>
+    <li><a href="#errors">Error hierarchy</a></li>
+    <li><a href="#calc-flow">Calc-engine flow</a></li>
+    <li><a href="#mise">Mise-en-place algoritme</a></li>
+    <li><a href="#frontend">Frontend module-structuur</a></li>
+    <li><a href="#tests">Test-architectuur</a></li>
+    <li><a href="#logging">Logging &amp; observability</a></li>
+    <li><a href="#contract">Externe contract (wat stabiel blijft)</a></li>
+    <li><a href="#styling">Styling: K5 brandkit + bestaande tokens</a></li>
+    <li><a href="#wrapper">Wrapper-recepten: één layout, twee opslag-vormen</a></li>
+  </ol>
+</div>
+
+<!-- ============================================================ -->
+<section id="principles">
+  <h2><span class="num">1</span>Code-principes (referentie)</h2>
+  <p class="lede">
+    De 10 harde eisen uit het rebuild-plan, nu visueel gegroepeerd. Elke commit moet hieraan voldoen.
+  </p>
+
+  <div class="grid-2">
+    <div class="panel">
+      <h3>Correctheid</h3>
+      <ul class="clean">
+        <li><strong>Fail-loud</strong> &mdash; nooit stilletjes 0, altijd benoemde exception</li>
+        <li><strong>Immutable dataclasses</strong> &mdash; geen dict-pyramides, alles getypt</li>
+        <li><strong>Geen magie</strong> &mdash; geen signals, expliciete aanroep</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h3>Structuur</h3>
+      <ul class="clean">
+        <li><strong>Laag-scheiding</strong> &mdash; models &rarr; repos &rarr; services &rarr; views, dwingend</li>
+        <li><strong>Files &lt; 400 regels</strong> &mdash; functies &lt; 40 regels</li>
+        <li><strong>Single responsibility</strong> &mdash; één concern per file</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h3>Test &amp; debug</h3>
+      <ul class="clean">
+        <li><strong>Tests binnen 24u</strong> &mdash; voor elke publieke functie</li>
+        <li><strong>Structured logging</strong> &mdash; request-id correlatie door hele stack</li>
+        <li><strong>Error codes</strong> &mdash; iedere exception heeft een traceable code</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h3>Discipline</h3>
+      <ul class="clean">
+        <li><strong>Docstrings + voorbeelden</strong> &mdash; voor elke publieke functie</li>
+        <li><strong>Commits doen één ding</strong> &mdash; en leggen het waarom uit</li>
+        <li><strong>Geen TODO's in main</strong> &mdash; werk is af of niet</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="layers">
+  <h2><span class="num">2</span>Layered architecture</h2>
+  <p class="lede">
+    Zeven lagen, strikt eenrichtingsverkeer. Imports gaan alleen omlaag (bovenste laag mag onderste
+    aanroepen, niet andersom). Pre-commit hook blokkeert violations.
+  </p>
+
+  <div class="layer-stack">
+    <div class="layer l1">
+      <div class="name">templates/ + JS</div>
+      <div class="desc">Alpine.data() composities, Django templates. Geen business logic. Praat alleen met views via HTTP.</div>
+    </div>
+    <div class="layer l2">
+      <div class="name">views/</div>
+      <div class="desc">HTTP-afhandeling. Form binden, service aanroepen, serializer aanroepen, response bouwen. Géén berekeningen.</div>
+    </div>
+    <div class="layer l3">
+      <div class="name">forms/ + serializers/</div>
+      <div class="desc">Forms valideren rauwe input → typed dataclasses. Serializers shappen typed result → JSON.</div>
+    </div>
+    <div class="layer l4">
+      <div class="name">services/</div>
+      <div class="desc">Business logic. Calc-engine, mise-en-place aggregatie, sync, allergens, nutrition. Roept repositories aan.</div>
+    </div>
+    <div class="layer l5">
+      <div class="name">repositories/</div>
+      <div class="desc">Query-logica met tenant-scoping. ORM-toegang. Cachet waar nodig. Geen berekeningen.</div>
+    </div>
+    <div class="layer l6">
+      <div class="name">models/</div>
+      <div class="desc">Django ORM modellen. Velden, relaties, indexes, constraints. Géén business logic op het model.</div>
+    </div>
+    <div class="layer l7">
+      <div class="name">core/ + Django</div>
+      <div class="desc">Tenant middleware, auth, base classes. Externe afhankelijkheden.</div>
+    </div>
+  </div>
+
+  <div class="callout">
+    <h4>Pre-commit guard</h4>
+    <p>
+      Een script in <code class="inline">.pre-commit-config.yaml</code> blokkeert imports die de
+      richting overtreden: <code class="inline">recipes/models/</code> mag niets uit
+      <code class="inline">recipes/services/</code> importeren, services niet uit views, etc.
+      Schending = commit afgewezen.
+    </p>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="tree">
+  <h2><span class="num">3</span>Bestandsboom (eindstaat)</h2>
+  <p class="lede">
+    Hoe <code class="inline">recipes/</code> eruit gaat zien na fase 5. Elk bestand &le; 400 regels,
+    elke laag in zijn eigen submap, één concern per file.
+  </p>
+
+  <pre class="tree">recipes/
+├── <span class="comment"># MODELS — onveranderd, blijft als nu</span>
+├── models.py                       <span class="comment"># 378 L (mogelijk +2 velden voor draft/published)</span>
+├── migrations/                     <span class="comment"># onveranderd</span>
+├── constants.py                    <span class="comment"># 204 L — IngredientCategory, ComponentRole, etc</span>
+├── admin.py                        <span class="comment"># 94 L — onveranderd</span>
+├── apps.py
+├── urls.py                         <span class="comment"># schoner, alleen routing</span>
+│
+├── <span class="keyword">repositories/</span>                   <span class="comment"># NIEUW — query-laag</span>
+│   ├── __init__.py
+│   ├── recipe_repo.py              <span class="comment"># Recipe queries, tenant-scoping</span>
+│   ├── ingredient_repo.py          <span class="comment"># Ingredient queries</span>
+│   └── composition_repo.py         <span class="comment"># RecipeComposition queries</span>
+│
+├── <span class="keyword">services/</span>                       <span class="comment"># business logic</span>
+│   ├── __init__.py
+│   ├── calc/                       <span class="comment"># NIEUW — gestructureerde calc</span>
+│   │   ├── __init__.py             <span class="comment"># publieke API: calculate(), calculate_from_payload()</span>
+│   │   ├── types.py                <span class="comment"># dataclasses: RecipePayload, CalculationResult, etc.</span>
+│   │   ├── errors.py               <span class="comment"># CalculationError, RecipeValidationError, etc.</span>
+│   │   ├── engine.py               <span class="comment"># gram-berekening per component</span>
+│   │   ├── payload_io.py           <span class="comment"># Recipe model ↔ RecipePayload conversie</span>
+│   │   ├── integrations.py         <span class="comment"># orchestreert allergens/nutrition/declaration/cost</span>
+│   │   └── nutrition_provider.py   <span class="comment"># NutritionProvider Protocol + impls</span>
+│   ├── recipe_crud.py              <span class="comment"># create, update, delete, duplicate, archive</span>
+│   ├── recipe_completeness.py      <span class="comment"># allergeen-compleetheid, scoring</span>
+│   ├── ingredient_crud.py          <span class="comment"># ingredient create/update/archive</span>
+│   ├── ingredient_search.py        <span class="comment"># autocomplete + ranking</span>
+│   ├── ingredient_suggestions.py   <span class="comment"># allergen hints, nutrition lookups bij create</span>
+│   ├── ingredient_completeness.py  <span class="comment"># dashboard data</span>
+│   ├── recipe_allergens.py         <span class="comment"># 174 L — bewaard, kleine cleanup</span>
+│   ├── recipe_declarations.py      <span class="comment"># 125 L — bewaard</span>
+│   ├── recipe_cost.py              <span class="comment"># NIEUW — kostprijs per recept</span>
+│   ├── recipe_basisdeeg.py         <span class="comment"># NIEUW — link_basisdeeg() + ontkoppel_basisdeeg() (zie sectie 13)</span>
+│   ├── sync_products.py            <span class="comment"># 133 L — bewaard</span>
+│   └── sync_detection.py           <span class="comment"># 61 L — bewaard</span>
+│
+├── <span class="keyword">forms/</span>                          <span class="comment"># NIEUW — was lege stub</span>
+│   ├── __init__.py
+│   ├── recipe_forms.py             <span class="comment"># RecipePayloadForm, RecipeCreateForm, RecipeUpdateForm, RecipeSearchForm</span>
+│   ├── ingredient_forms.py         <span class="comment"># IngredientCreateForm, IngredientUpdateForm</span>
+│   ├── category_forms.py           <span class="comment"># CategoryForm</span>
+│   └── validators.py               <span class="comment"># gedeelde validators (DutchDecimal, percentage, etc.)</span>
+│
+├── <span class="keyword">serializers/</span>                    <span class="comment"># NIEUW — output shaping</span>
+│   ├── __init__.py
+│   ├── recipe_serializer.py        <span class="comment"># Recipe + CalculationResult → JSON</span>
+│   ├── ingredient_serializer.py
+│   └── category_serializer.py
+│
+├── <span class="keyword">views/</span>                          <span class="comment"># gesplitst per concern, geen god-files</span>
+│   ├── __init__.py                 <span class="comment"># re-exports voor urls.py compat</span>
+│   ├── pages.py                    <span class="comment"># wizard.html + list pages renderers</span>
+│   ├── recipe_crud_api.py          <span class="comment"># POST create/update/delete/duplicate/archive</span>
+│   ├── recipe_read_api.py          <span class="comment"># GET search/detail/list/usage</span>
+│   ├── recipe_calculate_api.py     <span class="comment"># POST + GET calculate</span>
+│   ├── recipe_sync_api.py          <span class="comment"># POST sync_all_products</span>
+│   ├── ingredient_crud_api.py
+│   ├── ingredient_search_api.py
+│   └── category_api.py             <span class="comment"># bewaard, lichte refactor</span>
+│
+├── <span class="keyword">tests/</span>                          <span class="comment"># geherorganiseerd</span>
+│   ├── __init__.py
+│   ├── _factories.py               <span class="comment"># gedeelde test fixtures, geen setUp duplicatie</span>
+│   ├── golden/                     <span class="comment"># NIEUW — vangnet</span>
+│   │   ├── fixtures/               <span class="comment"># Django fixture JSON per recept</span>
+│   │   ├── expected/               <span class="comment"># expected output JSON per recept</span>
+│   │   └── expected_sync/          <span class="comment"># expected Product sync output</span>
+│   ├── test_golden.py              <span class="comment"># vangnet tests</span>
+│   ├── test_calc_engine.py         <span class="comment"># engine unit tests</span>
+│   ├── test_calc_payload_io.py     <span class="comment"># DB ↔ payload conversie</span>
+│   ├── test_calc_integrations.py   <span class="comment"># allergens/nutrition/declaration/cost</span>
+│   ├── test_recipe_crud.py
+│   ├── test_ingredient_crud.py
+│   ├── test_forms_validation.py
+│   └── test_e2e_wizard.py          <span class="comment"># volledige flow</span>
+│
+├── <span class="keyword">management/</span>
+│   └── commands/
+│       ├── capture_recipe_golden.py    <span class="comment"># NIEUW — fase 0</span>
+│       ├── seed_bakery_demo.py         <span class="comment"># NIEUW — dev data</span>
+│       └── check_stale_products.py     <span class="comment"># bewaard</span>
+│
+└── README.md                       <span class="comment"># NIEUW — module overview voor toekomstige devs</span>
+
+
+<span class="comment"># Frontend</span>
+static/js/recipes/                  <span class="comment"># NIEUW — rebuilt JS</span>
+├── shared/
+│   ├── api.js                      <span class="comment"># getypte fetch wrappers</span>
+│   ├── errors.js                   <span class="comment"># WizardError class + toast helper</span>
+│   ├── constants.js                <span class="comment"># CARD_TYPES, ROLES, EU_ALLERGENS</span>
+│   ├── format.js                   <span class="comment"># grams, percentages, currency</span>
+│   └── log.js                      <span class="comment"># client-side structured logging</span>
+│
+├── recipe-sheet/
+│   ├── index.js                    <span class="comment"># Alpine.data('recipeSheet')</span>
+│   ├── state.js                    <span class="comment"># reactive state</span>
+│   ├── calc.js                     <span class="comment"># live calc API binding</span>
+│   ├── io.js                       <span class="comment"># load/save/duplicate/archive</span>
+│   ├── basisdeeg.js                <span class="comment"># NIEUW — read-only state, source-banner, edit popover, ontkoppel flow</span>
+│   └── actions/
+│       ├── ingredients.js
+│       ├── components.js
+│       └── search.js
+│
+├── ingredient-sheet/
+│   ├── index.js
+│   ├── state.js
+│   ├── io.js
+│   └── actions/
+│       ├── allergens.js
+│       └── nutrition.js
+│
+├── recipe-list/
+│   └── index.js
+│
+└── production-planning/
+    ├── index.js                    <span class="comment"># planning modus</span>
+    ├── kitchen-mode.js             <span class="comment"># tablet keuken modus</span>
+    ├── print-mode.js               <span class="comment"># print/PDF modus</span>
+    └── families.js                 <span class="comment"># familie-detectie + aggregatie helpers</span>
+
+
+production_planning/                <span class="comment"># NIEUW Django app of submap van production/</span>
+├── services/
+│   ├── mise_en_place.py            <span class="comment"># familie-aggregatie kern</span>
+│   ├── plan_builder.py             <span class="comment"># date-range + selection → ProductionPlan</span>
+│   └── overrides.py                <span class="comment"># manual flags (apart deeg, min stol)</span>
+├── forms.py                        <span class="comment"># PlanInputForm, OverrideForm</span>
+├── views/
+│   ├── planning_page.py
+│   └── planning_api.py
+└── templates/production_planning/
+    └── planning_sheet.html</pre>
+</section>
+
+<!-- ============================================================ -->
+<section id="types">
+  <h2><span class="num">4</span>Type-systeem &amp; dataclasses</h2>
+  <p class="lede">
+    Alle gestructureerde data is een frozen dataclass. Geen <code class="inline">dict.get()</code>
+    chains, geen rauwe JSON. Validatie in <code class="inline">__post_init__</code>.
+  </p>
+
+  <h3>Calc engine types</h3>
+
+<pre><span class="keyword">from</span> __future__ <span class="keyword">import</span> annotations
+<span class="keyword">from</span> dataclasses <span class="keyword">import</span> dataclass, field
+<span class="keyword">from</span> decimal <span class="keyword">import</span> Decimal
+<span class="keyword">from</span> typing <span class="keyword">import</span> Literal
+
+
+<span class="ann">@dataclass(frozen=True, slots=True)</span>
+<span class="keyword">class</span> <span class="type">IngredientInput</span>:
+    <span class="comment">"""Eén ingrediënt-rij in een recept."""</span>
+    name: str
+    ingredient_id: int | None
+    percentage: Decimal | None
+    is_flour: bool
+    category: str | None
+    is_sub_component: bool = False
+    child_recipe_id: int | None = None  <span class="comment"># bij is_sub_component=True</span>
+
+    <span class="keyword">def</span> __post_init__(self) -> None:
+        <span class="keyword">if</span> self.is_sub_component <span class="keyword">and</span> self.child_recipe_id <span class="keyword">is</span> None:
+            <span class="keyword">raise</span> InvalidPayloadError(
+                code=<span class="string">"SUB_COMPONENT_MISSING_REF"</span>,
+                message=f<span class="string">"Sub-component {self.name} mist child_recipe_id"</span>,
+            )
+
+
+<span class="ann">@dataclass(frozen=True, slots=True)</span>
+<span class="keyword">class</span> <span class="type">ComponentInput</span>:
+    <span class="comment">"""Eén blok in een recept (hoofddeeg, voorbereiding, basisdeeg, afwerking)."""</span>
+    recipe_id: int | None
+    recipe_name: str
+    role: Literal[<span class="string">"hoofddeeg"</span>, <span class="string">"voorbereiding"</span>, <span class="string">"basisdeeg"</span>, <span class="string">"afwerking"</span>]
+    parent_recipe_id: int | None  <span class="comment"># None voor top-level</span>
+    depth: int
+    component_percentage: Decimal | None
+    ingredients: tuple[IngredientInput, ...]
+
+
+<span class="ann">@dataclass(frozen=True, slots=True)</span>
+<span class="keyword">class</span> <span class="type">RecipePayload</span>:
+    <span class="comment">"""Volledige input voor een berekening."""</span>
+    recipe_name: str
+    final_weight: Decimal
+    quantity: int
+    production_loss: Decimal
+    bake_loss: Decimal
+    input_mode: Literal[<span class="string">"gram"</span>, <span class="string">"pct"</span>]
+    root_ingredients: tuple[IngredientInput, ...]
+    components: tuple[ComponentInput, ...]
+
+
+<span class="ann">@dataclass(frozen=True, slots=True)</span>
+<span class="keyword">class</span> <span class="type">IngredientResult</span>:
+    <span class="comment">"""Berekend resultaat per ingrediënt-rij."""</span>
+    name: str
+    ingredient_id: int
+    percentage: Decimal  <span class="comment"># t.o.v. totaal flour weight</span>
+    grams: Decimal
+    is_flour: bool
+
+
+<span class="ann">@dataclass(frozen=True, slots=True)</span>
+<span class="keyword">class</span> <span class="type">ComponentResult</span>:
+    <span class="comment">"""Berekend resultaat per blok."""</span>
+    recipe_name: str
+    recipe_id: int
+    role: str | None
+    parent_recipe_id: int | None
+    depth: int
+    prep_time_hours: int | None
+    ingredients: tuple[IngredientResult, ...]
+    hydration: Decimal | None
+    flour_weight: Decimal
+    total_weight: Decimal
+
+
+<span class="ann">@dataclass(frozen=True, slots=True)</span>
+<span class="keyword">class</span> <span class="type">CalculationResult</span>:
+    <span class="comment">"""Volledige output van de calc-engine. First-class integraties zitten erin."""</span>
+    recipe_name: str
+    tenant_slug: str
+    quantity: int
+    piece_weight: Decimal
+    production_loss: Decimal
+    bake_loss: Decimal
+    total_dough_weight: Decimal
+    total_flour_weight: Decimal
+    expected_yield: Decimal
+    expected_yield_per_piece: Decimal
+    components: tuple[ComponentResult, ...]
+    hydration: Decimal | None
+    percent_prefermented_flour: Decimal | None
+
+    <span class="comment"># First-class integraties — altijd aanwezig</span>
+    allergens: AllergenReport
+    nutrition_per_100g: NutritionValues
+    nutrition_per_piece: NutritionValues | None
+    ingredient_declaration: IngredientDeclaration
+    cost: CostReport | None  <span class="comment"># None als niet alle ingredients cost_per_kg hebben</span></pre>
+
+  <h3>Productie-planning types</h3>
+
+<pre><span class="ann">@dataclass(frozen=True, slots=True)</span>
+<span class="keyword">class</span> <span class="type">PlanItem</span>:
+    <span class="comment">"""Eén regel in de productie-planning: recept × aantal."""</span>
+    recipe_id: int
+    recipe_name: str
+    quantity: int
+    final_weight: Decimal
+    calculation: CalculationResult  <span class="comment"># volledig doorgerekend</span>
+    overrides: frozenset[str]  <span class="comment"># {"apart_voordeeg", "apart_deeg", ...}</span>
+
+
+<span class="ann">@dataclass(frozen=True, slots=True)</span>
+<span class="keyword">class</span> <span class="type">VoorbereidingFamily</span>:
+    <span class="comment">"""Een groep recepten die hetzelfde voorbereidingrecept delen."""</span>
+    name: str  <span class="comment"># bv. "Rogge-voordeeg"</span>
+    shared_voorbereiding_id: int
+    member_recipe_ids: tuple[int, ...]
+    aggregated_ingredients: dict[str, Decimal]  <span class="comment"># totaal per ingredient</span>
+    per_member_breakdown: dict[int, dict[str, Decimal]]  <span class="comment"># per recept de bijdrage</span>
+
+
+<span class="ann">@dataclass(frozen=True, slots=True)</span>
+<span class="keyword">class</span> <span class="type">ProductionPlan</span>:
+    <span class="comment">"""De volledige productie-planning voor een datum-range."""</span>
+    date_range: tuple[date, date]
+    items: tuple[PlanItem, ...]
+    families: tuple[VoorbereidingFamily, ...]
+    solo_items: tuple[PlanItem, ...]  <span class="comment"># geen voorbereiding</span>
+    aggregated_ingredients_by_role: dict[str, dict[str, Decimal]]</pre>
+</section>
+
+<!-- ============================================================ -->
+<section id="errors">
+  <h2><span class="num">5</span>Error hierarchy</h2>
+  <p class="lede">
+    Alle exceptions hebben een naam, een code, en context. Frontend kan op de code matchen voor
+    specifieke foutmeldingen. Logs kunnen er op gefilterd worden.
+  </p>
+
+  <div class="mermaid">
+classDiagram
+    class RecipesError {
+        +code: str
+        +context: dict
+        +message: str
+    }
+
+    class CalculationError {
+        Berekening faalde semantisch
+    }
+    class RecipeValidationError {
+        Recept intern inconsistent
+    }
+    class MissingIngredientError {
+        Ingredient ontbreekt waar verwacht
+    }
+    class InvalidPayloadError {
+        Payload-structuur klopt niet
+    }
+    class NutritionDataMissingError {
+        Niet alle ingredients hebben nutrition
+    }
+    class AllergenIncompleteError {
+        Niet alle ingredients allergeen-gemarkeerd
+    }
+    class CircularReferenceError {
+        Recept verwijst naar zichzelf
+    }
+    class CompositionLookupError {
+        Sub-recept niet vindbaar via id of naam
+    }
+
+    RecipesError <|-- CalculationError
+    RecipesError <|-- RecipeValidationError
+    RecipesError <|-- MissingIngredientError
+    RecipesError <|-- InvalidPayloadError
+    RecipesError <|-- NutritionDataMissingError
+    RecipesError <|-- AllergenIncompleteError
+    RecipesError <|-- CircularReferenceError
+    RecipesError <|-- CompositionLookupError
+  </div>
+
+  <h3>Error code conventie</h3>
+
+  <table class="data">
+    <thead>
+      <tr><th>Code</th><th>Wanneer</th><th>HTTP status</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>NO_FLOUR_REFERENCE</code></td><td>Geen ingredient gemarkeerd als flour</td><td>422</td></tr>
+      <tr><td><code>SUB_COMPONENT_MISSING_REF</code></td><td>is_sub_component=true zonder child_recipe_id</td><td>422</td></tr>
+      <tr><td><code>SUB_COMPONENT_NOT_FOUND</code></td><td>Sub-component verwijst naar onbekend recept</td><td>422</td></tr>
+      <tr><td><code>CIRCULAR_REFERENCE</code></td><td>Recept verwijst direct of indirect naar zichzelf</td><td>422</td></tr>
+      <tr><td><code>NEGATIVE_WEIGHT</code></td><td>Berekening produceert negatief gewicht</td><td>500</td></tr>
+      <tr><td><code>NUTRITION_INCOMPLETE</code></td><td>Sommige ingredients missen nutrition data</td><td>warning, niet error</td></tr>
+      <tr><td><code>ALLERGEN_INCOMPLETE</code></td><td>Sommige ingredients missen allergeen markering</td><td>warning, niet error</td></tr>
+      <tr><td><code>INVALID_PERCENTAGE</code></td><td>Percentage &lt; 0 of &gt; 1000</td><td>422</td></tr>
+      <tr><td><code>RECIPE_NAME_DUPLICATE</code></td><td>Recept met deze naam bestaat al voor deze tenant</td><td>409</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ============================================================ -->
+<section id="calc-flow">
+  <h2><span class="num">6</span>Calc-engine flow</h2>
+  <p class="lede">
+    Hoe een berekening van begin tot eind door de stack heen gaat. Eén pad. Geen DB-walker en
+    payload-walker naast elkaar. Allergens, nutrition, declaration en cost zitten in de output.
+  </p>
+
+  <div class="mermaid">
+sequenceDiagram
+    autonumber
+    participant FE as Wizard JS
+    participant View as recipe_calculate_api
+    participant Form as RecipePayloadForm
+    participant Service as calculate_from_payload
+    participant Engine as engine.compute
+    participant Int as integrations
+    participant Allergens as recipe_allergens
+    participant Nutrition as nutrition_provider
+    participant Decl as recipe_declarations
+    participant Cost as recipe_cost
+    participant Ser as RecipeSerializer
+
+    FE->>View: POST /api/calculate/ {payload}
+    View->>Form: bind payload
+    Form->>Form: validate + clean → RecipePayload (typed)
+    Form-->>View: RecipePayload
+    View->>Service: calculate_from_payload(RecipePayload, tenant)
+    Service->>Engine: compute_components(payload)
+    Engine->>Engine: walk tree, compute grams per laag
+    Engine-->>Service: tuple[ComponentResult]
+    Service->>Int: build_full_result(components, tenant)
+    Int->>Allergens: aggregate(components)
+    Allergens-->>Int: AllergenReport
+    Int->>Nutrition: compute_nutrition(components, tenant)
+    Nutrition-->>Int: NutritionValues per_100g, per_piece
+    Int->>Decl: generate(components, allergens)
+    Decl-->>Int: IngredientDeclaration
+    Int->>Cost: compute(components, tenant)
+    Cost-->>Int: CostReport | None
+    Int-->>Service: CalculationResult (compleet)
+    Service-->>View: CalculationResult
+    View->>Ser: serialize(result)
+    Ser-->>View: dict
+    View-->>FE: JSON response
+  </div>
+
+  <div class="callout">
+    <h4>Waarom dit anders is dan nu</h4>
+    <p>
+      Nu zijn er twee paden (DB-walker + payload-walker) die elk hun eigen berekening doen, hun
+      eigen allergens-aggregation, hun eigen nutrition-call. Allergeen / nutrition / declaration
+      worden er buiten omheen aangeroepen via aparte API endpoints. Resultaat: vijf code-paden
+      die los van elkaar bugs ontwikkelen. In de nieuwe architectuur is er <strong>één
+      calc-functie</strong> die alles uitspuugt in één <code class="inline">CalculationResult</code>
+      object.
+    </p>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="mise">
+  <h2><span class="num">7</span>Mise-en-place algoritme</h2>
+  <p class="lede">
+    Hoe de productie-planning recepten groepeert per gedeeld voordeeg/desem. Dit is de logica
+    achter jouw spreadsheet.
+  </p>
+
+  <div class="mermaid">
+flowchart TB
+    classDef ok fill:#e5d4a8,stroke:#a6893f,stroke-width:1.2px,color:#3d3526
+    classDef step fill:#fffefa,stroke:#9a8d7e,stroke-width:1px,color:#3d3526
+
+    A[date_range + selecties uit orders/UI] --> B[Voor elk recept: calculate via calc-engine]
+    B --> C[Verzamel alle ComponentResults met role=voorbereiding]
+    C --> D[Groepeer op shared voorbereiding recipe_id]
+    D --> E{Per groep: heeft een recept een<br/>'apart_voordeeg' override?}
+    E -->|ja| F[Sluit dat recept uit van de familie]
+    E -->|nee| G[Aggregeer ingredienten across leden]
+    F --> G
+    G --> H[VoorbereidingFamily met aggregated_ingredients<br/>+ per_member_breakdown]
+    H --> I[Recepten zonder voorbereiding → solo_items]
+    I --> J[ProductionPlan compleet]
+  </div>
+
+  <h3>Pseudocode kernlogica</h3>
+
+<pre><span class="keyword">def</span> build_families(items: tuple[PlanItem, ...]) -> tuple[VoorbereidingFamily, ...]:
+    <span class="comment">"""Detecteer welke items dezelfde voorbereiding delen."""</span>
+    voorbereiding_to_members: dict[int, list[PlanItem]] = defaultdict(list)
+
+    <span class="keyword">for</span> item <span class="keyword">in</span> items:
+        <span class="keyword">if</span> <span class="string">"apart_voordeeg"</span> <span class="keyword">in</span> item.overrides:
+            <span class="keyword">continue</span>  <span class="comment"># dit recept doet niet mee aan family-aggregation</span>
+
+        <span class="keyword">for</span> comp <span class="keyword">in</span> item.calculation.components:
+            <span class="keyword">if</span> comp.role == <span class="string">"voorbereiding"</span> <span class="keyword">and</span> comp.parent_recipe_id <span class="keyword">is</span> None:
+                <span class="comment"># top-level voorbereiding van dit item</span>
+                voorbereiding_to_members[comp.recipe_id].append(item)
+
+    families = []
+    <span class="keyword">for</span> voorb_id, members <span class="keyword">in</span> voorbereiding_to_members.items():
+        <span class="keyword">if</span> len(members) &lt; 2:
+            <span class="keyword">continue</span>  <span class="comment"># geen familie als er maar 1 lid is</span>
+
+        aggregated = aggregate_ingredients_for_voorbereiding(voorb_id, members)
+        breakdown = per_member_contribution(voorb_id, members)
+        family_name = members[0].calculation.components_by_id(voorb_id).recipe_name
+        families.append(
+            VoorbereidingFamily(
+                name=family_name,
+                shared_voorbereiding_id=voorb_id,
+                member_recipe_ids=tuple(m.recipe_id <span class="keyword">for</span> m <span class="keyword">in</span> members),
+                aggregated_ingredients=aggregated,
+                per_member_breakdown=breakdown,
+            )
+        )
+    <span class="keyword">return</span> tuple(families)</pre>
+</section>
+
+<!-- ============================================================ -->
+<section id="frontend">
+  <h2><span class="num">8</span>Frontend module-structuur</h2>
+  <p class="lede">
+    Alpine.data() per scherm, opgebouwd uit composition-functies. Geen monolithische 845-regel
+    JS-bestanden meer. Elke module heeft één concern.
+  </p>
+
+  <h3>Compositie-pattern</h3>
+
+<pre><span class="comment">// static/js/recipes/recipe-sheet/index.js</span>
+<span class="keyword">import</span> { createState } <span class="keyword">from</span> <span class="string">'./state.js'</span>;
+<span class="keyword">import</span> { createCalcBinding } <span class="keyword">from</span> <span class="string">'./calc.js'</span>;
+<span class="keyword">import</span> { createIO } <span class="keyword">from</span> <span class="string">'./io.js'</span>;
+<span class="keyword">import</span> { createIngredientActions } <span class="keyword">from</span> <span class="string">'./actions/ingredients.js'</span>;
+<span class="keyword">import</span> { createComponentActions } <span class="keyword">from</span> <span class="string">'./actions/components.js'</span>;
+<span class="keyword">import</span> { createSearchActions } <span class="keyword">from</span> <span class="string">'./actions/search.js'</span>;
+
+<span class="keyword">export function</span> <span class="type">recipeSheet</span>(initialData) {
+    <span class="keyword">return</span> {
+        <span class="comment">// Compositie van losse modules</span>
+        ...createState(initialData),
+        ...createCalcBinding(),
+        ...createIO(),
+        ...createIngredientActions(),
+        ...createComponentActions(),
+        ...createSearchActions(),
+
+        <span class="comment">// Lifecycle</span>
+        init() {
+            <span class="keyword">this</span>.loadInitial();
+            <span class="keyword">this</span>.recalculate();
+        },
+    };
+}
+
+<span class="comment">// In de template:</span>
+<span class="comment">// &lt;div x-data="recipeSheet({{ initial_data|json_script }})"&gt;...&lt;/div&gt;
+
+<span class="comment">// In een entry-point:</span>
+document.addEventListener(<span class="string">'alpine:init'</span>, () =&gt; {
+    Alpine.data(<span class="string">'recipeSheet'</span>, recipeSheet);
+});</pre>
+
+  <h3>Voorbeeld van een actie-module</h3>
+
+<pre><span class="comment">// static/js/recipes/recipe-sheet/actions/ingredients.js</span>
+<span class="keyword">import</span> { generateUid } <span class="keyword">from</span> <span class="string">'../../shared/format.js'</span>;
+<span class="keyword">import</span> { CARD_TYPES } <span class="keyword">from</span> <span class="string">'../../shared/constants.js'</span>;
+
+<span class="comment">/**
+ * @typedef {import('../types.js').Ingredient} Ingredient
+ */</span>
+
+<span class="keyword">export function</span> <span class="type">createIngredientActions</span>() {
+    <span class="keyword">return</span> {
+        <span class="comment">/**
+         * Add a new ingredient row to the given block.
+         * @param {string} blockId
+         */</span>
+        addIngredient(blockId) {
+            <span class="keyword">const</span> block = <span class="keyword">this</span>.findBlock(blockId);
+            <span class="keyword">if</span> (!block) <span class="keyword">throw new</span> WizardError(<span class="string">'BLOCK_NOT_FOUND'</span>, { blockId });
+
+            block.ingredients.push({
+                _uid: generateUid(),
+                name: <span class="string">''</span>,
+                percentage: <span class="keyword">null</span>,
+                isFlour: <span class="keyword">false</span>,
+            });
+            <span class="keyword">this</span>.recalculate();
+        },
+
+        removeIngredient(blockId, uid) {
+            <span class="keyword">const</span> block = <span class="keyword">this</span>.findBlock(blockId);
+            block.ingredients = block.ingredients.filter(i =&gt; i._uid !== uid);
+            <span class="keyword">this</span>.recalculate();
+        },
+    };
+}</pre>
+
+  <p style="font-size:13.5px;color:var(--ink-soft);margin-top:14px">
+    Elk modulebestand is &lt;200 regels. State, acties, IO, calc en search zijn losse units. Tests
+    kunnen elke module apart importeren en testen zonder de hele Alpine wereld op te tuigen.
+  </p>
+</section>
+
+<!-- ============================================================ -->
+<section id="tests">
+  <h2><span class="num">9</span>Test-architectuur</h2>
+  <p class="lede">
+    Vier soorten tests met duidelijke verantwoordelijkheden. Geen 2340-regel god-test-bestand meer.
+  </p>
+
+  <table class="data">
+    <thead>
+      <tr><th>Soort</th><th>Wat het test</th><th>Snelheid</th><th>DB?</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Golden tests</strong></td>
+        <td>Volledige output (calc + allergens + nutrition + declaration + sync) van 15 echte recepten. Vangnet voor refactoring.</td>
+        <td>~2s totaal</td>
+        <td>Ja, via fixtures</td>
+      </tr>
+      <tr>
+        <td><strong>Unit tests</strong></td>
+        <td>Pure functies zonder side-effects. Calc engine, validators, formatters, dataclasses.</td>
+        <td>&lt; 1s</td>
+        <td>Nee</td>
+      </tr>
+      <tr>
+        <td><strong>Integration tests</strong></td>
+        <td>Service-laag met DB. Recipe CRUD flows, sync, nutrition computation door de stack heen.</td>
+        <td>~5s</td>
+        <td>Ja</td>
+      </tr>
+      <tr>
+        <td><strong>E2E tests</strong></td>
+        <td>API endpoints van request tot response. Forms binden, view roteren, JSON response.</td>
+        <td>~10s</td>
+        <td>Ja</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>Gedeelde fixtures</h3>
+
+<pre><span class="comment"># recipes/tests/_factories.py</span>
+<span class="keyword">from</span> recipes.models <span class="keyword">import</span> Recipe, Ingredient, RecipeIngredient, RecipeComposition
+
+<span class="keyword">def</span> make_simple_recipe(tenant, name=<span class="string">"Test Brood"</span>) -> Recipe:
+    <span class="comment">"""Simpel brood: tarwebloem, water, zout, gist. Geen voorbereiding."""</span>
+    ...
+
+<span class="keyword">def</span> make_recipe_with_voordeeg(tenant, name=<span class="string">"Test Voordeeg Brood"</span>) -> Recipe:
+    <span class="comment">"""Brood met één voorbereiding (voordeeg)."""</span>
+    ...
+
+<span class="keyword">def</span> make_nested_recipe(tenant, name=<span class="string">"Test Nested"</span>) -> Recipe:
+    <span class="comment">"""Brood met geneste voorbereidingen (desem in voordeeg)."""</span>
+    ...
+
+<span class="keyword">def</span> make_basisdeeg_wrapper(tenant, name=<span class="string">"Test Wrapper"</span>) -> Recipe:
+    <span class="comment">"""Wrapper recept met alleen een basisdeeg, geen eigen ingredients."""</span>
+    ...
+
+<span class="keyword">def</span> make_family(tenant, base_voordeeg_name, member_names: list[str]) -> list[Recipe]:
+    <span class="comment">"""Maakt N recepten die hetzelfde voordeeg-recept delen. Voor mise-en-place tests."""</span>
+    ...</pre>
+
+  <p style="font-size:13.5px;color:var(--ink-soft);margin-top:8px">
+    Geen 257-regel <code class="inline">setUp</code> methodes meer. Elke test importeert wat hij
+    nodig heeft uit <code class="inline">_factories.py</code>.
+  </p>
+</section>
+
+<!-- ============================================================ -->
+<section id="logging">
+  <h2><span class="num">10</span>Logging &amp; observability</h2>
+  <p class="lede">
+    Elke request krijgt een correlatie-id. Elke service-aanroep logt structured. Errors zijn
+    traceable van browser-melding tot Python stacktrace.
+  </p>
+
+  <h3>Request lifecycle</h3>
+
+  <div class="mermaid">
+sequenceDiagram
+    participant Browser
+    participant Middleware as request_id middleware
+    participant View
+    participant Service
+    participant Logger as structlog
+
+    Browser->>Middleware: POST /api/calculate/
+    Middleware->>Middleware: generate request_id (uuid4)
+    Middleware->>View: request with request.id
+    View->>Logger: log.info("recipe.calc.api.received", request_id=...)
+    View->>Service: calculate_from_payload(payload)
+    Service->>Logger: log.info("recipe.calc.started", recipe_name, quantity)
+    Service-->>View: result OR raises CalculationError
+    alt error
+        View->>Logger: log.error("recipe.calc.failed", error_code, context)
+        View-->>Browser: 422 {error_code, request_id, message}
+    else success
+        View->>Logger: log.info("recipe.calc.completed", total_grams)
+        View-->>Browser: 200 {result, request_id}
+    end
+    Note over Browser: User toont melding met error_code,<br/>support kan log opvragen op request_id
+  </div>
+
+  <h3>Log voorbeelden</h3>
+
+<pre><span class="comment"># Successful calc</span>
+{
+  <span class="string">"timestamp"</span>: <span class="string">"2026-04-08T10:24:31.412Z"</span>,
+  <span class="string">"level"</span>: <span class="string">"info"</span>,
+  <span class="string">"event"</span>: <span class="string">"recipe.calc.completed"</span>,
+  <span class="string">"request_id"</span>: <span class="string">"7f3e9c12-..."</span>,
+  <span class="string">"tenant_slug"</span>: <span class="string">"korenschoof"</span>,
+  <span class="string">"user_id"</span>: 42,
+  <span class="string">"recipe_name"</span>: <span class="string">"Tarwewit"</span>,
+  <span class="string">"quantity"</span>: 10,
+  <span class="string">"total_dough_weight"</span>: 8662.5,
+  <span class="string">"total_flour_weight"</span>: 5085.49,
+  <span class="string">"duration_ms"</span>: 38
+}
+
+<span class="comment"># Failed calc</span>
+{
+  <span class="string">"timestamp"</span>: <span class="string">"2026-04-08T10:24:32.118Z"</span>,
+  <span class="string">"level"</span>: <span class="string">"error"</span>,
+  <span class="string">"event"</span>: <span class="string">"recipe.calc.failed"</span>,
+  <span class="string">"request_id"</span>: <span class="string">"a8d4e0f3-..."</span>,
+  <span class="string">"tenant_slug"</span>: <span class="string">"korenschoof"</span>,
+  <span class="string">"recipe_name"</span>: <span class="string">"Pain Cereales"</span>,
+  <span class="string">"error_code"</span>: <span class="string">"NO_FLOUR_REFERENCE"</span>,
+  <span class="string">"error_context"</span>: {
+    <span class="string">"component"</span>: <span class="string">"Cereales Soaker"</span>,
+    <span class="string">"reason"</span>: <span class="string">"Geen ingredient is gemarkeerd als is_flour=true"</span>
+  }
+}</pre>
+</section>
+
+<!-- ============================================================ -->
+<section id="contract">
+  <h2><span class="num">11</span>Externe contract (wat stabiel blijft)</h2>
+  <p class="lede">
+    Wat externe modules nu gebruiken en wat we onveranderd moeten houden tijdens de rebuild.
+  </p>
+
+  <table class="data">
+    <thead>
+      <tr><th>Symbool / endpoint</th><th>Consumenten</th><th>Garantie</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>recipes.models.Recipe</code> + relaties</td>
+        <td>products, production, core, api, platform_admin</td>
+        <td>Velden + relaties bit-exact</td>
+      </tr>
+      <tr>
+        <td><code>recipes.models.Ingredient</code></td>
+        <td>core seed, production PDFs, api</td>
+        <td>Velden + 7 nutrition fields bit-exact</td>
+      </tr>
+      <tr>
+        <td><code>calculate(recipe, qty, weight, prod_loss, bake_loss)</code></td>
+        <td>production/recipe_integration.py, production/services/preparation.py</td>
+        <td>Signature + return type (CalculationResult dataclass) bit-exact</td>
+      </tr>
+      <tr>
+        <td><code>format_weight(decimal)</code></td>
+        <td>production/pdfs/preparation_pdf.py</td>
+        <td>Pure helper, return string bit-exact</td>
+      </tr>
+      <tr>
+        <td><code>ComponentResult</code>, <code>IngredientResult</code> dataclasses</td>
+        <td>production/dataclasses.py</td>
+        <td>Velden bit-exact (mogen nieuwe velden krijgen, geen verwijdering)</td>
+      </tr>
+      <tr>
+        <td><code>aggregate_recipe_allergens(recipe)</code></td>
+        <td>sync_products (intern)</td>
+        <td>Return type behouden</td>
+      </tr>
+      <tr>
+        <td><code>sync_recipe_to_products(recipe)</code></td>
+        <td>recipes/views/recipe_sync_api.py</td>
+        <td>Schrijft naar Product zoals nu</td>
+      </tr>
+      <tr>
+        <td><code>IngredientCategory</code>, <code>SEED_INGREDIENTS</code></td>
+        <td>production/pdfs/*, core/seed_demo_data</td>
+        <td>Constants bit-exact</td>
+      </tr>
+      <tr>
+        <td><code>get_random_fun_fact()</code></td>
+        <td>accounts/views.py</td>
+        <td>Pure helper bit-exact</td>
+      </tr>
+      <tr>
+        <td><code>POST /recipes/api/calculate/</code></td>
+        <td>wizard frontend</td>
+        <td>Mag intern wijzigen, payload-format mag uitgebreid maar oude velden moeten werken</td>
+      </tr>
+      <tr>
+        <td><code>POST /recipes/api/recipes/&lt;id&gt;/update/</code></td>
+        <td>wizard frontend</td>
+        <td>Idem</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout warn">
+    <h4>Niet aanraken zonder bewuste keuze</h4>
+    <p>
+      Het externe contract is klein maar kritiek. Elke wijziging hieraan moet een expliciete
+      beslissing zijn met alle consumenten in beeld. Tijdens fase 1 testen we dat
+      <code class="inline">production/tests/test_recipe_integration.py</code> en alle PDF builders
+      identiek werken voor en na de calc-engine swap.
+    </p>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="styling">
+  <h2><span class="num">12</span>Styling: K5 brandkit + bestaande tokens</h2>
+  <p class="lede">
+    De UX-mockup gebruikte nieuwe kleuren. Dat was fout. We sluiten aan op de bestaande K5
+    brandkit en de bestaande role-color CSS variables. Geen nieuwe design tokens.
+  </p>
+
+  <h3>Bestaande tokens om te gebruiken</h3>
+
+  <table class="data">
+    <thead>
+      <tr><th>Token</th><th>Waarde (warm brandkit)</th><th>Gebruik</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>--color-accent</code></td><td>#c9a961</td><td>Knoppen, links, focus, branding</td></tr>
+      <tr><td><code>--color-accent-light</code></td><td>#e5d4a8</td><td>Hover, badges</td></tr>
+      <tr><td><code>--color-text-accent</code></td><td>#a6893f</td><td>Tekst-accent, headings sub</td></tr>
+      <tr><td><code>--color-background</code></td><td>#faf8f4</td><td>Body</td></tr>
+      <tr><td><code>--color-background-light</code></td><td>#ffffff</td><td>Cards, panels</td></tr>
+      <tr><td><code>--color-background-dark</code></td><td>#f5f1eb</td><td>Sub-cards, hover states</td></tr>
+      <tr><td><code>--color-text</code></td><td>#3d3526</td><td>Body text</td></tr>
+      <tr><td><code>--color-text-light</code></td><td>#6b5d47</td><td>Secondary text</td></tr>
+      <tr><td><code>--color-border</code></td><td>#d4c5b0</td><td>Card borders</td></tr>
+      <tr><td><code>--color-border-light</code></td><td>#e8ddd0</td><td>Subtle dividers</td></tr>
+      <tr><td><code>--color-success</code></td><td>#6b8e5a</td><td>Vinkjes, complete-state</td></tr>
+      <tr><td><code>--color-warning</code></td><td>#d4a574</td><td>Aandacht-state</td></tr>
+      <tr><td><code>--color-danger</code></td><td>#c17a6b</td><td>Errors, archive</td></tr>
+      <tr><td><code>--role-prep-color</code></td><td>#5a8a4a</td><td><strong>Voorbereiding</strong> blok-accent</td></tr>
+      <tr><td><code>--role-main-color</code></td><td>#b8860b</td><td><strong>Hoofddeeg</strong> blok-accent</td></tr>
+      <tr><td><code>--role-finish-color</code></td><td>#7a6b8a</td><td><strong>Afwerking</strong> blok-accent</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <h4>Hard rule voor de rebuild</h4>
+    <p>
+      Geen <code class="inline">--bg</code>, <code class="inline">--accent</code>, of welke nieuwe
+      design token dan ook in de recepten-CSS. Alleen K5 tokens en de bestaande role-colors. Nieuwe
+      patterns mogen wel (cards met linker-accent, sticky output paneel, family-cards), maar gebouwd
+      met bestaande kleuren. Resultaat: de recept-sheet voelt als onderdeel van dezelfde
+      backoffice-familie als de rest van de app.
+    </p>
+  </div>
+
+  <h3>Hergebruik van bestaande component-classes</h3>
+
+<pre><span class="comment">/* Bestaande classes te hergebruiken in de nieuwe templates */</span>
+.bo-btn .bo-btn--primary .bo-btn--outline .bo-btn--sm
+.bo-card .bo-card--elevated
+.bo-badge .bo-badge--accent .bo-badge--success
+.bo-input .bo-input--lg
+.bo-form-group .bo-form-label
+.bo-table .bo-table--striped
+.bo-modal .bo-modal--lg
+.bo-toast
+.bo-empty-state
+
+<span class="comment">/* Nieuwe patterns alleen waar het echt nodig is */</span>
+.recipe-block             <span class="comment">/* formula block met linker-accent in role color */</span>
+.recipe-block.read-only   <span class="comment">/* inherited block: 🔗 lock icon, no-edit cursor, geen hover-actions */</span>
+.recipe-output-card       <span class="comment">/* sticky output panel card */</span>
+.via-source-pill          <span class="comment">/* "🔗 via X" tag in headers van inherited blokken */</span>
+.source-banner            <span class="comment">/* groene banner binnen read-only hoofddeeg met "Bewerk" + "Ontkoppel" buttons */</span>
+.edit-popover             <span class="comment">/* floating menu bij klik op read-only ingredient row */</span>
+.family-card              <span class="comment">/* productie-planning familie weergave */</span>
+.mise-en-place-list       <span class="comment">/* aggregated ingredient list per familie */</span>
+.print-sheet              <span class="comment">/* print-mode dichte tabel */</span></pre>
+</section>
+
+<!-- ============================================================ -->
+<section id="wrapper">
+  <h2><span class="num">13</span>Wrapper-recepten: één layout, twee opslag-vormen</h2>
+  <p class="lede">
+    Het datamodel kent twee opslag-vormen: een recept met eigen ingredients (Tarwewit), of een
+    wrapper-recept dat een ander recept als basisdeeg gebruikt (Pain Cereales). De UI rendert
+    beide identiek &mdash; dezelfde blokken, dezelfde plek, dezelfde acties &mdash; met als enige
+    verschil een "Gebaseerd op X" badge en een read-only state op de overgenomen blokken. Deze
+    sectie beschrijft hoe dat technisch werkt: backend service, payload, frontend componenten,
+    en de bewerk-flow.
+  </p>
+
+  <h3>Conceptueel</h3>
+  <p style="font-size:14px;color:var(--ink-soft)">
+    Een wrapper-recept slaat geen eigen ingredients op &mdash; het heeft een
+    <code class="inline">RecipeComposition</code> rij met
+    <code class="inline">role=basisdeeg</code> die naar een ander Recipe wijst. Op render-tijd
+    resolved de calc-engine die referentie en levert &eacute;&eacute;n samenhangende
+    <code class="inline">CalculationResult</code> op alsof het een normaal recept is. De
+    frontend ziet geen onderscheid tot het render-niveau, waar een vlag aangeeft welke
+    <code class="inline">ComponentResult</code>s overgenomen zijn van een basisdeeg.
+  </p>
+
+  <h3>Backend: <code class="inline">recipes/services/recipe_basisdeeg.py</code></h3>
+
+<pre><span class="keyword">from</span> __future__ <span class="keyword">import</span> annotations
+<span class="keyword">from</span> decimal <span class="keyword">import</span> Decimal
+<span class="keyword">from</span> django.db <span class="keyword">import</span> transaction
+<span class="keyword">from</span> recipes.models <span class="keyword">import</span> Recipe, RecipeComposition
+<span class="keyword">from</span> recipes.constants <span class="keyword">import</span> ComponentRole
+
+
+<span class="ann">@transaction.atomic</span>
+<span class="keyword">def</span> link_basisdeeg(
+    recipe: Recipe,
+    source_recipe: Recipe,
+    component_percentage: Decimal = Decimal(<span class="string">"100"</span>),
+) -> RecipeComposition:
+    <span class="comment">"""Markeer `recipe` als wrapper van `source_recipe`.
+
+    Maakt een RecipeComposition rij met role=basisdeeg. De ingredients en
+    voorbereidingen van source worden NIET gekopieerd; ze worden via FK gelezen
+    op render-tijd door de calc-engine.
+
+    Raises:
+        RecipeValidationError: als recipe al een basisdeeg heeft, of als de
+            koppeling een circulaire referentie zou maken.
+    """</span>
+    _validate_no_existing_basisdeeg(recipe)
+    _validate_no_circular_reference(recipe, source_recipe)
+
+    composition = RecipeComposition.objects.create(
+        parent_recipe=recipe,
+        child_recipe=source_recipe,
+        role=ComponentRole.BASISDEEG,
+        percentage=component_percentage,
+    )
+    log_activity(
+        action=<span class="string">"recipe.basisdeeg.linked"</span>,
+        recipe_id=recipe.id,
+        source_recipe_id=source_recipe.id,
+    )
+    <span class="keyword">return</span> composition
+
+
+<span class="ann">@transaction.atomic</span>
+<span class="keyword">def</span> ontkoppel_basisdeeg(recipe: Recipe) -> None:
+    <span class="comment">"""Kopieer ALLE ingredients en voorbereidingen van het basisdeeg naar `recipe`
+    als eigen rijen. Verwijder daarna de basisdeeg-RecipeComposition.
+
+    Voorbereidingen worden gedupliceerd als nieuwe Recipe objecten met hun
+    eigen RecipeIngredient/RecipeComposition rijen. Het origineel blijft
+    ongewijzigd. Resultaat: `recipe` is nu een normaal recept met eigen
+    receptuur, vrij bewerkbaar, geen koppeling meer naar het bron-recept.
+
+    Onomkeerbaar &mdash; de UI vraagt een confirm dialog voor de actie.
+
+    Raises:
+        RecipeValidationError: als recipe geen basisdeeg-link heeft.
+    """</span>
+    basisdeeg_link = recipe.components.filter(role=ComponentRole.BASISDEEG).first()
+    <span class="keyword">if</span> basisdeeg_link <span class="keyword">is</span> None:
+        <span class="keyword">raise</span> RecipeValidationError(
+            code=<span class="string">"NO_BASISDEEG_LINK"</span>,
+            message=f<span class="string">"Recept {recipe.name} heeft geen basisdeeg om te ontkoppelen"</span>,
+        )
+
+    source = basisdeeg_link.child_recipe
+
+    <span class="comment"># Stap 1: kopieer source's eigen ingredients naar recipe</span>
+    _copy_ingredients(from_recipe=source, to_recipe=recipe)
+
+    <span class="comment"># Stap 2: dupliceer source's voorbereidingen recursief als nieuwe Recipes,</span>
+    <span class="comment"># en koppel ze aan recipe via nieuwe RecipeComposition rijen</span>
+    _deep_copy_voorbereidingen(from_recipe=source, to_recipe=recipe)
+
+    <span class="comment"># Stap 3: verwijder de basisdeeg-link zelf</span>
+    basisdeeg_link.delete()
+
+    log_activity(
+        action=<span class="string">"recipe.basisdeeg.ontkoppeld"</span>,
+        recipe_id=recipe.id,
+        source_recipe_id=source.id,
+    )</pre>
+
+  <h3>Render flow voor wrapper-recepten</h3>
+
+  <div class="mermaid">
+sequenceDiagram
+    autonumber
+    participant FE as Recipe sheet (frontend)
+    participant View as recipe_read_api
+    participant Service as recipe_serializer
+    participant Calc as calculate_from_payload
+    participant Engine as engine + integrations
+    participant Repo as recipe_repo
+
+    FE->>View: GET /api/recipes/{id}
+    View->>Repo: get_recipe_with_compositions(id, tenant)
+    Repo->>Repo: SELECT recipe + RecipeComposition rows<br/>(detect basisdeeg link)
+    Repo-->>View: Recipe + composition tree
+    View->>Service: serialize_recipe_for_sheet(recipe)
+    Service->>Calc: build_payload_from_recipe(recipe)
+    Calc->>Calc: walk tree, resolve basisdeeg ref<br/>flatten to single payload
+    Calc->>Engine: compute_full_result(payload, tenant)
+    Engine-->>Calc: CalculationResult
+    Note over Service: Per ComponentResult: vlag is_inherited=True<br/>als component uit basisdeeg subtree komt
+    Service-->>View: dict {recipe, computed_result, inherited_component_ids}
+    View-->>FE: JSON response
+    Note over FE: Frontend rendert blokken identiek;<br/>inherited_component_ids → read-only state
+  </div>
+
+  <h3>Frontend: <code class="inline">static/js/recipes/recipe-sheet/basisdeeg.js</code></h3>
+
+<pre><span class="comment">// State tracking voor wrapper-recepten</span>
+<span class="keyword">export function</span> <span class="type">createBasisdeegState</span>() {
+    <span class="keyword">return</span> {
+        inheritedComponentIds: [],     <span class="comment">// IDs van blokken die uit basisdeeg komen</span>
+        basisdeegSourceRecipe: <span class="keyword">null</span>,    <span class="comment">// {id, name} van bron-recept</span>
+        editPopoverFor: <span class="keyword">null</span>,           <span class="comment">// {row_id, x, y} of null</span>
+        ontkoppelInProgress: <span class="keyword">false</span>,
+    };
+}
+
+<span class="comment">// Acties voor read-only state en bewerk-flow</span>
+<span class="keyword">export function</span> <span class="type">createBasisdeegActions</span>() {
+    <span class="keyword">return</span> {
+        isInheritedComponent(componentId) {
+            <span class="keyword">return this</span>.inheritedComponentIds.includes(componentId);
+        },
+
+        onClickReadOnlyRow(rowEvent, componentId, ingredientName) {
+            <span class="comment">// Open de edit popover boven de geklikte rij</span>
+            <span class="keyword">this</span>.editPopoverFor = {
+                componentId,
+                ingredientName,
+                anchor: rowEvent.target.getBoundingClientRect(),
+            };
+        },
+
+        <span class="keyword">async</span> bewerkInSource() {
+            <span class="comment">// Open bron-recept in nieuwe sheet of side panel</span>
+            <span class="keyword">const</span> sourceId = <span class="keyword">this</span>.basisdeegSourceRecipe.id;
+            window.location.href = `/recepten/${sourceId}/bewerken`;
+        },
+
+        <span class="keyword">async</span> ontkoppelBasisdeeg() {
+            <span class="keyword">if</span> (!<span class="keyword">await</span> confirmDialog({
+                title: <span class="string">'Basisdeeg ontkoppelen?'</span>,
+                body: <span class="string">'Pain Cereales krijgt een eigen kopie van Tarwewit. Onomkeerbaar.'</span>,
+                confirmText: <span class="string">'Ontkoppel'</span>,
+                danger: <span class="keyword">true</span>,
+            })) <span class="keyword">return</span>;
+
+            <span class="keyword">this</span>.ontkoppelInProgress = <span class="keyword">true</span>;
+            <span class="keyword">try</span> {
+                <span class="keyword">await</span> apiPost(`/api/recipes/${<span class="keyword">this</span>.recipe.id}/ontkoppel-basisdeeg/`);
+                <span class="keyword">await this</span>.reload();   <span class="comment">// fresh load — geen inherited blokken meer</span>
+                showToast(<span class="string">'Basisdeeg ontkoppeld. Alle rijen zijn nu bewerkbaar.'</span>);
+            } <span class="keyword">catch</span> (e) {
+                showError(e);
+            } <span class="keyword">finally</span> {
+                <span class="keyword">this</span>.ontkoppelInProgress = <span class="keyword">false</span>;
+                <span class="keyword">this</span>.editPopoverFor = <span class="keyword">null</span>;
+            }
+        },
+    };
+}</pre>
+
+  <h3>CSS-classes voor de read-only state</h3>
+
+  <div class="grid-2">
+    <div class="panel">
+      <h3>Block-level read-only</h3>
+      <ul class="clean">
+        <li><code class="inline">.recipe-block.read-only</code> &mdash; voegt 🔗 link-icoon toe in header, zet <code class="inline">cursor: not-allowed</code> op rijen, hoover-state geeft geen action-icoontjes</li>
+        <li><code class="inline">.via-source-pill</code> &mdash; klein label "🔗 via Tarwewit" in de header van inherited voorbereidingen</li>
+        <li><code class="inline">.recipe-block.read-only.hoofddeeg</code> &mdash; krijgt een prominente "Gebaseerd op Tarwewit" badge en een <code class="inline">.source-banner</code> direct onder de header</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h3>Edit interaction</h3>
+      <ul class="clean">
+        <li><code class="inline">.source-banner</code> &mdash; groene info-bar in het hoofddeeg blok met twee buttons: "Bewerk Tarwewit →" en "Ontkoppel"</li>
+        <li><code class="inline">.edit-popover</code> &mdash; floating contextmenu dat opent bij klik op een read-only rij, met drie acties: Bewerk source / Ontkoppel basisdeeg / Annuleren</li>
+        <li>Alle styling gebruikt bestaande K5 tokens (<code class="inline">--basisdeeg</code>, <code class="inline">--basisdeeg-soft</code>); geen nieuwe design tokens</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Wat de baker ziet (visuele cheat sheet)</h3>
+
+  <table class="data">
+    <thead>
+      <tr><th>Element</th><th>Eigen recept (Tarwewit)</th><th>Wrapper (Pain Cereales)</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Sheet meta-regel</td>
+        <td>"Eigen receptuur"</td>
+        <td><code>🔗 Gebaseerd op Tarwewit</code> pill</td>
+      </tr>
+      <tr>
+        <td>Voorbereiding-blok header</td>
+        <td>Naam + role-tag</td>
+        <td>Naam + role-tag + <code>🔗 via Tarwewit</code> pill</td>
+      </tr>
+      <tr>
+        <td>Hoofddeeg-blok header</td>
+        <td>Naam + role-tag</td>
+        <td>Naam + role-tag + <code>🔗 Gebaseerd op Tarwewit</code> pill, plus 🔗 icoon</td>
+      </tr>
+      <tr>
+        <td>Onder hoofddeeg-blok header</td>
+        <td>Direct ingredients</td>
+        <td>Groene <code>source-banner</code> met "Bewerk Tarwewit →" + "Ontkoppel" knoppen, dan ingredients</td>
+      </tr>
+      <tr>
+        <td>Hover op ingredient-rij</td>
+        <td>Drag/edit/delete iconen</td>
+        <td>Geen hover-icoontjes (read-only); cursor wordt <code>not-allowed</code></td>
+      </tr>
+      <tr>
+        <td>Klik op ingredient-rij</td>
+        <td>Edit-mode (input wordt actief)</td>
+        <td>Floating <code>edit-popover</code> opent met 3 acties</td>
+      </tr>
+      <tr>
+        <td>Afwerking-blok (eigen aan wrapper)</td>
+        <td>n.v.t.</td>
+        <td>Volledig bewerkbaar &mdash; geen pill, geen banner, normaal hover-gedrag</td>
+      </tr>
+      <tr>
+        <td>+ Ingredient toevoegen</td>
+        <td>Zichtbaar in elk blok</td>
+        <td>Verborgen in inherited blokken; alleen zichtbaar in eigen afwerking</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>Acceptance voor de wrapper-flow</h3>
+
+  <div class="callout">
+    <h4>Eind-staat criteria</h4>
+    <p>
+      <strong>1. Visueel identiek behalve badges en read-only state.</strong> Een baker die naar Tarwewit
+      kijkt en een baker die naar Pain Cereales kijkt zien dezelfde structuur, dezelfde plek voor alles,
+      en hoeven niet te leren wat een "wrapper" is. Het verschil zit in een pill, een badge en een banner.
+    </p>
+    <p>
+      <strong>2. Doorrekening identiek voor en na ontkoppelen.</strong> De golden tests verifi&euml;ren dat
+      <code class="inline">calculate(pain_cereales)</code> bit-exact dezelfde grammen oplevert als
+      <code class="inline">calculate(pain_cereales_after_ontkoppel)</code>. Anders gezegd: ontkoppelen
+      is een opslag-wijziging, geen receptuur-wijziging.
+    </p>
+    <p>
+      <strong>3. Edit-flow leidt naar correct bestemming.</strong> "Bewerk Tarwewit →" navigeert naar het
+      bron-recept met een breadcrumb terug. "Ontkoppel basisdeeg" voert
+      <code class="inline">ontkoppel_basisdeeg(recipe)</code> uit, herlaadt de sheet, alle rijen zijn nu
+      bewerkbaar, badges zijn weg.
+    </p>
+    <p>
+      <strong>4. Eigen blokken op wrapper-recepten blijven bewerkbaar.</strong> Pain Cereales heeft een
+      eigen Cereales Soaker afwerking; die is volledig bewerkbaar zonder Tarwewit aan te raken.
+    </p>
+  </div>
+
+  <p style="font-size:13px;color:var(--ink-soft);margin-top:14px">
+    Visuele referentie: <code class="inline">docs/recipes-ux-mockup-v2.html</code> schermen 2 en 2.1.
+    Plan-referentie: <code class="inline">PLAN_RECIPES_REBUILD.md</code> Commit 2.5
+    (<code>recipe_basisdeeg.py</code>) en Fase 3 UX-principes "Wrapper-recepten: één visuele werkelijkheid".
+  </p>
+</section>
+
+<footer class="page">
+  Architectuur-referentie &middot; gebruikt naast <code>PLAN_RECIPES_REBUILD.md</code>,
+  <code>recipes-module-analysis.html</code> en <code>recipes-ux-mockup-v2.html</code>.<br/>
+  Geen code gewijzigd bij het opstellen van dit document.
+</footer>
+
+</div>
+<script>
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'base',
+    themeVariables: {
+      fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif',
+      primaryColor: '#fffefa',
+      primaryBorderColor: '#a6893f',
+      primaryTextColor: '#3d3526',
+      lineColor: '#a6893f',
+      secondaryColor: '#e5d4a8',
+      tertiaryColor: '#fffefa'
+    },
+    flowchart: { htmlLabels: true, curve: 'basis' },
+    sequence: { actorMargin: 70, boxMargin: 12 }
+  });
+</script>
+</body>
+</html>

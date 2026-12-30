@@ -1,0 +1,65 @@
+/*
+ * Persoonlijke tekst (tekst-op-product) + variant-foto in de gedeelde
+ * product-picker.
+ *
+ * Eigen bestand omdat pos.css op de shrink-only worklist staat; geladen door
+ * templates/orders/_product_picker.html zodat het op alle picker-schermen
+ * (kassa + backoffice) meekomt. De .form-input base laadt niet op de kassa,
+ * dus het veld stylet zichzelf (border/padding/radius/focus), net als de
+ * losse-verkoop-velden. Alleen design-tokens, geen hardcoded kleuren.
+ */
+
+/* Variant-thumbnail: toont de gekozen variant z'n foto (met parent-fallback). */
+.pos-variant-img {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  display: block;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+/* Tekstveld: zelf-stylend, ≥44px hitbox (iPad-kassa-conventie). */
+.pos-custom-text-field {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: var(--space-sm) var(--space-md);
+  font-family: var(--font-ui);
+  font-size: 1rem;
+  color: var(--color-text);
+  background-color: var(--color-background-light);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  resize: vertical;
+}
+
+.pos-custom-text-field:focus {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--color-hover-tint);
+}
+
+.pos-custom-text-field::placeholder {
+  color: var(--color-text-light);
+}
+
+/* Teller (aftellend) links, fee-regel rechts, op één regel onder het veld. */
+.pos-custom-text-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  margin-top: 4px;
+}
+
+.pos-custom-text-counter {
+  font-size: 12px;
+  color: var(--color-text-light);
+}
+
+.pos-custom-text-fee {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-accent);
+}

@@ -1,0 +1,447 @@
+/* Handheld: verkoopscherm en mandje (PLAN_KASSA_HANDHELD COMMIT_13; tekening en uitlijningsplaatje
+ * van de productowner 10 dec, proef op de Sunmi). Alleen op een smal scherm; tablet en balie blijven zoals ze zijn.
+ * Uitstraling (plan Context): (1) één beeldtaal, de bon: tegel = bonregel op papier, lettertype van de
+ * bon; (2) kleur alleen voor actie (Kassa-tab, Afrekenen, ingedrukt); (3) één ritme: rij 52, gat 8,
+ * hoeken 6 (blokje) / 8 (tegel) / 10 (paneel), één lijn links en rechts op 10 px.
+ * Geen nieuwe kleuren: alleen de --k-* en --k-bon-* tokens uit kassa_stijl.css.
+ */
+
+@media (max-width: 640px) {
+    body.kassa {
+        --hh-r-blok: 6px;
+        --hh-r-tegel: 8px;
+        --hh-r-paneel: 10px;
+        --hh-rij: 52px;
+        --hh-gat: 8px;
+        /* Het lettertype van de bon overal (productowner 10 dec), via de tokens: geen !important nodig.
+         * JetBrains Mono (al in de webshop) voor een echte vette letter: Android heeft als monospace
+         * alleen Droid Sans Mono, zonder vet (productowner 12 dec, "1b"). Geladen in _head_fonts.html. */
+        --k-font-bon: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        --k-font-ui: var(--k-font-bon);
+        --k-font-kop: var(--k-font-bon);
+        --font-ui: var(--k-font-bon);
+        --font-heading: var(--k-font-bon);
+        --font-sans: var(--k-font-bon);
+        font-family: var(--k-font-bon);
+    }
+
+    /* Knoppen en velden erven het lettertype niet vanzelf ("Meer" viel terug op Arial). */
+    body.kassa button,
+    body.kassa input,
+    body.kassa select,
+    body.kassa textarea { font-family: inherit; }
+
+    /* Kop: Kassa | Zaal | profiel, even breed, één rij van 52 (logo weg). */
+    body.kassa .k-topbar {
+        gap: var(--hh-gat);
+        min-height: 0;
+        padding: var(--hh-gat) 10px;
+    }
+
+    body.kassa .k-brand { display: none; }
+
+    /* Geen strook met open tafels: de Zaal-knop toont het aantal (productowner 12 dec, "1a"; was 29 nov:
+     * alleen weg als er niets open staat). */
+    body.kassa .k-opentafels--paneel { display: none; }
+
+    body.kassa .k-modeseg {
+        display: grid;
+        grid-auto-columns: 1fr;
+        grid-auto-flow: column;
+        flex: 1 1 auto;
+        height: var(--hh-rij);
+        border: 2px solid var(--k-bon-regel);
+        border-radius: var(--hh-r-paneel);
+    }
+
+    body.kassa .k-modetab {
+        height: 100%;
+        min-height: 0;
+        padding: 0 14px;
+        font-size: 16px;
+        text-align: left;
+    }
+
+    body.kassa .k-modetab:not(.is-active) { color: var(--k-bon-inkt); }
+
+    body.kassa .k-cashier {
+        flex: none;
+        justify-content: center;
+        width: var(--hh-rij);
+        height: var(--hh-rij);
+        padding: 0;
+        border: 2px solid var(--k-bon-regel);
+        border-radius: var(--hh-r-paneel);
+    }
+
+    /* Geen kaart om het assortiment; zelfde lijn als de kop. */
+    body.kassa main.k-content { padding: var(--hh-gat) 10px 0; }
+
+    body.kassa .k-verkoop .pos-main,
+    body.kassa .pos-product-picker {
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+    }
+
+    /* Eén lijn op 10 px: de verkooplaag zelf geen zijmarge, de kiezer het vaste gat. */
+    body.kassa .k-verkoop.pos-layout {
+        padding-right: 0;
+        padding-left: 0;
+    }
+
+    body.kassa .pos-product-picker { gap: var(--hh-gat); }
+
+    body.kassa .pos-product-picker > *:not(.pos-tabbar-row) { margin-top: 0; }
+
+    /* Categorie | Meer | zoeken op één regel van 52. */
+    body.kassa .pos-tabbar-row {
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: var(--hh-gat);
+        height: var(--hh-rij);
+        min-height: 0;
+        margin: 0 0 var(--hh-gat);
+        padding: 0;
+        border: 0;
+    }
+
+    /* Categorie als één knop met een pijltje (productowner 12 dec, "2b"): de gekozen categorie staat erin,
+     * tikken opent de lijst met alle categorieën (de bestaande Meer-knop over het hele vak). */
+    body.kassa .pos-quick-cats {
+        position: relative;
+        flex: 1 1 auto;
+        gap: 0;
+        height: var(--hh-rij);
+        margin: 0;
+        padding: 0;
+        border: 2px solid var(--k-bon-regel);
+        border-radius: var(--hh-r-paneel);
+        background: var(--k-card);
+        box-shadow: none;
+    }
+
+    body.kassa .pos-quick-cats .pos-category-tab:not(.is-active) { display: none; }
+
+    body.kassa .pos-quick-cats .pos-category-tab.is-active,
+    body.kassa .pos-quick-cats .pos-quick-alles.is-active {
+        display: block;
+        flex: 1 1 auto;
+        min-width: 0;
+        height: 100%;
+        min-height: 0;
+        padding: 0 44px 0 14px;
+        overflow: hidden;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+        color: var(--k-bon-inkt);
+        font-weight: 700;
+        text-align: left;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        pointer-events: none;
+    }
+
+    body.kassa .pos-quick-cats .pos-quick-more {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        height: auto;
+        min-height: 0;
+        padding: 0 14px;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+        color: transparent;
+    }
+
+    body.kassa .pos-quick-cats .pos-quick-more-pijl {
+        width: 18px;
+        height: 18px;
+        color: var(--k-bon-inkt);
+    }
+
+    /* Een categorie buiten de snelknoppen: de knop zelf toont de naam. */
+    body.kassa .pos-quick-cats .pos-quick-more.is-active {
+        justify-content: space-between;
+        gap: var(--hh-gat);
+        overflow: hidden;
+        color: var(--k-bon-inkt);
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    /* Zoeken: een vierkante knop; open vult het zoekveld de regel (de bestaande searchOpen). */
+    body.kassa .pos-tabbar-row .pos-search-bar {
+        flex: 0 0 auto;
+        min-width: 0;
+        max-width: none;
+        height: var(--hh-rij);
+        margin: 0;
+    }
+
+    body.kassa .pos-tabbar-row .pos-search-toggle {
+        display: grid;
+        place-items: center;
+        width: var(--hh-rij);
+        height: var(--hh-rij);
+        border: 2px solid var(--k-bon-regel);
+        border-radius: var(--hh-r-paneel);
+        background: var(--k-card);
+        color: var(--k-bon-inkt);
+    }
+
+    body.kassa .pos-tabbar-row .pos-search-toggle svg {
+        width: 22px;
+        height: 22px;
+    }
+
+    body.kassa .pos-tabbar-row .pos-search-collapse:not(.is-open) { display: none; }
+
+    body.kassa .pos-tabbar-row:has(.pos-search-collapse.is-open) .pos-quick-cats { display: none; }
+
+    body.kassa .pos-tabbar-row:has(.pos-search-collapse.is-open) .pos-search-bar { flex: 1 1 auto; }
+
+    body.kassa .pos-tabbar-row .pos-search-collapse.is-open .pos-search {
+        height: var(--hh-rij);
+        min-height: 0;
+        border: 2px solid var(--k-bon-regel);
+        border-radius: var(--hh-r-paneel);
+    }
+
+    /* Tegels: twee kolommen, laag, als een bonregel op papier. */
+    body.kassa .pos-product-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--hh-gat);
+        margin: 0;
+        padding: 10px 0 12px;
+        overflow: visible;
+    }
+
+    body.kassa .k-ptegel {
+        min-height: 68px;
+        overflow: visible;
+        border: 1.5px solid var(--k-bon-regel);
+        border-radius: var(--hh-r-tegel);
+        background: var(--k-bon-papier);
+    }
+
+    body.kassa .k-ptegel:hover,
+    body.kassa .k-ptegel.is-in-cart { border-color: var(--k-bon-rand); }
+
+    body.kassa .k-ptegel.is-in-cart { border-width: 2px; }
+
+    body.kassa .k-ptegel .pos-tile-body {
+        gap: 4px;
+        padding: 10px 12px;
+    }
+
+    /* Lange naam loopt niet onder het aantal-blokje. */
+    body.kassa .k-ptegel .pos-tile-name {
+        padding-right: 22px;
+        color: var(--k-bon-inkt);
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 1.2;
+    }
+
+    /* Prijsregel als op de bon: label, stippellijn, prijs. */
+    body.kassa .k-ptegel-prijsrij {
+        flex-wrap: nowrap;
+        align-items: baseline;
+    }
+
+    body.kassa .k-ptegel-prijsrij::before {
+        content: "";
+        flex: 1 1 auto;
+        order: 1;
+        min-width: 12px;
+        margin: 0 6px;
+        border-bottom: 2px dotted var(--k-bon-lijn);
+        transform: translateY(-3px);
+    }
+
+    body.kassa .k-ptegel-label {
+        order: 0;
+        color: var(--k-bon-zacht);
+        font-size: 10.5px;
+    }
+
+    body.kassa .k-ptegel .pos-tile-price {
+        order: 2;
+        color: var(--k-bon-inkt);
+        font-size: 14px;
+        font-weight: 700;
+    }
+
+    /* Aantal als het blokje op de bon (vorm van .k-bon-x). */
+    body.kassa .k-ptegel .pos-tile-qty-badge {
+        top: -9px;
+        /* Op de rand van de tegel, niet erover: .pos-product-picker knipt af (overflow hidden), dus in de
+         * rechterkolom viel 3 px van het blokje weg (productowner 14 dec, zichtbaar bij de pop). */
+        right: 0;
+        display: grid;
+        place-items: center;
+        min-width: 30px;
+        height: 28px;
+        padding: 0 6px;
+        border: 2px solid var(--k-bon-rand);
+        border-radius: var(--hh-r-blok);
+        background: var(--k-bon-papier);
+        box-shadow: none;
+        color: var(--k-bon-inkt);
+        font-size: 13px;
+        font-weight: 700;
+    }
+
+    /* Voet: groter Afrekenen (64), zelfde lijn. */
+    body.kassa .pos-mobile-footer {
+        gap: 10px;
+        padding: 10px;
+    }
+
+    body.kassa .pos-mobile-footer-info { color: var(--k-bon-inkt); }
+
+    body.kassa .pos-mobile-footer .pos-mobile-submit {
+        min-width: 46%;
+        min-height: 64px;
+        border-radius: var(--hh-r-paneel);
+        font-size: 19px;
+    }
+
+    /* Mandje over het hele scherm (open en dicht zonder schuif: handheld.css). */
+    body.kassa .k-verkoop .pos-summary {
+        top: 0;
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        height: 100dvh;
+        max-height: none;
+        border-top: 0;
+        border-radius: 0;
+    }
+
+    body.kassa .k-verkoop .pos-summary .pos-summary-inner {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        height: 100%;
+        min-height: 0;
+        max-height: none;
+    }
+
+    body.kassa .k-verkoop .pos-summary .pos-order-lines {
+        flex: 1 1 auto;
+        min-height: 0;
+        max-height: none;
+        overflow-y: auto;
+    }
+
+    /* Grote sluitknop als bon-blokje. */
+    body.kassa .k-verkoop .pos-summary .k-sheet-close {
+        display: grid;
+        place-items: center;
+        width: 48px;
+        height: 48px;
+        border: 2px solid var(--k-bon-rand);
+        border-radius: var(--hh-r-tegel);
+        background: var(--k-bon-papier);
+        color: var(--k-bon-inkt);
+    }
+
+    /* Vaste bovenbalk (wens productowner 15 dec: "als je scrolt, dat kassa en categorie knop blijven staan zodat
+     * je makkelijk terug kan"). De kop (Kassa | Zaal | profiel) en de rij Categorie | zoeken blijven
+     * staan; alleen de tegels schuiven eronder door. Sticky werkt alleen als geen laag eromheen een eigen
+     * scrollvak is: main.css zet body op overflow-x: hidden en de picker en de layout op overflow: hidden.
+     * clip snijdt hetzelfde af zonder scrollvak. */
+    body.kassa { overflow-x: clip; }
+
+    body.kassa .k-topbar {
+        position: sticky;
+        top: 0;
+        z-index: calc(var(--k-z-kop, 40) + 1);
+    }
+
+    body.kassa .k-verkoop.pos-layout,
+    body.kassa .k-verkoop .pos-product-picker { overflow: clip; }
+
+    /* De rij krijgt het gat erboven en eronder als eigen vlak (padding in plaats van marge), zodat er
+     * tussen kop en rij geen tegel doorheen schemert. Achtergrond zoals body.kassa. De kop is 68,57 px hoog
+     * (rand 1 px op 1,75 dpr): de rij plakt op 68 en schuift onder de kop (die ligt één laag hoger), anders
+     * schemert er een halve pixel tegeltekst door. */
+    body.kassa .k-verkoop .pos-tabbar-row {
+        position: sticky;
+        top: calc(var(--hh-rij) + 2 * var(--hh-gat));
+        z-index: var(--k-z-kop, 40);
+        box-sizing: border-box;
+        height: calc(var(--hh-rij) + 2 * var(--hh-gat));
+        margin: calc(-1 * var(--hh-gat)) 0 0;
+        padding: var(--hh-gat) 0;
+        background: var(--color-background-dark, var(--k-bg));
+    }
+}
+
+/* Menu na lang indrukken (COMMIT_13b; kassa/_lang_indrukken.html, static/js/kassa/lang_indrukken.js).
+ * Alleen op de handheld te openen; papier en inkt, kleur alleen op de hoofdknop. */
+.hh-menu-dek {
+    position: fixed;
+    inset: 0;
+    /* Boven het mandje, onder het keuzeblad (dat opent pas als het menu dicht is). Via de lagenladder
+     * (lagen.css, COMMIT_2): bij het landen --k-z-menu: 93 daar toevoegen; tot dan de terugval. */
+    z-index: var(--k-z-menu, 93);
+    background: color-mix(in srgb, var(--k-bon-inkt) 28%, transparent);
+}
+
+.hh-menu-dek[hidden] { display: none; }
+
+.hh-menu {
+    position: fixed;
+    right: 10px;
+    bottom: 10px;
+    left: 10px;
+    display: grid;
+    gap: 8px;
+    padding: 8px;
+    border: 2px solid var(--k-bon-rand);
+    border-radius: 10px;
+    background: var(--k-bon-papier);
+    font-family: var(--k-font-bon);
+}
+
+.hh-menu-naam {
+    padding: 8px 6px 2px;
+    color: var(--k-bon-inkt);
+    font-size: 15px;
+}
+
+.hh-menu-rij {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+}
+
+.hh-menu-rij[hidden],
+.hh-menu-hoofd[hidden] { display: none; }
+
+.hh-menu button {
+    min-height: 52px;
+    border: 2px solid var(--k-bon-regel);
+    border-radius: 6px;
+    background: var(--k-card);
+    color: var(--k-bon-inkt);
+    font: 700 15px var(--k-font-bon);
+    touch-action: manipulation;
+}
+
+.hh-menu .hh-menu-hoofd {
+    border-color: var(--k-accent);
+    background: var(--k-accent);
+    color: var(--k-knop-tekst, var(--k-card));
+}

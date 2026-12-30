@@ -1,0 +1,12 @@
+{# Tab Koppelingen (groep Bedrijf). Eerste kaart: verzenden via de vervoerder (verzendkoppeling.md). #}
+{% if agent_log %}
+    {% include "settings/_agent_log.html" %}
+{% else %}
+    {% include "settings/_card_vervoerder.html" %}
+    {% if vervoerder_gekoppeld %}
+        {% include "settings/_card_huisstijllabel.html" %}
+    {% endif %}
+    {% if agent_kaart_zichtbaar %}
+        {% include "settings/_card_agent_toegang.html" %}
+    {% endif %}
+{% endif %}

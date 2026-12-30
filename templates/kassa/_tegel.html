@@ -1,0 +1,33 @@
+{% comment %}
+Producttegel van de kassa zoals de demo (PLAN_KASSA_ZOALS_DE_DEMO, COMMIT_01 en 05).
+Eigen tegel naast die in orders/_product_picker.html, zodat de backoffice-kiezer niet
+meeverandert. Foto bovenaan (de standaard), daaronder naam, prijs en het label uit de
+keuzelijsten (kassa_tegels.js); zonder foto, of bij uitstraling "tekst" (dan geen img in de DOM), een teksttegel. Maat zoals voorheen. Wordt alleen ingevoegd als de
+kassa de kiezer met kassa_tegel=True laadt; t_vast_online komt uit de kiezer.
+Eén effect per tegel (PLAN_KASSA_HANDHELD, openen): kassaTegelVul vult de vaste opbouw hieronder.
+Met een binding per onderdeel (~23 per tegel) kostte een tegel op de Sunmi L2s ~15 ms om te bouwen.
+Aantal, label, voorraad-signaal en "vast voor online" maakt het effect pas als ze nodig zijn: elk
+element in een tegel kost bij een categoriewissel stijlwerk (L2s ~125 µs per element, 4b).
+Voorraad-signaal en "vast voor online" zijn mededelingen, geen blokkade.
+{% endcomment %}
+<div class="pos-tile k-ptegel"
+     data-t-vast="{{ t_vast_online }}"
+     x-effect="kassaTegelVul($el, p, $data)"
+     @click="!p._unavailable && tileClick(p)">
+    {% if uitstraling.tegels != "tekst" %}
+        <div class="pos-tile-img-wrap">
+            <img class="pos-tile-img"
+                 alt=""
+                 width="360"
+                 height="360"
+                 loading="lazy"
+                 decoding="async">
+        </div>
+    {% endif %}
+    <div class="pos-tile-body">
+        <span class="pos-tile-name"></span>
+        <span class="k-ptegel-prijsrij">
+            <span class="pos-tile-price"></span>
+        </span>
+    </div>
+</div>

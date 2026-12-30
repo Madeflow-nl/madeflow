@@ -1,0 +1,21 @@
+{% load i18n %}
+{% comment %}
+Mollie staat niet open: alleen bitcoin. Geen iDEAL-knop; de retry-route weigert iDEAL ook
+(fail-closed). Alleen bij een echte sats-korting (bitcoin_korting, docs/features/actiecodes.md)
+noemt de pagina de korting; een prijscategorie zonder Mollie krijgt alleen de knop.
+{% endcomment %}
+{% if bitcoin_korting %}
+    <p class="status-subtitle">
+        {% translate "Je bestelling heeft een bitcoin-korting en kan alleen met bitcoin betaald worden." %}
+    </p>
+{% endif %}
+{% if bitcoin_available %}
+    <form method="post"
+          action="{% url 'shop-payment-retry' tracking_token=tracking_token %}">
+        {% csrf_token %}
+        <input type="hidden" name="method" value="bitcoin">
+        <button type="submit" class="btn btn-primary">{% translate "Betalen met Bitcoin" %}</button>
+    </form>
+{% else %}
+    <p class="status-subtitle">{% translate "Betalen met bitcoin kan nu even niet. Probeer het later opnieuw." %}</p>
+{% endif %}

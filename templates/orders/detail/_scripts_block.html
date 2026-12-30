@@ -1,0 +1,54 @@
+{% load core_tags %}
+<!-- JS Health Indicator -->
+<div id="js-health-indicator"
+     data-page="order-detail"
+     style="display: none"></div>
+<!-- Order data for JS controller -->
+<script type="application/json" id="order-data-json">
+{
+    "orderId": {{ order.id }},
+    "isStaff": {% if staff_level >= 40 %}true{% else %}false{% endif %},
+    "verschilBedrag": "{{ verschil.terug_te_storten|stringformat:'.2f' }}",
+    "verschilViaMollie": {% if verschil.kan_via_mollie %}true{% else %}false{% endif %},
+    "molliePaidAmount": {% if order.mollie_paid_netto != None %}"{{ order.mollie_paid_netto|stringformat:'.2f' }}"{% else %}null{% endif %},
+    "orderLines": [
+        {% for line in order_lines %}
+        {
+            "id": {{ line.id }},
+            "productId": {% if line.product %}{{ line.product.id }}{% else %}null{% endif %},
+            "productName": "{% if line.product %}{{ line.product.name|escapejs }}{% else %}{{ line.line_description|escapejs }}{% endif %}",
+            "variantName": "{{ line.product.variant_name|default:""|escapejs }}",
+            "sku": "{{ line.product.sku|default:""|escapejs }}",
+            "imageUrl": {% if line.product.image %}"{{ line.product.image.url|escapejs }}"{% elif line.product.parent.image %}"{{ line.product.parent.image.url|escapejs }}"{% else %}null{% endif %},
+            "quantity": {{ line.quantity }},
+            "isShippingFee": {% if line.product.is_shipping_fee %}true{% else %}false{% endif %},
+            "unitPriceIncl": "{{ line.unit_price_incl_vat|stringformat:'.2f' }}",
+            "unitPriceExcl": "{{ line.unit_price|stringformat:'.2f' }}",
+            "totalPriceExcl": "{{ line.total_price|stringformat:'.2f' }}",
+            "totalTax": "{{ line.total_tax|stringformat:'.2f'|default:'0.00' }}",
+            "totalIncl": "{{ line.line_total_incl_vat|stringformat:'.2f' }}",
+            "promoDiscount": "{{ line.promo_discount|stringformat:'.2f' }}",
+            "customText": {% if line.custom_text %}"{{ line.custom_text|escapejs }}"{% else %}null{% endif %},
+            "customTextFeeIncl": "{{ line.custom_text_fee_incl_vat|stringformat:'.2f' }}",
+            "selectedOptions": {{ line.selected_options|to_json|safe }},
+            "taxRatePct": {% if line.tax_rate %}{% widthratio line.tax_rate 1 100 %}{% else %}null{% endif %}
+        }{% if not forloop.last %},{% endif %}
+        {% endfor %}
+    ],
+    "splitLogs": {
+        {% for log in split_logs %}
+        "{{ log.operation_id }}": {
+            "operation_id": "{{ log.operation_id }}",
+            "status": "{{ log.status }}",
+            "status_display": "{{ log.get_status_display }}",
+            "created_at": "{{ log.created_at|date:"d/m/Y H:i:s" }}",
+            "actor": "{{ log.actor.username|default:"—" }}",
+            "request_payload": {% if log.request_payload_json %}{{ log.request_payload_json|to_json|safe }}{% else %}null{% endif %},
+            "response_summary": {% if log.response_summary_json %}{{ log.response_summary_json|to_json|safe }}{% else %}null{% endif %},
+            "error_message": {% if log.error_message %}"{{ log.error_message|escapejs }}"{% else %}null{% endif %},
+            "error_trace": {% if log.error_trace_snippet %}"{{ log.error_trace_snippet|escapejs }}"{% else %}null{% endif %}
+        }{% if not forloop.last %},{% endif %}
+        {% endfor %}
+    }
+}
+</script>

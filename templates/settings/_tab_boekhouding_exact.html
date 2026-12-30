@@ -1,0 +1,22 @@
+{# Exact Online: kies de administratie waarin MadeFlow boekt (ook bij één: keuze 3 dec 2026). #}
+<form method="post"
+      action="{% url 'orders:accounting_exact_choose_division' %}">
+    {% csrf_token %}
+    {% if for_wizard %}<input type="hidden" name="wizard" value="on">{% endif %}
+    <p class="form-hint">
+        Je Exact-account heeft toegang tot {{ exact_divisions|length }} administratie{{ exact_divisions|length|pluralize:'s' }}. In welke boekt MadeFlow voor deze zaak?
+    </p>
+    <div class="form-group">
+        <label class="form-label" for="exact_division">Administratie</label>
+        <select class="form-select" id="exact_division" name="division" required>
+            <option value="">Kies een administratie</option>
+            {% for division in exact_divisions %}
+                <option value="{{ division.code }}">{{ division.name }} (nr. {{ division.code }})</option>
+            {% endfor %}
+        </select>
+        <span class="form-hint">MadeFlow boekt pas nadat je hier hebt gekozen en opgeslagen.</span>
+    </div>
+    <div class="form-actions">
+        <button type="submit" class="bo-btn bo-btn-primary bo-btn-sm">Opslaan</button>
+    </div>
+</form>

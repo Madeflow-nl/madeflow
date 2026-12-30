@@ -1,0 +1,44 @@
+{% comment %}
+    Activatieblok van een vaste bestelling als gast, bovenaan de orderbevestiging
+    (docs/features/vaste-bestelling-als-gast.md). Opgebouwd uit de standaardonderdelen
+    van de herhaalmails: kop, kaart "Je vaste bestelling" met productfoto's, één knop.
+{% endcomment %}
+{% load i18n mail_taal %}
+{% mailtaal %}
+    {% translate "Bevestig je vaste bestelling" as t_activatie_kop %}
+    {% translate "Je bestelling is betaald." as t_betaald %}
+    {% blocktranslate asvar t_incasso with ritme=activation_factuurritme %}Je betaalt {{ ritme }} via automatische incasso.{% endblocktranslate %}
+    {% blocktranslate asvar t_deadline with deadline=activation_deadline %}Bevestig je niet vóór {{ deadline }}, dan start de vaste bestelling niet en trekken we de machtiging in. Er wordt dan niets afgeschreven.{% endblocktranslate %}
+{% endmailtaal %}
+<h3 style="margin: 8px 0 8px 0;
+           font-family: {{ font_heading }};
+           font-style: {{ font_heading_style }};
+           font-size: 18px;
+           color: {{ text }}">{{ t_activatie_kop }}</h3>
+<p style="margin: 0 0 8px 0;
+          font-family: {{ font_body }};
+          font-size: 14px;
+          line-height: 1.6;
+          color: {{ text }}">{{ t_betaald }} {{ activation_intro }}</p>
+{% if activation_ritme %}
+    <p style="margin: 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ activation_ritme }}.</p>
+{% endif %}
+{% include "emails/components/_recurring_card.html" %}
+{% if activation_factuurritme %}
+    <p style="margin: 0 0 8px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ t_incasso }}</p>
+{% endif %}
+{% include "emails/components/_cta_button.html" with cta_url=activation_url cta_text=activation_cta %}
+<p style="margin: 0 0 24px 0;
+          font-family: {{ font_body }};
+          font-size: 13px;
+          line-height: 1.6;
+          text-align: center;
+          color: {{ text_light }}">{{ t_deadline }}</p>

@@ -1,0 +1,21 @@
+{% comment %}
+Nieuw in de winkel: een rij kleine productkaarten met prijs, of "prijs volgt" zonder prijs.
+Inhoud uit pages/services_winkel.py::nieuwe_producten; een leeg blok is daar al weggelaten.
+{% endcomment %}
+<section class="section section--tight">
+    <div class="wrap">
+        <div class="section__head section__head--rij">
+            <div>
+                {% if sectie.kicker %}<span class="kicker">{{ sectie.kicker }}</span>{% endif %}
+                <h2>{{ sectie.heading|default:"Net binnen" }}</h2>
+                <span class="lijn" aria-hidden="true"></span>
+            </div>
+            <a class="section__meer" href="{% url 'shop-products' %}?browse=1">{{ sectie.link_text|default:"Bekijk alle producten" }} &rarr;</a>
+        </div>
+        <div class="nieuw-rij">
+            {% for product in blok.producten %}
+                {% include "webshop/thema/secties/_prodkaart.html" %}
+            {% endfor %}
+        </div>
+    </div>
+</section>

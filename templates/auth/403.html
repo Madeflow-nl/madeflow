@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}
+    {% translate "Geen toegang" %}
+{% endblock %}
+{% block content %}
+    <div style="max-width: 480px; margin: 80px auto; text-align: center;">
+        <h1 class="geen-toegang-titel">{% translate "Geen toegang" %}</h1>
+        <p style="color: var(--color-text-light); margin-bottom: 1.5rem;">
+            {% translate "Je hebt geen toegang tot deze pagina." as geen_toegang %}
+            {{ message|default:geen_toegang }}
+            {% if tenant_name %}
+                <br>
+                {% blocktranslate with bakkerij=tenant_name %}Neem contact op met de eigenaar van {{ bakkerij }}.{% endblocktranslate %}
+            {% endif %}
+        </p>
+        <a href="{% url 'orders:dashboard' %}" class="bo-btn bo-btn-primary">{% translate "Terug naar dashboard" %}</a>
+    </div>
+{% endblock %}

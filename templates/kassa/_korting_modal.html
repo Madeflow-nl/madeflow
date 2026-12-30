@@ -1,0 +1,110 @@
+{% comment %}
+Kassa: modal "Korting geven" (handmatig) en blad "Actiecode of waardebon" (korting.js).
+Zelfde vormgeving als de Diversen-modal (pos-free-*): vierkante keuzeknoppen en numpad.
+{% endcomment %}
+{% load i18n %}
+<div class="pos-free-modal-overlay"
+     x-show="kortingModal === 'handmatig'"
+     x-cloak
+     @click.self="sluitKorting()"
+     @keydown.escape.window="if (kortingModal) sluitKorting()">
+    <div class="pos-free-modal"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="k-korting-titel">
+        <button type="button"
+                class="pos-free-modal-close"
+                @click="sluitKorting()"
+                aria-label="{% translate "Sluiten" %}">&times;</button>
+        <h2 class="pos-free-modal-title" id="k-korting-titel">{% translate "Korting geven" %}</h2>
+        <div class="pos-free-presets">
+            <button type="button"
+                    class="pos-free-preset-btn"
+                    :class="{ 'is-active': kmSoort === 'eur' }"
+                    :aria-pressed="(kmSoort === 'eur').toString()"
+                    @click="kmKies('eur')">
+                <span>&euro;</span>
+                <small>{% translate "bedrag" context "kortingsoort" %}</small>
+            </button>
+            <button type="button"
+                    class="pos-free-preset-btn"
+                    :class="{ 'is-active': kmSoort === 'pct' }"
+                    :aria-pressed="(kmSoort === 'pct').toString()"
+                    @click="kmKies('pct')">
+                <span>%</span>
+                <small>{% translate "procent" context "kortingsoort" %}</small>
+            </button>
+        </div>
+        <div class="k-korting-snel" x-show="kmSoort === 'pct'">
+            <template x-for="p in [5, 10, 15, 25]" :key="p">
+                <button type="button"
+                        class="pos-free-preset-btn k-korting-snelknop"
+                        :class="{ 'is-active': kmStr === String(p) }"
+                        @click="kmSnel(p)"
+                        x-text="p + '%'"></button>
+            </template>
+        </div>
+        <div class="pos-free-amount-display" x-text="kmWeergave"></div>
+        <p class="k-korting-voorbeeld" x-text="kmVoorbeeld"></p>
+        <p class="pos-free-cap-msg"
+           aria-live="polite"
+           x-text="kmFout || kortingFout"></p>
+        <div class="pos-free-numpad">
+            <template x-for="k in ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0']"
+                      :key="k">
+                <button type="button" class="pos-free-key" @click="kmKey(k)" x-text="k"></button>
+            </template>
+            <button type="button"
+                    class="pos-free-key pos-free-key--back"
+                    @click="kmKey('back')"
+                    aria-label="{% translate "Wissen" %}">&#9003;</button>
+        </div>
+        <button type="button"
+                class="pos-free-add"
+                :disabled="!kmGeldig"
+                @click="kmToepassen()">{% translate "Toepassen" %}</button>
+    </div>
+</div>
+<div class="pos-free-modal-overlay"
+     x-show="kortingModal === 'code'"
+     x-cloak
+     @click.self="sluitKorting()">
+    <div class="pos-free-modal"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="k-code-titel">
+        <button type="button"
+                class="pos-free-modal-close"
+                @click="sluitKorting()"
+                aria-label="{% translate "Sluiten" %}">&times;</button>
+        <h2 class="pos-free-modal-title" id="k-code-titel">{% translate "Actiecode of waardebon" %}</h2>
+        <p class="pos-free-vat-note">{% translate "Tik de code van de bon of uit de mail in." %}</p>
+        <label class="k-korting-label" for="k-korting-code">{% translate "Actiecode" %}</label>
+        <input id="k-korting-code"
+               type="text"
+               class="pos-free-desc k-korting-code"
+               maxlength="40"
+               autocomplete="off"
+               autocapitalize="characters"
+               autocorrect="off"
+               spellcheck="false"
+               x-model="kcCode"
+               x-effect="if (kortingModal === 'code') $nextTick(() => $el.focus())"
+               @keydown.enter="kcToepassen()">
+        <label class="k-korting-label" for="k-korting-mail">{% translate "E-mail van de klant (mag leeg)" %}</label>
+        <input id="k-korting-mail"
+               type="email"
+               class="pos-free-desc"
+               autocomplete="off"
+               placeholder="{% translate "voor één keer per adres, niet verplicht" %}"
+               x-model="kcEmail">
+        <p class="pos-free-cap-msg" aria-live="polite" x-text="kcMelding"></p>
+        <button type="button"
+                class="pos-free-add"
+                :disabled="!kcCode.trim() || kcBezig"
+                @click="kcToepassen()">
+            <span class="pos-spinner" x-show="kcBezig" x-cloak></span>
+            {% translate "Toepassen" %}
+        </button>
+    </div>
+</div>

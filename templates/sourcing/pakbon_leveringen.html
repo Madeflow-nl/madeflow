@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% load i18n static navigatie_tags %}
+{% block content %}
+    {% translate "Onbekende leverancier" as t_onbekend %}
+    <link rel="stylesheet"
+          href="{% static 'css/sourcing/pakbon_overzicht.css' %}">
+    <div class="bo-list-page po-page">
+        <div class="page-header">
+            <h1 class="page-title">{% translate "Leveringen" context "zijbalk" %}</h1>
+            <div class="po-header-acties">
+                <a href="{% url 'sourcing:levering_invoeren_page' %}"
+                   class="bo-btn bo-btn-primary">{% translate "Levering invoeren" %}</a>
+            </div>
+        </div>
+        {% subnav "leveringen" %}
+        {% if rows %}
+            <div class="po-list">
+                {% for row in rows %}
+                    {% with levering=row.levering %}
+                        <article class="po-row">
+                            <div class="po-main">
+                                <span class="po-title">
+                                    {% if levering.supplier %}
+                                        {{ levering.supplier.name }}
+                                    {% else %}
+                                        {{ t_onbekend }}
+                                    {% endif %}
+                                </span>
+                                <span class="po-meta">{{ levering.leveringsdatum|date:"d-m-Y" }}</span>
+                                {% if levering.leesfout %}<span class="po-error">{{ levering.leesfout }}</span>{% endif %}
+                            </div>
+                            <div class="po-facts">
+                                <span class="po-status{% if levering.status == 'bevestigd' %} po-status-bevestigd{% elif levering.status == 'mislukt' %} po-status-mislukt{% elif levering.status == 'annuleerd' %} po-status-annuleerd{% endif %}">{{ levering.get_status_display }}</span>
+                                <span class="po-count">{% blocktranslate count counter=row.regel_count %}{{ counter }} regel{% plural %}{{ counter }} regels{% endblocktranslate %}</span>
+                                <span class="po-count">{% blocktranslate with aantal=row.open_taken %}{{ aantal }} open{% endblocktranslate %}</span>
+                                <span class="po-bron{% if levering.bron != 'pakbon' %} po-bron-hand{% endif %}">
+                                    {% if levering.bron == "pakbon" %}
+                                        {% translate "pakbon gescand" %}
+                                    {% elif levering.bron == "hand" %}
+                                        {% translate "met de hand" %}
+                                    {% else %}
+                                        {% translate "uit een factuur" %}
+                                    {% endif %}
+                                </span>
+                            </div>
+                            <div class="po-actions">
+                                {% if levering.status == "concept" %}
+                                    <a class="bo-btn bo-btn-secondary bo-btn-sm"
+                                       href="{% url 'sourcing:pakbon_wachtrij_page' %}">{% translate "Review" %}</a>
+                                {% endif %}
+                                {% if levering.foto %}
+                                    <a class="bo-btn bo-btn-secondary bo-btn-sm"
+                                       href="{{ levering.foto.url }}">{% translate "Bon" context "pakbonfoto" %}</a>
+                                {% endif %}
+                                {% if levering.foto and levering.status != "bevestigd" and levering.status != "annuleerd" %}
+                                    <button type="button"
+                                            class="bo-btn bo-btn-secondary bo-btn-sm"
+                                            data-herlees-url="{% url 'sourcing:pakbon_herlezen' levering.pk %}">
+                                        {% translate "Opnieuw lezen" %}
+                                    </button>
+                                {% endif %}
+                                {% if levering.status != "bevestigd" and levering.status != "annuleerd" %}
+                                    <button type="button"
+                                            class="bo-btn bo-btn-secondary bo-btn-sm po-btn-gevaar"
+                                            data-annuleer-url="{% url 'sourcing:pakbon_annuleren' levering.pk %}">
+                                        {% translate "Annuleren" context "levering annuleren" %}
+                                    </button>
+                                {% endif %}
+                            </div>
+                        </article>
+                    {% endwith %}
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="po-empty">{% translate "Nog geen pakbonnen gescand." %}</p>
+        {% endif %}
+    </div>
+{% endblock %}
+{% block extra_js %}
+    <script src="{% static 'js/sourcing/pakbon_overzicht.js' %}"></script>
+{% endblock %}

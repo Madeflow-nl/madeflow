@@ -1,0 +1,280 @@
+{% comment %}
+COMMIT_8: editbare afhaalkaart op de Overzicht-tab.
+
+Brengt het bij de R7.2-refactor weggevallen edit-form terug (datum + locatie) en
+voegt het tijdsblok-veld toe. Voor afhaal- én bezorg-orders (bezorg krijgt
+alleen het datum-veld; locatie en tijdsblok zijn afhaal-specifiek) en alleen
+voor staff_level >= 40 (eigenaar/superuser), gelijk aan de oude
+locatie-edit-gate. De read-only weergave blijft in _overzicht_info_card.html;
+deze kaart is puur de bewerk-affordance. Post gaat naar orders:detail (de
+bestaande POST-handler); het datum-veld heet ook voor bezorg pickup_date (de
+service schakelt op fulfilment_type).
+
+Het tijdsblok-veld verschijnt alleen als de tijdsblokken-feature aan staat. De
+Alpine-component pickupSlotEdit herlaadt de blokkenlijst bij datum/locatie-wissel
+en toont een bevestig-modal bij een vol blok (force-override).
+{% endcomment %}
+{% load i18n %}
+{% translate "maandag" as t_wd1 %}
+{% translate "dinsdag" as t_wd2 %}
+{% translate "woensdag" as t_wd3 %}
+{% translate "donderdag" as t_wd4 %}
+{% translate "vrijdag" as t_wd5 %}
+{% translate "zaterdag" as t_wd6 %}
+{% translate "zondag" as t_wd7 %}
+{% translate "Deze locatie" as t_deze_locatie %}
+{% blocktranslate asvar t_gesloten with naam="%(naam)s" dag="%(dag)s" %}{{ naam }} is gesloten op {{ dag }}. Kies een andere dag of locatie.{% endblocktranslate %}
+{% if order.fulfilment_type != "counter" and not order.is_digital and staff_level >= 40 %}
+    {% if toch_poging %}
+        {% comment %}
+        Na een capaciteitsweigering op de datum (zie de melding bovenaan): de
+        bakker zet bewust door. Bewust BUITEN de pickupSlotEdit-component en zijn
+        formulier: die zoekt velden in de hele component, en dan zouden deze
+        verborgen velden het gewone Opslaan overnemen. Verstuurt dezelfde poging
+        (datum, locatie, blok) opnieuw met force_date_capacity; de POST toetst
+        gesloten dag, dubbele levering en tijdsblok opnieuw, alleen de product-
+        en deegpotcapaciteit valt weg.
+        {% endcomment %}
+        <form method="post" class="order-detail-toch-datum">
+            {% csrf_token %}
+            <input type="hidden"
+                   name="pickup_date"
+                   value="{{ toch_poging.datum|date:'Y-m-d' }}">
+            {% if toch_poging.locatie %}
+                <input type="hidden"
+                       name="pickup_location"
+                       value="{{ toch_poging.locatie }}">
+            {% endif %}
+            {% if toch_poging.blok_meegestuurd %}
+                <input type="hidden" name="pickup_time_start" value="{{ toch_poging.blok }}">
+            {% endif %}
+            {% if toch_poging.blok_vol %}<input type="hidden" name="force_capacity_override" value="true">{% endif %}
+            <input type="hidden" name="force_date_capacity" value="true">
+            <p>
+                {% blocktranslate with dag=toch_poging.datum|date:"l j F" %}Toch verplaatsen naar {{ dag }}? De capaciteit wordt dan overschreden; dat is jouw keuze.{% endblocktranslate %}
+            </p>
+            {% if is_intern %}
+                {# Intern: geen klant om te mailen. #}
+                <button type="submit"
+                        name="notify_customer"
+                        value="false"
+                        class="bo-btn bo-btn-primary bo-btn-sm">{% translate "Toch verplaatsen" %}</button>
+            {% else %}
+                <button type="submit"
+                        name="notify_customer"
+                        value="true"
+                        class="bo-btn bo-btn-primary bo-btn-sm">
+                    {% translate "Toch verplaatsen en klant mailen" %}
+                </button>
+                <button type="submit"
+                        name="notify_customer"
+                        value="false"
+                        class="bo-btn bo-btn-secondary bo-btn-sm">
+                    {% translate "Toch verplaatsen zonder mail" %}
+                </button>
+            {% endif %}
+        </form>
+    {% endif %}
+    <div class="card order-detail-pickup-card"
+         x-data="pickupSlotEdit({ optionsUrl: '{% url 'orders:pickup_slot_options' order.id %}', originalDate: '{{ order.fulfilment_date|date:'Y-m-d' }}', geenMail: {{ is_intern|yesno:'true,false' }} })">
+        <div class="card-header">
+            {% if is_intern %}
+                {% translate "Bakdag wijzigen" %}
+            {% elif order.fulfilment_type == "delivery" %}
+                {% translate "Bezorggegevens wijzigen" %}
+            {% else %}
+                {% translate "Afhaalgegevens wijzigen" %}
+            {% endif %}
+        </div>
+        <div class="card-body">
+            <form method="post" class="order-detail-pickup-form" @submit="onSubmit">
+                {% csrf_token %}
+                <input type="hidden" name="force_capacity_override" value="">
+                {% comment %}
+                Mail-keuze: gezet door de bevestig-modal bij een datum-wijziging.
+                Default "true" zodat een submit zonder modal (JS uit) blijft mailen.
+                {% endcomment %}
+                <input type="hidden" name="notify_customer" value="true">
+                <div class="order-detail-pickup-grid">
+                    <div>
+                        <label class="form-label highlight">
+                            {% if is_intern %}
+                                {% translate "Bakdag" %}
+                            {% elif order.fulfilment_type == "delivery" %}
+                                {% translate "Bezorgdatum" %}
+                            {% else %}
+                                {% translate "Afhaaldatum" %}
+                            {% endif %}
+                        </label>
+                        {% comment %} Geen ondergrens: een bestelling die al geleverd is
+                        mag naar zijn echte datum. De sluitings- en capaciteitschecks in
+                        OrderDetailEditForm blijven wel gelden.
+                        {% endcomment %}
+                        <input type="date"
+                               name="pickup_date"
+                               value="{{ order.fulfilment_date|date:'Y-m-d' }}"
+                               required
+                               class="form-input"
+                               @change="reload">
+                    </div>
+                    {% if order.fulfilment_type != "delivery" and not is_intern %}
+                        <div>
+                            <label class="form-label highlight">{% translate "Afhaallocatie" %}</label>
+                            <select name="pickup_location" class="form-select" @change="reload">
+                                <option value="">{% translate "— Geen locatie —" %}</option>
+                                {% for loc in pickup_locations %}
+                                    <option value="{{ loc.pk }}"
+                                            data-open-days="{% if loc.open_days %}{{ loc.open_days|join:',' }}{% endif %}"
+                                            data-extra-days="{{ loc.extra_open_days.keys|join:',' }}"
+                                            {% if order.pickup_location_id == loc.pk %}selected{% endif %}>
+                                        {{ loc.name }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    {% endif %}
+                </div>
+                {% comment %}
+                Live waarschuwing zodra datum x locatie op een gesloten dag valt,
+                nog vóór opslaan (checkOpenDay). De form-validatie blokkeert het
+                server-side ook; dit is alleen de directe UX-melding.
+                {% endcomment %}
+                <p class="form-error"
+                   x-show="closedWarning"
+                   x-text="closedWarning"
+                   x-cloak></p>
+                {% if order.fulfilment_type != "delivery" and tenant.time_slots_enabled and not is_intern %}
+                    <div class="form-group mt-sm">
+                        <label class="form-label highlight">{% translate "Tijdsblok" %}</label>
+                        <div data-slot-wrap>{% include "orders/detail/_pickup_slot_options.html" %}</div>
+                        <span class="form-hint">{% translate 'Klant koos dit slot zelf. "Geen vaste tijd" trekt de keuze in. Een vol blok kiezen mag, met bevestiging.' %}</span>
+                    </div>
+                {% endif %}
+                <button type="submit"
+                        :disabled="!!closedWarning"
+                        class="bo-btn bo-btn-primary bo-btn-sm mt-sm">{% translate "Opslaan" %}</button>
+            </form>
+        </div>
+        {% include "orders/detail/_modal_pickup_mail.html" %}
+        {% if order.fulfilment_type != "delivery" and tenant.time_slots_enabled %}
+            {% include "orders/detail/_modal_slot_full.html" %}
+        {% endif %}
+    </div>
+    <script>
+    document.addEventListener("alpine:init", () => {
+        Alpine.data("pickupSlotEdit", (opts) => ({
+            slotFullModal: false,
+            mailModal: false,
+            // Reactieve kopie van de gekozen datum voor de mail-modal: x-text
+            // ziet een DOM-veldwaarde niet veranderen, deze property wel.
+            newDate: "",
+            // Intern: geen klant om te mailen, dus geen mail-vraag.
+            _mailConfirmed: !!opts.geenMail,
+            closedWarning: "",
+            optionsUrl: opts.optionsUrl,
+            originalDate: opts.originalDate || "",
+            init() {
+                this.checkOpenDay();
+            },
+            _field(name) {
+                return this.$root.querySelector('[name="' + name + '"]');
+            },
+            _isoWeekday(dateStr) {
+                const p = (dateStr || "").split("-");
+                if (p.length !== 3) return null;
+                const d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+                const wd = d.getDay();        // 0=zo .. 6=za
+                return wd === 0 ? 7 : wd;     // -> iso 1..7 (ma..zo)
+            },
+            checkOpenDay() {
+                const dateField = this._field("pickup_date");
+                const locField = this._field("pickup_location");
+                if (!dateField || !locField || !dateField.value) { this.closedWarning = ""; return; }
+                const opt = locField.options[locField.selectedIndex];
+                const raw = opt ? (opt.dataset.openDays || "") : "";
+                if (!raw) { this.closedWarning = ""; return; }   // geen open_days = altijd open
+                const openDays = raw.split(",").map(Number);
+                // Extra open dag (docs/features/extra-openingsdag.md): een losse datum op een
+                // weekdag die anders dicht is. De server laat hem door; de kaart dus ook.
+                const extraDays = (opt.dataset.extraDays || "").split(",");
+                const wd = this._isoWeekday(dateField.value);
+                if (wd && openDays.indexOf(wd) === -1 && extraDays.indexOf(dateField.value) === -1) {
+                    const names = ["", "{{ t_wd1|escapejs }}", "{{ t_wd2|escapejs }}", "{{ t_wd3|escapejs }}", "{{ t_wd4|escapejs }}", "{{ t_wd5|escapejs }}", "{{ t_wd6|escapejs }}", "{{ t_wd7|escapejs }}"];
+                    const naam = (opt.textContent || "{{ t_deze_locatie|escapejs }}").trim();
+                    this.closedWarning = "{{ t_gesloten|escapejs }}".split("%(naam)s").join(naam).split("%(dag)s").join(names[wd]);
+                } else {
+                    this.closedWarning = "";
+                }
+            },
+            _dateChanged() {
+                const date = this._field("pickup_date");
+                return !!(date && date.value && date.value !== this.originalDate);
+            },
+            newDateValue() {
+                return this.newDate;
+            },
+            confirmMail(send) {
+                const notify = this._field("notify_customer");
+                if (notify) notify.value = send ? "true" : "false";
+                this._mailConfirmed = true;
+                this.mailModal = false;
+                // Klik de echte Opslaan-knop i.p.v. form.submit(): dat volgt het
+                // normale submit-pad (werkt cross-browser) en laat onSubmit nog
+                // een keer lopen. _mailConfirmed staat nu true, dus de mail-modal
+                // wordt overgeslagen en de tijdsblok-vol-check loopt wel.
+                const btn = this.$root.querySelector('button[type="submit"]');
+                if (btn) btn.click();
+            },
+            async reload() {
+                this.checkOpenDay();
+                const wrap = this.$root.querySelector("[data-slot-wrap]");
+                if (!wrap) return;
+                const force = this._field("force_capacity_override");
+                if (force) force.value = "";
+                const loc = this._field("pickup_location");
+                const date = this._field("pickup_date");
+                const url = new URL(this.optionsUrl, window.location.origin);
+                if (loc && loc.value) url.searchParams.set("location_id", loc.value);
+                if (date && date.value) url.searchParams.set("date", date.value);
+                try {
+                    const resp = await fetch(url, { headers: { "X-Requested-With": "XMLHttpRequest" } });
+                    if (resp.ok) wrap.innerHTML = await resp.text();
+                } catch (e) {
+                    // Netwerkfout: laat de bestaande opties staan.
+                }
+            },
+            onSubmit(e) {
+                // Gesloten dag: blokkeer hier al, de melding staat al inline.
+                this.checkOpenDay();
+                if (this.closedWarning) { e.preventDefault(); return; }
+                // Daarna: bij een datum-wijziging vragen of de klant gemaild moet
+                // worden. confirmMail() submit daarna opnieuw met _mailConfirmed,
+                // zodat de slot-vol-check hieronder alsnog loopt.
+                if (!this._mailConfirmed && this._dateChanged()) {
+                    e.preventDefault();
+                    const date = this._field("pickup_date");
+                    this.newDate = date ? date.value : "";
+                    this.mailModal = true;
+                    return;
+                }
+                const force = this._field("force_capacity_override");
+                if (force && force.value === "true") return; // al bevestigd
+                const sel = this._field("pickup_time_start");
+                if (!sel) return;
+                const opt = sel.options[sel.selectedIndex];
+                if (opt && opt.dataset.full === "true") {
+                    e.preventDefault();
+                    this.slotFullModal = true;
+                }
+            },
+            confirmFull() {
+                const force = this._field("force_capacity_override");
+                if (force) force.value = "true";
+                this.slotFullModal = false;
+                const form = this.$root.querySelector("form");
+                if (form) form.submit();
+            },
+        }));
+    });
+    </script>
+{% endif %}

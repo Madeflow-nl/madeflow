@@ -1,0 +1,24 @@
+{% comment %}
+Sticky save-bar (alleen mobiel via CSS, alleen bij unsaved changes). Apart
+element zodat het buiten een recurringCreate x-data valt en
+`hasUnsavedChanges` op de orderDetail-root oppikt.
+
+De edit-acties (Opslaan / + Product / Splitsen), de Meer-dropdown en de
+recurring-modal zijn in COMMIT_2 naar de kop-toolbar (_toolbar.html)
+verhuisd. Hier blijft alleen de mobiele sticky-save-bar over.
+{% endcomment %}
+{% load i18n %}
+{% translate "Opslaan…" as t_opslaan_bezig %}
+{% translate "Opslaan" as t_opslaan %}
+{% if staff_level >= 40 and not regels_vast %}
+    <div class="order-detail-sticky-save" x-show="hasUnsavedChanges" x-cloak>
+        <span class="order-detail-sticky-save__label">{% translate "Wijzigingen niet opgeslagen" %}</span>
+        <button type="button"
+                class="bo-btn bo-btn-primary"
+                @click="saveLines()"
+                :disabled="savingLines"
+                x-text="savingLines ? '{{ t_opslaan_bezig|escapejs }}' : '{{ t_opslaan|escapejs }}'">
+            {{ t_opslaan }}
+        </button>
+    </div>
+{% endif %}

@@ -1,0 +1,22 @@
+{% load i18n %}
+{% comment %}
+    PLAN_KASLADES: alleen bij meer dan één la. Kiezen laadt het scherm opnieuw voor die la
+    (GET ?la=), omdat periode, startbedrag en kasgeld per la verschillen.
+{% endcomment %}
+{% if lades %}
+    <form method="get" class="kt-la-keuze">
+        <label class="form-label" for="kt-la">{% translate "Welke kassalade tel je?" %}</label>
+        <select class="form-select"
+                id="kt-la"
+                name="la"
+                onchange="this.form.submit()">
+            {% for la in lades %}
+                <option value="{{ la.pk }}"
+                        {% if gekozen_la and la.pk == gekozen_la.pk %}selected{% endif %}>{{ la.naam }}</option>
+            {% endfor %}
+        </select>
+        <noscript>
+            <button type="submit" class="bo-btn bo-btn-secondary bo-btn-sm">{% translate "Kies" %}</button>
+        </noscript>
+    </form>
+{% endif %}

@@ -1,0 +1,111 @@
+{% comment %}
+Paneel van een vaste bestelling: wat al klaarstaat (om te openen) en de eenmalige
+extra's met waar ze landen. Bron: overzicht = bakker_overzicht(schedule).
+{% endcomment %}
+{% load i18n core_tags %}
+{% if overzicht.klaarstaand %}
+    <div class="qv-products-card">
+        <div class="qv-products-head">{% translate "Klaar voor de bakkerij" %}</div>
+        {% for k in overzicht.klaarstaand %}
+            <div class="qv-product">
+                <div class="qv-product-text">
+                    <div class="qv-product-row-top">
+                        <span class="qv-product-name">{{ k.datum|date:"D j M"|lower|capfirst }}</span>
+                        <span class="qv-product-option">{{ k.order.order_number }}</span>
+                    </div>
+                    <div class="qv-product-row-bottom">
+                        <span class="qv-product-qty">
+                            {% with n=k.order.lines.all|length %}
+                                {% if k.aantal_eenmalig %}
+                                    {% blocktranslate trimmed count aantal=n with eenmalig=k.aantal_eenmalig %}
+                                        {{ aantal }} product, waarvan {{ eenmalig }} eenmalig
+                                    {% plural %}
+                                        {{ aantal }} producten, waarvan {{ eenmalig }} eenmalig
+                                    {% endblocktranslate %}
+                                {% else %}
+                                    {% blocktranslate trimmed count aantal=n %}
+                                        {{ aantal }} product
+                                    {% plural %}
+                                        {{ aantal }} producten
+                                    {% endblocktranslate %}
+                                {% endif %}
+                            {% endwith %}
+                        </span>
+                        <span class="qv-product-price">{{ k.order.total|bedrag }}</span>
+                    </div>
+                </div>
+            </div>
+            <div class="qv-card-action">
+                <a href="{% url 'orders:detail' k.order.pk %}"
+                   class="qv-action-btn qv-action-btn--outline">{% blocktranslate with nummer=k.order.order_number %}Open bestelling {{ nummer }} &rarr;{% endblocktranslate %}</a>
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
+{% if overzicht.uitzonderingen %}
+    <div class="qv-products-card">
+        <div class="qv-products-head">{% translate "Eenmalig anders" %}</div>
+        {% for u in overzicht.uitzonderingen %}
+            <div class="qv-product">
+                <div class="qv-product-text">
+                    <div class="qv-product-row-top">
+                        <span class="qv-product-name">{{ u.datum|date:"D j M"|lower|capfirst }}</span>
+                        <span class="qv-product-option">{{ u.label }}</span>
+                    </div>
+                    {% if u.regels %}
+                        <div class="qv-product-row-bottom">
+                            <span class="qv-product-qty">{{ u.regels }}</span>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
+{% if overzicht.extras %}
+    <div class="qv-products-card">
+        <div class="qv-products-head">{% translate "Eenmalig erbij" %}</div>
+        {% for plek in overzicht.extras %}
+            <div class="qv-product">
+                <div class="qv-product-text">
+                    <div class="qv-product-row-top">
+                        <span class="qv-product-name">{{ plek.extra.product.name }}</span>
+                        {% if plek.extra.product.variant_name %}
+                            <span class="qv-product-variant">{{ plek.extra.product.variant_name }}</span>
+                        {% endif %}
+                        <span class="qv-product-option">{% translate "eenmalig" %}</span>
+                    </div>
+                    <div class="qv-product-row-bottom">
+                        <span class="qv-product-qty">
+                            {{ plek.extra.quantity }}&times; &middot;
+                            {% if plek.order %}
+                                {% if plek.weg_te_halen %}
+                                    {% blocktranslate trimmed with nummer=plek.order.order_number datum=plek.datum|date:"D j M"|lower %}
+                                        zit in {{ nummer }} ({{ datum }})
+                                    {% endblocktranslate %}
+                                {% else %}
+                                    {% blocktranslate trimmed with nummer=plek.order.order_number datum=plek.datum|date:"D j M"|lower %}
+                                        zit in {{ nummer }} ({{ datum }}), ligt vast
+                                    {% endblocktranslate %}
+                                {% endif %}
+                            {% else %}
+                                {% blocktranslate trimmed with datum=plek.datum|date:"D j M"|lower %}
+                                    komt in de bestelling van {{ datum }}
+                                {% endblocktranslate %}
+                            {% endif %}
+                        </span>
+                    </div>
+                </div>
+                {% if plek.weg_te_halen %}
+                    <button type="button"
+                            class="bo-btn bo-btn-danger bo-btn-sm"
+                            {% if plek.order %}data-bevestig="{% blocktranslate with aantal=plek.extra.quantity product=plek.product_label nummer=plek.order.order_number datum=plek.datum|date:'D j M'|lower %}{{ aantal }}x {{ product }} uit bestelling {{ nummer }} ({{ datum }}) halen? De klant krijgt een mail dat de bestelling eenmalig is aangepast.{% endblocktranslate %}" {% else %}data-bevestig="{% blocktranslate with aantal=plek.extra.quantity product=plek.product_label datum=plek.datum|date:'D j M'|lower %}{{ aantal }}x {{ product }} weghalen, zodat het niet in de bestelling van {{ datum }} komt? De klant krijgt hier geen bericht van.{% endblocktranslate %}" {% endif %}
+                            aria-label="{% blocktranslate with product=plek.product_label %}Haal {{ product }} weg{% endblocktranslate %}"
+                            @click="haalExtraWeg({{ schedule.id }}, {{ plek.extra.id }}, $el.dataset.bevestig)">
+                        {% translate "Haal weg" %}
+                    </button>
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}

@@ -1,0 +1,42 @@
+{% load i18n %}
+{% comment %}
+Infokaart van een interne bestelling voor een eigen verkooppunt (VP-2c).
+Geen klant (telefoon, e-mail, adressen) en geen afhaalgegevens: alleen het punt,
+de bakdag en dat het meegaat met de laadlijst. Zie docs/features/eigen-verkooppunten.md.
+{% endcomment %}
+<div class="card order-detail-info-card">
+    <div class="card-header">{% translate "Interne bestelling" %}</div>
+    <div class="card-body">
+        <div class="info-grid">
+            <div class="info-row">
+                <span class="info-row__label">{% translate "Verkooppunt" %}</span>
+                <span class="info-row__value"><strong>{{ order.pickup_location.name }}</strong></span>
+            </div>
+            <div class="info-row">
+                <span class="info-row__label">{% translate "Bakdag" %}</span>
+                <span class="info-row__value"><strong>{{ order.pickup_date|date:"l j F Y" }}</strong></span>
+            </div>
+            <div class="info-row">
+                <span class="info-row__label"></span>
+                <span class="info-row__value">
+                    {% blocktranslate trimmed with punt=order.pickup_location.name %}
+                        Gaat mee met de laadlijst voor {{ punt }}.
+                    {% endblocktranslate %}
+                </span>
+            </div>
+            <div class="info-grid__section-h">{% translate "Bestel-meta" %}</div>
+            <div class="info-row">
+                <span class="info-row__label">{% translate "Besteldatum" %}</span>
+                <span class="info-row__value">{{ order.order_date|date:"j F Y H:i" }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-row__label">{% translate "Bestelnummer" %}</span>
+                <span class="info-row__value">#{{ order.order_number|default:order.id }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-row__label">{% translate "Laatst gewijzigd" %}</span>
+                <span class="info-row__value">{{ order.updated_at|date:"j F Y H:i" }}</span>
+            </div>
+        </div>
+    </div>
+</div>

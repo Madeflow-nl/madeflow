@@ -1,0 +1,221 @@
+{% comment %}
+Inhoud van de wijzig-modal van één vaste bestelling (PLAN_HERHALING_WIJZIGEN_BAKKER,
+mockup docs/mockups/herhaling-bakker-wijzigen-2026-10-02/wijzigen-en-mailkeuze_RENDER.png).
+Geladen via fetch in de modal-schil van overview.html; de staat leeft in
+recurringWijzig() (static/js/recurring-wijzig.js) en komt uit de json hieronder
+(recurring_orders/services/wijzig_formulier.py: prijzen en dagen van de KLANT).
+Regels in de opmaak van Bestelling wijzigen (order-line-row, opt-chip, text-chip).
+
+Verwacht in context:
+    schedule   - OrderSchedule
+    formulier  - dict uit wijzig_formulier()
+{% endcomment %}
+{% load i18n %}
+{% translate "Opslaan..." as t_opslaan_bezig %}
+{% translate "Opslaan" as t_opslaan %}
+{% translate "Kies minimaal één weekdag." as t_weekdag_fout %}
+{% translate "Kies een aantal dagen tussen 1 en 365." as t_dagen_fout %}
+{% blocktranslate asvar t_producten with ritme="%(ritme)s" %}Producten, {{ ritme }}{% endblocktranslate %}
+{% blocktranslate asvar t_minder with naam="%(naam)s" %}Eén {{ naam }} minder{% endblocktranslate %}
+{% blocktranslate asvar t_meer with naam="%(naam)s" %}Eén {{ naam }} meer{% endblocktranslate %}
+{% blocktranslate asvar t_aantal with naam="%(naam)s" %}Aantal {{ naam }}{% endblocktranslate %}
+{% blocktranslate asvar t_weghalen with naam="%(naam)s" %}{{ naam }} weghalen{% endblocktranslate %}
+<div data-rec-wijzig
+     data-customer-name="{{ schedule.customer.name }}"
+     x-data="recurringWijzig($el)"
+     @rec-wijzig-product.window="voegToe($event.detail)">
+    {{ formulier|json_script:"rec-wijzig-data" }}
+    <h2 class="order-detail-modal-title" id="rec-wijzig-title">
+        {% blocktranslate with naam=schedule.customer.name %}Vaste bestelling wijzigen: {{ naam }}{% endblocktranslate %}
+    </h2>
+    {% if formulier.melding.tekst %}
+        <div class="rec-wijzig-melding" role="status">{{ formulier.melding.tekst }}</div>
+    {% endif %}
+    <section class="rec-wijzig-blok" aria-labelledby="rec-wijzig-producten">
+        <div class="rec-wijzig-kop"
+             id="rec-wijzig-producten"
+             x-text="'{{ t_producten|escapejs }}'.split('%(ritme)s').join(ritmeLabel())"></div>
+        <p x-show="data.dagsets_hint"
+           x-text="data.dagsets_hint"
+           class="rec-wijzig-dagsets"></p>
+        <div class="order-line-list">
+            <template x-for="regel in regels" :key="regel.key">
+                <div class="order-line-row">
+                    <div class="order-line-row__thumb">
+                        <img x-show="regel.foto"
+                             :src="regel.foto"
+                             :alt="regel.naam"
+                             class="order-line-row__img"
+                             loading="lazy">
+                        <span x-show="!regel.foto"
+                              class="order-line-row__thumb-fallback"
+                              x-text="regel.naam.charAt(0).toUpperCase()"></span>
+                    </div>
+                    <div class="order-line-row__title">
+                        <span class="order-line-row__name" x-text="regel.naam"></span>
+                        <span class="order-line-row__variant"
+                              x-show="regel.variant"
+                              x-cloak
+                              x-text="regel.variant"></span>
+                        <span class="line__extra"
+                              x-show="regel.opties.length || regel.custom_text"
+                              x-cloak>
+                            <template x-for="optie in regel.opties" :key="optie.id">
+                                <span class="opt-chip" x-text="optie.name"></span>
+                            </template>
+                            <span class="text-chip" x-show="regel.custom_text">
+                                <span class="text-chip__label">{% translate "Tekst:" %}</span>
+                                <span x-text="regel.custom_text"></span>
+                            </span>
+                        </span>
+                    </div>
+                    <div class="order-line-row__qty">
+                        <button type="button"
+                                class="order-line-row__qty-btn"
+                                :aria-label="'{{ t_minder|escapejs }}'.split('%(naam)s').join(regel.naam)"
+                                @click="minder(regel)">−</button>
+                        <input type="number"
+                               class="order-line-row__qty-input"
+                               :aria-label="'{{ t_aantal|escapejs }}'.split('%(naam)s').join(regel.naam)"
+                               x-model.number="regel.quantity"
+                               min="1"
+                               max="999"
+                               step="1">
+                        <button type="button"
+                                class="order-line-row__qty-btn"
+                                :aria-label="'{{ t_meer|escapejs }}'.split('%(naam)s').join(regel.naam)"
+                                @click="meer(regel)">+</button>
+                    </div>
+                    <div class="order-line-row__total" x-text="regelTotaal(regel)"></div>
+                    <button type="button"
+                            class="order-line-row__del"
+                            :aria-label="'{{ t_weghalen|escapejs }}'.split('%(naam)s').join(regel.naam)"
+                            :disabled="regels.length === 1"
+                            @click="weg(regel)">×</button>
+                </div>
+            </template>
+        </div>
+        <button type="button" class="add-line" @click="openKiezer()">{% translate "+ Product toevoegen" %}</button>
+        <p class="rec-wijzig-fout"
+           role="alert"
+           x-show="veldFout.lines"
+           x-cloak
+           x-text="veldFout.lines"></p>
+        <div class="rec-wijzig-totaal">
+            <span x-text="periodeLabel()"></span>
+            <span x-text="totaal()"></span>
+        </div>
+    </section>
+    <section class="rec-wijzig-blok rec-wijzig-velden">
+        {% if formulier.bezorging %}
+            <p class="rec-wijzig-hint">
+                {% translate "Deze vaste bestelling wordt bezorgd. Het adres pas je aan op de klantkaart." %}
+            </p>
+        {% else %}
+            <label class="form-label" for="rec-wijzig-locatie">{% translate "Afhaalpunt" %}</label>
+            <select id="rec-wijzig-locatie"
+                    class="form-select"
+                    x-model.number="locatieId">
+                <template x-for="loc in data.locaties" :key="loc.id">
+                    <option :value="loc.id" x-text="loc.name" :selected="loc.id === locatieId"></option>
+                </template>
+            </select>
+        {% endif %}
+        <p class="rec-wijzig-fout"
+           role="alert"
+           x-show="veldFout.pickup_location_id"
+           x-cloak
+           x-text="veldFout.pickup_location_id"></p>
+        <label class="form-label" for="rec-wijzig-ritme">{% translate "Ritme" %}</label>
+        <select id="rec-wijzig-ritme" class="form-select" x-model="ritme.frequency">
+            <template x-for="optie in data.ritmes" :key="optie.value">
+                <option :value="optie.value"
+                        x-text="optie.label"
+                        :selected="optie.value === ritme.frequency"></option>
+            </template>
+        </select>
+        <div class="rec-wijzig-dagen"
+             x-show="ritme.frequency === 'specific_weekdays'"
+             x-cloak
+             role="group"
+             aria-label="{% translate "Weekdagen" %}">
+            <template x-for="(dag, idx) in weekdagen" :key="idx">
+                <button type="button"
+                        class="bo-btn bo-btn-sm"
+                        :class="ritme.weekday_mask.indexOf(idx) >= 0 ? 'bo-btn-primary' : 'bo-btn-secondary'"
+                        :aria-pressed="ritme.weekday_mask.indexOf(idx) >= 0"
+                        @click="wisselDag(idx)"
+                        x-text="dag"></button>
+            </template>
+        </div>
+        <p class="rec-wijzig-fout"
+           role="alert"
+           x-show="ritmeOngeldig()"
+           x-cloak
+           x-text="ritme.frequency === 'specific_weekdays' ? '{{ t_weekdag_fout|escapejs }}' : '{{ t_dagen_fout|escapejs }}'">
+        </p>
+        <div x-show="ritme.frequency === 'custom_interval'" x-cloak>
+            <label class="form-label" for="rec-wijzig-interval">{% translate "Elke hoeveel dagen" %}</label>
+            <input id="rec-wijzig-interval"
+                   type="number"
+                   class="form-input"
+                   min="1"
+                   max="365"
+                   x-model.number="ritme.interval_days">
+        </div>
+        <p class="rec-wijzig-fout"
+           role="alert"
+           x-show="veldFout.ritme"
+           x-cloak
+           x-text="veldFout.ritme"></p>
+        <label class="form-label" for="rec-wijzig-datum">{% translate "Volgende keer" %}</label>
+        <input id="rec-wijzig-datum"
+               type="date"
+               class="form-input"
+               x-model="volgendeKeer"
+               @input="datumAangeraakt = true"
+               :min="eersteDag()"
+               :max="laatsteDag()">
+        <p class="rec-wijzig-fout"
+           role="alert"
+           x-show="datumNietKiesbaar()"
+           x-cloak>{% translate "Op die dag kan de klant niet afhalen bij dit afhaalpunt. Kies een andere dag." %}</p>
+        <p class="rec-wijzig-hint"
+           x-show="ritmeGewijzigd() && !datumAangeraakt"
+           x-cloak>
+            {% translate "De bestelling die al klaarstaat blijft op zijn dag. Het nieuwe ritme begint daarna, op de eerste dag waarop geleverd kan worden. Kies hier een dag als je de eerste keer zelf wilt bepalen." %}
+        </p>
+        <p class="rec-wijzig-fout"
+           role="alert"
+           x-show="veldFout.pickup_date"
+           x-cloak
+           x-text="veldFout.pickup_date"></p>
+    </section>
+    <p class="rec-wijzig-fout"
+       role="alert"
+       x-show="fout"
+       x-cloak
+       x-text="fout"></p>
+    <div class="rec-wijzig-melding" role="status" x-show="naOpslaan" x-cloak>
+        <p class="rec-wijzig-vraag" x-text="naOpslaan"></p>
+        <button type="button"
+                class="bo-btn bo-btn-primary bo-btn-sm"
+                @click="window.location.reload()">{% translate "Sluiten" %}</button>
+    </div>
+    <button type="button"
+            class="bo-btn bo-btn-secondary bo-btn-sm"
+            x-show="verouderd"
+            x-cloak
+            @click="openWijzig(data.schedule_id)">{% translate "Opnieuw laden" %}</button>
+    <div class="order-detail-modal-actions order-detail-modal-actions--with-border">
+        <button type="button" class="bo-btn bo-btn-secondary" @click="sluitWijzig()">{% translate "Annuleren" %}</button>
+        <button type="button"
+                class="bo-btn bo-btn-primary"
+                :disabled="!kanOpslaan()"
+                @click="opslaan()"
+                x-text="bezig ? '{{ t_opslaan_bezig|escapejs }}' : '{{ t_opslaan|escapejs }}'">
+            {% translate "Opslaan" %}
+        </button>
+    </div>
+    {% include "recurring_orders/partials/_wijzig_mail_modal.html" %}
+</div>

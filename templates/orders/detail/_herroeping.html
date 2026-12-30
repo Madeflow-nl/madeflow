@@ -1,0 +1,103 @@
+{% load i18n core_tags %}
+{# Herroepingen bij deze post-bestelling (docs/features/herroeping.md). Context: herroepingen (orders/views/_herroeping_kaart.py). #}
+{% for item in herroepingen %}
+    {% with h=item.herroeping %}
+        <div class="card">
+            <div class="card-header">{% translate "Herroeping" %}</div>
+            <div class="card-body">
+                {% if not h.verwerkt_op and h.voor_verzending %}
+                    <div class="message message-error mb-md" role="alert">
+                        {% translate "Niet versturen: de klant heeft herroepen vóór verzending. Label en Verzonden staan uit tot je dit verwerkt." %}
+                    </div>
+                {% endif %}
+                <p class="form-hint">
+                    <strong>
+                        {% blocktranslate trimmed with datum=item.ontvangen %}
+                            Ontvangen op {{ datum }}
+                        {% endblocktranslate %}
+                    </strong>
+                    ·
+                    {% if h.hele_bestelling %}
+                        {% translate "hele bestelling" %}
+                    {% else %}
+                        {% translate "een deel" %}
+                    {% endif %}
+                    ·
+                    {% if h.voor_verzending %}
+                        {% translate "vóór verzending" %}
+                    {% else %}
+                        {% translate "na verzending" %}
+                    {% endif %}
+                    ·
+                    {% blocktranslate trimmed with bron=h.get_bron_display %}
+                        via {{ bron }}
+                    {% endblocktranslate %}
+                </p>
+                <p class="form-hint">{{ h.naam }} ({{ h.email }})</p>
+                {% if item.deel_instructie %}
+                    {% for regel in item.regels %}
+                        <p class="form-hint">
+                            {% if item.geld_binnen %}
+                                <strong>
+                                    {% blocktranslate trimmed with aantal=regel.aantal naam=regel.naam bedrag=regel.bedrag|bedrag %}
+                                        Haal {{ aantal }}x {{ naam }} uit de bestelling en betaal {{ bedrag }} terug.
+                                    {% endblocktranslate %}
+                                </strong>
+                            {% else %}
+                                <strong>
+                                    {% blocktranslate trimmed with aantal=regel.aantal naam=regel.naam %}
+                                        Haal {{ aantal }}x {{ naam }} uit de bestelling. Er is nog niets betaald, dus er hoeft niets terug.
+                                    {% endblocktranslate %}
+                                </strong>
+                            {% endif %}
+                        </p>
+                    {% endfor %}
+                {% else %}
+                    {% for regel in item.regels %}<p class="form-hint">{{ regel.aantal }}x {{ regel.naam }}</p>{% endfor %}
+                {% endif %}
+                {% if h.toelichting %}
+                    <p class="form-hint">
+                        {% blocktranslate trimmed with tekst=h.toelichting %}
+                            Opmerking klant: "{{ tekst }}"
+                        {% endblocktranslate %}
+                    </p>
+                {% endif %}
+                {% if h.retour %}
+                    <p class="form-hint">{% translate "De retour staat hieronder." %}</p>
+                {% endif %}
+                <p class="form-hint">
+                    {% if h.bevestiging_verstuurd_op %}
+                        {% blocktranslate trimmed with datum=h.bevestiging_verstuurd_op|date:"j F Y" tijd=h.bevestiging_verstuurd_op|date:"H:i" %}
+                            Ontvangstbevestiging verstuurd op {{ datum }} om {{ tijd }}.
+                        {% endblocktranslate %}
+                    {% else %}
+                        {% translate "Ontvangstbevestiging nog niet verstuurd." %}
+                    {% endif %}
+                </p>
+                {% if h.verwerkt_op %}
+                    <p class="form-hint">{{ item.verwerkt_tekst }}</p>
+                {% elif h.voor_verzending and staff_level >= 40 %}
+                    <form method="post"
+                          action="{% url 'orders:herroeping_verwerken' order.pk h.pk %}">
+                        {% csrf_token %}
+                        <div class="location-actions">
+                            {% if item.kan_annuleren %}
+                                <button type="submit"
+                                        name="actie"
+                                        value="annuleren_en_terugbetalen"
+                                        class="bo-btn bo-btn-danger bo-btn-sm">
+                                    {% translate "Niet versturen en terugbetalen" %}
+                                </button>
+                            {% else %}
+                                <button type="submit"
+                                        name="actie"
+                                        value="verwerkt"
+                                        class="bo-btn bo-btn-primary bo-btn-sm">{% translate "Verwerkt" %}</button>
+                            {% endif %}
+                        </div>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+    {% endwith %}
+{% endfor %}

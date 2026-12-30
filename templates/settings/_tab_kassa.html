@@ -1,0 +1,347 @@
+{% load i18n %}
+{% translate "Apparaat" as t_apparaat %}
+<form method="post" class="settings-form">
+    {% csrf_token %}
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Kassa" %}</h2>
+        </div>
+        <div class="card-body">
+            <div class="form-group">
+                <label class="form-label" for="auto_lock_after_minutes">{% translate "Kassa automatisch vergrendelen na" %}</label>
+                <select id="auto_lock_after_minutes"
+                        name="auto_lock_after_minutes"
+                        class="form-select">
+                    <option value="0" {% if auto_lock_value == 0 %}selected{% endif %}>{% translate "Uit" %}</option>
+                    <option value="5" {% if auto_lock_value == 5 %}selected{% endif %}>
+                        {% blocktranslate count aantal=5 %}{{ aantal }} minuut{% plural %}{{ aantal }} minuten{% endblocktranslate %}
+                    </option>
+                    <option value="10" {% if auto_lock_value == 10 %}selected{% endif %}>
+                        {% blocktranslate count aantal=10 %}{{ aantal }} minuut{% plural %}{{ aantal }} minuten{% endblocktranslate %}
+                    </option>
+                    <option value="15" {% if auto_lock_value == 15 %}selected{% endif %}>
+                        {% blocktranslate count aantal=15 %}{{ aantal }} minuut{% plural %}{{ aantal }} minuten{% endblocktranslate %}
+                    </option>
+                </select>
+                <span class="form-hint">
+                    {% translate 'Na deze tijd zonder activiteit valt de kassa terug naar het pincode-slot. "Uit" = nooit automatisch.' %}
+                </span>
+            </div>
+            <div class="form-group">
+                <label class="toggle">
+                    <input type="checkbox"
+                           name="lock_after_each_sale"
+                           {% if kassa_settings.lock_after_each_sale %}checked{% endif %}>
+                    <span class="toggle-knob"></span>
+                    <span class="toggle-label">{% translate "Na elke verkoop vergrendelen" %}</span>
+                </label>
+                <span class="form-hint">
+                    {% translate "Direct na elke afgeronde verkoop terug naar het pincode-slot. Handig op een gedeelde balie-tablet." %}
+                </span>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="max_free_amount">{% translate "Maximaal los bedrag aan de kassa" %}</label>
+                {# Tekstveld met komma; BedragField (core/forms.py) leest punt en komma. #}
+                <input type="text"
+                       id="max_free_amount"
+                       name="max_free_amount"
+                       class="form-input"
+                       inputmode="decimal"
+                       value="{{ bedragvelden.max_free_amount.waarde }}"
+                       placeholder="250,00"
+                       {% if bedragvelden.max_free_amount.fout %}aria-invalid="true" aria-describedby="max_free_amount-fout"{% endif %}>
+                {% if bedragvelden.max_free_amount.fout %}
+                    <span class="form-error" id="max_free_amount-fout" role="alert">{{ bedragvelden.max_free_amount.fout }}</span>
+                {% endif %}
+                <span class="form-hint">
+                    {% translate "Het hoogste losse bedrag dat in één keer mag worden aangeslagen (anti-vingerfout). Leeg = de standaard van € 250,00." %}
+                </span>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="kassatelling_meldgrens">{% translate "Meld een kasverschil vanaf" %}</label>
+                {# Tekstveld met komma; BedragField (core/forms.py) leest punt en komma. #}
+                <input type="text"
+                       id="kassatelling_meldgrens"
+                       name="kassatelling_meldgrens"
+                       class="form-input"
+                       inputmode="decimal"
+                       value="{{ bedragvelden.kassatelling_meldgrens.waarde }}"
+                       placeholder="10,00"
+                       {% if bedragvelden.kassatelling_meldgrens.fout %}aria-invalid="true" aria-describedby="kassatelling_meldgrens-fout"{% endif %}>
+                {% if bedragvelden.kassatelling_meldgrens.fout %}
+                    <span class="form-error" id="kassatelling_meldgrens-fout" role="alert">{{ bedragvelden.kassatelling_meldgrens.fout }}</span>
+                {% endif %}
+                <span class="form-hint">
+                    {% translate "Bij het tellen van de kassalade: boven dit verschil tussen de kassalade en de kassa is een reden verplicht. Leeg = de standaard van € 10,00." %}
+                </span>
+            </div>
+            <button type="submit" class="bo-btn bo-btn-primary">{% translate "Opslaan" %}</button>
+        </div>
+    </div>
+</form>
+{# Uitstraling per zaak (PLAN_KEUZELIJSTEN K5a): vaste kleursets, logo, tegels. #}
+<form method="post" class="settings-form">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="uitstraling">
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Uitstraling" %}</h2>
+        </div>
+        <div class="card-body">
+            <div class="form-group">
+                <label class="form-label" for="kleurset">{% translate "Kleurset" %}</label>
+                <select id="kleurset" name="kleurset" class="form-select">
+                    {% for waarde, naam in kleurset_keuzes %}
+                        <option value="{{ waarde }}"
+                                {% if kassa_settings.kleurset == waarde %}selected{% endif %}>{{ naam }}</option>
+                    {% endfor %}
+                </select>
+                <span class="form-hint">{% translate "De kleuren van knoppen en kop in de kassa. Huisstijl volgt de kleuren van je webshop." %}</span>
+            </div>
+            <div class="form-group">
+                <label class="toggle">
+                    <input type="checkbox"
+                           name="logo_tonen"
+                           {% if kassa_settings.logo_tonen %}checked{% endif %}>
+                    <span class="toggle-knob"></span>
+                    <span class="toggle-label">{% translate "Logo tonen in de kassa" %}</span>
+                </label>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="tegels">{% translate "Producttegels" %}</label>
+                <select id="tegels" name="tegels" class="form-select">
+                    <option value="foto"
+                            {% if kassa_settings.tegels == "foto" %}selected{% endif %}>
+                        {% translate "Met foto" %}
+                    </option>
+                    <option value="tekst"
+                            {% if kassa_settings.tegels == "tekst" %}selected{% endif %}>
+                        {% translate "Alleen tekst" %}
+                    </option>
+                </select>
+                <span class="form-hint">{% translate "Een product zonder foto krijgt altijd een teksttegel." %}</span>
+            </div>
+            <button type="submit" class="bo-btn bo-btn-primary">{% translate "Opslaan" %}</button>
+        </div>
+    </div>
+</form>
+{% include "settings/_kassa_kaslades.html" %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">{% translate "Vertrouwde apparaten" %}</h2>
+    </div>
+    <div class="card-body">
+        <p class="form-hint">
+            {% translate 'Apparaten waarop met een pincode kan worden ingelogd. Een apparaat wordt vertrouwd via "Onthoud mij op dit apparaat" bij het inloggen op de kassa. Raak je een apparaat kwijt? Trek het in - de pincode werkt er dan niet meer.' %}
+        </p>
+        {% if trusted_devices %}
+            <div class="locations-grid">
+                {% for d in trusted_devices %}
+                    <div class="location-card">
+                        <div class="location-view">
+                            <div class="location-header">
+                                <h3 class="location-name">{{ d.label|default:t_apparaat }}</h3>
+                            </div>
+                            <p class="form-hint">
+                                {{ d.user.get_username }}
+                                {% if d.last_seen_at %}
+                                    -
+                                    {% blocktranslate trimmed with datum=d.last_seen_at|date:"j M Y, H:i" %}
+                                        laatst gezien {{ datum }}
+                                    {% endblocktranslate %}
+                                {% endif %}
+                            </p>
+                            <div class="location-actions">
+                                <form method="post">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="revoke_device">
+                                    <input type="hidden" name="device_id" value="{{ d.pk }}">
+                                    <button type="submit" class="bo-btn bo-btn-danger bo-btn-sm">{% translate "Intrekken" %}</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="form-hint">{% translate "Nog geen vertrouwde apparaten." %}</p>
+        {% endif %}
+    </div>
+</div>
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">{% translate "Vrije-verkoop knoppen (Diversen)" %}</h2>
+    </div>
+    <div class="card-body">
+        <p class="form-hint">
+            {% blocktranslate trimmed %}
+                Vaste knoppen voor een los bedrag aan de kassa en bij een handmatige bestelling, bijvoorbeeld "Statiegeld 9%" of "Cadeaubon 21%". Elke knop heeft een vast BTW-tarief en een grootboekrekening voor de boekhouding.
+            {% endblocktranslate %}
+        </p>
+        <div class="locations-grid">
+            {% for preset in free_line_presets %}
+                <form method="post" class="location-card">
+                    {% csrf_token %}
+                    <input type="hidden" name="preset_id" value="{{ preset.pk }}">
+                    <div class="location-view">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label" for="preset_name_{{ preset.pk }}">{% translate "Naam" %}</label>
+                                <input type="text"
+                                       id="preset_name_{{ preset.pk }}"
+                                       name="name"
+                                       class="form-input"
+                                       value="{{ preset.name }}"
+                                       maxlength="100"
+                                       required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="preset_vat_{{ preset.pk }}">{% translate "BTW-tarief" %}</label>
+                                <select id="preset_vat_{{ preset.pk }}"
+                                        name="vat_category"
+                                        class="form-input">
+                                    {% for vc in vat_categories %}
+                                        <option value="{{ vc.id }}"
+                                                {% if vc.id == preset.vat_category_id %}selected{% endif %}>
+                                            {{ vc.name }} ({{ vc.pct }}%)
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label" for="preset_ledger_{{ preset.pk }}">{% translate "Grootboek" %}</label>
+                                {% if ledger_choices %}
+                                    <select id="preset_ledger_{{ preset.pk }}"
+                                            name="ledger_category"
+                                            class="form-input">
+                                        {% for lc in ledger_choices %}
+                                            <option value="{{ lc.code }}"
+                                                    {% if lc.code == preset.ledger_category %}selected{% endif %}>
+                                                {{ lc.label }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                {% else %}
+                                    <input type="text"
+                                           id="preset_ledger_{{ preset.pk }}"
+                                           name="ledger_category"
+                                           class="form-input"
+                                           value="{{ preset.ledger_category }}"
+                                           maxlength="50"
+                                           required>
+                                {% endif %}
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="preset_sort_{{ preset.pk }}">
+                                    {% translate "Volgorde" context "weergavevolgorde" %}
+                                </label>
+                                <input type="number"
+                                       id="preset_sort_{{ preset.pk }}"
+                                       name="sort_order"
+                                       class="form-input"
+                                       value="{{ preset.sort_order }}"
+                                       min="0">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="toggle">
+                                <input type="checkbox"
+                                       name="is_active"
+                                       {% if preset.is_active %}checked{% endif %}>
+                                <span class="toggle-knob"></span>
+                                <span class="toggle-label">{% translate "Actief" %}</span>
+                            </label>
+                        </div>
+                        <div class="location-actions">
+                            <button type="submit"
+                                    name="action"
+                                    value="preset_update"
+                                    class="bo-btn bo-btn-primary bo-btn-sm">{% translate "Bijwerken" %}</button>
+                            <button type="submit"
+                                    name="action"
+                                    value="preset_delete"
+                                    formnovalidate
+                                    class="bo-btn bo-btn-danger bo-btn-sm">
+                                {% translate "Verwijderen" context "definitief verwijderen" %}
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            {% empty %}
+                <p class="form-hint">{% translate "Nog geen knoppen. Voeg er hieronder een toe." %}</p>
+            {% endfor %}
+        </div>
+        <button type="button"
+                class="bo-btn bo-btn-primary bo-btn-sm"
+                onclick="document.getElementById('new-preset-form').classList.toggle('hidden')">
+            {% translate "+ Nieuwe knop" %}
+        </button>
+        <form method="post" id="new-preset-form" class="card hidden">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="preset_create">
+            <div class="card-body">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="new_preset_name">{% translate "Naam" %}</label>
+                        <input type="text"
+                               id="new_preset_name"
+                               name="name"
+                               class="form-input"
+                               placeholder="Diversen 9%"
+                               maxlength="100"
+                               required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="new_preset_vat">{% translate "BTW-tarief" %}</label>
+                        <select id="new_preset_vat" name="vat_category" class="form-input">
+                            {% for vc in vat_categories %}
+                                <option value="{{ vc.id }}">{{ vc.name }} ({{ vc.pct }}%)</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="new_preset_ledger">{% translate "Grootboek" %}</label>
+                        {% if ledger_choices %}
+                            <select id="new_preset_ledger" name="ledger_category" class="form-input">
+                                {% for lc in ledger_choices %}<option value="{{ lc.code }}">{{ lc.label }}</option>{% endfor %}
+                            </select>
+                            <small class="form-hint">{% translate "Kies de grootboek-categorie waarop deze omzet boekt (uit je boekhoudkoppeling)." %}</small>
+                        {% else %}
+                            <input type="text"
+                                   id="new_preset_ledger"
+                                   name="ledger_category"
+                                   class="form-input"
+                                   placeholder="8001"
+                                   maxlength="50"
+                                   required>
+                            <small class="form-hint">{% translate "Grootboek-code voor je boekhouding (bijv. 8001). Verschijnt als keuzelijst zodra je boekhoudkoppeling actief is." %}</small>
+                        {% endif %}
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="new_preset_sort">{% translate "Volgorde" context "weergavevolgorde" %}</label>
+                        <input type="number"
+                               id="new_preset_sort"
+                               name="sort_order"
+                               class="form-input"
+                               value="0"
+                               min="0">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="toggle">
+                        <input type="checkbox" name="is_active" checked>
+                        <span class="toggle-knob"></span>
+                        <span class="toggle-label">{% translate "Actief" %}</span>
+                    </label>
+                </div>
+            </div>
+            <div class="card-footer">
+                <button type="submit" class="bo-btn bo-btn-primary">{% translate "Toevoegen" %}</button>
+            </div>
+        </form>
+    </div>
+</div>

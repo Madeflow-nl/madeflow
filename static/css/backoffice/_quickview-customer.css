@@ -1,0 +1,229 @@
+/* ========================================
+   QuickView - Customer content
+   Verhuisd uit _quickview-content.css (regels 329-549 in HEAD voor
+   COMMIT_2 PLAN_QUICKVIEW_CONTENT_OPDELEN). Bevat:
+   - Customer list (.qv-customer-list, customer-row styling)
+   - Customer QuickView content (.qv-customer-*, addresses, contact)
+   Geladen via templates/base.html NA _quickview-content.css.
+   ======================================== */
+
+/* Customer list */
+.c-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.c-company {
+    font: 400 11px var(--font-ui);
+    color: var(--color-text-light);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.c-mobile-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    padding-right: 4px;
+}
+
+.c-mobile-total {
+    font: 400 12px var(--font-ui);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-light);
+}
+
+.c-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 4px;
+    font: 600 11px var(--font-ui);
+    background: var(--color-background-dark);
+    color: var(--color-text-light);
+}
+
+.c-outstanding-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font: 600 11px var(--font-ui);
+    background: #fef3c7;
+    color: #92400e;
+    white-space: nowrap;
+}
+.c-outstanding-badge.is-overdue {
+    background: var(--color-error-light, #f8d7da);
+    color: var(--color-error, #c17a6b);
+}
+
+.is-recent {
+    font-weight: 700;
+}
+
+.dt-date {
+    white-space: nowrap;
+    font-size: 12px;
+    color: var(--color-text-light);
+}
+
+.order-number-inline {
+    display: block;
+    font-size: 0.8em;
+    color: var(--color-text-light);
+}
+
+/* Customer QuickView content */
+.qvc-hero {
+    padding: 0 0 14px;
+}
+
+.qvc-hero-name {
+    font: 700 18px var(--font-heading);
+    color: var(--color-text-accent);
+}
+
+.qvc-hero-company {
+    font: 400 13px var(--font-ui);
+    color: var(--color-text-light);
+    margin-top: 2px;
+}
+
+.qvc-hero-total {
+    font: 600 22px var(--font-ui);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-accent);
+    margin-top: 8px;
+}
+
+.qvc-hero-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+    font: 400 12px var(--font-ui);
+    color: var(--color-text-light);
+}
+
+.qvc-badge-business {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 4px;
+    font: 600 10px var(--font-ui);
+    text-transform: none;
+    letter-spacing: 0.2px;
+    background: var(--color-background-dark);
+    color: var(--color-text-light);
+}
+
+.qvc-section {
+    padding: 14px 0;
+    border-top: 1px solid var(--color-border-light);
+}
+
+.qvc-section-title {
+    font: 600 11px var(--font-ui);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--color-text-light);
+    margin-bottom: 8px;
+}
+
+.qvc-muted {
+    font: 400 13px var(--font-ui);
+    color: var(--color-text-light);
+    font-style: italic;
+}
+
+.qvc-contact {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.qvc-contact-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font: 400 13px var(--font-ui);
+    color: var(--color-accent);
+    text-decoration: none;
+}
+
+.qvc-contact-row:hover {
+    text-decoration: underline;
+}
+
+.qvc-contact-row svg {
+    color: var(--color-text-light);
+    flex-shrink: 0;
+}
+
+.qvc-addresses {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.qvc-address-label {
+    font: 600 11px var(--font-ui);
+    color: var(--color-text-light);
+    margin-bottom: 4px;
+}
+
+.qvc-address-body {
+    font: 400 13px var(--font-ui);
+    color: var(--color-text);
+    line-height: 1.5;
+}
+
+.qvc-orders {
+    display: flex;
+    flex-direction: column;
+}
+
+.qvc-order-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 0;
+    text-decoration: none;
+    color: var(--color-text);
+    transition: background 100ms;
+    border-radius: var(--radius-sm);
+}
+
+.qvc-order-row + .qvc-order-row {
+    border-top: 1px dashed var(--color-border-light);
+}
+
+.qvc-order-row:hover {
+    text-decoration: none;
+    background: var(--color-hover-tint);
+}
+
+.qvc-order-nr {
+    font: 600 13px var(--font-ui);
+    color: var(--color-accent);
+    min-width: 60px;
+}
+
+.qvc-order-date {
+    font: 400 12px var(--font-ui);
+    color: var(--color-text-light);
+    min-width: 50px;
+}
+
+.qvc-order-total {
+    font: 500 13px var(--font-ui);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text);
+    margin-left: auto;
+}

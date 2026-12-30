@@ -1,0 +1,156 @@
+{% load i18n %}
+{% if not can_start_recurring and recurring_blocked_reason %}
+    {% comment %}
+    Knop weg, reden eronder. Zonder deze tak verdween het hele blok en las een
+    bezorgklant bij een bakkerij zonder verzendkostenproduct niets, terwijl de
+    wijzigpagina en de backoffice hem wel de reden geven.
+    {% endcomment %}
+    <p class="checkout-recurring-reason">{{ recurring_blocked_reason }}</p>
+{% endif %}
+{% if can_start_recurring %}
+    {% comment %}Sinds 8 sep 2026 ook bij bezorgen: of een bezorging kan
+    terugkomen beslist de poort (self_start), niet dit template.{% endcomment %}
+    {% comment %}Een gast kan alleen bij afhalen kiezen; de checkout stuurt de herhaalwens ook alleen daar mee.{% endcomment %}
+    <div x-show="recurring && recurring.available && fulfilmentType !== 'counter' && (!recurring.requiresActivation || fulfilmentType === 'pickup')"
+         x-effect="recurring && recurring.syncLocation(pickupLocations, fulfilmentType === 'pickup' ? selectedLocationId : null)"
+         x-init="$watch('selectedDate', () => recurring && recurring.syncExtraDay(availableDates, fulfilmentType === 'pickup' ? selectedDate : null)); $watch('availableDates', () => recurring && recurring.syncExtraDay(availableDates, fulfilmentType === 'pickup' ? selectedDate : null))"
+         x-cloak>
+        {% comment %}Pad zonder incasso alleen bij afhalen met een totaal van nul (besluit van de productowner 14 nov 2026); volgt vorm en totaal live.{% endcomment %}
+        <span hidden
+              x-effect="recurring && recurring.syncNulpad(fulfilmentType === 'pickup' && totalAmount <= 0)"></span>
+        <p class="checkout-recurring-question" id="checkout-recurring-question">
+            {% translate "Eenmalig of vaste bestelling?" %}
+        </p>
+        {% comment %}Voor iedere niet-ingelogde bezoeker dezelfde link: de checkout verraadt niet of een adres al een account heeft.{% endcomment %}
+        <p class="checkout-recurring-login"
+           x-show="recurring.requiresActivation"
+           x-cloak>
+            {% blocktranslate trimmed with href="CheckoutRecurring.loginUrl(selectedDate, selectedLocationId, recurring.frequency)" %}
+                Heb je al een account? <a :href="{{ href }}">Log in</a>, dan staat alles meteen goed.
+            {% endblocktranslate %}
+        </p>
+        <div class="checkout-recurring-choice"
+             role="radiogroup"
+             aria-labelledby="checkout-recurring-question">
+            <label class="checkout-recurring-option"
+                   :class="{ 'selected': !recurring.checked }">
+                <input type="radio"
+                       name="checkout-recurring-choice"
+                       value="eenmalig"
+                       :checked="!recurring.checked"
+                       @change="recurring.choose(false, selectedDate)">
+                <span>
+                    <span class="checkout-recurring-option-title">{% translate "Eenmalig" %}</span>
+                    <span class="checkout-recurring-option-sub">{% translate "Alleen deze bestelling" %}</span>
+                </span>
+            </label>
+            <label class="checkout-recurring-option"
+                   :class="{ 'selected': recurring.checked }">
+                <input type="radio"
+                       name="checkout-recurring-choice"
+                       value="vast"
+                       :checked="recurring.checked"
+                       @change="recurring.choose(true, selectedDate)">
+                <span>
+                    <span class="checkout-recurring-option-title">{% translate "Vaste bestelling" %}</span>
+                    <span class="checkout-recurring-option-sub">{% translate "Je vergeet nooit meer te bestellen met een vaste bestelling." %}</span>
+                </span>
+            </label>
+        </div>
+        <template x-if="recurring.checked">
+            <div class="checkout-recurring-panel">
+                <p class="section-label">{% translate "Vaste bestelling" %}</p>
+                <div class="field">
+                    <label class="field-label">{% translate "Ritme" %}</label>
+                    <select class="field-input" x-model="recurring.frequency">
+                        <option value="weekly">{% translate "Elke week" %}</option>
+                        <option value="biweekly">{% translate "Om de week" %}</option>
+                        <option value="monthly">{% translate "Elke maand" %}</option>
+                        <option value="specific_weekdays">{% translate "Vaste weekdagen" %}</option>
+                        <option value="custom_interval">{% translate "Om de zoveel dagen" %}</option>
+                    </select>
+                </div>
+                <template x-if="recurring.frequency === 'specific_weekdays'">
+                    <div class="field">
+                        <label class="field-label">{% translate "Weekdagen" %}</label>
+                        {% translate "Ma" context "weekdag kort" as d0 %}{% translate "Di" context "weekdag kort" as d1 %}{% translate "Wo" context "weekdag kort" as d2 %}{% translate "Do" context "weekdag kort" as d3 %}{% translate "Vr" context "weekdag kort" as d4 %}{% translate "Za" context "weekdag kort" as d5 %}{% translate "Zo" context "weekdag kort" as d6 %}
+                        <div class="checkout-recurring-weekdays">
+                            <template x-for="day in recurring.weekdays" :key="day.value">
+                                <button type="button"
+                                        class="checkout-recurring-chip"
+                                        :class="{ 'selected': recurring.weekdayMask.indexOf(day.value) !== -1 }"
+                                        @click.stop="recurring.toggleWeekday(day.value)"
+                                        x-text="['{{ d0|escapejs }}','{{ d1|escapejs }}','{{ d2|escapejs }}','{{ d3|escapejs }}','{{ d4|escapejs }}','{{ d5|escapejs }}','{{ d6|escapejs }}'][day.value]">
+                                </button>
+                            </template>
+                        </div>
+                    </div>
+                </template>
+                <template x-if="recurring.frequency === 'custom_interval'">
+                    <div class="field">
+                        <label class="field-label">{% translate "Aantal dagen" %}</label>
+                        <input type="number"
+                               class="field-input"
+                               min="1"
+                               max="365"
+                               x-model.number="recurring.intervalDays">
+                    </div>
+                </template>
+                <div class="field">
+                    <label class="field-label">{% translate "Vaste dag vanaf" %}</label>
+                    <input type="date"
+                           class="field-input"
+                           x-model="recurring.startDate"
+                           @input="recurring.markStartDateEdited()">
+                </div>
+                {% comment %}100% korting, afhalen en totaal nul: niets te betalen, dus geen incasso en geen keuze; de afspraak gaat op rekening.{% endcomment %}
+                <template x-if="recurring.nulpadActief">
+                    <div class="field">
+                        <label class="field-label">{% translate "Betalen" context "veldlabel" %}</label>
+                        <p class="checkout-recurring-readonly">{% translate "Je hoeft niets te betalen." %}</p>
+                    </div>
+                </template>
+                <template x-if="recurring.directDebitAvailable && !recurring.nulpadActief">
+                    <div class="field">
+                        <label class="field-label">{% translate "Betalen" context "veldlabel" %}</label>
+                        <template x-if="recurring.allowsOnAccount">
+                            <select class="field-input" x-model="recurring.paymentMethod">
+                                <option value="">{% translate "Op rekening" %}</option>
+                                <option value="direct_debit">{% translate "Automatische incasso" %}</option>
+                            </select>
+                        </template>
+                        <template x-if="!recurring.allowsOnAccount">
+                            <p class="checkout-recurring-readonly"
+                               x-init="recurring.paymentMethod = 'direct_debit'">
+                                {% translate "Automatische incasso" %}
+                            </p>
+                        </template>
+                        <p class="checkout-recurring-hint"
+                           x-show="recurring.paymentMethod === 'direct_debit'"
+                           x-cloak>
+                            {% translate "Je betaalt de eerste bestelling via iDEAL. Daarmee geef je toestemming voor automatische incasso. Daarna krijg je eens per maand een overzicht en wordt dat bedrag twee dagen later van je rekening afgeschreven." %}
+                        </p>
+                        <label class="checkout-recurring-consent"
+                               x-show="recurring.paymentMethod === 'direct_debit'"
+                               x-cloak
+                               :class="{ 'has-error': recurring.consentError }">
+                            <input type="checkbox"
+                                   autocomplete="off"
+                                   aria-describedby="checkout-recurring-consent-error"
+                                   :checked="recurring.consent"
+                                   :aria-invalid="recurring.consentError ? 'true' : 'false'"
+                                   @change="recurring.setConsent($event.target.checked)">
+                            <span>{{ direct_debit_consent_text }}</span>
+                        </label>
+                        <p class="checkout-recurring-consent-error"
+                           id="checkout-recurring-consent-error"
+                           x-show="recurring.consentError"
+                           x-text="recurring.consentError"
+                           x-cloak></p>
+                    </div>
+                </template>
+                {% include "shop/account/_recurring_explain.html" with items_x_text="CheckoutRecurring.itemsText(items)" ritme_x_text="recurring.ritmeZin" amount_x_text="formatPrice(totalAmount)" amount_excl_vat=recurring_amount_vat_text betaling_x_text="(recurring.nulpadActief ? 'niets' : recurring.paymentMethod)" rekening_ritme=recurring_rekening_ritme only %}
+            </div>
+        </template>
+    </div>
+{% endif %}

@@ -1,0 +1,137 @@
+{# Zoekbalk van de winkelweergave "rijen" (docs/features/winkelweergave.md); binnen winkelWeergave(), naast het categorievak. #}
+{% load i18n %}
+{% translate "De bakker" as t_de_bakker %}
+{% blocktranslate asvar t_bedoeld with woord="%(woord)s" %}Bedoel je {{ woord }}?{% endblocktranslate %}
+{% blocktranslate asvar t_niets with zoekterm="%(zoekterm)s" %}Geen product gevonden voor “{{ zoekterm }}”{% endblocktranslate %}
+{% blocktranslate asvar t_whatsapp with zoekterm="%(zoekterm)s" %}Hoi, ik zocht in de webshop naar “{{ zoekterm }}” maar vond het niet.{% endblocktranslate %}
+<div class="winkel-zoek" @click.outside="zoekOpen = false">
+    <label class="winkel-zoek__label" for="winkel-zoekveld">{% translate "Zoek in de winkel" %}</label>
+    <div class="winkel-zoek__veld">
+        <svg class="winkel-zoek__icoon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2" />
+            <path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+        <input id="winkel-zoekveld"
+               x-ref="zoekveld"
+               type="search"
+               inputmode="search"
+               enterkeyhint="search"
+               autocomplete="off"
+               spellcheck="false"
+               placeholder="{% translate "Zoek in de winkel…" %}"
+               role="combobox"
+               aria-autocomplete="list"
+               aria-controls="winkel-zoeklijst"
+               :aria-expanded="lijstOpen() ? 'true' : 'false'"
+               :aria-activedescendant="actief >= 0 ? 'winkel-optie-' + actief : null"
+               x-model="q"
+               @input="typen()"
+               @focus="zoekOpen = true; catOpen = false"
+               @keydown.arrow-down.prevent="pijl(1)"
+               @keydown.arrow-up.prevent="pijl(-1)"
+               @keydown.enter.prevent="kiesOptie(actief)"
+               @keydown.escape.stop="zoekOpen = false; actief = -1">
+        <button type="button"
+                class="winkel-zoek__wis"
+                x-show="q"
+                x-cloak
+                @click="wisZoeken(); $refs.zoekveld.focus()"
+                aria-label="{% translate "Zoekopdracht wissen" %}">&times;</button>
+    </div>
+    <div class="winkel-zoek__lijst"
+         id="winkel-zoeklijst"
+         role="listbox"
+         aria-label="{% translate "Suggesties" %}"
+         x-show="lijstOpen()"
+         x-cloak>
+        <template x-if="zoekTreffers().bedoeld">
+            <div class="winkel-zoek__bedoeld">
+                {# Zin en knop zonder witruimte ertussen, anders komt er een spatie voor het vraagteken. #}
+                {# djlint:off #}
+                <span x-text="'{{ t_bedoeld|escapejs }}'.split('%(woord)s')[0]"></span><button type="button" @click="q = zoekTreffers().bedoeld; $refs.zoekveld.focus()" x-text="zoekTreffers().bedoeld"></button><span x-text="'{{ t_bedoeld|escapejs }}'.split('%(woord)s')[1]"></span>
+                {# djlint:on #}
+            </div>
+        </template>
+        <template x-if="zoekTreffers().cats.length">
+            <div class="winkel-zoek__groep" aria-hidden="true">{% translate "Categorieën" context "zoekgroep" %}</div>
+        </template>
+        <template x-for="(c, i) in zoekTreffers().cats" :key="'c' + c.id">
+            <button type="button"
+                    class="winkel-zoek__optie winkel-zoek__optie--cat"
+                    role="option"
+                    :id="'winkel-optie-' + i"
+                    :aria-selected="actief === i ? 'true' : 'false'"
+                    :class="{ 'is-actief': actief === i }"
+                    @mousemove="actief = i"
+                    @click="kiesOptie(i)">
+                <span class="winkel-zoek__catnaam" x-text="c.name"></span>
+                <span class="winkel-zoek__meta" x-text="WinkelRijen.aantal(c.aantal)"></span>
+            </button>
+        </template>
+        <template x-if="zoekProducten().length">
+            <div class="winkel-zoek__groep" aria-hidden="true">{% translate "Producten" context "zoekgroep" %}</div>
+        </template>
+        <template x-for="(p, j) in zoekProducten()" :key="'p' + p.id">
+            <button type="button"
+                    class="winkel-zoek__optie"
+                    role="option"
+                    :id="'winkel-optie-' + (zoekTreffers().cats.length + j)"
+                    :aria-selected="actief === zoekTreffers().cats.length + j ? 'true' : 'false'"
+                    :class="{ 'is-actief': actief === zoekTreffers().cats.length + j }"
+                    @mousemove="actief = zoekTreffers().cats.length + j"
+                    @click="kiesOptie(zoekTreffers().cats.length + j)">
+                <span class="winkel-zoek__foto">
+                    <template x-if="p.image">
+                        <img class="mf-fade"
+                             :src="p.image_small || p.image"
+                             alt=""
+                             width="52"
+                             height="52"
+                             loading="lazy"
+                             decoding="async">
+                    </template>
+                </span>
+                <span class="winkel-zoek__naam">
+                    <span><span x-text="markeer(p.name)[0]"></span><mark x-text="markeer(p.name)[1]"></mark><span x-text="markeer(p.name)[2]"></span></span>
+                    <small x-text="(p.categories[0] || {}).name || ''"></small>
+                </span>
+                <span class="winkel-zoek__prijs" x-text="kaartPrijs(p)"></span>
+            </button>
+        </template>
+        <template x-if="zoekTreffers().prods.length">
+            <button type="button"
+                    class="winkel-zoek__alles"
+                    @click="kiesOptie(-1)"
+                    x-text="toonAllesTekst()"></button>
+        </template>
+        <template x-if="!zoekTreffers().prods.length && !zoekTreffers().cats.length">
+            <div class="winkel-zoek__niets">
+                <p class="winkel-niets__kop">
+                    <span x-text="'{{ t_niets|escapejs }}'.split('%(zoekterm)s')[0]"></span><b x-text="q.trim()"></b><span x-text="'{{ t_niets|escapejs }}'.split('%(zoekterm)s')[1]"></span>
+                </p>
+                <template x-if="nietsSuggesties().length">
+                    <div>
+                        <p class="winkel-niets__sub">{% translate "Misschien heb je hier iets aan:" %}</p>
+                        <div class="winkel-niets__chips">
+                            <template x-for="s in nietsSuggesties()" :key="s.sleutel">
+                                <button type="button" @click="kiesSuggestie(s)" x-text="s.naam"></button>
+                            </template>
+                        </div>
+                    </div>
+                </template>
+                {% if brandkit_whatsapp_number %}
+                    <a class="winkel-niets__hulp"
+                       :href="'https://wa.me/{{ brandkit_whatsapp_number|urlencode }}?text=' + encodeURIComponent('{{ t_whatsapp|escapejs }}'.split('%(zoekterm)s').join(q.trim()))"
+                       target="_blank"
+                       rel="noopener">
+                        {% if brandkit.bakker_portret %}
+                            <img src="{{ brandkit.bakker_portret.url }}"
+                                 alt="{{ brandkit.bakker_naam|default:t_de_bakker }}">
+                        {% endif %}
+                        <span>{% translate "Niet gevonden wat je zoekt? Stuur ons een berichtje" %}</span>
+                    </a>
+                {% endif %}
+            </div>
+        </template>
+    </div>
+</div>

@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{# Na de markt: wat was er over (VP-6b; anker docs/mockups/verkooppunten-klik.html, stap 6). #}
+{% block title_prefix %}
+    {% translate "Wat was er over?" %} -
+{% endblock %}
+{% block header_title %}
+    {% translate "Bestellingen" %}
+{% endblock %}
+{% block content %}
+    <link rel="stylesheet" href="{% static 'css/backoffice/intern-over.css' %}">
+    <div class="page-container intern-over">
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">{% translate "Wat was er over?" %}</h1>
+                <p class="page-subtitle">
+                    {% blocktranslate trimmed with punt=order.pickup_location.name dag=order.pickup_date|date:"l j F" %}
+                        {{ punt }}, {{ dag }}. Tel wat terugkomt. Dat wordt derving, en de bestelling voor volgende week wordt vanzelf kleiner.
+                    {% endblocktranslate %}
+                </p>
+            </div>
+            <a class="bo-btn bo-btn-ghost bo-btn-sm"
+               href="{% url 'orders:detail' order.pk %}">{% translate "Naar de bestelling" %}</a>
+        </div>
+        {% if andere %}
+            <p class="form-hint">
+                {% translate "Ook voor dit punt op deze dag:" %}
+                {% for o in andere %}
+                    <a href="{% url 'orders:interne_over' o.pk %}">{{ o.order_number|default:o.pk }}</a>
+                    {% if not forloop.last %},{% endif %}
+                {% endfor %}
+            </p>
+        {% endif %}
+        <form method="post" class="card">
+            {% csrf_token %}
+            <div class="card-body intern-over__lijst">
+                {% for regel, veld in rijen %}
+                    <div class="intern-over__rij"
+                         x-data="{ n: {{ veld.value|default:0 }}, max: {{ regel.mee }} }">
+                        <label class="intern-over__naam" for="{{ veld.id_for_label }}">
+                            {{ regel.naam }}
+                            <small>{% blocktranslate with n=regel.mee %}{{ n }} mee{% endblocktranslate %}</small>
+                        </label>
+                        <div class="intern-over__teller">
+                            <button type="button"
+                                    class="intern-over__knop"
+                                    @click="n = Math.max(0, n - 1)"
+                                    :disabled="n <= 0"
+                                    aria-label="{% blocktranslate with product=regel.naam %}Eén minder over: {{ product }}{% endblocktranslate %}">
+                                &minus;
+                            </button>
+                            <input type="number"
+                                   name="{{ veld.html_name }}"
+                                   id="{{ veld.id_for_label }}"
+                                   min="0"
+                                   max="{{ regel.mee }}"
+                                   inputmode="numeric"
+                                   x-model.number="n"
+                                   class="intern-over__aantal">
+                            <button type="button"
+                                    class="intern-over__knop"
+                                    @click="n = Math.min(max, n + 1)"
+                                    :disabled="n >= max"
+                                    aria-label="{% blocktranslate with product=regel.naam %}Eén meer over: {{ product }}{% endblocktranslate %}">
+                                +
+                            </button>
+                        </div>
+                        {% for fout in veld.errors %}<p class="form-error intern-over__fout">{{ fout }}</p>{% endfor %}
+                    </div>
+                {% empty %}
+                    <p>{% translate "Deze bestelling heeft geen producten." %}</p>
+                {% endfor %}
+            </div>
+            {% if rijen %}
+                <div class="card-footer intern-over__voet">
+                    <label class="intern-over__houden">
+                        <input type="checkbox"
+                               name="{{ form.voorstel_houden.html_name }}"
+                               {% if form.voorstel_houden.value %}checked{% endif %}>
+                        {{ form.voorstel_houden.label }}
+                    </label>
+                    <button type="submit" class="bo-btn bo-btn-primary">{% translate "Opslaan" %}</button>
+                </div>
+            {% endif %}
+        </form>
+        {% if opgeslagen %}
+            <div class="intern-over__uitkomst">
+                <div class="card">
+                    <div class="card-body">
+                        <span class="intern-over__kop">{% translate "Derving" %}</span>
+                        <div class="intern-over__getal">
+                            {% blocktranslate count n=derving %}{{ n }} stuk{% plural %}{{ n }} stuks{% endblocktranslate %}
+                        </div>
+                    </div>
+                </div>
+                {% if voorstel is not None %}
+                    <div class="card">
+                        <div class="card-body">
+                            <span class="intern-over__kop">
+                                {% blocktranslate with dag=volgende_week|date:"D j M" %}Voorstel {{ dag }}{% endblocktranslate %}
+                            </span>
+                            <div class="intern-over__getal">
+                                {% blocktranslate count n=voorstel %}{{ n }} stuk{% plural %}{{ n }} stuks{% endblocktranslate %}
+                            </div>
+                            <small>
+                                {% if houden %}
+                                    {% translate "al ingevuld, derving telt niet mee" %}
+                                {% else %}
+                                    {% translate "al ingevuld" %}
+                                {% endif %}
+                            </small>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+            <p class="form-hint">
+                {% translate "Volgende week opent de bestelling met dit voorstel. Meer of minder kan met + en −." %}
+            </p>
+        {% endif %}
+    </div>
+{% endblock %}

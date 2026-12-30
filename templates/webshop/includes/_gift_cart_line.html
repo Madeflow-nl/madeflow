@@ -1,0 +1,32 @@
+{% load i18n static %}
+{% comment %}
+Cadeaubroodje als vaste mandregel (docs/features/broodje-als-cadeautje.md).
+Gebruikt in het assortiment (zijbalk en mobiele lade) en in de checkout
+(samenvatting en lade). Leest alleen $store.gift uit checkout-gift-state.js:
+- actief cadeau: foto, "Broodje als cadeautje", "Gratis", geen aantalknoppen,
+  wel "Verwijderen"; de serverquote bepaalt of het geldig is.
+- vervallen (ongeldig, verlopen, gebruikt, niet hier): de regel is weg; de
+  melding staat los daarvan (_gift_notice.html, of het codeveld in de checkout).
+Verwijderen stuurt 'gift-removed', zodat de checkout bij een lege mand kan terugsturen.
+Parameter: item_class (sidebar-item of cart-drawer-item).
+{% endcomment %}
+<template x-if="$store.gift && $store.gift.active">
+    <div class="{{ item_class }} gift-cart-line">
+        <div class="item-row-top">
+            <img class="item-thumb"
+                 :src="($store.gift.quote && $store.gift.quote.image) || '{% static "img/gifts/broodje-gouden-strik.webp" %}'"
+                 @error.once="$el.src = '{% static "img/gifts/broodje-gouden-strik.webp" %}'"
+                 alt="">
+            <p class="item-name" x-text="$store.gift.productName">Broodje als cadeautje</p>
+            <span class="gift-cart-free">{% translate "Gratis" context "prijs" %}</span>
+        </div>
+        <p class="gift-cart-error"
+           x-show="$store.gift.error && !$store.gift.pending"
+           x-text="$store.gift.error"></p>
+        <div class="item-row-bottom">
+            <button type="button"
+                    class="gift-cart-remove"
+                    @click="$store.gift.remove(); $dispatch('gift-removed')">{% translate "Verwijderen" %}</button>
+        </div>
+    </div>
+</template>

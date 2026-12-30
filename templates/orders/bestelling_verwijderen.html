@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load i18n core_tags %}
+{% block title_prefix %}
+    {% translate "Bestelling verwijderen" %}
+{% endblock %}
+{% block content %}
+    <div class="card">
+        <div class="card-body">
+            <h1>
+                {% blocktranslate with nummer=order.order_number|default:order.pk %}Bestelling {{ nummer }} verwijderen?{% endblocktranslate %}
+            </h1>
+            <p>{{ order.customer.name }} · {{ order.total|bedrag }}</p>
+            <p>{% translate "Je verwijdert deze bestelling definitief." %}</p>
+            <form method="post">
+                {% csrf_token %}
+                <button type="submit" name="bevestigd" value="1" class="bo-btn bo-btn-danger">
+                    {% translate "Bestelling verwijderen" %}
+                </button>
+                <a href="{% url 'orders:detail' order.pk %}"
+                   class="bo-btn bo-btn-secondary">{% translate "Annuleren" %}</a>
+            </form>
+        </div>
+    </div>
+{% endblock %}

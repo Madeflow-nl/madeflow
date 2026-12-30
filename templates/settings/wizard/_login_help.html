@@ -1,0 +1,36 @@
+{% load i18n %}
+{% comment %}Vóór het koppelen: waar je een login krijgt (V4). De stekker levert teksten en links.{% endcomment %}
+<section class="card sw-panel" aria-labelledby="sw-login-title">
+    <div class="card-header">
+        <h2 class="card-title" id="sw-login-title">{% translate "Nog geen login?" %}</h2>
+    </div>
+    <div class="card-body">
+        {% if login_help.requirements %}
+            <form method="post"
+                  action="{% url 'orders:setup_wizard_login_request' %}"
+                  class="sw-ask sw-ask-first">
+                {% csrf_token %}
+                <label class="sw-ask-label" for="sw-login-email">{% translate "Vraag je boekhouder om een login" %}</label>
+                <div class="sw-ask-row">
+                    <input type="email"
+                           class="form-input"
+                           name="email"
+                           id="sw-login-email"
+                           autocomplete="email"
+                           required>
+                    <button type="submit" class="bo-btn bo-btn-secondary">{% translate "Versturen" %}</button>
+                </div>
+                <p class="sw-muted">{% translate "De mail zegt precies wat de login moet kunnen." %}</p>
+            </form>
+        {% endif %}
+        {% for link in login_help.links %}
+            <p>
+                {{ link.text }}
+                <a class="sw-login-link"
+                   href="{{ link.url }}"
+                   target="_blank"
+                   rel="noopener noreferrer">{{ link.label }}</a>
+            </p>
+        {% endfor %}
+    </div>
+</section>

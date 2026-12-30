@@ -1,0 +1,113 @@
+{% load i18n core_tags %}
+{% if staff_level >= 20 and refund_state.show_refund_block %}
+    {% blocktranslate trimmed asvar t_terugstorten with bedrag=refund_state.retryable_amount|bedrag %}
+        Er wordt {{ bedrag }} teruggestort naar de klant. Doorgaan?
+    {% endblocktranslate %}
+    <div class="order-detail-section-divider">
+        <label class="form-label">{% translate "Terugbetaling" %}</label>
+        {% if refund_state.refunded_at %}
+            {# Terminal: Mollie heeft de refund bevestigd via webhook. #}
+            <p class="order-refund-complete">
+                <span class="badge badge--success-light">{% translate "Teruggestort" %}</span>
+                <span class="order-refund-amount">
+                    {% blocktranslate trimmed with bedrag=refund_state.completed|bedrag datum=refund_state.refunded_at|date:"d-m-Y" %}
+                        {{ bedrag }} op {{ datum }}
+                    {% endblocktranslate %}
+                </span>
+            </p>
+        {% elif refund_state.last_error or refund_state.latest_refund.status == "failed" %}
+            {# Mislukt: bakker krijgt mail, kan retry. #}
+            <div class="card order-detail-alert order-detail-alert--error">
+                <div class="card-header">{% translate "Terugbetaling mislukt" %}</div>
+                <div class="card-body">
+                    {% if refund_state.last_error %}
+                        <div class="mb-sm">
+                            <strong>{% translate "Reden:" %}</strong> {{ refund_state.last_error.message }}
+                        </div>
+                        <div class="mb-sm text-muted order-detail-alert-meta">
+                            {% blocktranslate trimmed with tijd=refund_state.last_error.at %}
+                                Laatste poging: {{ tijd }}. Een melding hierover is naar de bakkerij-mail verstuurd.
+                            {% endblocktranslate %}
+                        </div>
+                    {% else %}
+                        <div class="mb-sm">
+                            {% blocktranslate trimmed %}
+                                Mollie heeft deze terugbetaling als <em>failed</em> gemarkeerd. Probeer opnieuw als de oorzaak is verholpen.
+                            {% endblocktranslate %}
+                        </div>
+                    {% endif %}
+                    {% if refund_state.may_start_refund %}
+                        <form method="post"
+                              action="{% url 'orders:retry_refund' order.id %}"
+                              class="mt-sm"
+                              onsubmit="return confirm('{{ t_terugstorten|escapejs }}');">
+                            {% csrf_token %}
+                            <button type="submit" class="bo-btn bo-btn-danger">
+                                {% blocktranslate trimmed with bedrag=refund_state.retryable_amount|bedrag %}
+                                    Probeer opnieuw ({{ bedrag }})
+                                {% endblocktranslate %}
+                            </button>
+                        </form>
+                    {% endif %}
+                </div>
+            </div>
+        {% elif refund_state.latest_refund.status == "canceled" %}
+            {# Mollie heeft de refund zelf geannuleerd. #}
+            <p class="order-refund-row">
+                <span class="badge badge--neutral">{% translate "Geannuleerd" %}</span>
+                <span class="order-refund-amount">
+                    {% blocktranslate trimmed with datum=refund_state.latest_refund.updated_at|date:"d-m-Y" %}
+                        door Mollie - {{ datum }}
+                    {% endblocktranslate %}
+                </span>
+            </p>
+            <p class="text-muted mb-md">
+                {% translate "Mollie kon de terugbetaling niet uitvoeren. Probeer opnieuw als de oorzaak is verholpen." %}
+            </p>
+            {% if refund_state.may_start_refund %}
+                <form method="post"
+                      action="{% url 'orders:retry_refund' order.id %}"
+                      onsubmit="return confirm('{{ t_terugstorten|escapejs }}');">
+                    {% csrf_token %}
+                    <button type="submit" class="bo-btn bo-btn-secondary">
+                        {% blocktranslate trimmed with bedrag=refund_state.retryable_amount|bedrag %}
+                            Alsnog terugbetalen ({{ bedrag }})
+                        {% endblocktranslate %}
+                    </button>
+                </form>
+            {% endif %}
+        {% elif refund_state.latest_refund %}
+            {# In behandeling: queued/pending/processing. Status verversen-knop voor pending. #}
+            <p class="order-refund-row">
+                <span class="badge badge--info">{% translate "In behandeling" %}</span>
+                <span class="order-refund-amount">
+                    {% blocktranslate trimmed with bedrag=refund_state.pending_amount|bedrag datum=refund_state.latest_refund.created_at|date:"d-m-Y H:i" %}
+                        {{ bedrag }} - gestart {{ datum }}
+                    {% endblocktranslate %}
+                </span>
+            </p>
+            <p class="text-muted mb-md">
+                {% translate "Mollie verwerkt deze terugbetaling. Status update vanzelf via webhook; voor pending refunds kan dat duren." %}
+            </p>
+            <form method="post" action="{% url 'orders:refund_sync' order.id %}">
+                {% csrf_token %}
+                <button type="submit" class="bo-btn bo-btn-secondary">{% translate "Status verversen" %}</button>
+            </form>
+        {% else %}
+            {# Geen refund gestart: bakker kan alsnog terugbetalen. #}
+            <p class="text-muted mb-md">
+                {% translate "Geen terugbetaling uitgevoerd. Je kunt het bedrag alsnog terugstorten via Mollie." %}
+            </p>
+            <form method="post"
+                  action="{% url 'orders:retry_refund' order.id %}"
+                  onsubmit="return confirm('{{ t_terugstorten|escapejs }}');">
+                {% csrf_token %}
+                <button type="submit" class="bo-btn bo-btn-secondary">
+                    {% blocktranslate trimmed with bedrag=refund_state.retryable_amount|bedrag %}
+                        Alsnog terugbetalen ({{ bedrag }})
+                    {% endblocktranslate %}
+                </button>
+            </form>
+        {% endif %}
+    </div>
+{% endif %}

@@ -1,0 +1,112 @@
+{% load i18n mail_taal %}
+{% comment %}Vaste teksten in de presentatietaal van de mail (73T003).{% endcomment %}
+{% mailtaal %}
+    {% translate "Bezorggegevens" as t_bezorg_kop %}
+    {% translate "Bezorgen op" as t_bezorgen_op %}
+    {% translate "Bedrijf" as t_bedrijf %}
+    {% translate "T.a.v." as t_tav %}
+    {% translate "Adres" as t_adres %}
+    {% translate "Plaats" as t_plaats %}
+{% endmailtaal %}
+<table role="presentation"
+       width="100%"
+       cellspacing="0"
+       cellpadding="0"
+       border="0"
+       style="margin: 16px 0;
+              border: 1px solid {{ border_light }};
+              border-radius: 8px;
+              background-color: {{ bg_light }};
+              overflow: hidden">
+    <tr>
+        <td style="padding: 10px 20px;
+                   background-color: {{ bg }};
+                   font-family: {{ font_body }};
+                   font-size: 11px;
+                   font-weight: 700;
+                   letter-spacing: 0.05em;
+                   text-transform: uppercase;
+                   color: {{ text_light }}">{{ t_bezorg_kop }}</td>
+    </tr>
+    <tr>
+        <td style="padding: 12px 20px 16px 20px">
+            <table role="presentation"
+                   width="100%"
+                   cellspacing="0"
+                   cellpadding="0"
+                   border="0">
+                {% if delivery_date %}
+                    <tr>
+                        <td style="padding: 4px 0;
+                                   font-family: {{ font_body }};
+                                   font-size: 14px;
+                                   color: {{ text_light }};
+                                   width: 130px;
+                                   vertical-align: top">{{ t_bezorgen_op }}</td>
+                        <td style="padding: 4px 0;
+                                   font-family: {{ font_body }};
+                                   font-size: 14px;
+                                   font-weight: 700;
+                                   color: {{ text_accent }}">{{ delivery_date }}</td>
+                    </tr>
+                {% endif %}
+                {% if delivery_company %}
+                    <tr>
+                        <td style="padding: 4px 0;
+                                   font-family: {{ font_body }};
+                                   font-size: 14px;
+                                   color: {{ text_light }};
+                                   vertical-align: top">{{ t_bedrijf }}</td>
+                        <td style="padding: 4px 0;
+                                   font-family: {{ font_body }};
+                                   font-size: 14px;
+                                   font-weight: 700;
+                                   color: {{ text_accent }}">{{ delivery_company }}</td>
+                    </tr>
+                {% endif %}
+                {% if delivery_name %}
+                    <tr>
+                        <td style="padding: 4px 0;
+                                   font-family: {{ font_body }};
+                                   font-size: 14px;
+                                   color: {{ text_light }};
+                                   vertical-align: top">{{ t_tav }}</td>
+                        <td style="padding: 4px 0;
+                                   font-family: {{ font_body }};
+                                   font-size: 14px;
+                                   font-weight: 700;
+                                   color: {{ text_accent }}">{{ delivery_name }}</td>
+                    </tr>
+                {% endif %}
+                {% if delivery_address %}
+                    <tr>
+                        <td style="padding: 4px 0;
+                                   font-family: {{ font_body }};
+                                   font-size: 14px;
+                                   color: {{ text_light }};
+                                   vertical-align: top">{{ t_adres }}</td>
+                        <td style="padding: 4px 0;
+                                   font-family: {{ font_body }};
+                                   font-size: 14px;
+                                   font-weight: 700;
+                                   color: {{ text_accent }}">{{ delivery_address }}</td>
+                    </tr>
+                {% endif %}
+                {% if delivery_postcode_city %}
+                    <tr>
+                        <td style="padding: 4px 0;
+                                   font-family: {{ font_body }};
+                                   font-size: 14px;
+                                   color: {{ text_light }};
+                                   vertical-align: top">{{ t_plaats }}</td>
+                        <td style="padding: 4px 0;
+                                   font-family: {{ font_body }};
+                                   font-size: 14px;
+                                   font-weight: 700;
+                                   color: {{ text_accent }}">{{ delivery_postcode_city }}</td>
+                    </tr>
+                {% endif %}
+            </table>
+        </td>
+    </tr>
+</table>

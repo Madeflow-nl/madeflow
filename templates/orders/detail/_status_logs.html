@@ -1,0 +1,50 @@
+{% load i18n order_tags %}
+{% comment %}
+COMMIT_8: statushistorie (OrderStatusLog) in de Logs-tab. order.status_logs is
+in order_detail_query.py geprefetcht inclusief actor (select_related), dus geen
+N+1. Newest-first (Meta-ordering). Per transitie: tijd, oud->nieuw
+(status_label), wie/waardoor (actor of via), en reden indien ingevuld.
+{% endcomment %}
+<div class="card order-detail-statuslog-card">
+    <div class="card-header">{% translate "Statushistorie" %}</div>
+    <div class="card-body">
+        {% if order.status_logs.all %}
+            <ol class="order-detail-statuslog">
+                {% for log in order.status_logs.all %}
+                    <li class="order-detail-statuslog__row">
+                        <span class="order-detail-statuslog__time">{{ log.created_at|date:"j M Y H:i" }}</span>
+                        <span class="order-detail-statuslog__change">
+                            {% if log.via == "split" %}
+                                {{ log.reason }}
+                            {% elif log.old_status %}
+                                {{ log.old_status|status_label }}
+                                → <strong>{{ log.new_status|status_label }}</strong>
+                            {% else %}
+                                {% translate "Aangemaakt" %}
+                                → <strong>{{ log.new_status|status_label }}</strong>
+                            {% endif %}
+                        </span>
+                        <span class="order-detail-statuslog__by">
+                            {% if log.actor %}
+                                {{ log.actor.get_full_name|default:log.actor.username }}
+                            {% elif log.via == "webhook" %}
+                                {% translate "automatisch (betaling)" %}
+                            {% elif log.via == "system" %}
+                                {% translate "systeem" %}
+                            {% elif log.via == "split" %}
+                                {% translate "systeem" %}
+                            {% else %}
+                                {{ log.via }}
+                            {% endif %}
+                        </span>
+                        {% if log.reason and log.via != "split" %}
+                            <span class="order-detail-statuslog__reason">{{ log.reason }}</span>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ol>
+        {% else %}
+            <p class="order-detail-statuslog__empty">{% translate "Nog geen statuswijzigingen." %}</p>
+        {% endif %}
+    </div>
+</div>

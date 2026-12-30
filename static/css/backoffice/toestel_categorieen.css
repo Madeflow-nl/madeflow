@@ -1,0 +1,17 @@
+/* Instellingen › Bonprinters › Schermen: categorieën vooraan per toestel
+   (PLAN_KASSA_RECHTEN_EN_DAGRAPPORT). Over de hele breedte van het toestelblok, de knoppen
+   naast elkaar zoals in de kassa, in plaats van als balken onder elkaar. */
+.toestel-cats {
+    grid-column: 1 / -1;
+}
+
+.toestel-cats__knoppen {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs, 6px);
+    margin: var(--space-xs, 6px) 0;
+}
+
+.toestel-cats__knoppen .bo-btn {
+    width: auto;
+}

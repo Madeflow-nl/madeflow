@@ -1,0 +1,358 @@
+{% load i18n %}
+<!-- QuickView product panel content -->
+{% blocktranslate asvar t_daglimiet with aantal="%(aantal)s" %}Daglimiet {{ aantal }}{% endblocktranslate %}
+{% blocktranslate asvar t_drempel with aantal="%(aantal)s" %}Bijna op drempel: {{ aantal }}{% endblocktranslate %}
+{% blocktranslate asvar t_weeklimiet with aantal="%(aantal)s" %}Weeklimiet {{ aantal }}{% endblocktranslate %}
+{% blocktranslate asvar t_periode with van="%(van)s" tot="%(tot)s" aantal="%(aantal)s" %}Periode {{ van }} t/m {{ tot }}: {{ aantal }}{% endblocktranslate %}
+{% blocktranslate asvar t_dag_limiet with dag="%(dag)s" datum="%(datum)s" aantal="%(aantal)s" %}{{ dag }} {{ datum }}: {{ aantal }}{% endblocktranslate %}
+{% blocktranslate asvar t_dag_uitverkocht with dag="%(dag)s" datum="%(datum)s" aantal="%(aantal)s" %}{{ dag }} {{ datum }}: {{ aantal }}, uitverkocht{% endblocktranslate %}
+{% blocktranslate asvar t_korting with procent="%(procent)s" naam="%(naam)s" %}(-{{ procent }} op {{ naam }}){% endblocktranslate %}
+{% blocktranslate asvar t_incl with procent="%(procent)s" %}incl. {{ procent }} BTW{% endblocktranslate %}
+{% blocktranslate asvar t_excl with procent="%(procent)s" %}excl. {{ procent }} BTW{% endblocktranslate %}
+{% blocktranslate asvar t_varianten with aantal="%(aantal)s" %}{{ aantal }} varianten{% endblocktranslate %}
+<template x-if="qvData">
+    <div class="qv-product">
+        <!-- 1. Hero -->
+        <div class="qvp-hero">
+            <template x-if="qvData.image">
+                <img :src="qvData.image" class="qvp-hero-img" :alt="qvData.name">
+            </template>
+            <template x-if="!qvData.image">
+                <div class="qvp-hero-placeholder" x-text="qvData.name.charAt(0)"></div>
+            </template>
+            <div class="qvp-hero-info">
+                <h4 class="qvp-hero-name" x-text="qvData.name"></h4>
+                <div class="qvp-hero-sku" x-show="qvData.sku" x-text="qvData.sku"></div>
+                <div class="qvp-hero-cats" x-show="_categoryNames(qvData).length > 0">
+                    <template x-for="cat in _categoryNames(qvData).slice(0, 3)" :key="cat">
+                        <span class="qvp-cat-pill" x-text="cat"></span>
+                    </template>
+                    <template x-if="_categoryNames(qvData).length > 3">
+                        <span class="qvp-cat-pill qvp-cat-pill--more"
+                              x-text="'+' + (_categoryNames(qvData).length - 3)"></span>
+                    </template>
+                </div>
+            </div>
+        </div>
+        <!-- 2. Quick Toggles -->
+        <div class="qvp-section">
+            <div class="qvp-toggle-row">
+                <span class="qvp-toggle-label">{% translate "Product actief" %}</span>
+                <button class="qvp-toggle"
+                        :class="{ 'is-on': qvData.is_active }"
+                        @click="qvToggleActive()">
+                    <span class="qvp-toggle-track">
+                        <span class="qvp-toggle-thumb"></span>
+                    </span>
+                </button>
+            </div>
+            <div class="qvp-toggle-row">
+                <span class="qvp-toggle-label">{% translate "Zichtbaar in webshop" %}</span>
+                <!-- Inactief product is nergens zichtbaar: toggle toont uit + niet
+                     klikbaar; de onderliggende voorkeur (hide_from_webshop) blijft. -->
+                <button class="qvp-toggle"
+                        :class="{ 'is-on': qvData.is_active && !qvData.hide_from_webshop }"
+                        :disabled="!qvData.is_active"
+                        @click="qvToggleWebshopVisible()">
+                    <span class="qvp-toggle-track">
+                        <span class="qvp-toggle-thumb"></span>
+                    </span>
+                </button>
+            </div>
+            <!-- Voorraad: alleen op een product zonder varianten, en alleen als de
+                 bakkerij voorraad bijhoudt. Varianten tellen elk apart; dat zet de
+                 bakker in de variant-editor van het productformulier. -->
+            <div class="qvp-toggle-row"
+                 x-show="voorraadActief && !qvHeeftVarianten(qvData)"
+                 x-cloak>
+                <span class="qvp-toggle-label">{% translate "Houd voorraad bij" %}</span>
+                <button class="qvp-toggle"
+                        :class="{ 'is-on': qvData.houd_voorraad }"
+                        aria-label="{% translate "Houd voorraad bij" %}"
+                        @click="qvToggleVoorraad()">
+                    <span class="qvp-toggle-track">
+                        <span class="qvp-toggle-thumb"></span>
+                    </span>
+                </button>
+            </div>
+        </div>
+        <!-- 2c. Voorraad-stand -->
+        <div class="qvp-section"
+             x-show="voorraadActief && !qvHeeftVarianten(qvData) && qvData.houd_voorraad"
+             x-cloak>
+            <div class="qvp-section-title">{% translate "Voorraad" %}</div>
+            <div class="qvp-stock-row">
+                <input type="number"
+                       class="qvp-stock-input"
+                       x-model.number="qvVoorraadStand"
+                       min="0"
+                       placeholder="{% translate "bijv. 5" %}"
+                       @change="qvSaveVoorraadStand()">
+                <span class="qvp-stock-stand"
+                      :class="qvVoorraadClass(qvData)"
+                      x-show="qvData.voorraad_beschikbaar !== null">
+                    <b x-text="qvData.voorraad_beschikbaar"></b>
+                    <span x-text="qvVoorraadSuffix(qvData)"></span>
+                </span>
+            </div>
+        </div>
+        <!-- 2b. Beschikbaarheid -->
+        <div class="qvp-section qvp-avail">
+            <div class="qvp-section-title">{% translate "Beschikbaarheid" %}</div>
+            <div class="connected-btn-group" style="margin-bottom: 8px">
+                <button class="connected-btn-group__btn"
+                        :class="{ 'is-active': qvAvailMode === 'always' }"
+                        @click="qvSetAvailMode('always')">{% translate "Altijd" %}</button>
+                <button class="connected-btn-group__btn"
+                        :class="{ 'is-active': qvAvailMode === 'days' }"
+                        @click="qvSetAvailMode('days')">{% translate "Bepaalde dagen" %}</button>
+                <button class="connected-btn-group__btn"
+                        :class="{ 'is-active': qvAvailMode === 'season' }"
+                        @click="qvSetAvailMode('season')">{% translate "Seizoensartikel" %}</button>
+            </div>
+            <!-- Weekdag-pills (days mode) -->
+            <div class="pf-allergen-pills pf-allergen-pills--edit pf-day-pills"
+                 x-show="qvAvailMode === 'days'"
+                 style="margin-bottom: 8px">
+                <template x-for="d in [1,2,3,4,5,6,7]" :key="d">
+                    <span class="pf-allergen-pill pf-allergen-pill--sm"
+                          :class="{ 'is-selected': qvData.available_days && qvData.available_days.indexOf(d) !== -1 }"
+                          @click="qvToggleDay(d)"
+                          x-text="_qvDayLabel(d)"></span>
+                </template>
+            </div>
+            <!-- Seizoensvelden -->
+            <div x-show="qvAvailMode === 'season'" class="qvp-avail-season">
+                <div class="qvp-avail-date-row">
+                    <label class="qvp-avail-date-label">{% translate "Vanaf" %}</label>
+                    <input type="date"
+                           class="qvp-avail-date-input"
+                           :value="qvData.available_from || ''"
+                           @change="qvSetAvailField('available_from', $event.target.value)">
+                </div>
+                <div class="qvp-avail-date-row">
+                    <label class="qvp-avail-date-label">{% translate "Tot en met" %}</label>
+                    <input type="date"
+                           class="qvp-avail-date-input"
+                           :value="qvData.available_until || ''"
+                           @change="qvSetAvailField('available_until', $event.target.value)">
+                </div>
+                <label class="qvp-avail-checkbox">
+                    <input type="checkbox"
+                           :checked="qvSeasonDays"
+                           @change="qvSeasonDays = $event.target.checked; if (!$event.target.checked) { qvData.available_days = []; _qvPatchAvailability({ available_days: [] }); }">
+                    <span>{% translate "Alleen op bepaalde dagen" %}</span>
+                </label>
+                <!-- Weekdag-pills in seizoensmodus -->
+                <div class="pf-allergen-pills pf-allergen-pills--edit pf-day-pills"
+                     x-show="qvSeasonDays"
+                     style="margin-top: 6px">
+                    <template x-for="d in [1,2,3,4,5,6,7]" :key="d">
+                        <span class="pf-allergen-pill pf-allergen-pill--sm"
+                              :class="{ 'is-selected': qvData.available_days && qvData.available_days.indexOf(d) !== -1 }"
+                              @click="qvToggleDay(d)"
+                              x-text="_qvDayLabel(d)"></span>
+                    </template>
+                </div>
+            </div>
+            <!-- Limieten (read-only, B1): dag, week, periodes en afwijkende dagen
+                 uit de rij-payload; bewerken blijft op de product-bewerkpagina. -->
+            <div class="qvp-limit-block">
+                <div class="qvp-limit-label">
+                    {% translate "Limieten" %}
+                    <button type="button"
+                            class="qvp-limit-open"
+                            @click="$store.limitsModal.show(qvData.id, qvData.name)">
+                        {% translate "Bekijk per dag" %}
+                    </button>
+                </div>
+                <template x-if="qvData.daily_capacity != null">
+                    <div class="qvp-limit-row">
+                        <span x-text="'{{ t_daglimiet|escapejs }}'.split('%(aantal)s').join(qvData.daily_capacity)"></span>
+                        <span class="qvp-limit-hint"
+                              x-text="'{{ t_drempel|escapejs }}'.split('%(aantal)s').join(qvData.low_stock_threshold || 3)"></span>
+                    </div>
+                </template>
+                <template x-if="qvData.weekly_capacity != null">
+                    <div class="qvp-limit-row"
+                         x-text="'{{ t_weeklimiet|escapejs }}'.split('%(aantal)s').join(qvData.weekly_capacity)"></div>
+                </template>
+                <template x-for="pl in (qvData.period_limits || [])"
+                          :key="pl.start_date + '-' + pl.end_date">
+                    <div class="qvp-limit-row"
+                         x-text="'{{ t_periode|escapejs }}'.split('%(van)s').join(_formatDate(pl.start_date)).split('%(tot)s').join(_formatDate(pl.end_date)).split('%(aantal)s').join(pl.capacity)">
+                    </div>
+                </template>
+                <template x-if="!_hasCapacityLimit(qvData)">
+                    <div class="qvp-limit-row qvp-limit-row--muted">{% translate "Geen limieten" %}</div>
+                </template>
+                <!-- Afwijkende dagen (matrix-caps); 0 = uitverkocht op die dag -->
+                <template x-if="qvData.capacity_overrides && qvData.capacity_overrides.length > 0">
+                    <div class="qvp-limit-subblock">
+                        <div class="qvp-limit-label">{% translate "Afwijkende dagen" %}</div>
+                        <template x-for="co in qvData.capacity_overrides" :key="co.date">
+                            <div class="qvp-limit-row"
+                                 x-text="(co.capacity === 0 ? '{{ t_dag_uitverkocht|escapejs }}' : '{{ t_dag_limiet|escapejs }}').split('%(dag)s').join(_weekdayShort(co.date)).split('%(datum)s').join(_formatDate(co.date)).split('%(aantal)s').join(co.capacity)">
+                            </div>
+                        </template>
+                    </div>
+                </template>
+            </div>
+        </div>
+        <!-- 3. Prijzen per klantgroep -->
+        <div class="qvp-section"
+             x-show="qvData.prices && qvData.prices.length > 0">
+            <div class="qvp-section-title">{% translate "Prijzen" %}</div>
+            <template x-if="!qvData.is_active">
+                <div class="qvp-hint">{% translate "Activeer product om prijzen te beheren" %}</div>
+            </template>
+            <div :style="!qvData.is_active ? 'opacity:0.5;pointer-events:none' : ''">
+                <template x-for="price in qvData.prices" :key="price.category">
+                    <div class="qvp-price-row"
+                         :style="!price.is_available ? 'opacity:0.5' : ''">
+                        <button class="qvp-toggle qvp-toggle--sm"
+                                :class="{ 'is-on': price.is_available }"
+                                @click="qvTogglePriceAvailable(price.id)">
+                            <span class="qvp-toggle-track">
+                                <span class="qvp-toggle-thumb"></span>
+                            </span>
+                        </button>
+                        <span class="qvp-price-name">
+                            <span x-text="price.category_name"></span>
+                            <template x-if="price.discount_percentage">
+                                <span class="qvp-price-discount"
+                                      x-text="'{{ t_korting|escapejs }}'.split('%(procent)s').join(parseFloat(price.discount_percentage) + '%').split('%(naam)s').join(price.source_category_name)"></span>
+                            </template>
+                        </span>
+                        <span class="qvp-price-amount">
+                            <span x-text="_formatPriceValue(price.display_incl_vat ? price.price_incl : price.price_excl)"></span>
+                            <span class="qvp-price-vat"
+                                  x-text="(price.display_incl_vat ? '{{ t_incl|escapejs }}' : '{{ t_excl|escapejs }}').split('%(procent)s').join(_vatPercent(price) + '%')"></span>
+                        </span>
+                    </div>
+                </template>
+            </div>
+        </div>
+        <!-- 4. Info grid -->
+        <div class="qvp-section qvp-info-grid">
+            <div class="qvp-info-item" x-show="qvData.sku">
+                <span class="qvp-info-label">SKU</span>
+                <span class="qvp-info-value" x-text="qvData.sku"></span>
+            </div>
+            <div class="qvp-info-item" x-show="qvData.weight_grams">
+                <span class="qvp-info-label">{% translate "Gewicht" %}</span>
+                <span class="qvp-info-value">
+                    <span x-text="qvData.weight_display || ('\u00b1 ' + qvData.weight_grams + ' g')"></span>
+                    <template x-if="qvData.price_per_kg">
+                        <span class="qvp-price-kg"
+                              x-text="BoBedrag.bedrag(parseFloat(qvData.price_per_kg)) + '/kg'"></span>
+                    </template>
+                </span>
+            </div>
+        </div>
+        <!-- 5. Tags -->
+        <div class="qvp-section" x-show="qvData.tags && qvData.tags.length > 0">
+            <div class="qvp-section-title">{% translate "Tags" %}</div>
+            <div class="qvp-tags">
+                <template x-for="tag in qvData.tags" :key="tag">
+                    <span class="qvp-tag" x-text="tag"></span>
+                </template>
+            </div>
+        </div>
+        <!-- 6. Varianten -->
+        <div class="qvp-section"
+             x-show="qvData.variants && qvData.variants.length > 0">
+            <div class="qvp-section-title"
+                 x-text="'{{ t_varianten|escapejs }}'.split('%(aantal)s').join(qvData.variants ? qvData.variants.length : 0)">
+            </div>
+            <div class="qvp-variants">
+                <template x-for="v in qvData.variants" :key="v.id">
+                    <div class="qvp-variant-row">
+                        <div class="qvp-variant-left">
+                            <img x-show="qvData.image"
+                                 :src="qvData.image"
+                                 :alt="qvData.name"
+                                 class="qvp-variant-thumb"
+                                 loading="lazy">
+                            <div class="qvp-variant-info">
+                                <span class="qvp-variant-name" x-text="v.variant_name"></span>
+                                <span x-show="v.weight_display"
+                                      class="qvp-variant-meta"
+                                      x-text="v.weight_display"></span>
+                            </div>
+                        </div>
+                        <span class="qvp-variant-price" x-text="_formatVariantPrice(v)"></span>
+                    </div>
+                </template>
+            </div>
+        </div>
+        <!-- 7. Gekoppeld recept -->
+        <div class="qvp-stale-banner"
+             x-show="qvData.recipe_name && qvData.is_recipe_stale"
+             x-cloak>&#9888; {% translate "Recept gewijzigd – open product om te synchroniseren" %}</div>
+        <div class="qvp-section">
+            <div class="qvp-section-title">{% translate "Recept" %}</div>
+            <template x-if="qvData.recipe_name">
+                <div>
+                    <span class="qvp-recipe-link" x-text="qvData.recipe_name"></span>
+                </div>
+            </template>
+            <template x-if="!qvData.recipe_name">
+                <div class="qvp-muted">{% translate "Geen recept gekoppeld" %}</div>
+            </template>
+        </div>
+        <!-- 8. Ingredienten -->
+        <div class="qvp-section" x-show="qvData.ingredients_text">
+            <div class="qvp-section-title">{% translate "Ingrediënten" %}</div>
+            <p class="qvp-ingredients" x-text="qvData.ingredients_text"></p>
+        </div>
+        <!-- 9. Allergenen -->
+        <div class="qvp-section"
+             x-show="qvData.allergen_labels && qvData.allergen_labels.length > 0">
+            <div class="qvp-section-title">{% translate "Allergenen" %}</div>
+            <div class="qvp-allergens">
+                <template x-for="a in (qvData.allergen_labels || [])" :key="a">
+                    <span class="qvp-allergen" x-text="a"></span>
+                </template>
+            </div>
+        </div>
+        <!-- 10. Changelog (collapsible, lazy) -->
+        <div class="qvp-section qvp-changelog">
+            <button class="qvp-changelog-header" @click="qvToggleChangelog()">
+                <span>{% translate "Geschiedenis" %}</span>
+                <svg class="qvp-changelog-chevron"
+                     :class="{ 'is-open': qvChangelogOpen }"
+                     width="12"
+                     height="12"
+                     viewBox="0 0 16 16"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2"
+                     stroke-linecap="round">
+                    <polyline points="6,3 11,8 6,13" />
+                </svg>
+            </button>
+            <div class="qvp-changelog-body" x-show="qvChangelogOpen" x-collapse>
+                <template x-if="qvChangelogLoaded && qvChangelog.length === 0">
+                    <div class="qvp-muted">{% translate "Geen wijzigingen" %}</div>
+                </template>
+                <template x-for="entry in qvChangelog" :key="entry.id">
+                    <div class="qvp-changelog-entry">
+                        <span class="qvp-changelog-text" x-text="_changelogText(entry)"></span>
+                        <span class="qvp-changelog-meta">
+                            <span x-text="entry.user_name"></span>
+                            &middot;
+                            <span x-text="_timeAgo(entry.created_at)"></span>
+                        </span>
+                    </div>
+                </template>
+            </div>
+        </div>
+        <!-- 11. Acties -->
+        <div class="qvp-actions">
+            <a :href="'/products/' + qvData.id + '/bewerken/'"
+               class="qvp-btn qvp-btn--primary">{% translate "Bewerken" %}</a>
+            <button class="qvp-btn qvp-btn--secondary" @click="duplicateProduct(qvData)">{% translate "Dupliceren" %}</button>
+        </div>
+    </div>
+</template>

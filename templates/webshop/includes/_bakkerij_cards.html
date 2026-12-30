@@ -1,0 +1,152 @@
+{% comment %}
+Uit de bakkerij showcase section for homepage.
+Two tilted cards that overlap using the shared .angled component.
+
+Required context:
+- showcase_cards: QuerySet of ShowcaseCard (active, ordered by sort_order)
+
+Behavior:
+- 0 cards: section hidden
+- 1 card: static display (no carousel)
+- 2+ cards: carousel with auto-rotate + dots navigation
+{% endcomment %}
+{% load i18n %}
+{% if showcase_cards %}
+    <section class="angled angled--mirror" id="bakkerij">
+        {% with card_count=showcase_cards|length %}
+            <div class="showcase-carousel{% if card_count > 1 %} showcase-carousel--multi{% endif %}"
+                 {% if card_count > 1 %}data-showcase-carousel{% endif %}>
+                <div class="showcase-carousel__track">
+                    {% for card in showcase_cards %}
+                        <div class="showcase-carousel__slide{% if forloop.first %} showcase-carousel__slide--active{% endif %}"
+                             {% if card_count > 1 %}aria-hidden="{% if forloop.first %}false{% else %}true{% endif %}
+                             "
+                             {% endif %}>
+                            <div class="angled__cards{% if forloop.counter|divisibleby:2 %} angled__cards--alt{% endif %}">
+                                <!-- Photo card -->
+                                <div class="angled__card angled__card--photo">
+                                    <div class="angled__photo">
+                                        <img src="{{ card.image.url }}"
+                                             alt="{% if card.caption %}{{ card.caption }}{% else %}{% translate "Uit de bakkerij" %}{% endif %}"
+                                             loading="lazy"
+                                             width="420"
+                                             height="315">
+                                    </div>
+                                    {% if card.caption %}<div class="angled__caption">{{ card.caption }}</div>{% endif %}
+                                </div>
+                                <!-- Text card -->
+                                <div class="angled__card angled__card--text">
+                                    <div class="angled__content">
+                                        <div class="angled__label">{% translate "Uit de bakkerij" %}</div>
+                                        <p class="angled__body">{{ card.quote }}</p>
+                                        {% if card.signature %}<div class="angled__sig">{{ card.signature }}</div>{% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+                {% if card_count > 1 %}
+                    <div class="showcase-carousel__dots"
+                         role="tablist"
+                         aria-label="{% translate "Showcase navigatie" %}">
+                        {% for card in showcase_cards %}
+                            <button class="showcase-carousel__dot{% if forloop.first %} showcase-carousel__dot--active{% endif %}"
+                                    role="tab"
+                                    aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"
+                                    aria-label="{% blocktranslate trimmed with nummer=forloop.counter %}Kaart {{ nummer }}{% endblocktranslate %}"
+                                    data-slide="{{ forloop.counter0 }}"></button>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+        {% endwith %}
+    </section>
+{% endif %}
+{% if tenant and tenant.social_instagram %}
+    <div style="text-align: center; margin-top: 1.5rem;">
+        <a href="{{ tenant.social_instagram }}"
+           target="_blank"
+           rel="noopener noreferrer"
+           class="instagram-link"
+           aria-label="{% translate "Volg ons op Instagram" %}">
+            <svg width="20"
+                 height="20"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="2"
+                 stroke-linecap="round"
+                 stroke-linejoin="round"
+                 aria-hidden="true">
+                <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+            </svg>
+            {% translate "Volg ons op Instagram" %}
+        </a>
+    </div>
+{% endif %}
+{% if showcase_cards|length > 1 %}
+    <script>
+(function() {
+    'use strict';
+    var carousel = document.querySelector('[data-showcase-carousel]');
+    if (!carousel) return;
+
+    var slides = carousel.querySelectorAll('.showcase-carousel__slide');
+    var dots = carousel.querySelectorAll('.showcase-carousel__dot');
+    var current = 0;
+    var timer = null;
+    var INTERVAL = 5000;
+
+    function goTo(index) {
+        slides[current].classList.remove('showcase-carousel__slide--active');
+        slides[current].setAttribute('aria-hidden', 'true');
+        dots[current].classList.remove('showcase-carousel__dot--active');
+        dots[current].setAttribute('aria-selected', 'false');
+
+        current = index;
+
+        slides[current].classList.add('showcase-carousel__slide--active');
+        slides[current].setAttribute('aria-hidden', 'false');
+        dots[current].classList.add('showcase-carousel__dot--active');
+        dots[current].setAttribute('aria-selected', 'true');
+    }
+
+    function next() {
+        goTo((current + 1) % slides.length);
+    }
+
+    function startTimer() {
+        stopTimer();
+        timer = setInterval(next, INTERVAL);
+    }
+
+    function stopTimer() {
+        if (timer) {
+            clearInterval(timer);
+            timer = null;
+        }
+    }
+
+    // Dot click handlers
+    dots.forEach(function(dot, i) {
+        dot.addEventListener('click', function() {
+            goTo(i);
+            startTimer();
+        });
+    });
+
+    // Pause on hover/touch
+    carousel.addEventListener('mouseenter', stopTimer);
+    carousel.addEventListener('mouseleave', startTimer);
+    carousel.addEventListener('touchstart', stopTimer, {passive: true});
+    carousel.addEventListener('touchend', function() {
+        setTimeout(startTimer, 2000);
+    }, {passive: true});
+
+    startTimer();
+})();
+    </script>
+{% endif %}

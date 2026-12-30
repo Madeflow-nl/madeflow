@@ -1,0 +1,461 @@
+{% load static i18n %}
+{% translate "Uitverkocht" as t_uitverkocht %}
+{% translate "Niet beschikbaar" as t_niet_beschikbaar %}
+{% translate "In mandje" as t_in_mandje %}
+{% translate "Productdetails" as t_productdetails %}
+<!-- Detail panel backdrop -->
+<div class="detail-backdrop"
+     :class="{ 'open': selectedProduct !== null }"
+     @click="closeDetail()">
+    <div class="detail-panel"
+         role="dialog"
+         aria-modal="true"
+         :aria-label="selectedProduct ? selectedProduct.name : '{{ t_productdetails|escapejs }}'"
+         @click.stop
+         x-ref="detailPanel"
+         :style="panelDragY > 0 ? `transform: translateY(${panelDragY}px); transition: none;` : ''">
+        <!-- Swipe handle for mobile -->
+        <div class="detail-swipe-handle"
+             x-ref="swipeHandle"
+             x-init="$el.addEventListener('touchmove', (e) => panelTouchMove(e), { passive: false })"
+             @touchstart="panelTouchStart($event)"
+             @touchend="panelTouchEnd()"></div>
+        <template x-if="selectedProduct">
+            <div style="display:contents">
+                <!-- Gallery -->
+                <div class="detail-gallery"
+                     x-init="$el.addEventListener('touchmove', (e) => panelTouchMove(e), { passive: false })"
+                     @touchstart="panelTouchStart($event)"
+                     @touchend="panelTouchEnd()">
+                    <button class="detail-close"
+                            @click="closeDetail()"
+                            aria-label="{% translate "Sluiten" %}">&#215;</button>
+                    <template x-if="detailImage">
+                        <img class="detail-gallery-img"
+                             :src="detailImage"
+                             :alt="selectedProduct.name">
+                    </template>
+                    {% if winkel.weergave == "rijen" %}
+                        <template x-if="!detailImage">
+                            <div class="winkel-geen-foto">{% translate "Foto volgt" %}</div>
+                        </template>
+                    {% endif %}
+                    {% if winkel.weergave == "rijen" and brandkit.tip_aan %}
+                        {% include "webshop/products/_tip_ballon.html" %}
+                    {% endif %}
+                    <!-- Thumbnails -->
+                    <div class="detail-thumbs"
+                         x-show="selectedProduct.image && selectedProduct.image_secondary">
+                        <button class="detail-thumb"
+                                :class="{ 'active': detailImage === selectedProduct.image }"
+                                @click="detailImage = selectedProduct.image">
+                            <img :src="selectedProduct.image" :alt="selectedProduct.name">
+                        </button>
+                        <button class="detail-thumb"
+                                :class="{ 'active': detailImage === selectedProduct.image_secondary }"
+                                @click="detailImage = selectedProduct.image_secondary">
+                            <img :src="selectedProduct.image_secondary" :alt="selectedProduct.name">
+                        </button>
+                    </div>
+                </div>
+                <!-- Content -->
+                <div class="detail-content"
+                     {% if winkel.weergave == "rijen" and brandkit.tip_aan %}:class="{ 'winkel-met-tip': selectedProduct.tip }"{% endif %}>
+                    {% if winkel.weergave == "rijen" %}
+                        {# Winkelweergave: categorie als kleine kop, naam met goudlijn, kiloprijs. #}
+                        <span class="winkel-venster-cat"
+                              x-text="(selectedProduct.categories && selectedProduct.categories[0]) ? selectedProduct.categories[0].name : ''"></span>
+                    {% endif %}
+                    <h2 class="detail-name" x-text="selectedProduct.name"></h2>
+                    {% if winkel.weergave == "rijen" %}
+                        <span class="winkel-venster-kilo"
+                              x-show="WinkelRijen.kiloVenster(selectedProduct, detailVariant)"
+                              x-text="WinkelRijen.kiloVenster(selectedProduct, detailVariant)"></span>
+                    {% endif %}
+                    <template x-if="selectedProduct.rating_score">
+                        <div class="detail-rating">
+                            <span class="detail-stars"
+                                  x-html="renderStars(selectedProduct.rating_score)"></span>
+                            <span class="detail-review-count"
+                                  x-text="beoordelingenTekst(selectedProduct.rating_count)"></span>
+                        </div>
+                    </template>
+                    <!-- Description -->
+                    <template x-if="selectedProduct.description">
+                        <p class="detail-desc" x-text="selectedProduct.description"></p>
+                    </template>
+                    {# De eigen winkelpagina (ADR-0016), alleen als die bestaat. #}
+                    <template x-if="selectedProduct.winkel_url">
+                        <a class="detail-meer-info" :href="selectedProduct.winkel_url">{% translate "Alles over dit product" %}</a>
+                    </template>
+                    {# Link naar meer uitleg van de bakker (bv. workshop -> /workshop/); de server staat alleen /pad of https:// toe. #}
+                    <template x-if="selectedProduct.meer_info_url">
+                        <a class="detail-meer-info" :href="selectedProduct.meer_info_url">{% translate "Meer over dit product" %}</a>
+                    </template>
+                    {# Recept per mail: geen verzending, wel wat je krijgt (docs/features/digitale-download.md). #}
+                    {% if winkel.weergave == "rijen" %}
+                        <p class="winkel-venster-post"
+                           x-show="selectedProduct.is_digitaal"
+                           x-cloak>
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M4 6h16v12H4z M4 6l8 6 8-6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+                            </svg>
+                            <span>{% translate "Een pdf om te printen. Na het bestellen krijg je hem per mail. Het kost niets." %}</span>
+                        </p>
+                    {% else %}
+                        <p class="detail-desc" x-show="selectedProduct.is_digitaal" x-cloak>
+                            {% translate "Een pdf om te printen. Na het bestellen krijg je hem per mail. Het kost niets." %}
+                        </p>
+                    {% endif %}
+                    {% if verzendregel %}
+                        {# Een boeking (workshop) gaat niet per post en wordt niet opgehaald. #}
+                        <p class="winkel-venster-post"
+                           x-show="!isBoeking(selectedProduct) && !selectedProduct.is_digitaal">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z M3.5 7.5 12 12l8.5-4.5 M12 12v9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+                            </svg>
+                            <span>{{ verzendregel }}</span>
+                        </p>
+                    {% endif %}
+                    <!-- Tags -->
+                    <template x-if="selectedProduct.tags && selectedProduct.tags.length > 0">
+                        <div class="detail-section">
+                            <div class="tags">
+                                <template x-for="tag in selectedProduct.tags" :key="tag">
+                                    <span class="tag" x-text="tag"></span>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+                    <!-- Maling x gewicht: twee keuzes en een statusregel (ontwerp A, 28 sep 2026) -->
+                    <template x-if="detailAssen">
+                        <div class="detail-section va-kaart">
+                            <div class="va-label">{% translate "Maling" %}</div>
+                            <div class="va-raster" role="group" aria-label="{% translate "Maling" %}">
+                                <template x-for="m in detailAssen.malingen" :key="m">
+                                    <button type="button"
+                                            class="va-knop"
+                                            :class="{'is-on': detailMaling === m, 'is-op': !malingKiesbaar(m)}"
+                                            :disabled="!malingKiesbaar(m)"
+                                            :aria-pressed="detailMaling === m ? 'true' : 'false'"
+                                            @click="kiesMaling(m)"
+                                            x-text="m"></button>
+                                </template>
+                            </div>
+                            <div class="va-label">{% translate "Gewicht" %}</div>
+                            <div class="va-balk" role="group" aria-label="{% translate "Gewicht" %}">
+                                <template x-for="g in detailAssen.gewichten" :key="g">
+                                    <button type="button"
+                                            class="va-knop"
+                                            :class="{'is-on': detailGewicht === g, 'is-op': !assenKiesbaar(detailMaling, g)}"
+                                            :disabled="!assenKiesbaar(detailMaling, g)"
+                                            :aria-pressed="detailGewicht === g ? 'true' : 'false'"
+                                            @click="kiesGewicht(g)"
+                                            x-text="g"></button>
+                                </template>
+                            </div>
+                            <div class="va-status" x-show="detailVariant">
+                                <b x-text="detailVariant ? formatPrice(detailVariant.price) : ''"></b>
+                                <span :class="{'is-ok': detailVariant && !detailVariant.on_order && detailVariant.availability && !detailVariant.availability.sold_out}"
+                                      x-text="variantStatusTekst(detailVariant)"></span>
+                            </div>
+                            <div class="va-status" x-show="!detailVariant">
+                                <span>{% translate "Deze koffie is op deze datum niet te bestellen." %}</span>
+                            </div>
+                        </div>
+                    </template>
+                    <!-- Variant selector -->
+                    <template x-if="selectedProduct.variants && selectedProduct.variants.length > 0 && !detailAssen">
+                        <div class="detail-section">
+                            <div class="detail-section-label">{% translate "Kies formaat" %}</div>
+                            <div class="variant-buttons">
+                                <!-- Staat per knop (voorraad per variant, 28 sep 2026): uitverkocht
+                                     is niet kiesbaar; op bestelling wel, met een extra regel. -->
+                                <template x-for="v in selectedProduct.variants" :key="v.id">
+                                    <button class="variant-btn"
+                                            :class="{'is-selected': detailVariant && detailVariant.id === v.id, 'is-soldout': !variantKiesbaar(v), 'is-on-order': v.on_order && variantKiesbaar(v)}"
+                                            :disabled="!variantKiesbaar(v)"
+                                            :aria-disabled="variantKiesbaar(v) ? 'false' : 'true'"
+                                            @click="selectDetailVariant(v)">
+                                        <span x-text="v.variant_name"></span>
+                                        <span class="variant-btn-price" x-text="variantPrijsregel(v)"></span>
+                                        <span class="variant-btn-note" x-show="v.on_order">{% translate "Op bestelling" %}</span>
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+                    <!-- Option checkboxes -->
+                    <template x-if="selectedProduct.options && selectedProduct.options.length > 0">
+                        <div class="detail-section">
+                            <div class="detail-section-label">{% translate "Extra’s" %}</div>
+                            <div class="option-checks">
+                                <template x-for="opt in selectedProduct.options" :key="opt.id">
+                                    <label class="option-check">
+                                        <input type="checkbox"
+                                               :checked="detailOptions.some(o => o.id === opt.id)"
+                                               @change="toggleDetailOption(opt)">
+                                        <span x-text="opt.name"></span>
+                                        <template x-if="parseFloat(opt.price_adjustment) > 0">
+                                            <span class="option-check-price"
+                                                  x-text="'+' + formatPrice(opt.price_adjustment)"></span>
+                                        </template>
+                                    </label>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+                    <!-- Custom text (tekst-op-product); niet bij een boeking: de boeklink neemt geen tekst mee -->
+                    <template x-if="selectedProduct.allows_custom_text && !isBoeking(selectedProduct)">
+                        <div class="detail-section">
+                            <div class="detail-section-label">{% translate "Persoonlijke tekst" %}</div>
+                            <label class="detail-custom-text-toggle">
+                                <input type="checkbox" x-model="detailCustomTextEnabled">
+                                <span>
+                                    {% translate "Ik wil een persoonlijke tekst toevoegen" %}
+                                    <template x-if="parseFloat(selectedProduct.custom_text_fee || 0) > 0">
+                                        <span class="detail-custom-text-fee"
+                                              x-text="perStukTekst(selectedProduct.custom_text_fee)"></span>
+                                    </template>
+                                </span>
+                            </label>
+                            <div x-show="detailCustomTextEnabled" class="detail-custom-text-input">
+                                <label class="bo-label" :for="'detail-custom-text-' + selectedProduct.id">{% translate "Jouw tekst" %}</label>
+                                <textarea :id="'detail-custom-text-' + selectedProduct.id"
+                                          x-model="detailCustomText"
+                                          :maxlength="selectedProduct?.effective_custom_text_max_chars"
+                                          rows="3"
+                                          placeholder="{% translate "bijv. Gefeliciteerd Sarah" %}"
+                                          :aria-describedby="'detail-custom-text-' + selectedProduct.id + '-help detail-custom-text-' + selectedProduct.id + '-counter'"></textarea>
+                                <div class="detail-custom-text-counter-row">
+                                    <span :id="'detail-custom-text-' + selectedProduct.id + '-help'">
+                                        {% translate "Lege tekst telt niet mee (geen toeslag). Tekst geldt voor alle stuks." %}
+                                    </span>
+                                    <span :id="'detail-custom-text-' + selectedProduct.id + '-counter'">
+                                        <span class="detail-custom-text-counter-val"
+                                              :class="{ 'is-max': detailCustomText.length >= selectedProduct?.effective_custom_text_max_chars }"
+                                              x-text="detailCustomText.length"></span> / <span x-text="selectedProduct?.effective_custom_text_max_chars"></span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                    <!-- Ingredients -->
+                    <!-- Bij een biologisch product (en een keurmerk in de huisstijl) het EU-biologo
+                         rechts in dit vak en de sterregel eronder (docs/features/winkelweergave.md). -->
+                    <template x-if="selectedProduct.ingredients_text{% if brandkit.keurmerk_aan %} || selectedProduct.biologisch{% endif %}">
+                        <div class="detail-section{% if brandkit.keurmerk_aan %}" :class="{ 'detail-section--bio': selectedProduct.biologisch }
+                        {% endif %}
+                        ">
+                        {% if brandkit.keurmerk_aan %}
+                            <template x-if="selectedProduct.biologisch">
+                                <img class="detail-bio-logo"
+                                     src="{% static 'img/eu-biologo.jpg' %}"
+                                     alt="EU-biologo"
+                                     width="42"
+                                     height="28">
+                            </template>
+                        {% endif %}
+                        <div class="detail-section-label">{% translate "Ingrediënten" %}</div>
+                        <div class="detail-section-text" x-text="selectedProduct.ingredients_text"></div>
+                        {% if brandkit.keurmerk_aan %}
+                            <template x-if="selectedProduct.biologisch">
+                                <p class="detail-bio-regel"
+                                   x-text="'* biologisch · ' + (selectedProduct.bio_landbouw_label || '') + ' · {{ brandkit.keurmerk_code|escapejs }} · {{ brandkit.keurmerk_houder|escapejs }}'">
+                                </p>
+                            </template>
+                        {% endif %}
+                    </div>
+                </template>
+                <!-- Allergens -->
+                <template x-if="selectedProduct.allergen_labels && selectedProduct.allergen_labels.length > 0">
+                    <div class="detail-section">
+                        <div class="detail-section-label">{% translate "Allergenen" %}</div>
+                        <div class="tags">
+                            <template x-for="allergen in selectedProduct.allergen_labels" :key="allergen">
+                                <span class="tag allergen" x-text="allergen"></span>
+                            </template>
+                        </div>
+                    </div>
+                </template>
+                <!-- Nutrition -->
+                <template x-if="selectedProduct.energy_kj != null">
+                    <details class="detail-section detail-nutrition">
+                        <summary class="detail-section-label">{% translate "Voedingswaarden" %}</summary>
+                        <table class="nutrition-table">
+                            <thead>
+                                <tr>
+                                    <th></th>
+                                    <th>{% translate "per 100g" %}</th>
+                                    <template x-if="selectedProduct.weight_grams">
+                                        <th>{% translate "per stuk" %}</th>
+                                    </template>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>{% translate "Energie" %}</td>
+                                    <td>
+                                        <span x-text="Math.round(selectedProduct.energy_kj)"></span> kJ /
+                                        <span x-text="selectedProduct.energy_kcal != null ? selectedProduct.energy_kcal.toFixed(0) : '-'"></span> kcal
+                                    </td>
+                                    <template x-if="selectedProduct.weight_grams">
+                                        <td>
+                                            <span x-text="Math.round(selectedProduct.energy_kj * selectedProduct.weight_grams / 100)"></span> kJ /
+                                            <span x-text="selectedProduct.energy_kcal != null ? (selectedProduct.energy_kcal * selectedProduct.weight_grams / 100).toFixed(0) : '-'"></span> kcal
+                                        </td>
+                                    </template>
+                                </tr>
+                                <tr>
+                                    <td>{% translate "Vetten" %}</td>
+                                    <td>
+                                        <span x-text="selectedProduct.fat != null ? Number(selectedProduct.fat).toFixed(1) : '-'"></span> g
+                                    </td>
+                                    <template x-if="selectedProduct.weight_grams">
+                                        <td>
+                                            <span x-text="selectedProduct.fat != null ? (selectedProduct.fat * selectedProduct.weight_grams / 100).toFixed(1) : '-'"></span> g
+                                        </td>
+                                    </template>
+                                </tr>
+                                <tr class="nutrition-sub">
+                                    <td>{% translate "waarvan verzadigd vet" %}</td>
+                                    <td>
+                                        <span x-text="selectedProduct.saturated_fat != null ? Number(selectedProduct.saturated_fat).toFixed(1) : '-'"></span> g
+                                    </td>
+                                    <template x-if="selectedProduct.weight_grams">
+                                        <td>
+                                            <span x-text="selectedProduct.saturated_fat != null ? (selectedProduct.saturated_fat * selectedProduct.weight_grams / 100).toFixed(1) : '-'"></span> g
+                                        </td>
+                                    </template>
+                                </tr>
+                                <tr>
+                                    <td>{% translate "Koolhydraten" %}</td>
+                                    <td>
+                                        <span x-text="selectedProduct.carbohydrates != null ? Number(selectedProduct.carbohydrates).toFixed(1) : '-'"></span> g
+                                    </td>
+                                    <template x-if="selectedProduct.weight_grams">
+                                        <td>
+                                            <span x-text="selectedProduct.carbohydrates != null ? (selectedProduct.carbohydrates * selectedProduct.weight_grams / 100).toFixed(1) : '-'"></span> g
+                                        </td>
+                                    </template>
+                                </tr>
+                                <tr class="nutrition-sub">
+                                    <td>{% translate "waarvan suikers" %}</td>
+                                    <td>
+                                        <span x-text="selectedProduct.sugars != null ? Number(selectedProduct.sugars).toFixed(1) : '-'"></span> g
+                                    </td>
+                                    <template x-if="selectedProduct.weight_grams">
+                                        <td>
+                                            <span x-text="selectedProduct.sugars != null ? (selectedProduct.sugars * selectedProduct.weight_grams / 100).toFixed(1) : '-'"></span> g
+                                        </td>
+                                    </template>
+                                </tr>
+                                <tr>
+                                    <td>{% translate "Eiwitten" %}</td>
+                                    <td>
+                                        <span x-text="selectedProduct.protein != null ? Number(selectedProduct.protein).toFixed(1) : '-'"></span> g
+                                    </td>
+                                    <template x-if="selectedProduct.weight_grams">
+                                        <td>
+                                            <span x-text="selectedProduct.protein != null ? (selectedProduct.protein * selectedProduct.weight_grams / 100).toFixed(1) : '-'"></span> g
+                                        </td>
+                                    </template>
+                                </tr>
+                                <tr>
+                                    <td>{% translate "Zout" %}</td>
+                                    <td>
+                                        <span x-text="selectedProduct.salt != null ? Number(selectedProduct.salt).toFixed(2) : '-'"></span> g
+                                    </td>
+                                    <template x-if="selectedProduct.weight_grams">
+                                        <td>
+                                            <span x-text="selectedProduct.salt != null ? (selectedProduct.salt * selectedProduct.weight_grams / 100).toFixed(2) : '-'"></span> g
+                                        </td>
+                                    </template>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <template x-if="selectedProduct.voeding_uit_recept">
+                            <p class="nutrition-bron">
+                                {% translate "Gebaseerd op gegevens van NEVO-online versie 2025/9.0, RIVM, Bilthoven en andere gegevens" %}
+                            </p>
+                        </template>
+                    </details>
+                </template>
+                <!-- Unavailable notice -->
+                <template x-if="selectedProduct.is_available === false && selectedProduct.available_days && selectedProduct.available_days.length > 0">
+                    <div class="detail-unavail-notice">
+                        <span class="detail-unavail-dot"></span>
+                        <span x-text="availDaysLabel(selectedProduct, true)"></span>
+                    </div>
+                </template>
+            </div>
+            <!-- Sticky buy zone -->
+            <div class="detail-buy">
+                <div class="detail-price-row">
+                    <span class="detail-price" x-text="detailTotalPrice"></span>
+                    <span class="price-vat-label"
+                          x-show="selectedProduct.display_incl_vat === false"
+                          x-cloak>{% translate "excl. BTW" %}</span>
+                    <template x-if="!detailVariant && !(selectedProduct.variants && selectedProduct.variants.length > 0)">
+                        <div class="detail-price-meta">
+                            <template x-if="selectedProduct.weight_display">
+                                <span class="detail-weight" x-text="selectedProduct.weight_display"></span>
+                            </template>
+                            <template x-if="selectedProduct.weight_display && selectedProduct.price_per_kg">
+                                <span class="detail-price-sep">&middot;</span>
+                            </template>
+                            <template x-if="selectedProduct.price_per_kg">
+                                <span class="detail-price-per"
+                                      x-text="formatPrice(selectedProduct.price_per_kg) + ' / kg'"></span>
+                            </template>
+                        </div>
+                    </template>
+                </div>
+                <div class="detail-buy-row">
+                    <!-- Boeking: geen aantal, de knop gaat naar de boeklink met de gekozen variant en opties -->
+                    <template x-if="isBoeking(selectedProduct) && boekGeblokkeerd(selectedProduct, detailVariant)">
+                        <button class="detail-btn-order"
+                                disabled
+                                x-text="boekPaneelTekst(selectedProduct)"></button>
+                    </template>
+                    <template x-if="isBoeking(selectedProduct) && !boekGeblokkeerd(selectedProduct, detailVariant)">
+                        <a class="detail-btn-order"
+                           :href="boekPaneelLink(selectedProduct, detailVariant, detailOptions)"
+                           x-text="boekKnopTekst(selectedProduct)"></a>
+                    </template>
+                    {# Een recept gaat één keer in het mandje: geen aantal. #}
+                    <div class="detail-qty"
+                         x-show="!isBoeking(selectedProduct) && !selectedProduct.is_digitaal"
+                         :class="{ 'is-disabled': selectedProduct.is_available === false || selectedProduct.badge_type === 'soldout' }">
+                        <button @click="changeDetailQty(-1)"
+                                :disabled="selectedProduct.is_available === false || selectedProduct.badge_type === 'soldout'">
+                            &#8722;
+                        </button>
+                        <span x-text="detailQty"></span>
+                        <button @click="changeDetailQty(1)"
+                                :disabled="selectedProduct.is_available === false || selectedProduct.badge_type === 'soldout'">
+                            +
+                        </button>
+                    </div>
+                    {% if winkel.weergave == "rijen" %}
+                        {# Knop met het bedrag: prijs x aantal van het gekozen formaat. #}
+                        <button class="detail-btn-order"
+                                x-show="!isBoeking(selectedProduct)"
+                                :disabled="selectedProduct.is_available === false || selectedProduct.badge_type === 'soldout' || (selectedProduct.variants && selectedProduct.variants.length > 0 && !detailVariant)"
+                                @click="addDetailToCart()"
+                                x-text="WinkelRijen.vensterKnop(selectedProduct, detailVariant, (detailBasePrice + detailOptionsTotal + detailCustomTextActiveFee) * detailQty, '{{ winkel.tekst_even_op|escapejs }}')">
+                        </button>
+                    {% else %}
+                        <button class="detail-btn-order"
+                                x-show="!isBoeking(selectedProduct)"
+                                :disabled="selectedProduct.is_available === false || selectedProduct.badge_type === 'soldout' || (selectedProduct.variants && selectedProduct.variants.length > 0 && !detailVariant)"
+                                @click="addDetailToCart()"
+                                x-text="selectedProduct.is_available === false ? '{{ t_niet_beschikbaar|escapejs }}' : selectedProduct.badge_type === 'soldout' ? '{{ winkel.tekst_even_op|default:t_uitverkocht|escapejs }}' : '{{ t_in_mandje|escapejs }}'">
+                        </button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </template>
+</div>
+</div>

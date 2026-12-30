@@ -1,0 +1,1198 @@
+/* ========================================
+   Settings page styling
+
+   Moved from static/css/main.css (regels 3356-4008) als onderdeel van
+   PLAN_FRONTEND_GODFILES COMMIT_7a.
+
+   Gebruikt door: templates/settings/settings.html (eigen page, geen
+   shared componenten gevonden via grep).
+   ======================================== */
+
+/* ========================================
+   23. Settings
+   ======================================== */
+
+.settings-layout {
+  display: flex;
+  gap: var(--space-xl);
+}
+
+.settings-sidebar {
+  width: 180px;
+  flex-shrink: 0;
+  border-right: 1px solid var(--color-border);
+  padding-right: var(--space-md);
+}
+
+.settings-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.settings-form {
+  max-width: 720px;
+}
+
+/* Kaslades (PLAN_KASLADES): ruimte tussen "La toevoegen" en het koppelen. */
+.kaslades-koppel {
+  margin-top: var(--space-xl);
+  padding-top: var(--space-lg);
+  border-top: 1px solid var(--color-border);
+}
+
+.settings-form .card {
+  margin-bottom: var(--space-lg);
+}
+
+/* Mollie Connect koppel-card: losse card na de settings-form (zoals de
+   boekhoud-koppel-card). Scoped spacing zodat de partial geen inline styles
+   nodig heeft (css-audit). */
+.mollie-card {
+  margin-top: var(--space-lg);
+}
+
+.mollie-card__text {
+  margin-bottom: var(--space-md);
+}
+
+.mollie-card__actions {
+  display: flex;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+}
+
+/* Settings mobile */
+@media (max-width: 767px) {
+  .settings-layout {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .settings-sidebar {
+    display: flex;
+    flex-direction: row;
+    width: auto;
+    overflow-x: auto;
+    border-right: none;
+    border-bottom: 1px solid var(--color-border);
+    padding-right: 0;
+    padding-bottom: 0;
+    margin-bottom: var(--space-md);
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .settings-sidebar .sidebar-section-label {
+    font-size: 0;
+    padding: 0;
+    width: var(--space-md);
+    flex-shrink: 0;
+  }
+
+  .settings-sidebar .sidebar-section-label:first-child {
+    display: none;
+  }
+
+  .settings-sidebar .sidebar-link {
+    white-space: nowrap;
+    border-left: none;
+    border-bottom: 3px solid transparent;
+    padding: var(--space-sm) var(--space-md);
+  }
+
+  .settings-sidebar .sidebar-link.active {
+    border-left-color: transparent;
+    border-bottom-color: var(--color-accent);
+  }
+}
+
+/* Toggle switch: verplaatst naar components/_toggle.css (globaal geladen via base.html). */
+
+/* Read-only form fields */
+.form-readonly {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  background: var(--color-background-dark);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  min-height: 42px;
+}
+
+.form-readonly-value {
+  color: var(--color-text-light);
+  font-size: 0.9375rem;
+}
+
+.form-readonly-badge {
+  font-size: 0.6875rem;
+  text-transform: none;
+  letter-spacing: 0.2px;
+  color: var(--color-text-light);
+  background: var(--color-border-light);
+  padding: 2px 6px;
+  border-radius: var(--radius-xs);
+}
+
+/* Color presets */
+.color-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.color-preset {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-md);
+  border: 3px solid transparent;
+  cursor: pointer;
+  transition: var(--transition-base);
+  position: relative;
+}
+
+.color-preset:hover {
+  transform: scale(1.1);
+}
+
+.color-preset.active {
+  border-color: var(--color-text);
+}
+
+.color-preset.active::after {
+  content: "✓";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: white;
+  font-size: 1.25rem;
+  font-weight: bold;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+/* Color picker row */
+.color-picker-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-top: var(--space-md);
+}
+
+.color-swatch {
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  border-radius: var(--radius-md);
+  border: 2px solid var(--color-border);
+  cursor: pointer;
+  transition: var(--transition-base);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.color-swatch:hover {
+  border-color: var(--color-text);
+  transform: scale(1.05);
+}
+
+.color-swatch:focus {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--color-hover-tint);
+}
+
+.color-swatch-icon {
+  color: white;
+  opacity: 0;
+  transition: var(--transition-base);
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
+}
+
+.color-swatch:hover .color-swatch-icon {
+  opacity: 1;
+}
+
+.color-input-hidden {
+  position: absolute;
+  width: 0;
+  height: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.color-hex-input {
+  width: 120px;
+  font-family: var(--font-mono, monospace);
+  text-transform: lowercase;
+}
+
+/* Subtitel onder een card-titel (rustig, gedempt; staat in card-body-top). */
+.card-subtitle {
+  margin: 0 0 var(--space-md);
+  font: 400 12px var(--font-ui);
+  line-height: 1.5;
+  color: var(--color-text-light);
+}
+
+/* Webshop-kleuren live-preview. De --sp-* kleur-vars worden door
+   settings-branding.js op de form-root gezet (tweeling van de server-render);
+   hier alleen layout + de var-koppeling. */
+.shop-swatch--bg {
+  background-color: var(--sp-bg);
+}
+
+.shop-swatch--tile {
+  background-color: var(--sp-tile);
+}
+
+.shop-preview {
+  margin-top: var(--space-md);
+  padding: var(--space-md);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  background: var(--sp-bg);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-sm);
+}
+
+.shop-preview-label {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--sp-text);
+}
+
+.shop-preview-tile {
+  width: 100%;
+  max-width: 240px;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius);
+  border: 1px solid var(--color-border-light);
+  background: var(--sp-tile);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.shop-preview-name {
+  font-family: var(--font-heading);
+  font-size: 18px;
+  line-height: 1.1;
+  color: var(--sp-card-text);
+}
+
+.shop-preview-desc {
+  font-size: 12px;
+  color: var(--sp-card-muted);
+}
+
+.shop-preview-price {
+  font-family: var(--font-ui);
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--sp-card-text);
+}
+
+.shop-preview-hint {
+  margin-top: var(--space-sm);
+}
+
+/* Font presets */
+.font-presets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--space-md);
+}
+
+.font-preset-card {
+  padding: var(--space-md);
+  background: var(--color-background-light);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: var(--transition-base);
+  text-align: center;
+}
+
+.font-preset-card:hover {
+  border-color: var(--color-accent-light);
+}
+
+.font-preset-card.active {
+  border-color: var(--color-accent);
+  background: var(--color-background);
+}
+
+.font-preset-card input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.font-preset-name {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-bottom: var(--space-xs);
+  color: var(--color-text);
+}
+
+.font-preset-sample {
+  font-size: 0.8125rem;
+  color: var(--color-text-light);
+}
+
+/* Radio cards */
+.radio-cards {
+  display: flex;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+}
+
+.radio-card {
+  padding: var(--space-md);
+  background: var(--color-background-light);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: var(--transition-base);
+  min-width: 100px;
+  text-align: center;
+}
+
+.radio-card:hover {
+  border-color: var(--color-accent-light);
+}
+
+.radio-card.active {
+  border-color: var(--color-accent);
+  background: var(--color-background);
+}
+
+.radio-card input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.radio-card-label {
+  display: block;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.radio-card-desc {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--color-text-light);
+  margin-top: var(--space-xs);
+}
+
+/* Large textarea */
+.form-textarea-lg {
+  min-height: 200px;
+  font-family: var(--font-ui);
+  line-height: 1.6;
+}
+
+/* Logo upload */
+.logo-upload {
+  display: flex;
+  align-items: center;
+  gap: var(--space-lg);
+}
+
+.logo-preview {
+  width: 120px;
+  height: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-background-dark);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.logo-preview img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.logo-preview-empty {
+  color: var(--color-text-light);
+  font-size: 0.75rem;
+}
+
+/* Locations */
+.locations-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--space-lg);
+}
+
+.locations-header h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.locations-grid {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.location-card {
+  background: var(--color-background-light);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.location-view {
+  padding: var(--space-md);
+}
+
+.location-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-sm);
+}
+
+.location-name {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.location-address,
+.location-phone,
+.location-hours {
+  font-size: 0.875rem;
+  color: var(--color-text-light);
+  margin-bottom: var(--space-xs);
+}
+
+.location-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-top: var(--space-md);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--color-border-light);
+}
+
+/* Reset afgeleide prijzen — keuze C (COMMIT_5): checkbox + knop */
+.pricecat-reset-form {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+}
+
+.pricecat-reset-variants {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--color-text-light);
+  cursor: pointer;
+}
+
+.location-edit-form {
+  display: none;
+  padding: var(--space-md);
+  background: var(--color-background);
+  border-top: 1px solid var(--color-border);
+}
+
+.location-card.editing .location-view {
+  display: none;
+}
+
+.location-card.editing .location-edit-form {
+  display: block;
+}
+
+.location-image-preview {
+  max-width: 200px;
+  max-height: 120px;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+}
+
+/* Opening schedule day selector */
+.day-selector {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.day-btn {
+  padding: 8px 12px;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  background: var(--color-background-light);
+  color: var(--color-text-light);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  min-width: 44px;
+  text-align: center;
+}
+
+.day-btn:hover {
+  border-color: var(--color-accent);
+}
+
+/* Aanvinkbare dagknop (verzenddagen): raakvlak minstens 44x44 px. */
+.day-btn--raak {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 44px;
+}
+
+.day-btn--active {
+  background: var(--color-accent);
+  color: var(--color-text-button);
+  border-color: var(--color-accent);
+}
+
+.day-times {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.day-time-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.day-time-label {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text);
+  min-width: 28px;
+}
+
+.form-input--time {
+  width: 110px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
+/* Klein getalsveld voor een aantal dagen (herinneringsschema). */
+.form-input--days {
+  width: 110px;
+}
+
+.day-time-sep {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: var(--color-text-light);
+}
+
+/* Social icons in labels */
+.social-icon {
+  vertical-align: middle;
+  margin-right: var(--space-xs);
+}
+
+/* Google Place cards (settings) */
+.place-card {
+  padding: 14px 18px;
+  border: 1px solid var(--color-border-light);
+  border-radius: 8px;
+  background: var(--color-background-light);
+  margin-bottom: 8px;
+}
+
+.place-card--selectable {
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: block;
+  width: 100%;
+  text-align: left;
+}
+
+.place-card--selectable:hover {
+  border-color: var(--color-accent);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  transform: translateY(-1px);
+}
+
+.place-card--selected {
+  border-color: var(--color-accent);
+}
+
+.place-card-badge {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-success);
+  margin-bottom: 4px;
+}
+
+.place-card-name {
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.place-card-address {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: var(--color-text-light);
+  margin-top: 2px;
+}
+
+.place-card-rating {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  color: var(--color-text);
+  margin-top: 6px;
+}
+
+.place-card-reviews {
+  color: var(--color-text-light);
+  font-size: 12px;
+  margin-left: 4px;
+}
+
+.place-search-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.place-search-row .form-input {
+  flex: 1;
+}
+
+.place-intro {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  color: var(--color-text-light);
+  margin-bottom: 12px;
+}
+
+.place-alt-actions {
+  display: flex;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.place-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.place-loading {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  color: var(--color-text-light);
+  padding: 12px 0;
+}
+
+/* Reusable styled date input — matches button-like inline controls */
+.date-input-styled {
+  padding: 6px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  color: var(--color-text-light);
+  background: var(--color-background-light);
+  color-scheme: light;
+  outline: none;
+  transition: border-color var(--transition-fast);
+  box-sizing: border-box;
+}
+
+.date-input-styled:focus {
+  border-color: var(--color-accent);
+}
+
+.date-input-styled::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.6;
+}
+
+.date-input-styled::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+}
+
+/* Bezettingsoverzicht tijdsblokken (COMMIT_7c): grid dagen x blokken. */
+.slot-occupancy-wrap {
+  overflow-x: auto;
+  margin-top: 4px;
+}
+.slot-occupancy {
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.slot-occupancy th,
+.slot-occupancy td {
+  padding: 5px 8px;
+  text-align: center;
+  border-bottom: 1px solid var(--color-border-light, #e4e7eb);
+  white-space: nowrap;
+}
+.slot-occupancy th {
+  font-size: 11px;
+  color: var(--color-text-light);
+  font-weight: 600;
+}
+.slot-occupancy td.occ-day {
+  text-align: left;
+  font-weight: 600;
+}
+.slot-occupancy .occ-today {
+  font-size: 10px;
+  color: var(--color-text-light);
+  font-weight: 400;
+}
+.occ-cell {
+  display: inline-block;
+  min-width: 40px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.occ-cell.occ-ok {
+  background: #eef6ee;
+  color: var(--color-success);
+}
+.occ-cell.occ-warn {
+  background: #fdf4e3;
+  color: var(--color-warning);
+  font-weight: 700;
+}
+.occ-cell.occ-full {
+  background: #fdecec;
+  color: var(--color-error);
+  font-weight: 700;
+}
+.occ-none {
+  color: var(--color-text-light);
+}
+
+/* Micro-feedback "Opgeslagen" naast een auto-opslaan toggle (geen knop). */
+.saved-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 10px;
+  font: 500 12px var(--font-ui);
+  color: var(--color-success);
+}
+.saved-hint .chk {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--color-success);
+  color: #fff;
+  font-size: 10px;
+  line-height: 1;
+}
+
+/* ========================================
+   Tijdsblokken-tab: compacte chip-layout (PLAN_TIJDSBLOKKEN_INVUL_UX)
+
+   Order-detail-vormtaal: dunne getinte kaart-koppen, dagrijen met een vaste
+   linkerkolom, en blokken als chips i.p.v. een muur van invoervelden. Alles
+   gescoped onder .tijdsblokken-settings zodat de andere settings-tabs hun
+   eigen card-header/-title houden. Accent-tinten via color-mix zodat ze de
+   tenant-huisstijl volgen.
+   ======================================== */
+
+.tijdsblokken-settings .card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  background: var(--color-background-dark);
+  border-bottom: 1px solid var(--color-border-light);
+}
+.tijdsblokken-settings .card-title {
+  margin: 0;
+  font: 700 11px var(--font-ui);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--color-text-light);
+}
+.tijdsblokken-settings .card--location > .card-header {
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  border-bottom-color: color-mix(in srgb, var(--color-accent) 30%, transparent);
+}
+.tijdsblokken-settings .card--location > .card-header .card-title {
+  color: var(--color-text-accent);
+}
+.tijdsblokken-settings .card--location > .card-header::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  flex: 0 0 auto;
+}
+.tijdsblokken-settings .hdr-spacer {
+  flex: 1;
+}
+.tijdsblokken-settings .hdr-state {
+  font: 600 10px var(--font-ui);
+  padding: 2px 8px;
+  border-radius: var(--radius-xs);
+}
+.tijdsblokken-settings .hdr-state.on {
+  background: var(--green-light-bg);
+  color: var(--green-dark);
+}
+.tijdsblokken-settings .hdr-state.off {
+  background: var(--color-background-dark);
+  color: var(--color-text-light);
+}
+
+.tijdsblokken-settings .ctl-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.tijdsblokken-settings .field-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.tijdsblokken-settings .form-input--num {
+  width: 80px;
+}
+.tijdsblokken-settings .divider {
+  border: none;
+  border-top: 1px solid var(--color-border-light);
+  margin: 14px 0;
+}
+
+/* genereer-balk */
+.tijdsblokken-settings .slots-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin: 4px 0 14px;
+  padding: 10px 12px;
+  background: var(--color-background-dark);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+}
+.tijdsblokken-settings .slots-toolbar-lbl {
+  font: 500 12px var(--font-ui);
+  color: var(--color-text-light);
+}
+.tijdsblokken-settings .slots-toolbar-select {
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-background-light);
+  font: 500 12px var(--font-ui);
+  color: var(--color-text);
+  cursor: pointer;
+}
+.tijdsblokken-settings .slots-toolbar-hint {
+  flex-basis: 100%;
+  margin-top: 2px;
+  font: 400 12px var(--font-ui);
+  color: var(--color-text-light);
+}
+.tijdsblokken-settings .slots-toolbar-hint.warn {
+  color: var(--color-text-accent);
+}
+
+/* dagrijen */
+.tijdsblokken-settings .day-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  background: var(--color-background-light);
+}
+.tijdsblokken-settings .day-row:last-child {
+  margin-bottom: 0;
+}
+.tijdsblokken-settings .day-row.is-closed {
+  background: var(--color-background-dark);
+}
+.tijdsblokken-settings .day-col-name {
+  width: 116px;
+  flex-shrink: 0;
+}
+.tijdsblokken-settings .day-name {
+  font: 600 13px var(--font-ui);
+  color: var(--color-text);
+}
+.tijdsblokken-settings .day-row.is-closed .day-name {
+  color: var(--color-text-light);
+}
+.tijdsblokken-settings .day-opening {
+  margin-top: 2px;
+  font: 400 11px var(--font-ui);
+  color: var(--color-text-light);
+}
+.tijdsblokken-settings .day-closed-tag {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 7px;
+  font: 600 10px var(--font-ui);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--color-text-light);
+  background: var(--color-border-light);
+  border-radius: var(--radius-xs);
+}
+.tijdsblokken-settings .day-col-slots {
+  flex: 1;
+  min-width: 0;
+}
+.tijdsblokken-settings .day-closed-msg,
+.tijdsblokken-settings .day-empty-hint {
+  font: 400 12px var(--font-ui);
+  font-style: italic;
+  color: var(--color-text-light);
+}
+
+/* chips */
+.tijdsblokken-settings .chip-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.tijdsblokken-settings .slot-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 4px 8px;
+  background: var(--color-background-light);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  font: 500 12px var(--font-ui);
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+.tijdsblokken-settings .slot-chip[hidden] {
+  display: none;
+}
+.tijdsblokken-settings .chip-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.tijdsblokken-settings .slot-chip .cap {
+  font-size: 11px;
+  color: var(--color-text-light);
+}
+.tijdsblokken-settings .slot-chip .cap.over {
+  font-weight: 600;
+  color: var(--color-text-accent);
+}
+.tijdsblokken-settings .slot-chip .chip-x {
+  padding: 0 1px;
+  font-size: 14px;
+  line-height: 1;
+  color: var(--color-text-light);
+  background: none;
+  border: none;
+  border-radius: 3px;
+  cursor: pointer;
+}
+.tijdsblokken-settings .slot-chip .chip-x:hover {
+  color: var(--color-error);
+}
+.tijdsblokken-settings .slot-chip.add {
+  font-weight: 600;
+  color: var(--color-text-accent);
+  background: color-mix(in srgb, var(--color-accent) 6%, transparent);
+  border-style: dashed;
+  border-color: var(--color-accent);
+  box-shadow: none;
+  cursor: pointer;
+}
+.tijdsblokken-settings .slot-chip.add:hover {
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+}
+.tijdsblokken-settings .slot-chip.editing {
+  background: var(--color-background);
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--color-hover-tint);
+}
+.tijdsblokken-settings .chip-edit-input {
+  width: 88px;
+  height: 26px;
+  padding: 0 6px;
+  font: 500 12px var(--font-ui);
+  color: var(--color-text);
+  background: var(--color-background-light);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xs);
+  font-variant-numeric: tabular-nums;
+}
+.tijdsblokken-settings .chip-cap-input {
+  width: 52px;
+}
+.tijdsblokken-settings .day-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+/* "Neem over van"-dropdown */
+.tijdsblokken-settings .dd {
+  position: relative;
+  display: inline-block;
+  margin: 0;
+}
+.tijdsblokken-settings .dd-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 4px 10px;
+  font: 500 12px var(--font-ui);
+  color: var(--color-text-light);
+  background: var(--color-background-light);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.tijdsblokken-settings .dd-toggle:hover {
+  color: var(--color-text);
+  background: var(--color-background-dark);
+  border-color: var(--color-border);
+}
+.tijdsblokken-settings .dd-menu {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 4px);
+  z-index: 20;
+  display: none;
+  min-width: 150px;
+  padding: 6px;
+  background: var(--color-background-light);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 8px 28px rgba(58, 50, 38, 0.12);
+}
+.tijdsblokken-settings .dd.open .dd-menu {
+  display: block;
+}
+.tijdsblokken-settings .dd-item {
+  display: block;
+  width: 100%;
+  margin-bottom: 4px;
+  padding: 7px 12px;
+  text-align: left;
+  font: 400 13px var(--font-ui);
+  color: var(--color-text);
+  background: var(--color-background-dark);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.tijdsblokken-settings .dd-item:last-child {
+  margin-bottom: 0;
+}
+.tijdsblokken-settings .dd-item:hover {
+  color: var(--color-text-button);
+  background: var(--color-button);
+  border-color: var(--color-accent);
+}
+
+@media (max-width: 560px) {
+  .tijdsblokken-settings .day-row {
+    flex-direction: column;
+    gap: 6px;
+  }
+  .tijdsblokken-settings .day-col-name {
+    width: 100%;
+  }
+}
+
+/* Bitcoin-tegenrekening-card: losse card na de settings-form, zelfde aanpak
+   als .mollie-card hierboven (scoped spacing i.p.v. inline styles). */
+.bitcoin-card {
+  margin-top: var(--space-lg);
+}
+
+.bitcoin-card__text {
+  margin-bottom: var(--space-md);
+}
+
+.bitcoin-card__select {
+  max-width: 280px;
+}
+
+.bitcoin-card__hint {
+  margin-top: var(--space-xs);
+}
+
+.bitcoin-card__actions {
+  margin-top: var(--space-md);
+}
+
+/* Uitstraling: namen van de lettertypes in hun eigen lettertype (stond eerst inline). */
+span.font-preset-name.fp-artisan { font-family: Caveat, cursive; }
+span.font-preset-name.fp-classic { font-family: Fraunces, Georgia, serif; }
+span.font-preset-name.fp-modern { font-family: 'DM Sans', sans-serif; }
+span.font-preset-name.fp-playful { font-family: 'Baloo 2', sans-serif; }
+
+/* Kaart "Redenen voor geen omzet" (tab Facturatie): naam met de knoppen op een rij. */
+.geen-omzet-reden {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-top: var(--space-sm);
+}
+
+.geen-omzet-reden .form-input {
+  flex: 1;
+  min-width: 0;
+}

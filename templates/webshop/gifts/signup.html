@@ -1,0 +1,81 @@
+{% extends "webshop/gifts/base.html" %}
+{% load i18n %}
+{% block gift_content %}
+    <h1>
+        {% if resend %}
+            {% translate "Je mail opnieuw ontvangen" %}
+        {% else %}
+            {% translate "Een broodje als cadeautje" %}
+        {% endif %}
+    </h1>
+    {% if not resend %}
+        <p>
+            {% blocktranslate trimmed with product=campaign.product.name %}
+                Meld je aan voor berichten over het hele erf en ontvang één {{ product }} cadeau. De code is 90 dagen geldig vanaf uitgifte. Geen account of extra aankoop nodig.
+            {% endblocktranslate %}
+        </p>
+    {% endif %}
+    <div id="gift-status" role="status" aria-live="polite" tabindex="-1">
+        {% if message %}<p>{{ message }}</p>{% endif %}
+        {% if errors %}
+            <p>{% translate "Controleer je invoer:" %}</p>
+            <ul>
+                {% for field, messages in errors.items %}
+                    {% for error in messages %}<li>{{ error }}</li>{% endfor %}
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </div>
+    {% if not message or form_data %}
+        <form method="post" aria-describedby="gift-status">
+            {% csrf_token %}
+            <label class="field-label" for="gift-email">{% translate "E-mailadres" %}</label>
+            <input class="field-input"
+                   id="gift-email"
+                   name="email"
+                   type="email"
+                   autocomplete="email"
+                   inputmode="email"
+                   required
+                   maxlength="254"
+                   value="{{ form_data.email }}"
+                   aria-describedby="gift-status">
+            {% if resend %}
+                <input type="hidden"
+                       name="request_id"
+                       value="{{ form_data.request_id|default:request_id }}">
+                <label class="gift-choice">
+                    <input type="checkbox" name="resend_requested" required>
+                    {% translate "Ja, stuur mijn mail opnieuw." %}
+                </label>
+            {% else %}
+                <label class="field-label" for="gift-name">{% translate "Je voornaam (mag, hoeft niet)" %}</label>
+                <input class="field-input"
+                       id="gift-name"
+                       name="first_name"
+                       autocomplete="given-name"
+                       maxlength="80"
+                       value="{{ form_data.first_name }}">
+                <label class="gift-choice">
+                    <input type="checkbox"
+                           name="newsletter_requested"
+                           required
+                           {% if form_data.newsletter_requested %}checked{% endif %}>
+                    {{ newsletter_text }}
+                </label>
+            {% endif %}
+            <button class="btn btn-primary" type="submit">
+                {% if resend %}
+                    {% translate "Stuur mijn mail opnieuw" %}
+                {% else %}
+                    {% translate "Vraag mijn cadeautje aan" %}
+                {% endif %}
+            </button>
+        </form>
+    {% endif %}
+    {% if not resend %}
+        <p>
+            <a href="{% url 'gift-resend' %}">{% translate "Je mail opnieuw aanvragen" %}</a>
+        </p>
+    {% endif %}
+{% endblock %}

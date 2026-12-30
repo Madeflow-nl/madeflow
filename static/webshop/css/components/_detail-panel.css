@@ -1,0 +1,668 @@
+/* ============================================================
+   Webshop product detail panel (desktop side panel, mobile bottom drawer)
+
+   Moved from static/webshop/css/style.css (regels 1094-1609, section 13)
+   als onderdeel van PLAN_FRONTEND_GODFILES COMMIT_10c. Component-scope,
+   geladen globaal via templates/webshop/base.html omdat detail panel op
+   meerdere pages voorkomt (homepage, products, etc.).
+   ============================================================ */
+
+/* ============================================================
+   13. DETAIL PANEL (desktop: side panel, mobile: bottom drawer)
+   ============================================================ */
+.detail-backdrop {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.45);
+    z-index: 300;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+}
+.detail-backdrop.open { opacity: 1; pointer-events: auto; }
+
+.detail-panel {
+    position: fixed;
+    top: 0; right: 0; bottom: 0;
+    width: 520px;
+    max-width: 100vw;
+    background: var(--color-background-light);
+    z-index: 310;
+    transform: translateX(100%);
+    transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    overflow-y: auto;
+    box-shadow: -8px 0 30px var(--shadow-color);
+    display: flex;
+    flex-direction: column;
+}
+.detail-backdrop.open .detail-panel { transform: translateX(0); }
+.detail-swipe-handle { display: none; }
+
+.detail-gallery {
+    position: relative;
+    height: 340px;
+    overflow: hidden;
+    background: var(--color-background-dark);
+    flex-shrink: 0;
+}
+.detail-gallery-img {
+    width: 100%;
+    height: 340px;
+    object-fit: cover;
+    display: block;
+    filter: saturate(0.92);
+}
+.detail-thumbs {
+    position: absolute;
+    bottom: 14px;
+    left: 14px;
+    display: flex;
+    gap: 8px;
+    z-index: 4;
+}
+.detail-thumb {
+    width: 52px;
+    height: 52px;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 2px solid transparent;
+    background: rgba(255,255,255,0.85);
+    backdrop-filter: blur(8px);
+    cursor: pointer;
+    padding: 0;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+}
+.detail-thumb.active {
+    border-color: var(--color-accent);
+}
+.detail-thumb:hover:not(.active) {
+    transform: scale(1.05);
+}
+.detail-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+.detail-close {
+    position: absolute;
+    top: 14px; right: 14px;
+    width: 36px; height: 36px;
+    border-radius: 6px;
+    background: rgba(255,255,255,0.85);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--color-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 5;
+    font-size: 18px;
+    color: var(--color-text-light);
+    transition: all 0.2s ease;
+}
+.detail-close:hover {
+    background: var(--color-background-light);
+    color: var(--color-text);
+    transform: scale(1.08);
+}
+
+.detail-content { padding: 24px; flex: 1; }
+.detail-name {
+    font-family: var(--font-heading);
+    font-size: 26px;
+    color: var(--color-text-accent);
+    font-weight: 700;
+    margin-bottom: 6px;
+}
+.detail-rating {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 14px;
+}
+.detail-stars {
+    font-size: 14px;
+    letter-spacing: 1px;
+    color: #e4a11b;
+}
+.detail-stars .empty { opacity: 0.25; }
+.detail-review-count {
+    font-family: var(--font-ui);
+    font-size: 12px;
+    color: var(--color-text-light);
+}
+.detail-desc {
+    font-family: var(--font-body);
+    font-size: 14px;
+    color: var(--color-text-light);
+    line-height: 1.65;
+    margin-bottom: 20px;
+}
+
+/* Link "Meer over dit product" onder de omschrijving (docs/features/winkelweergave.md). */
+.detail-meer-info {
+    display: inline-block;
+    margin: -8px 0 20px;
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.detail-meer-info::after {
+    content: " \2192";
+}
+
+.detail-unavail-notice {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--color-accent-light);
+    border-radius: var(--radius);
+    padding: 8px 12px;
+    margin-bottom: 16px;
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--color-text-light);
+}
+.detail-unavail-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 6px;
+    background: var(--color-warning, #f59e0b);
+    flex-shrink: 0;
+}
+
+.detail-section {
+    margin-bottom: 12px;
+    padding: 14px 16px;
+    background: var(--color-background);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+}
+.detail-section--bio { position: relative; padding-right: 72px; }
+.detail-bio-logo { position: absolute; top: 14px; right: 16px; width: 42px; height: 28px; }
+.detail-bio-regel {
+    margin: 8px 0 0;
+    font-family: var(--font-ui);
+    font-size: 12px;
+    color: var(--color-text-light);
+    line-height: 1.5;
+}
+.detail-section-label {
+    font-family: var(--font-ui);
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.8px;
+    color: var(--color-text-light);
+    margin-bottom: 8px;
+}
+.detail-section-text {
+    font-family: var(--font-body);
+    font-size: 13px;
+    color: var(--color-text);
+    line-height: 1.6;
+}
+
+/* Nutrition table */
+details.detail-nutrition {
+    cursor: default;
+    /* tabel-cellen zijn white-space: nowrap; op smalle (mobiele) schermen kan de
+       3-koloms tabel breder worden dan de container. Laat 'm dan binnen de sectie
+       horizontaal scrollen i.p.v. uit de container te breken. */
+    overflow-x: auto;
+}
+details.detail-nutrition summary {
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+details.detail-nutrition summary::after {
+    content: '\25B6';
+    font-size: 8px;
+    color: var(--color-text-light);
+    transition: transform 0.2s ease;
+}
+details.detail-nutrition[open] summary::after {
+    transform: rotate(90deg);
+}
+.nutrition-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--font-body);
+    font-size: 12px;
+    color: var(--color-text);
+    margin-top: 8px;
+}
+.nutrition-table th {
+    font-family: var(--font-ui);
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-text-light);
+    text-align: left;
+    padding: 4px 8px 4px 0;
+    border-bottom: 1px solid var(--color-border);
+}
+.nutrition-table td {
+    padding: 4px 8px 4px 0;
+    border-bottom: 1px solid var(--color-border);
+    white-space: nowrap;
+}
+.nutrition-bron {
+    font-family: var(--font-body);
+    font-size: 10px;
+    color: var(--color-text-light);
+    margin-top: 6px;
+}
+.nutrition-table tr.nutrition-sub td:first-child {
+    padding-left: 12px;
+    font-style: italic;
+    color: var(--color-text-light);
+}
+
+.detail-buy {
+    padding: 20px 24px;
+    border-top: 1px dashed var(--color-border);
+    background: var(--color-background);
+    position: sticky;
+    bottom: 0;
+    flex-shrink: 0;
+}
+.detail-price-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+.detail-price {
+    font-family: var(--font-ui);
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--color-text-accent);
+}
+.detail-price-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-ui);
+    font-size: 13px;
+}
+
+.detail-weight {
+    color: var(--color-text);
+}
+
+.detail-price-sep {
+    color: var(--color-text-light);
+}
+
+.detail-price-per {
+    font-size: 12px;
+    color: var(--color-text-light);
+    opacity: 0.7;
+}
+.detail-buy-row { display: flex; gap: 10px; }
+.detail-qty {
+    display: flex;
+    align-items: center;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--color-background-light);
+    height: 48px;
+}
+.detail-qty button {
+    width: 44px; height: 48px;
+    border: none;
+    background: transparent;
+    font-family: var(--font-ui);
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--color-accent);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s ease;
+}
+.detail-qty button:hover { background: var(--hover-tint); }
+.detail-qty.is-disabled { opacity: 0.4; pointer-events: none; }
+.detail-qty span {
+    min-width: 36px;
+    text-align: center;
+    font-family: var(--font-ui);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--color-text);
+    border-left: 1px solid var(--color-border);
+    border-right: 1px solid var(--color-border);
+}
+.detail-btn-order {
+    flex: 1;
+    height: 48px;
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    background: var(--color-button);
+    color: var(--color-text-button);
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    box-shadow: 0 1px 3px var(--shadow-color);
+    transition: all 0.2s ease;
+    /* Ook als link (boeking: "Kies je zondag" naar /boek/), net als .btn-order. */
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+}
+.detail-btn-order:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.08);
+    box-shadow: 0 3px 8px var(--shadow-color);
+}
+.detail-btn-order:active {
+    transform: scale(0.97);
+    filter: brightness(0.95);
+}
+.detail-btn-order:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+    filter: none;
+    box-shadow: none;
+}
+
+/* Variant selector buttons */
+.variant-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.variant-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 10px 18px;
+    border: 2px solid var(--color-border-light);
+    border-radius: 8px;
+    background: var(--color-background);
+    cursor: pointer;
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-text);
+    transition: border-color 150ms, background 150ms;
+}
+.variant-btn:hover {
+    border-color: var(--color-accent);
+}
+.variant-btn.is-selected {
+    border-color: var(--color-accent);
+    background: var(--color-accent-light-bg, rgba(90, 138, 74, 0.08));
+    box-shadow: 0 0 0 1px var(--color-accent);
+}
+.variant-btn-price {
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--color-text-light);
+}
+/* Voorraad per variant (28 sep 2026). Uitverkocht: gedimd maar leesbaar (geen
+   opacity op de tekst, contrast blijft), niet klikbaar. Op bestelling: gewone
+   knop met een extra regel in de gedempte kleur. */
+.variant-btn.is-soldout {
+    cursor: not-allowed;
+    border-style: dashed;
+    background: var(--color-background-light);
+    color: var(--color-text-light);
+}
+.variant-btn.is-soldout:hover {
+    border-color: var(--color-border-light);
+}
+.variant-btn-note {
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--color-text-light);
+}
+
+/* Option checkboxes */
+.option-checks {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.option-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    font-family: var(--font-ui);
+    font-size: 13px;
+    color: var(--color-text);
+}
+.option-check input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--color-accent);
+}
+.option-check-price {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--color-text-light);
+}
+
+/* Detail custom-text (tekst-op-product klant-input) */
+.detail-custom-text-toggle {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    cursor: pointer;
+    font-family: var(--font-ui);
+    font-size: 13.5px;
+    color: var(--color-text);
+    line-height: 1.4;
+}
+.detail-custom-text-toggle input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--color-accent);
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+.detail-custom-text-fee {
+    display: inline-block;
+    background: var(--color-accent-light, #e5d4a8);
+    color: var(--color-text);
+    padding: 1px 7px;
+    border-radius: 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+    margin-left: 6px;
+    white-space: nowrap;
+}
+.detail-custom-text-input {
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.detail-custom-text-input textarea {
+    width: 100%;
+    min-height: 56px;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    background: var(--color-background-light);
+    font-family: var(--font-ui);
+    font-size: 13.5px;
+    color: var(--color-text);
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.15s ease;
+}
+.detail-custom-text-input textarea:focus {
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px rgba(201,169,97,0.18);
+}
+.detail-custom-text-counter-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    font-size: 11.5px;
+    color: var(--color-text-light);
+    line-height: 1.4;
+}
+.detail-custom-text-counter-row > :first-child {
+    flex: 1;
+    min-width: 0;
+}
+.detail-custom-text-counter-row > :last-child {
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-family: 'SF Mono', Menlo, Consolas, monospace;
+}
+.detail-custom-text-counter-val.is-max {
+    color: var(--color-error, #b84c4c);
+    font-weight: 600;
+}
+
+/* Cart item options display */
+.item-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 2px;
+}
+.item-opt {
+    font-family: var(--font-ui);
+    font-size: 10px;
+    color: var(--color-text-light);
+    background: var(--color-background-light);
+    padding: 1px 6px;
+    border-radius: 4px;
+}
+
+.item-custom-text {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 6px;
+    margin-top: 3px;
+    font-family: var(--font-ui);
+    font-size: 11px;
+    line-height: 1.35;
+}
+.item-custom-text-label {
+    color: var(--color-text-light);
+    font-style: italic;
+}
+.item-custom-text-value {
+    color: var(--color-text);
+    font-style: italic;
+    word-break: break-word;
+}
+.item-custom-text-fee {
+    color: var(--color-text-light);
+    font-size: 10px;
+    background: var(--color-background-light);
+    padding: 1px 6px;
+    border-radius: 4px;
+}
+@media (max-width: 639px) { .detail-panel { top: auto; } .detail-gallery, .detail-gallery-img { height: 240px; } } /* mobile-overrides: laatste in source-order om desktop defaults in dit bestand EN style.css te overrulen */
+
+/* Maling x gewicht (variant-assen.js, ontwerp A 28 sep 2026): twee keuzebalken
+   en een statusregel in plaats van een blok per variant. Maling als 2 kolommen,
+   zodat vier opties ook op 320 px passen. */
+.va-kaart {
+    border: 1.5px solid var(--color-border-light);
+    border-radius: 14px;
+    padding: 18px 16px;
+    background: var(--color-background);
+}
+.va-label {
+    margin: 16px 0 8px;
+    font: 700 11px var(--font-ui);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-text-light);
+}
+.va-label:first-child {
+    margin-top: 0;
+}
+.va-raster,
+.va-balk {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border: 1.5px solid var(--color-border-light);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--color-background);
+}
+.va-knop {
+    min-height: 48px;
+    padding: 12px 4px;
+    border: 0;
+    border-top: 1.5px solid var(--color-border-light);
+    border-left: 1.5px solid var(--color-border-light);
+    background: none;
+    font: 600 15px var(--font-ui);
+    color: var(--color-text);
+    cursor: pointer;
+}
+/* nth-of-type en niet nth-child: Alpine zet een <template> voor de knoppen. */
+.va-knop:nth-of-type(odd) {
+    border-left: 0;
+}
+.va-knop:nth-of-type(-n+2) {
+    border-top: 0;
+}
+.va-balk .va-knop {
+    border-top: 0;
+}
+.va-knop.is-on {
+    background: var(--color-accent);
+    color: var(--color-text-button);
+}
+.va-knop.is-op {
+    color: var(--color-text-light);
+    text-decoration: line-through;
+    cursor: not-allowed;
+}
+.va-knop:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -3px;
+}
+.va-status {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--color-border-light);
+    font-family: var(--font-ui);
+}
+.va-status b {
+    font-size: 20px;
+    color: var(--color-text);
+}
+.va-status span {
+    font-size: 13.5px;
+    color: var(--color-text-light);
+    text-align: right;
+}
+.va-status span.is-ok {
+    /* Donkere variant: het gewone groen haalt op deze achtergrond maar 3,5:1. */
+    color: var(--color-success-dark, var(--color-success));
+}

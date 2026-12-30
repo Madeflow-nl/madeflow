@@ -1,0 +1,87 @@
+{% load i18n mail_taal %}
+<table role="presentation"
+       width="100%"
+       cellspacing="0"
+       cellpadding="0"
+       border="0">
+    {% for line in order_lines %}
+        <tr>
+            <td style="padding: 10px 0;
+                       border-bottom: 1px dashed {{ border_light }};
+                       width: 52px;
+                       vertical-align: middle">
+                {% if line.product_image_url %}
+                    <img src="{{ line.product_image_url }}"
+                         alt=""
+                         width="44"
+                         height="44"
+                         style="display: block;
+                                border: 0;
+                                border-radius: 6px;
+                                object-fit: cover">
+                {% else %}
+                    <div style="width: 44px;
+                                height: 44px;
+                                border-radius: 6px;
+                                background-color: {{ bg }}"></div>
+                {% endif %}
+            </td>
+            <td style="padding: 10px 0 10px 10px;
+                       border-bottom: 1px dashed {{ border_light }};
+                       font-family: {{ font_body }};
+                       font-size: 14px;
+                       color: {{ text_accent }};
+                       font-weight: 700;
+                       vertical-align: middle;
+                       {% if strikethrough %}text-decoration: line-through;{% endif %}">
+                {{ line.product_name }}
+                {% if line.is_eenmalig %}
+                    <span style="font-size: 12px; font-weight: 400; color: {{ text_light }}">
+                        {% mailtaal %}
+                            {% translate "(eenmalig)" context "bestelregel" %}
+                        {% endmailtaal %}
+                    </span>
+                {% endif %}
+                {% if line.is_gift %}
+                    <span style="font-size: 12px; font-weight: 400; color: {{ text_light }}">
+                        {% mailtaal %}
+                            {% translate "(cadeau)" context "bestelregel" %}
+                        {% endmailtaal %}
+                    </span>
+                {% endif %}
+                {% if line.variant_name %}
+                    <br>
+                    <span style="font-family: {{ font_body }};
+                                 font-size: 12px;
+                                 color: {{ text_light }};
+                                 font-weight: 400">{{ line.variant_name }}</span>
+                {% endif %}
+                {% if line.custom_text %}
+                    <br>
+                    <span style="font-family: {{ font_body }};
+                                 font-size: 12px;
+                                 color: {{ text_light }};
+                                 font-weight: 400">&ldquo;{{ line.custom_text|escape }}&rdquo;</span>
+                {% endif %}
+                {% comment %}
+                    Aantal x stukprijs onder de naam, niet als eigen kolom: Proton Mail heft
+                    nowrap op en laat tekst overal breken, en met vier kolommen brak "€10,41"
+                    op een iPhone in stukken (30 sep 2026).
+                {% endcomment %}
+                <br>
+                <span style="font-size: 13px; font-weight: 400; color: {{ text_light }}">{{ line.quantity }}&nbsp;x&nbsp;{{ line.unit_price|mailbedrag:"spatie" }}</span>
+            </td>
+            <td align="right"
+                width="64"
+                style="padding: 10px 0;
+                       border-bottom: 1px dashed {{ border_light }};
+                       font-family: {{ font_body }};
+                       font-size: 14px;
+                       color: {{ text }};
+                       font-weight: 700;
+                       white-space: nowrap;
+                       vertical-align: middle;
+                       {% if strikethrough %}text-decoration: line-through;{% endif %}">{{ line.line_total|mailbedrag:"entiteit" }}</td>
+        </tr>
+    {% endfor %}
+</table>

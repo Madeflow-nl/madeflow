@@ -1,0 +1,90 @@
+/* Post zonder klantdag: vak "Versturen" en adres-navraag (docs/features/verzenden-per-post.md). */
+
+.checkout-verzend-info {
+    background: var(--color-success-light-bg, var(--color-background-light));
+    border: 1px solid var(--color-border-light);
+    border-radius: 8px;
+    padding: 13px 15px;
+    font-size: 0.93rem;
+    line-height: 1.55;
+    color: var(--color-text);
+}
+
+.checkout-verzend-info p {
+    margin: 0;
+}
+
+.checkout-verzend-dag {
+    font-weight: 600;
+    margin-bottom: 4px;
+}
+
+.checkout-verzend-fout {
+    background: var(--red-light-bg);
+    border: 1px solid var(--color-error);
+    border-radius: 8px;
+    padding: 13px 15px;
+    color: var(--color-error);
+    margin: 0;
+}
+
+.checkout-adres-navraag-vraag {
+    background: var(--color-accent-light-bg);
+    border: 1px solid var(--color-accent-border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin: 8px 0;
+    color: var(--color-text);
+    font-weight: 600;
+}
+
+.checkout-adres-knoppen {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.checkout-adres-knop {
+    font-family: var(--font-ui);
+    font-size: 14px;
+    font-weight: 600;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 10px 18px;
+    border-radius: 8px;
+    cursor: pointer;
+    background: var(--color-background-light);
+    color: var(--color-text);
+    border: 1px solid var(--color-border-light);
+}
+
+.checkout-adres-knop--ja {
+    background: var(--color-button);
+    color: var(--color-text-button);
+    border-color: var(--color-button);
+}
+
+.checkout-verzend-soort {
+    margin-top: 10px;
+    font-size: 0.93rem;
+    line-height: 1.55;
+    color: var(--color-text);
+}
+
+.checkout-verzend-soort p {
+    margin: 0;
+}
+
+/* Post: postcode, huisnummer en toevoeging naast elkaar, ook op de telefoon
+   (docs/features/checkout-post.md punt 6, mockup variant C). */
+.checkout-adres-pc.field-row {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 0.8fr);
+}
+.checkout-adres-hint {
+    margin: 6px 0 8px;
+    font-size: 13px;
+    color: var(--color-text-light);
+}
+.checkout-adres-hint:empty {
+    display: none;
+}

@@ -1,0 +1,472 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block title %}
+    {% translate "Nieuwe Bestelling" %}
+{% endblock %}
+{% block content %}
+    {% translate "Deze klant bestaat al" as t_bestaat %}
+    {% translate "Meerdere klanten met deze gegevens" as t_meerdere %}
+    {% translate "Bezorgdatum *" as t_bezorgdatum %}
+    {% translate "Datum *" as t_datum %}
+    {% blocktranslate trimmed asvar t_regels with aantal="%(aantal)s" %}
+        {{ aantal }} regel(s)
+    {% endblocktranslate %}
+    {% blocktranslate trimmed asvar t_producten with aantal="%(aantal)s" %}
+        {{ aantal }} product(en)
+    {% endblocktranslate %}
+    {% translate "Bezig..." as t_bezig %}
+    {% translate "Bestelling + verzoek versturen" as t_verzoek %}
+    {% translate "Bestelling Aanmaken" as t_aanmaken %}
+    {% translate "Bestellen" context "balie" as t_bestellen %}
+    {% translate "Interne bestelling aanmaken" as t_intern_aanmaken %}
+    {% blocktranslate trimmed asvar t_minder with product="%(product)s" %}
+        Eén {{ product }} minder
+    {% endblocktranslate %}
+    {% blocktranslate trimmed asvar t_meer with product="%(product)s" %}
+        Eén {{ product }} meer
+    {% endblocktranslate %}
+    {% blocktranslate trimmed asvar t_laadlijst with punt="%(punt)s" %}
+        Gaat mee met de laadlijst voor {{ punt }}.
+    {% endblocktranslate %}
+    {% blocktranslate trimmed asvar t_stuks with aantal="%(aantal)s" %}
+        {{ aantal }} stuks
+    {% endblocktranslate %}
+    {% translate "het e-mailadres van de klant" as t_mail %}
+    {% blocktranslate trimmed asvar t_betaalnu with email="%(email)s" %}
+        De klant krijgt een bestelbevestiging met een <strong>Betaal nu</strong>-knop op {{ email }}.
+    {% endblocktranslate %}
+    <link rel="stylesheet" href="{% static 'css/backoffice/pos.css' %}">
+    <link rel="stylesheet" href="{% static 'css/backoffice/pos-intern.css' %}">
+    {# scroll-chevron = gedeelde K5-component (accent-blok + bounce) voor de picker-tabs. #}
+    <link rel="stylesheet"
+          href="{% static 'webshop/css/components/_scroll-chevron.css' %}">
+    <main x-data="orderCreate">
+        {% if messages %}
+            <div class="messages">
+                {% for message in messages %}<div class="message message-{{ message.tags }}">{{ message }}</div>{% endfor %}
+            </div>
+        {% endif %}
+        {% if capacity_problems %}
+            <div class="limiet-weigeringen">
+                {% for p in capacity_problems %}
+                    <div class="limiet-weigering">
+                        <span>
+                            {% blocktranslate trimmed with melding=p.getoond %}
+                                Bestelling niet mogelijk: {{ melding }}.
+                            {% endblocktranslate %}
+                        </span>
+                        <button type="button"
+                                class="limiet-weigering__knop"
+                                @click="$store.limitsModal.show({{ p.product_id }}, '{{ p.product_name|escapejs }}', '{{ p.fulfilment_date|date:'Y-m-d' }}')">
+                            {% translate "Bekijk limieten" %}
+                        </button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+        <form method="post" class="pos-layout" @submit.prevent="submitOrder()">
+            {% csrf_token %}
+            <!-- Hidden fields (filled by Alpine) -->
+            <input type="hidden" name="customer_type" x-model="customerType">
+            <input type="hidden"
+                   name="existing_customer"
+                   :value="customer ? customer.id : ''">
+            <input type="hidden" name="new_customer_name" :value="newCustomer.name">
+            <input type="hidden" name="new_customer_email" :value="newCustomer.email">
+            <input type="hidden" name="new_customer_phone" :value="newCustomer.phone">
+            <input type="hidden" name="order_lines_json" value="">
+            <input type="hidden"
+                   name="fulfilment_type"
+                   :value="customerType === 'intern' ? 'pickup' : fulfilmentType">
+            <input type="hidden"
+                   name="eigen_verkooppunt"
+                   :value="customerType === 'intern' ? eigenVerkooppunt : ''">
+            <input type="hidden"
+                   name="pickup_date"
+                   :value="(fulfilmentType === 'delivery' &amp;&amp; customerType !== 'intern') ? '' : pickupDate">
+            <input type="hidden"
+                   name="delivery_date"
+                   :value="fulfilmentType === 'delivery' ? pickupDate : ''">
+            <input type="hidden" name="pickup_location" x-model="pickupLocation">
+            <input type="hidden" name="payment_method" x-model="paymentMethod">
+            <input type="hidden"
+                   name="wants_invoice"
+                   :value="(paymentMethod === 'mollie' &amp;&amp; wantsInvoice) ? '1' : ''">
+            <input type="hidden"
+                   name="suppress_confirmation_email"
+                   :value="(paymentMethod !== 'mollie' &amp;&amp; suppressConfirmation) ? '1' : ''">
+            <input type="hidden" name="notes" x-model="notes">
+            <!-- Echo-snapshot voor herstel na een afgewezen POST (door Alpine gevuld bij submit) -->
+            <input type="hidden" name="pos_restore_state" value="">
+            {% comment %} Bewuste cap-override; door confirmCapacityOverride() op '1'
+            gezet vlak voor de tweede POST. Geen x-model/:value: de submit mag niet op
+            een Alpine-render wachten (zelfde patroon als order_lines_json). {% endcomment %}
+            <input type="hidden" name="allow_capacity_override" value="">
+            <!-- Left column: customer + picker -->
+            <div class="pos-main">
+                <!-- Customer section -->
+                <section class="pos-section">
+                    <h2 class="pos-section-title">
+                        {% translate "Klant" %}
+                        <span x-show="fulfilmentType === 'counter' &amp;&amp; customerType !== 'intern'"
+                              class="pos-label-hint"
+                              x-cloak>{% translate "(optioneel - voor vaste klanten)" %}</span>
+                    </h2>
+                    <div class="pos-radio-group pos-klant-keuze">
+                        <button type="button"
+                                class="pos-radio-btn"
+                                :class="{ 'is-active': customerType === 'existing' }"
+                                @click="customerType = 'existing'">{% translate "Bestaande klant" %}</button>
+                        <button type="button"
+                                class="pos-radio-btn"
+                                :class="{ 'is-active': customerType === 'new' }"
+                                @click="customerType = 'new'">{% translate "Nieuwe klant" %}</button>
+                        {% if eigen_verkooppunten_data %}
+                            <button type="button"
+                                    class="pos-radio-btn"
+                                    :class="{ 'is-active': customerType === 'intern' }"
+                                    @click="kiesIntern()">{% translate "Eigen verkooppunt" %}</button>
+                        {% endif %}
+                    </div>
+                    {% if eigen_verkooppunten_data %}
+                        <div x-show="customerType === 'intern'" x-cloak>
+                            <label class="pos-label" for="pos-eigen-verkooppunt">{% translate "Verkooppunt" %}</label>
+                            <select id="pos-eigen-verkooppunt"
+                                    class="pos-input"
+                                    x-model="eigenVerkooppunt">
+                                {% for punt in eigen_verkooppunten_data %}<option value="{{ punt.id }}">{{ punt.name }}</option>{% endfor %}
+                            </select>
+                        </div>
+                    {% endif %}
+                    <!-- Existing customer search -->
+                    <div x-show="customerType === 'existing'" x-cloak>
+                        <div x-show="!customer" class="pos-search-wrapper">
+                            <input type="text"
+                                   class="pos-search-input"
+                                   placeholder="{% translate "Zoek op naam, email of telefoon..." %}"
+                                   autocomplete="off"
+                                   x-model="customerQuery"
+                                   @input.debounce.300ms="searchCustomers()">
+                            <div x-show="customerLoading" class="pos-search-loading">{% translate "Zoeken..." %}</div>
+                            <div x-show="customerResults.length > 0"
+                                 class="pos-search-results"
+                                 x-cloak>
+                                <template x-for="c in customerResults" :key="c.id">
+                                    <button type="button" class="pos-search-result" @click="selectCustomer(c)">
+                                        <strong x-text="c.name"></strong>
+                                        <span x-show="c.company_name"
+                                              class="pos-result-detail"
+                                              x-text="c.company_name"></span>
+                                        <span x-show="c.phone" class="pos-result-detail" x-text="c.phone"></span>
+                                        <span x-show="c.email" class="pos-result-detail" x-text="c.email"></span>
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
+                        <!-- Selected customer card -->
+                        <div x-show="customer" class="pos-customer-card" x-cloak>
+                            <div class="pos-customer-info">
+                                <strong x-text="customer?.name"></strong>
+                                <span class="pos-result-detail" x-text="customer?.email"></span>
+                                <span x-show="customer?.phone"
+                                      class="pos-result-detail"
+                                      x-text="customer?.phone"></span>
+                            </div>
+                            <button type="button"
+                                    class="pos-btn-icon"
+                                    @click="clearCustomer()"
+                                    aria-label="{% translate "Klant wissen" %}">&times;</button>
+                        </div>
+                        <!-- Shipping address (delivery) -->
+                        <div x-show="fulfilmentType === 'delivery' && customer?.shipping_address"
+                             class="pos-shipping-address"
+                             x-cloak>
+                            <p>
+                                <strong>{% translate "Bezorgadres:" %}</strong>
+                            </p>
+                            <p x-show="customer?.shipping_address?.company"
+                               x-text="customer?.shipping_address?.company"></p>
+                            <p x-text="customer?.shipping_address?.address_1"></p>
+                            <p x-show="customer?.shipping_address?.address_2"
+                               x-text="customer?.shipping_address?.address_2"></p>
+                            <p>
+                                <span x-text="customer?.shipping_address?.postcode"></span>
+                                <span x-text="customer?.shipping_address?.city"></span>
+                            </p>
+                        </div>
+                    </div>
+                    <!-- New customer form -->
+                    <div x-show="customerType === 'new'" x-cloak>
+                        <label class="pos-label">{% translate "Naam *" %}</label>
+                        <input type="text"
+                               class="pos-input"
+                               x-model="newCustomer.name"
+                               maxlength="200">
+                        <label class="pos-label">{% translate "E-mail *" %}</label>
+                        <input type="email"
+                               class="pos-input"
+                               x-model="newCustomer.email"
+                               @input.debounce.300ms="checkExisting('email')">
+                        <label class="pos-label">{% translate "Telefoon" %}</label>
+                        <input type="text"
+                               class="pos-input"
+                               x-model="newCustomer.phone"
+                               maxlength="50"
+                               @input.debounce.300ms="checkExisting('phone')">
+                        <!-- Live "bestaat al"-suggestie (prefix op e-mail of telefoon; lijst bij meerdere) -->
+                        <div x-show="existingMatches.length" x-cloak>
+                            <div class="pos-suggestion-head">
+                                <svg width="14"
+                                     height="14"
+                                     viewBox="0 0 24 24"
+                                     fill="none"
+                                     stroke="currentColor"
+                                     stroke-width="2.4"
+                                     stroke-linecap="round"
+                                     stroke-linejoin="round">
+                                    <path d="M20 6 9 17l-5-5"></path>
+                                </svg>
+                                <span x-text="existingMatches.length === 1 ? '{{ t_bestaat|escapejs }}' : '{{ t_meerdere|escapejs }}'"></span>
+                            </div>
+                            <template x-for="m in existingMatches" :key="m.id">
+                                <div class="pos-customer-card is-suggestion">
+                                    <div class="pos-customer-info">
+                                        <strong x-text="m.name"></strong>
+                                        <span x-show="m.email" class="pos-result-detail" x-text="m.email"></span>
+                                        <span x-show="m.phone" class="pos-result-detail" x-text="m.phone"></span>
+                                    </div>
+                                    <button type="button"
+                                            class="pos-btn-use"
+                                            @click="useExistingCustomer(m)"
+                                            aria-label="{% translate "Gebruik deze bestaande klant" %}">
+                                        {% translate "Gebruik deze klant" %}
+                                    </button>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </section>
+                <!-- Order meta section -->
+                <section class="pos-section">
+                    <h2 class="pos-section-title">
+                        <span x-show="customerType !== 'intern'">{% translate "Levering" context "afhalen of bezorgen" %}</span>
+                        <span x-show="customerType === 'intern'" x-cloak>{% translate "Bakdag" %}</span>
+                    </h2>
+                    <div class="pos-radio-group" x-show="customerType !== 'intern'">
+                        <button type="button"
+                                class="pos-radio-btn"
+                                :class="{ 'is-active': fulfilmentType === 'pickup' }"
+                                @click="fulfilmentType = 'pickup'">{% translate "Afhalen" %}</button>
+                        <button type="button"
+                                class="pos-radio-btn"
+                                :class="{ 'is-active': fulfilmentType === 'delivery' }"
+                                @click="fulfilmentType = 'delivery'">{% translate "Bezorgen" %}</button>
+                        <button type="button"
+                                class="pos-radio-btn"
+                                :class="{ 'is-active': fulfilmentType === 'counter' }"
+                                @click="fulfilmentType = 'counter'">{% translate "Toonbank" %}</button>
+                    </div>
+                    <div x-show="fulfilmentType !== 'counter'">
+                        <label class="pos-label"
+                               x-text="fulfilmentType === 'delivery' ? '{{ t_bezorgdatum|escapejs }}' : '{{ t_datum|escapejs }}'">
+                        </label>
+                        {% comment %} Geen ondergrens: de balie moet een levering kunnen
+                        boeken die al geweest is (administratieve invoer). De cap- en
+                        beschikbaarheidschecks in create_order blijven wel gelden.
+                        {% endcomment %}
+                        <input type="date"
+                               class="pos-input"
+                               x-model="pickupDate"
+                               value="{{ today }}">
+                    </div>
+                    <div class="pos-payreq-box"
+                         x-show="customerType === 'intern' &amp;&amp; puntNaam"
+                         x-text="zin('{{ t_laadlijst|escapejs }}', { punt: puntNaam })"
+                         x-cloak></div>
+                    <div x-show="fulfilmentType === 'pickup' &amp;&amp; customerType !== 'intern'">
+                        <label class="pos-label">{% translate "Afhaallocatie *" %}</label>
+                        <select class="pos-input" x-model="pickupLocation">
+                            <option value="">{% translate "-- Selecteer --" %}</option>
+                            <template x-for="loc in _pickupLocations" :key="loc.id">
+                                <option :value="loc.id" x-text="loc.name"></option>
+                            </template>
+                        </select>
+                    </div>
+                    <div x-show="customerType !== 'intern' && fulfilmentType === 'delivery' && (!customer || !customer.shipping_address)"
+                         class="pos-warning"
+                         x-cloak>{% translate "Selecteer eerst een klant met bezorgadres." %}</div>
+                    <div class="pos-notes-row">
+                        <label class="pos-label">{% translate "Opmerkingen" %}</label>
+                        <textarea class="pos-input pos-textarea" x-model="notes" rows="2"></textarea>
+                    </div>
+                </section>
+                <!-- Product picker (R5c: gedeelde include) -->
+                <section class="pos-picker"
+                         x-data="productPicker({ priceCategoryFn: () => activePriceCategory, inclVatFn: () => activeInclVat, lineQuantityFn: (pid) => qtyInCart(pid), pageSize: 500 })"
+                         @product-picker:add="addToCart($event.detail)">
+                    {% include "orders/_product_picker.html" %}
+                </section>
+            </div>
+            <!-- Right column: order summary -->
+            <aside class="pos-summary"
+                   :class="{ 'pos-summary--intern': customerType === 'intern' }">
+                <div class="pos-summary-inner">
+                    <div class="pos-summary-header">
+                        <h2 class="pos-section-title">{% translate "Bestelling" %}</h2>
+                        <span class="pos-line-count"
+                              x-text="'{{ t_regels|escapejs }}'.split('%(aantal)s').join(orderLineCount)"
+                              x-show="orderLineCount > 0"></span>
+                    </div>
+                    <!-- Eigen verkooppunt: ingevuld met het voorstel van vorige week -->
+                    <div class="pos-payreq-box"
+                         x-show="customerType === 'intern' &amp;&amp; voorstelGevuld"
+                         x-cloak>
+                        {% translate "Ingevuld zoals vorige week, min wat over was." %}
+                        <a href="#" @click.prevent="leegmaken()">{% translate "Leegmaken" %}</a>
+                    </div>
+                    <!-- Order lines -->
+                    <div class="pos-order-lines">
+                        <template x-for="(line, i) in orderLines" :key="i">
+                            <div class="pos-order-line"
+                                 :class="{ 'pos-order-line--free': line.isFree }">
+                                <div class="pos-order-line-main">
+                                    <span class="pos-order-line-qty"
+                                          x-show="customerType !== 'intern'"
+                                          x-text="line.qty + 'x'"></span>
+                                    <img x-show="line.imageUrl"
+                                         :src="line.imageUrl"
+                                         :alt="line.productName"
+                                         class="pos-product-thumb"
+                                         loading="lazy">
+                                    <div class="pos-order-line-info">
+                                        <span class="pos-order-line-name" x-text="line.productName"></span>
+                                        <span x-show="line.variantName"
+                                              class="pos-order-line-sub"
+                                              x-text="line.variantName"></span>
+                                        <span x-show="line.optionNames && line.optionNames.length > 0"
+                                              class="pos-order-line-sub"
+                                              x-text="line.optionNames.join(', ')"></span>
+                                        <span x-show="line.customText"
+                                              class="pos-order-line-sub"
+                                              x-text="'« ' + line.customText + ' »'"></span>
+                                        <span x-show="customerType === 'intern' &amp;&amp; teVeelTekst(line)"
+                                              class="pos-order-line-sub pos-intern-teveel"
+                                              x-text="teVeelTekst(line)"></span>
+                                    </div>
+                                    <span class="pos-order-line-price"
+                                          x-show="customerType !== 'intern'"
+                                          x-text="formatPrice(line.lineTotal)"></span>
+                                    <div class="pos-qty-control" x-show="customerType === 'intern'" x-cloak>
+                                        <button type="button"
+                                                class="pos-qty-btn"
+                                                @click="wijzigAantal(i, -1)"
+                                                :aria-label="zin('{{ t_minder|escapejs }}', { product: line.productName })">
+                                            &minus;
+                                        </button>
+                                        <output class="pos-qty-value" x-text="line.qty"></output>
+                                        <button type="button"
+                                                class="pos-qty-btn"
+                                                @click="wijzigAantal(i, 1)"
+                                                :aria-label="zin('{{ t_meer|escapejs }}', { product: line.productName })">
+                                            +
+                                        </button>
+                                    </div>
+                                </div>
+                                <button type="button"
+                                        class="pos-btn-icon pos-remove-btn"
+                                        @click="removeOrderLine(i)"
+                                        aria-label="{% translate "Verwijderen" %}">&times;</button>
+                            </div>
+                        </template>
+                        <!-- Empty state -->
+                        <div x-show="orderLines.length === 0" class="pos-empty">{% translate "Nog geen producten toegevoegd." %}</div>
+                    </div>
+                    <!-- Totals -->
+                    <div class="pos-summary-footer">
+                        <div class="pos-total-row" x-show="customerType === 'intern'" x-cloak>
+                            <span x-text="zin('{{ t_stuks|escapejs }}', { aantal: aantalStuks })"></span>
+                            <span class="pos-label-hint">{% translate "geen omzet" %}</span>
+                        </div>
+                        <div class="pos-total-row" x-show="customerType !== 'intern'">
+                            <span>{% translate "Totaal" %}</span>
+                            <span class="pos-total-amount" x-text="formatPrice(orderTotal)"></span>
+                        </div>
+                        <!-- Payment method -->
+                        <label class="pos-label" x-show="customerType !== 'intern'">{% translate "Betaalwijze" %}</label>
+                        <select class="pos-input"
+                                x-model="paymentMethod"
+                                x-show="customerType !== 'intern'">
+                            {% comment %} :selected is nodig: de opties komen pas na x-model via x-for,
+                            anders toont het menu de bovenste optie terwijl paymentMethod iets anders verstuurt. {% endcomment %}
+                            <template x-for="pm in _paymentMethods" :key="pm.value">
+                                <option :value="pm.value"
+                                        x-text="pm.label"
+                                        :selected="pm.value === paymentMethod"></option>
+                            </template>
+                        </select>
+                        <!-- Betaalverzoek-contextblok (mockup paneel 1) -->
+                        <div class="pos-payreq-box"
+                             x-show="paymentMethod === 'mollie' &amp;&amp; customerType !== 'intern'">
+                            <span x-html="betaalverzoekHtml('{{ t_betaalnu|escapejs }}', '{{ t_mail|escapejs }}')"></span>
+                            <label class="pos-check-row">
+                                <input type="checkbox" x-model="wantsInvoice">
+                                <span>{% translate "Klant wil een factuur ontvangen (na betaling)" %}</span>
+                            </label>
+                        </div>
+                        <!-- Stil invoeren: een bestelling die al geleverd is en alleen
+                             nog geboekt hoeft te worden. Niet bij een betaalverzoek:
+                             daar is de mail juist het doel. -->
+                        <label class="pos-check-row"
+                               x-show="paymentMethod !== 'mollie' &amp;&amp; customerType !== 'intern'">
+                            <input type="checkbox" x-model="suppressConfirmation">
+                            <span>{% translate "Klant geen bevestiging sturen" %}</span>
+                        </label>
+                        <!-- Actions -->
+                        <div class="pos-actions">
+                            <a href="{% url 'orders:list' %}" class="pos-btn pos-btn-secondary">{% translate "Annuleren" %}</a>
+                            <button type="submit"
+                                    class="pos-btn pos-btn-primary"
+                                    :disabled="!canSubmit"
+                                    x-text="submitting ? '{{ t_bezig|escapejs }}' : (customerType === 'intern' ? '{{ t_intern_aanmaken|escapejs }}' : (paymentMethod === 'mollie' ? '{{ t_verzoek|escapejs }}' : '{{ t_aanmaken|escapejs }}'))">
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+            <!-- Mobile sticky footer -->
+            <div class="pos-mobile-footer">
+                <div class="pos-mobile-footer-info">
+                    <span x-text="'{{ t_producten|escapejs }}'.split('%(aantal)s').join(orderLineCount)"></span>
+                    <span class="pos-total-amount"
+                          x-text="customerType === 'intern' ? zin('{{ t_stuks|escapejs }}', { aantal: aantalStuks }) : formatPrice(orderTotal)"></span>
+                </div>
+                <button type="submit"
+                        class="pos-btn pos-btn-primary pos-mobile-submit"
+                        :disabled="!canSubmit"
+                        x-text="submitting ? '{{ t_bezig|escapejs }}' : '{{ t_bestellen|escapejs }}'"></button>
+            </div>
+        </form>
+        {% include "orders/partials/_modal_capacity_override_create.html" %}
+    </main>
+    {% include "backoffice/includes/_limits_modal.html" %}
+{% endblock %}
+{% block extra_js %}
+    <script src="{% static 'js/backoffice/limits-modal.js' %}"></script>
+    {{ pickup_locations_data|json_script:"pos-pickup-locations" }}
+    {{ eigen_verkooppunten_data|json_script:"pos-eigen-verkooppunten" }}
+    {{ payment_methods_data|json_script:"pos-payment-methods" }}
+    {{ free_line_presets_data|json_script:"pos-free-presets" }}
+    {{ vat_categories_data|json_script:"pos-vat-categories" }}
+    {{ price_category_incl_data|json_script:"pos-price-category-incl" }}
+    {% if restore_state %}{{ restore_state|json_script:"pos-restore-state" }}{% endif %}
+    <script>
+        window.POS_PICKUP_LOCATIONS = JSON.parse(document.getElementById('pos-pickup-locations').textContent);
+        window.POS_EIGEN_VERKOOPPUNTEN = JSON.parse(document.getElementById('pos-eigen-verkooppunten').textContent);
+        window.POS_PAYMENT_METHODS = JSON.parse(document.getElementById('pos-payment-methods').textContent);
+        window.POS_FREE_PRESETS = JSON.parse(document.getElementById('pos-free-presets').textContent);
+        window.POS_VAT_CATEGORIES = JSON.parse(document.getElementById('pos-vat-categories').textContent);
+        window.POS_PRICE_CATEGORY_INCL = JSON.parse(document.getElementById('pos-price-category-incl').textContent);
+    </script>
+    <script src="{% static 'js/product-picker.js' %}"></script>
+    <script src="{% static 'js/order-create.js' %}"></script>
+{% endblock %}

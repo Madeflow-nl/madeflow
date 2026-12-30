@@ -1,0 +1,46 @@
+{
+  "recipes": [
+    {
+      "name": "Wit brood",
+      "total_pct": null,
+      "confidence": "hoog",
+      "source_cells": null,
+      "ingredients": [
+        {"ingredient_name": "Tarwebloem", "percentage": 100, "amount_grams": null, "unit": null, "is_flour": true, "role": "flour", "source_text": "Tarwebloem 100", "confidence": "hoog"},
+        {"ingredient_name": "Water", "percentage": 62, "amount_grams": null, "unit": null, "is_flour": false, "role": "liquid", "source_text": "Water 62", "confidence": "hoog"}
+      ],
+      "components": [{"child_name": "Desem moeder", "role": "voorbereiding"}],
+      "preparation_steps": [],
+      "sanity": null
+    },
+    {
+      "name": "Volkoren brood",
+      "total_pct": null,
+      "confidence": "hoog",
+      "source_cells": null,
+      "ingredients": [
+        {"ingredient_name": "Volkorenmeel", "percentage": 100, "amount_grams": null, "unit": null, "is_flour": true, "role": "flour", "source_text": "Volkorenmeel 100", "confidence": "hoog"},
+        {"ingredient_name": "Water", "percentage": 70, "amount_grams": null, "unit": null, "is_flour": false, "role": "liquid", "source_text": "Water 70", "confidence": "hoog"}
+      ],
+      "components": [{"child_name": "Desem moeder", "role": "voorbereiding"}],
+      "preparation_steps": [],
+      "sanity": null
+    }
+  ],
+  "components": [
+    {
+      "name": "Desem moeder",
+      "total_pct": null,
+      "confidence": "hoog",
+      "source_cells": null,
+      "role": "voorbereiding",
+      "ingredients": [
+        {"ingredient_name": "Roggemeel", "percentage": 100, "amount_grams": null, "unit": null, "is_flour": true, "role": "flour", "source_text": "Roggemeel 100", "confidence": "hoog"},
+        {"ingredient_name": "Water", "percentage": 100, "amount_grams": null, "unit": null, "is_flour": false, "role": "liquid", "source_text": "Water 100", "confidence": "hoog"}
+      ],
+      "components": [],
+      "preparation_steps": [],
+      "sanity": null
+    }
+  ]
+}

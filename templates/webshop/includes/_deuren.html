@@ -1,0 +1,18 @@
+{% load i18n %}
+{# Twee deuren (shop/services/deur.py). Benoemd naar WAT je krijgt, met een foto: mensen lezen niet. #}
+<div class="deuren">
+    <a class="deur" href="{% url 'shop-kies-deur' 'ophalen' %}">
+        {% if deur_fotos.brood %}<img class="deur-foto" src="{{ deur_fotos.brood }}" alt="">{% endif %}
+        <h2 class="deur-titel">{% translate "Brood" %}</h2>
+        <p class="deur-sub">{% translate "Ophalen in de bakkerij of bij een van onze afhaalpunten" %}</p>
+        <span class="deur-knop">{% translate "Brood bestellen" %}</span>
+    </a>
+    <a class="deur" href="{% url 'shop-kies-deur' 'post' %}">
+        {% if deur_fotos.winkel %}<img class="deur-foto" src="{{ deur_fotos.winkel }}" alt="">{% endif %}
+        {# translate markeert de tekst als veilig; force_escape houdt & als &amp; zoals voorheen. #}
+        {% translate "Meel & bakspullen" as meel_titel %}
+        <h2 class="deur-titel">{{ meel_titel|force_escape }}</h2>
+        <p class="deur-sub">{% translate "Afhalen of thuisbezorgd per post" %}</p>
+        <span class="deur-knop">{% translate "Naar de winkel" %}</span>
+    </a>
+</div>

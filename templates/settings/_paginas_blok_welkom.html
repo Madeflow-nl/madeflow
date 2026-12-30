@@ -1,0 +1,32 @@
+{% comment %}
+Extra velden van het welkomblok: het filmpje in het bolletje en de naam van wie je welkom heet.
+Staat binnen het formulier van _paginas_blokken.html (zelfde POST, action sectie_update).
+{% endcomment %}
+{% load i18n %}
+{% with foto_id=sectie.pk|stringformat:"s" %}
+    <div class="form-group">
+        <label class="form-label" for="video-{{ foto_id }}">{% translate "Welkomstfilmpje" %}</label>
+        <input type="file"
+               name="video"
+               id="video-{{ foto_id }}"
+               class="form-input"
+               accept="video/mp4,video/webm">
+        {% if sectie.video %}
+            <label class="form-hint">
+                <input type="checkbox" name="clear_video" value="1">
+                {% translate "Filmpje weghalen" %}
+            </label>
+        {% endif %}
+        <span class="form-hint">{% translate "Mp4 of webm, hooguit 25 MB. Het speelt zonder geluid in het bolletje; wie erop klikt, hoort het met geluid." %}</span>
+    </div>
+{% endwith %}
+<div class="form-group">
+    <label class="form-label" for="ondertekening-{{ sectie.pk }}">{% translate "Ondertekening" %}</label>
+    <input type="text"
+           name="ondertekening"
+           id="ondertekening-{{ sectie.pk }}"
+           value="{{ sectie.ondertekening }}"
+           class="form-input"
+           maxlength="80"
+           placeholder="Sanne de Vries">
+</div>

@@ -1,0 +1,27 @@
+/* Kaart "Mails bij verzenden" in de bestelproces-tab (docs/features/verzendkoppeling.md).
+   Eigen bestand: settings.css zit op de backstop. Anker:
+   docs/mockups/verzendflow_een_scherm/instellingen.html. Alleen tokens. */
+.vm-mail { padding: var(--space-md) 0; border-top: 1px solid var(--color-border-light); }
+.vm-mail-kop { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-md); margin-bottom: var(--space-sm); }
+.vm-mail-titel { margin: 0; font: 700 16px var(--font-heading); color: var(--color-text); }
+.vm-mail-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-lg); align-items: start; }
+.vm-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; }
+.vm-chip {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px dashed var(--color-accent);
+  border-radius: var(--radius-sm);
+  background: var(--color-accent-light-bg);
+  font: 600 12px ui-monospace, Menlo, monospace;
+  color: var(--color-text-accent);
+  cursor: pointer;
+}
+.vm-voorbeeld { border: 1px solid var(--color-border-light); border-radius: var(--radius-lg); background: var(--color-background); padding: 12px; font-size: 13px; }
+.vm-voorbeeld-label { font: 700 11px var(--font-ui); text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-light); margin-bottom: 6px; }
+.vm-voorbeeld-mail { background: var(--color-surface); border-radius: var(--radius-md); padding: 12px 14px; line-height: 1.5; margin-bottom: 6px; }
+.vm-voorbeeld-mail p { margin: 0 0 8px; }
+.vm-voorbeeld-onderwerp { font-weight: 700; margin-bottom: 8px; }
+
+@media (max-width: 767px) {
+  .vm-mail-grid { grid-template-columns: 1fr; }
+}

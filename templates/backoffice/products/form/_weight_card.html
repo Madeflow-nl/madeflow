@@ -1,0 +1,70 @@
+{% load i18n %}
+<!-- Card 5: Gewicht & Tags -->
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">{% translate "Gewicht & Tags" %}</h2>
+    </div>
+    <div class="card-body">
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label" for="pf-weight">{% translate "Gewicht (gram)" %}</label>
+                <input type="number"
+                       id="pf-weight"
+                       class="form-input"
+                       x-model.number="product.weight_grams"
+                       :readonly="product.volgt_recept"
+                       placeholder="{% translate "Bijv. 780" %}"
+                       min="0">
+                {# Receptversies: het gewicht gaat mee met de versie van het recept (6 dec 2026). #}
+                <span class="form-hint" x-show="product.volgt_recept" x-cloak>{% translate "Volgt het recept: wijzig dit in een proef van het recept." %}
+                    <a class="pf-recept-link"
+                       x-show="product.recipe"
+                       :href="'{% url "recipes:recipe_detail" 999999 %}'.replace('999999', product.recipe)">{% translate "Open recept" %}</a>
+                </span>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="pf-weight-display">{% translate "Weergave" %}</label>
+                <input type="text"
+                       id="pf-weight-display"
+                       class="form-input"
+                       x-model="product.weight_display"
+                       placeholder="{% translate "Bijv. ± 780 g" %}">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label" for="pf-brievenbus">{% translate "Past in brievenbuspakje" %}</label>
+                <div class="input-with-suffix">
+                    <input type="number"
+                           id="pf-brievenbus"
+                           class="form-input"
+                           x-model.number="product.brievenbus_per_pakje"
+                           placeholder="{% translate "past niet" %}"
+                           min="1"
+                           max="99">
+                    <span class="input-suffix">{% translate "per pakje" %}</span>
+                </div>
+                <span class="form-hint">{% translate "Hoeveel passen er in één brievenbuspakje? Leeg = past niet." %}</span>
+            </div>
+            <div class="form-group"></div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">{% translate "Tags" %}</label>
+            <div class="pf-tag-input-wrap">
+                <div class="pf-tags">
+                    <template x-for="(tag, idx) in product.tags" :key="idx">
+                        <span class="pf-tag">
+                            <span x-text="tag"></span>
+                            <button type="button" class="pf-tag-remove" @click="removeTag(idx)">&times;</button>
+                        </span>
+                    </template>
+                </div>
+                <input type="text"
+                       class="form-input pf-tag-input"
+                       x-model="tagInput"
+                       @keydown.enter.prevent="addTag()"
+                       placeholder="{% translate "Tag + Enter" %}">
+            </div>
+        </div>
+    </div>
+</div>

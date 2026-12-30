@@ -1,0 +1,5 @@
+{% load static core_tags %}
+{# Taalcatalogus als eerste script (latere scripts mogen django.gettext gebruiken) plus de opmaak van het taalvlaggetje. #}
+<script src="{% language_catalog_url %}"></script>
+<link rel="stylesheet"
+      href="{% static 'webshop/css/components/_language-selector.css' %}">

@@ -1,0 +1,336 @@
+{% extends "base.html" %}
+{% load static i18n navigatie_tags %}
+{% block title_prefix %}
+    {% translate "Herhaal-bestellingen -" %}
+{% endblock %}
+{% block content %}
+    {% translate "Vaste afspraak" as t_vaste_afspraak %}
+    <link rel="stylesheet"
+          href="{% static 'css/backoffice/orders-cards.css' %}">
+    {# order-detail.css: de modal-schil van Bestelling wijzigen (ook bottom-sheet op telefoon). #}
+    <link rel="stylesheet"
+          href="{% static 'css/backoffice/order-detail.css' %}">
+    <link rel="stylesheet"
+          href="{% static 'css/backoffice/_recurring-wijzig.css' %}">
+    {# pos.css: de tegels van de gedeelde productkiezer (orders/_product_picker.html). #}
+    <link rel="stylesheet" href="{% static 'css/backoffice/pos.css' %}">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">{% translate "Herhaal-bestellingen" %}</h1>
+            <p class="page-subtitle">
+                {% translate "Alle vaste afspraken in deze bakkerij." %} {{ telling }}.
+                {% blocktranslate trimmed count dagen=advance_days %}
+                    Orders verschijnen {{ dagen }} dag voor de pickup-datum in de orderlijst (instelbaar via Instellingen &rarr; Bestelproces).
+                {% plural %}
+                    Orders verschijnen {{ dagen }} dagen voor de pickup-datum in de orderlijst (instelbaar via Instellingen &rarr; Bestelproces).
+                {% endblocktranslate %}
+            </p>
+        </div>
+    </div>
+    {% subnav "bestellingen" %}
+    {# recurringOverview() = recurringList() (acties, modals; gedeeld met de klantkaart) plus het zijpaneel. #}
+    <div class="table-card" x-data="recurringOverview()">
+        <div class="tab-bar">
+            <div class="tab-bar-tabs">
+                <a href="?status=active"
+                   class="tab {% if not show_inactive %}is-active{% endif %}">{% translate "Alleen actief" %}</a>
+                <a href="?status=all"
+                   class="tab {% if show_inactive %}is-active{% endif %}">{% translate "Inclusief gestopt" %}</a>
+            </div>
+        </div>
+        {% if rows %}
+            {# openMenuId leeft naast recurringList(): één open kebab-menu tegelijk. #}
+            <div class="orders-cards rec-lijst" x-data="{ openMenuId: null }">
+                {% for row in rows %}
+                    {% with schedule=row.schedule %}
+                        {# De hele rij is één klikvlak naar het paneel; alleen vinkje en kebab vangen hun eigen klik af. #}
+                        <div>
+                            <div class="orders-row{% if row.state.gestopt %} order-row-done{% endif %}"
+                                :class="{ 'order-row-selected': qvId === {{ schedule.id }} }"
+                                tabindex="0"
+                                @click="if (!$event.target.closest('[data-no-navigate], button, input')) openQuickView({{ schedule.id }}, $el)"
+                                {# .self: alleen als de rij zelf de focus heeft; Enter op de kebab of een menuknop blijft van die knop. #}
+                                @keydown.enter.self.prevent="openQuickView({{ schedule.id }}, $el)"
+                                @keydown.space.self.prevent="openQuickView({{ schedule.id }}, $el)">
+                                <div class="orders-row-check" data-no-navigate @click.stop>
+                                    <input type="checkbox"
+                                           class="chk"
+                                           aria-label="{% blocktranslate with naam=schedule.customer.name %}Selecteer {{ naam }}{% endblocktranslate %}">
+                                </div>
+                                {# Datumblok: alleen op een muis-desktop zichtbaar (orders-cards.css); daaronder staat de datum in de regel eronder. #}
+                                <div class="orders-row-date{% if schedule.volgende_levering == today %} is-today{% endif %}">
+                                    {{ schedule.volgende_levering|date:"D j M"|lower }}
+                                </div>
+                                <div class="orders-row-main">
+                                    <div class="orders-row-nameline">
+                                        {# Gewone tekst voor het oog; als link blijft de klantkaart zonder JavaScript bereikbaar. #}
+                                        <a href="{% url 'customers:detail' schedule.customer_id %}"
+                                           class="orders-row-name rec-row-link"
+                                           @click.prevent>{{ schedule.customer.name }}</a>
+                                    </div>
+                                    <div class="orders-row-loc">
+                                        {{ row.frequency_label }}<span class="rec-row-date-inline">, {{ schedule.volgende_levering|date:"d-m-Y" }}</span>
+                                    </div>
+                                </div>
+                                <div class="orders-row-signals">
+                                    <div class="orders-opmslot">
+                                        {% if row.state.wacht %}
+                                            <span class="orders-chip is-remark"
+                                                  tabindex="0"
+                                                  @click.stop
+                                                  data-tooltip="{% translate "De klant moet de machtiging nog bevestigen" %}"
+                                                  aria-label="{% translate "Wacht op bevestiging" %}">!</span>
+                                        {% endif %}
+                                    </div>
+                                    <div class="orders-row-badge">
+                                        {% if row.state.wacht %}
+                                            {# Betaling draagt al de oranje badge; hier de vervaldatum, nooit een lege cel. #}
+                                            <span class="text-muted rec-row-vervalt">
+                                                {% if row.vervalt_op %}
+                                                    {# Op de telefoon vallen de betaal-badges weg; dan draagt de kopbalk het woord zelf. #}
+                                                    <span class="rec-row-vervalt-prefix">{% translate "Wacht op bevestiging," %}</span>
+                                                    {% blocktranslate with datum=row.vervalt_op|date:"j M"|lower %}vervalt {{ datum }}{% endblocktranslate %}
+                                                {% else %}
+                                                    {% translate "Wacht op bevestiging" %}
+                                                {% endif %}
+                                            </span>
+                                        {% elif row.state.gestopt %}
+                                            <span class="badge--neutral">{% translate "Gestopt" %}</span>
+                                        {% else %}
+                                            <span class="badge--success">{{ row.status_label }}</span>
+                                        {% endif %}
+                                    </div>
+                                    <div class="orders-postchips">
+                                        {% if row.mandate %}
+                                            <span class="badge {{ row.mandate.badge_class }}"
+                                                  title="{{ row.mandate.tooltip }}">{{ row.mandate.label }}</span>
+                                        {% elif row.payment_label %}
+                                            <span class="badge badge--neutral">{{ row.payment_label }}</span>
+                                        {% endif %}
+                                        {% if row.open_extras %}
+                                            {# Eenmalig erbij bij de volgende afhaal; de tooltip noemt wat. #}
+                                            <span class="orders-chip is-remark"
+                                                  tabindex="0"
+                                                  @click.stop
+                                                  data-tooltip="{% translate "+ eenmalig:" %} {% for extra in row.open_extras %}{{ extra.quantity }}x {{ extra.product.name }}{% if not forloop.last %}, {% endif %}{% endfor %}"
+                                                  aria-label="{% translate "Eenmalig erbij bij de volgende afhaal" %}">+</span>
+                                        {% endif %}
+                                        {% if schedule.created_by_tenant %}
+                                            <span class="orders-chip is-herhaal"
+                                                  tabindex="0"
+                                                  @click.stop
+                                                  data-tooltip="{% translate "Aangemaakt door de bakkerij" %}"
+                                                  aria-label="{% translate "Aangemaakt door de bakkerij" %}">B</span>
+                                        {% else %}
+                                            <span class="orders-chip is-tekst"
+                                                  tabindex="0"
+                                                  @click.stop
+                                                  data-tooltip="{% translate "Aangemaakt door de klant zelf" %}"
+                                                  aria-label="{% translate "Aangemaakt door de klant zelf" %}">K</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="orders-row-actions"
+                                     data-no-navigate
+                                     @click.stop
+                                     @click.away="if (openMenuId === {{ schedule.id }}) openMenuId = null">
+                                    {% if row.actions %}
+                                        <button type="button"
+                                                class="orders-kebab"
+                                                aria-label="{% translate "Acties" %}"
+                                                title="{% translate "Acties" %}"
+                                                @click.stop="openMenuId = openMenuId === {{ schedule.id }} ? null : {{ schedule.id }}">
+                                            <span class="orders-kebab-dot"></span>
+                                            <span class="orders-kebab-dot"></span>
+                                            <span class="orders-kebab-dot"></span>
+                                        </button>
+                                        <div class="orders-row-menu"
+                                             :class="{ 'is-open': openMenuId === {{ schedule.id }} }"
+                                             x-cloak>
+                                            {% include "recurring_orders/partials/_schedule_actions.html" with actions=row.actions variant="menu" payment_code=row.payment_code %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    {% endwith %}
+                {% endfor %}
+            </div>
+            <div class="table-footer">
+                <span>
+                    {% blocktranslate trimmed count aantal=total_count %}
+                        {{ aantal }} herhaal-afspraak
+                    {% plural %}
+                        {{ aantal }} herhaal-afspraken
+                    {% endblocktranslate %}
+                </span>
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <div class="empty-state-emoji">&#x21BB;</div>
+                <div class="empty-state-title">{% translate "Nog geen vaste afspraken" %}</div>
+                <div class="empty-state-desc">
+                    {% translate "Zodra een klant een herhaling start of je er zelf een aanmaakt vanuit een bestelling, verschijnt hij hier." %}
+                </div>
+            </div>
+        {% endif %}
+        <!-- Paneel Betaalwijze wijzigen -->
+        <div x-show="paymentPanel.open"
+             x-cloak
+             class="rec-modal-overlay"
+             @click.self="closePaymentPanel()"
+             @keydown.escape.window="closePaymentPanel()">
+            <div class="rec-modal-card" @click.stop>
+                <h2 class="rec-modal-title">{% translate "Betaalwijze wijzigen" %}</h2>
+                <p class="rec-modal-hint">
+                    {% translate "Bij automatische incasso krijgt de klant een mail om te bevestigen. Hij betaalt de eerste keer via iDEAL; daarna wordt het maandbedrag afgeschreven." %}
+                </p>
+                {% for code, label in payment_method_choices %}
+                    <label class="rec-payment-option">
+                        <input type="radio"
+                               name="payment_method"
+                               value="{{ code }}"
+                               x-model="paymentPanel.method">
+                        <span>{{ label }}</span>
+                    </label>
+                {% endfor %}
+                <p x-show="paymentPanel.error"
+                   x-text="paymentPanel.error"
+                   class="rec-modal-error"></p>
+                <div class="rec-modal-actions">
+                    <button type="button"
+                            class="bo-btn bo-btn-secondary"
+                            @click="closePaymentPanel()">{% translate "Annuleren" %}</button>
+                    <button type="button"
+                            class="bo-btn bo-btn-primary"
+                            @click="submitPaymentMethod()">{% translate "Opslaan" %}</button>
+                </div>
+            </div>
+        </div>
+        <p x-show="paymentPanel.message"
+           x-text="paymentPanel.message"
+           x-cloak
+           class="rec-invite-message"></p>
+        <!-- Zijpaneel met de details van één afspraak (fragment via fetch) -->
+        <div class="qv-overlay"
+             :class="{ 'is-open': qvOpen }"
+             @click="closeQuickView()"></div>
+        <div class="qv-panel"
+             :class="{ 'is-open': qvOpen }"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="rec-qv-title"
+             @keydown.escape.window="closeQuickView()">
+            <div class="qv-handle"></div>
+            <div class="qv-head">
+                <div class="qv-head-left">
+                    <h3 id="rec-qv-title"
+                        x-text="qvTitle || '{{ t_vaste_afspraak|escapejs }}'"></h3>
+                </div>
+                <div class="qv-head-right">
+                    <button type="button"
+                            class="qv-close"
+                            x-ref="qvClose"
+                            aria-label="{% translate "Sluiten" %}"
+                            @click="closeQuickView()">
+                        <svg width="20"
+                             height="20"
+                             viewBox="0 0 16 16"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="2"
+                             stroke-linecap="round">
+                            <line x1="4" y1="4" x2="12" y2="12" />
+                            <line x1="12" y1="4" x2="4" y2="12" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <div class="qv-body" x-show="qvLoading" x-cloak>
+                <p class="text-muted">{% translate "Laden..." %}</p>
+            </div>
+            <div class="qv-body" x-show="qvError" x-cloak>
+                <p class="rec-modal-error" x-text="qvError"></p>
+            </div>
+            {# display:contents: qv-body en qv-actions uit het fragment worden directe flex-kinderen van het paneel. #}
+            <div class="rec-qv-frame" x-html="qvHtml"></div>
+        </div>
+        {# Wijzig-modal en productkiezer: gedeeld met de klantkaart. #}
+        {% include "recurring_orders/partials/_wijzig_schil.html" %}
+        <!-- Pause modal -->
+        <div x-show="pauseModal.open"
+             x-cloak
+             class="rec-modal-overlay"
+             @click.self="closePause()"
+             @keydown.escape.window="closePause()">
+            <div class="rec-modal-card" @click.stop>
+                <h2 class="rec-modal-title">{% translate "Pauzeer tot en met een datum" %}</h2>
+                <p class="rec-modal-hint">
+                    {% translate "De gekozen dag valt zelf nog in de pauze. De eerste afhaal daarna schuift automatisch door." %}
+                </p>
+                <input type="date"
+                       x-model="pauseModal.until"
+                       @change="previewPause()"
+                       class="rec-modal-input">
+                <p x-show="pauseModal.preview" x-cloak class="rec-modal-preview">
+                    {% blocktranslate trimmed %}
+                        Eerste afhaal weer op <span x-text="pauseModal.preview"></span>.
+                    {% endblocktranslate %}
+                </p>
+                <p x-show="pauseModal.error"
+                   x-text="pauseModal.error"
+                   class="rec-modal-error"></p>
+                <div class="rec-modal-actions">
+                    <button type="button" class="bo-btn bo-btn-secondary" @click="closePause()">{% translate "Annuleren" %}</button>
+                    <button type="button" class="bo-btn bo-btn-primary" @click="submitPause()">{% translate "Pauzeer" %}</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="{% static 'js/webshop/recurring.js' %}"></script>
+    <script src="{% static 'js/recurring-list.js' %}"></script>
+    <script src="{% static 'js/recurring-wijzig.js' %}"></script>
+    <script src="{% static 'js/product-picker.js' %}"></script>
+    <style>
+        /* Eigen aan deze pagina: de modals (betaalwijze, pauze) en wat de rij-opbouw van de bestellingenlijst niet kent. */
+        .rec-modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 1000; }
+        .rec-modal-card { background: var(--color-background-light); border-radius: var(--radius-lg); padding: 24px; max-width: 420px; width: 100%; box-shadow: 0 10px 40px rgba(0,0,0,.2); }
+        .rec-modal-title { font-size: 18px; font-weight: 700; margin: 0 0 16px; }
+        .rec-modal-input { width: 100%; padding: 8px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-md); font-size: 14px; box-sizing: border-box; }
+        .rec-modal-hint { color: var(--color-text-light); font-size: 13px; margin: 0 0 12px; line-height: 1.5; }
+        .rec-modal-preview { color: var(--color-text); font-size: 13px; margin: 10px 0 0; }
+        .rec-modal-error { color: var(--color-error); font-size: 13px; margin: 8px 0 0; }
+        .rec-modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+        .rec-payment-option { display: flex; align-items: center; gap: 8px; padding: 8px 0; font-size: 14px; cursor: pointer; }
+        .rec-invite-message { margin: 12px 16px 0; padding: 8px 12px; font-size: 14px; color: var(--color-text); background: var(--color-background); border-radius: var(--radius-md); }
+        /* De klantnaam oogt als gewone tekst; de link is de terugval zonder JavaScript. */
+        .rec-row-link, .rec-row-link:hover { color: inherit; text-decoration: none; }
+        .rec-row-vervalt { font-size: 12px; white-space: nowrap; }
+        .rec-row-vervalt-prefix { display: none; }
+        /* Telefoon (< 768px, zelfde omslagpunt als orders-cards.css en de tabel-spec): de betaal-badges
+           staan dan niet op de rij, dus de wachtende rij krijgt de oranje kopbalk met de vervaldatum erin. */
+        @media (max-width: 767px) {
+            .orders-row-badge .rec-row-vervalt { display: flex; align-items: center; gap: 4px; width: 100%; min-height: 18px; padding: 0 10px; background: var(--color-warning); color: var(--color-text); font: 800 9px var(--font-ui); text-transform: uppercase; letter-spacing: 0.05em; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .rec-row-vervalt-prefix { display: inline; }
+        }
+        /* Op een muis-desktop staat de datum al in het datumblok links (orders-cards.css toont dat blok alleen daar). */
+        @media (pointer: fine) and (min-width: 768px) { .rec-row-date-inline { display: none; } }
+        .orders-row-menu-item.is-danger { color: var(--color-error); border-color: var(--color-error); }
+        /* Vaste breedte voor de laatste badgekolom (betaling + B/K-chip): bij auto schoof elke rij
+           naam en status mee met de lengte van de badge ("Machtiging ingetrokken" vs "Op rekening").
+           230px = langste badge plus de "+"- en B/K-chip (gemeten). Pas vanaf 1280px: smaller is er
+           naast datum, status en kebab geen ruimte meer voor de naam. */
+        @media (pointer: fine) and (min-width: 1280px) {
+            .rec-lijst .orders-row { grid-template-columns: 40px 104px minmax(0, 1fr) 36px 160px 230px 44px; }
+            .rec-lijst .orders-postchips { justify-content: flex-end; }
+        }
+        /* Vier acties (Wijzigen, Betaalwijze, Pauzeren, Stoppen) passen niet naast elkaar in het
+           paneel van 480px: op elk scherm twee rijen van twee, zoals eerst alleen op de telefoon. */
+        .rec-qv-frame .qv-actions { flex-wrap: wrap; }
+        .rec-qv-frame .qv-actions button { flex: 1 1 calc(50% - 4px); }
+        /* Frame én fragment-wortel (data-rec-qv) doorzichtig: anders groeit de wortel mee en scrolt qv-body nooit. */
+        .rec-qv-frame, .rec-qv-frame [data-rec-qv] { display: contents; }
+        /* Zeven info-rijen in twee kolommen: de laatste (Loopt tot) over de volle breedte, geen lege cel. */
+        .rec-qv-frame .qv-info-item:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    </style>
+{% endblock %}

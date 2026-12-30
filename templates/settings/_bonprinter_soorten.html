@@ -1,0 +1,113 @@
+{% load i18n %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">{% translate "Soorten en routes" %}</h2>
+    </div>
+    <div class="card-body">
+        <p class="form-hint">
+            {% blocktranslate trimmed %}
+                Een soort is waar een product gemaakt wordt, bijvoorbeeld Bar of Keuken. Per soort kies je de printer voor de bon met wat er gemaakt moet worden. De klantbon gaat naar de printer bij Klantbon.
+            {% endblocktranslate %}
+        </p>
+        <div class="locations-grid">
+            {% for s in soorten %}
+                <form method="post" class="location-card">
+                    {% csrf_token %}
+                    <input type="hidden" name="soort_id" value="{{ s.pk }}">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="soort_naam_{{ s.pk }}">{% translate "Naam" %}</label>
+                            <input type="text"
+                                   id="soort_naam_{{ s.pk }}"
+                                   name="naam"
+                                   class="form-input"
+                                   value="{{ s.naam }}"
+                                   maxlength="40"
+                                   required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="soort_volgorde_{{ s.pk }}">{% translate "Volgorde" context "weergavevolgorde" %}</label>
+                            <input type="number"
+                                   id="soort_volgorde_{{ s.pk }}"
+                                   name="volgorde"
+                                   class="form-input"
+                                   value="{{ s.volgorde }}"
+                                   min="0"
+                                   max="999">
+                        </div>
+                    </div>
+                    <div class="location-actions">
+                        <button type="submit"
+                                name="action"
+                                value="soort_opslaan"
+                                class="bo-btn bo-btn-primary bo-btn-sm">{% translate "Bijwerken" %}</button>
+                        <button type="submit"
+                                name="action"
+                                value="soort_verwijderen"
+                                formnovalidate
+                                class="bo-btn bo-btn-danger bo-btn-sm">
+                            {% translate "Verwijderen" context "definitief verwijderen" %}
+                        </button>
+                    </div>
+                </form>
+            {% empty %}
+                <p class="form-hint">{% translate "Nog geen soorten. Voeg er hieronder een toe." %}</p>
+            {% endfor %}
+        </div>
+        <form method="post" class="form-row">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="soort_opslaan">
+            <div class="form-group">
+                <label class="form-label" for="nieuwe_soort">{% translate "Nieuwe soort" %}</label>
+                <input type="text"
+                       id="nieuwe_soort"
+                       name="naam"
+                       class="form-input"
+                       placeholder="{% translate 'Bijv. Bar of Keuken' %}"
+                       maxlength="40"
+                       required>
+            </div>
+            <div class="form-group">
+                <button type="submit" class="bo-btn bo-btn-primary bo-btn-sm">{% translate "Toevoegen" %}</button>
+            </div>
+        </form>
+        {% if printers %}
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="routes_opslaan">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th scope="col">{% translate "Bon" %}</th>
+                            {% for p in printers %}<th scope="col">{{ p.naam }}</th>{% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in routes %}
+                            <tr>
+                                <th scope="row">
+                                    {{ r.naam }}
+                                    {% if not r.gekozen %}
+                                        <span class="form-hint">{% translate "wordt niet geprint" %}</span>
+                                    {% endif %}
+                                </th>
+                                {% for p in printers %}
+                                    <td>
+                                        <input type="checkbox"
+                                               name="route_{{ r.sleutel }}"
+                                               value="{{ p.pk }}"
+                                               aria-label="{{ r.naam }} - {{ p.naam }}"
+                                               {% if p.pk in r.gekozen %}checked{% endif %}>
+                                    </td>
+                                {% endfor %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <button type="submit" class="bo-btn bo-btn-primary bo-btn-sm">{% translate "Routes opslaan" %}</button>
+            </form>
+        {% else %}
+            <p class="form-hint">{% translate "Voeg eerst een bonprinter toe; daarna kies je hier per soort de printer." %}</p>
+        {% endif %}
+    </div>
+</div>

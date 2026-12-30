@@ -1,0 +1,29 @@
+{% load i18n %}
+{# Parameters: search_var, leeg_titel (hele zin), leeg_zoek (hele zin met %(zoekterm)s), fallback_text, show_search #}
+{% with show_search=show_search|default:"true" %}
+    <template x-if="{{ search_var }}">
+        <div>
+            <div class="empty-state-title">{{ leeg_titel }}</div>
+            <div class="empty-state-desc"
+                 x-text="'{{ leeg_zoek|escapejs }}'.split('%(zoekterm)s').join({{ search_var }})"></div>
+        </div>
+    </template>
+    <template x-if="{% if show_search == 'true' %}!{{ search_var }} && {% endif %}weetje">
+        <div>
+            <div class="empty-state-emoji" x-text="weetje.emoji"></div>
+            <div class="empty-state-title">{% translate "Wist je dat..." %}</div>
+            <div class="empty-state-desc" x-text="weetje.text"></div>
+            <a class="empty-state-link"
+               :href="weetje.source_url"
+               target="_blank"
+               rel="noopener">{% translate "Lees meer" %}</a>
+        </div>
+    </template>
+    <template x-if="{% if show_search == 'true' %}!{{ search_var }} && {% endif %}!weetje">
+        <div>
+            <div class="empty-state-emoji">&#9749;</div>
+            <div class="empty-state-title">{% translate "Ben je wakker, Bakker?" %}</div>
+            <div class="empty-state-desc">{{ fallback_text }}</div>
+        </div>
+    </template>
+{% endwith %}

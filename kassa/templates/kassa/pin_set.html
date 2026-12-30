@@ -1,0 +1,105 @@
+{% load i18n static %}
+<!DOCTYPE html>
+<html lang="{{ request.LANGUAGE_CODE|default:'nl' }}">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        {% include "components/language_head.html" %}
+        <title>{% blocktranslate with titel=brandkit_app_title %}Pincode instellen - {{ titel }}{% endblocktranslate %}</title>
+        <link rel="stylesheet"
+              href="{% url 'branding:brandkit_css' %}?v={{ brandkit_updated_at|date:'U' }}">
+        {% include "kassa/_head_fonts.html" %}
+        <link rel="stylesheet" href="{% static 'css/kassa/pin_login.css' %}">
+        {# Handheld (PLAN_KASSA_HANDHELD C15): de kassa-tokens en de bon-opmaak, alleen op een smal scherm. #}
+        <link rel="stylesheet"
+              media="(max-width: 640px)"
+              href="{% static 'css/kassa/kassa_stijl.css' %}">
+        <link rel="stylesheet" href="{% static 'css/kassa/handheld_pin.css' %}">
+    </head>
+    <body class="kpin-page">
+        <div class="kpin-card">
+            <form method="post" class="k-pin" data-pinpad>
+                {% csrf_token %}
+                <div class="k-pin-brand">
+                    {% if brandkit_logo %}
+                        <img class="k-pin-logo-img"
+                             src="{{ brandkit_logo.url }}"
+                             alt="{{ brandkit_app_title }}">
+                    {% else %}
+                        <span class="k-pin-logo" aria-hidden="true">{{ brandkit_app_title|default:tenant.name|first|upper }}</span>
+                    {% endif %}
+                    <span class="k-pin-brand-name">{{ brandkit_app_title|default:tenant.name }}</span>
+                </div>
+                <div class="k-pin-prompt is-step" data-step>
+                    {% blocktranslate with stap=1 totaal=2 %}Stap {{ stap }} van {{ totaal }}{% endblocktranslate %}
+                </div>
+                <div class="k-pin-prompt" data-prompt>{% translate "Stel je pincode in voor dit apparaat" %}</div>
+                <p class="k-pin-sub">{% translate "Met deze 6 cijfers herkent de kassa straks dat jij het bent." %}</p>
+                {% if error_msg %}<div class="k-error" role="alert" aria-live="assertive">{{ error_msg }}</div>{% endif %}
+                <div class="k-pin-dots{% if error_msg %} is-error{% endif %}"
+                     data-pin-dots
+                     aria-hidden="true">
+                    <span class="k-pin-dot"></span>
+                    <span class="k-pin-dot"></span>
+                    <span class="k-pin-dot"></span>
+                    <span class="k-pin-dot"></span>
+                    <span class="k-pin-dot"></span>
+                    <span class="k-pin-dot"></span>
+                </div>
+                <label class="k-pin-fallback-label" for="id_pin">{% translate "Pincode (6 cijfers)" %}</label>
+                <input class="k-pin-fallback"
+                       type="text"
+                       inputmode="numeric"
+                       pattern="[0-9]*"
+                       name="pin"
+                       id="id_pin"
+                       maxlength="6"
+                       autocomplete="off"
+                       aria-label="{% translate "Pincode, 6 cijfers" %}"
+                       data-step-prompt="{% translate "Stel je pincode in voor dit apparaat" %}"
+                       required>
+                <label class="k-pin-fallback-label" for="id_pin_herhaling">{% translate "Herhaal pincode" %}</label>
+                <input class="k-pin-fallback"
+                       type="text"
+                       inputmode="numeric"
+                       pattern="[0-9]*"
+                       name="pin_herhaling"
+                       id="id_pin_herhaling"
+                       maxlength="6"
+                       autocomplete="off"
+                       aria-label="{% translate "Herhaal pincode, 6 cijfers" %}"
+                       data-step-prompt="{% translate "Herhaal je pincode" %}"
+                       required>
+                <div class="k-pinpad" data-keys>
+                    <button type="button" class="k-pinkey" data-key="1">1</button>
+                    <button type="button" class="k-pinkey" data-key="2">2</button>
+                    <button type="button" class="k-pinkey" data-key="3">3</button>
+                    <button type="button" class="k-pinkey" data-key="4">4</button>
+                    <button type="button" class="k-pinkey" data-key="5">5</button>
+                    <button type="button" class="k-pinkey" data-key="6">6</button>
+                    <button type="button" class="k-pinkey" data-key="7">7</button>
+                    <button type="button" class="k-pinkey" data-key="8">8</button>
+                    <button type="button" class="k-pinkey" data-key="9">9</button>
+                    <span class="k-pinkey is-blank" aria-hidden="true"></span>
+                    <button type="button" class="k-pinkey" data-key="0">0</button>
+                    <button type="button"
+                            class="k-pinkey is-erase"
+                            data-erase
+                            aria-label="{% translate "Wissen" %}">
+                        <svg viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="1.8"
+                             stroke-linecap="round"
+                             stroke-linejoin="round">
+                            <path d="M20 5H9l-6 7 6 7h11a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"></path>
+                            <path d="M16 9l-5 5M11 9l5 5"></path>
+                        </svg>
+                    </button>
+                </div>
+                <button type="submit" class="k-pin-submit">{% translate "Opslaan" %}</button>
+            </form>
+        </div>
+        <script src="{% static 'js/kassa/pinpad.js' %}"></script>
+    </body>
+</html>

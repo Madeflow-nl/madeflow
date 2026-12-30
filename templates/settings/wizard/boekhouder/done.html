@@ -1,0 +1,10 @@
+{% extends "settings/wizard/boekhouder/_base.html" %}
+{% load i18n %}
+{% block page_title %}
+    {% translate "Dank je wel" %}
+{% endblock %}
+{% block page_body %}
+    <p class="sw-lead">
+        {% blocktranslate with naam=tenant.name %}Je keuzes zijn doorgestuurd naar {{ naam }}. Zij kijken alles na en starten de koppeling. Deze code werkt nu niet meer.{% endblocktranslate %}
+    </p>
+{% endblock %}

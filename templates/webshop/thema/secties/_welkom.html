@@ -1,0 +1,105 @@
+{% load i18n pagina_opmaak %}
+{% comment %}
+Welkomblok: grote foto met een rond bolletje (portret, of een filmpje dat zonder geluid
+speelt), en daarnaast een label, de kop (tweede zin cursief), tekst en knoppen. Een klik op het
+filmpje speelt het met geluid vanaf het begin (static/js/webshop/welkom-video.js). Zonder
+portret geen bolletje. De tweede knop "Vraag het ..." mailt de winkel en staat er alleen met
+een ondertekening en een e-mailadres.
+{% endcomment %}
+<section class="section section--tight">
+    <div class="wrap">
+        <div class="welkom">
+            <div class="welkom__media">
+                {% if sectie.image %}
+                    <img class="welkom__foto"
+                         src="{{ sectie.image.url }}"
+                         alt="{{ sectie.image_alt }}"
+                         fetchpriority="high">
+                {% endif %}
+                {% if sectie.portret %}
+                    {% if sectie.video %}
+                        <button type="button"
+                                class="welkom-bolletje"
+                                data-welkom-video
+                                aria-label="{% if sectie.ondertekening %}{% blocktranslate trimmed with naam=sectie.ondertekening %}Speel het welkomstwoord af van {{ naam }}, met geluid{% endblocktranslate %}{% else %}{% translate "Speel het welkomstwoord af, met geluid" %}{% endif %}">
+                            <span class="welkom-bolletje__rond">
+                                <video src="{{ sectie.video.url }}"
+                                       poster="{{ sectie.portret.url }}"
+                                       muted
+                                       loop
+                                       playsinline
+                                       preload="metadata"
+                                       controls>
+                                </video>
+                                <span class="welkom-bolletje__speel" aria-hidden="true">
+                                    <svg viewBox="0 0 20 20" focusable="false">
+                                        <path d="M8 6l6 4-6 4z" fill="currentColor" />
+                                    </svg>
+                                </span>
+                            </span>
+                            <span class="welkom-bolletje__tekst">
+                                <b>
+                                    {% if sectie.ondertekening %}
+                                        {% blocktranslate trimmed with naam=sectie.ondertekening|voornaam %}
+                                            {{ naam }} heet je welkom
+                                        {% endblocktranslate %}
+                                    {% else %}
+                                        {% translate "Welkom" %}
+                                    {% endif %}
+                                </b>
+                                <span>
+                                    {% if sectie.ondertekening %}
+                                        {% blocktranslate trimmed with naam=sectie.ondertekening|voornaam %}
+                                            Klik, dan hoor je {{ naam }}
+                                        {% endblocktranslate %}
+                                    {% else %}
+                                        {% translate "Klik, dan hoor je het" %}
+                                    {% endif %}
+                                </span>
+                            </span>
+                        </button>
+                    {% else %}
+                        <span class="welkom-bolletje welkom-bolletje--stil">
+                            <span class="welkom-bolletje__rond">
+                                <img src="{{ sectie.portret.url }}" alt="">
+                            </span>
+                            {% if sectie.ondertekening %}
+                                <span class="welkom-bolletje__tekst"><b>
+                                    {% blocktranslate trimmed with naam=sectie.ondertekening|voornaam %}
+                                        {{ naam }} heet je welkom
+                                    {% endblocktranslate %}
+                                </b></span>
+                            {% endif %}
+                        </span>
+                    {% endif %}
+                {% endif %}
+            </div>
+            <div class="welkom__tekst">
+                {% if sectie.kicker %}<span class="welkom__label">{{ sectie.kicker }}</span>{% endif %}
+                {% if forloop.first %}
+                    <h1 class="welkom__kop">{{ sectie.heading|default:page.title|kop_met_accent }}</h1>
+                {% else %}
+                    <h2 class="welkom__kop">{{ sectie.heading|default:page.title|kop_met_accent }}</h2>
+                {% endif %}
+                <span class="lijn" aria-hidden="true"></span>
+                {% if sectie.body %}<div class="welkom__body">{{ sectie.body|safe }}</div>{% endif %}
+                {% if sectie.ondertekening and not sectie.portret %}<p class="welkom__naam">{{ sectie.ondertekening }}</p>{% endif %}
+                {% if sectie.link_url or sectie.ondertekening and tenant.notification_email %}
+                    <div class="btn-row">
+                        {% if sectie.link_url %}
+                            <a class="btn btn-primary" href="{{ sectie.link_url }}">{% translate "Naar de winkel" as naar_winkel %}{{ sectie.link_text|default:naar_winkel }}</a>
+                        {% endif %}
+                        {% if sectie.ondertekening and tenant.notification_email %}
+                            <a class="btn btn-outline" href="mailto:{{ tenant.notification_email }}">
+                                {% blocktranslate trimmed with naam=sectie.ondertekening|voornaam %}
+                                    Vraag het {{ naam }}
+                                {% endblocktranslate %}
+                            </a>
+                        {% endif %}
+                    </div>
+                {% endif %}
+                {% include "webshop/thema/_keurmerk.html" %}
+            </div>
+        </div>
+    </div>
+</section>

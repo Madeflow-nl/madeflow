@@ -1,0 +1,250 @@
+{% comment %}
+Geleide SnelStart-connect-flow (COMMIT_4). Wordt ge-include in _tab_facturatie.html
+binnen de accountingCard-scope, dus `provider` komt uit de parent. Eigen Alpine-
+component `snelstartConnect` met currentStep-state-machine (1 sleutel / 2 testen /
+3 admin-keuze / 4 success) + errorKey -> copy. Scenario B: 1 veld (maatwerksleutel).
+{% endcomment %}
+{% load i18n %}
+{% translate "De sleutel werkt niet. Controleer of je hem correct hebt gekopieerd uit SnelStart." as t_fout_sleutel %}
+{% translate "Je SnelStart-abonnement geeft geen API-toegang. inZicht of inControle nodig." as t_fout_api %}
+{% translate "SnelStart is tijdelijk niet bereikbaar. Probeer over enkele minuten opnieuw." as t_fout_bereikbaar %}
+{% translate "SnelStart-koppeling is nog niet beschikbaar. Neem contact op met MadeFlow." as t_fout_beschikbaar %}
+{% translate "Vul je SnelStart-maatwerksleutel in." as t_fout_invoer %}
+{% translate "Koppelen mislukt. Controleer je maatwerksleutel." as t_fout_standaard %}
+{% blocktranslate asvar t_administraties with aantal="%(aantal)s" %}We vonden {{ aantal }} administraties. Kies welke je wil koppelen aan MadeFlow:{% endblocktranslate %}
+{% blocktranslate asvar t_verbonden with naam="%(naam)s" %}Verbonden met {{ naam }}.{% endblocktranslate %}
+{% blocktranslate asvar t_btw_opgehaald with aantal="%(aantal)s" %}BTW-tarieven opgehaald ({{ aantal }}){% endblocktranslate %}
+{% blocktranslate asvar t_grootboeken_opgehaald with aantal="%(aantal)s" %}Grootboeken opgehaald ({{ aantal }}){% endblocktranslate %}
+<div x-show="provider === 'snelstart'"
+     style="margin-top:12px"
+     x-data="snelstartConnect()"
+     data-connect-url="{% url 'orders:accounting_snelstart_connect' %}"
+     data-select-url="{% url 'orders:accounting_snelstart_select_admin' %}">
+    {% csrf_token %}
+    <div x-show="errorKey"
+         x-cloak
+         x-text="errorCopy()"
+         style="border-radius:6px;
+                padding:10px 12px;
+                font-size:13px;
+                margin-bottom:12px;
+                background:rgba(179,61,53,.06);
+                border:1px solid var(--color-error);
+                color:var(--color-error)"></div>
+    {# Stap 1: maatwerksleutel #}
+    <div x-show="currentStep === 1">
+        {% if snelstart_retry %}
+            <div class="form-group">
+                <p class="form-hint">{{ accounting_config.last_error }}</p>
+                <form method="post" action="{% url 'orders:accounting_snelstart_retry' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="bo-btn bo-btn-primary bo-btn-sm">{% translate "Opnieuw proberen" %}</button>
+                </form>
+            </div>
+        {% endif %}
+        <form method="post"
+              action="{% url 'orders:accounting_snelstart_activate' %}"
+              x-data="{ akkoord: false }">
+            {% csrf_token %}
+            {% include "settings/_snelstart_scopes.html" %}
+            <div class="form-group">
+                <label class="checkbox-label">
+                    <input type="checkbox"
+                           class="form-checkbox"
+                           name="scopes_akkoord"
+                           x-model="akkoord">
+                    {% translate "Ik geef MadeFlow deze toegang tot mijn SnelStart-administratie." %}
+                </label>
+            </div>
+            <div class="form-group">
+                <button type="submit"
+                        class="bo-btn bo-btn-primary bo-btn-sm"
+                        :disabled="!akkoord">{% translate "Koppel met SnelStart" %}</button>
+                <span class="form-hint">{% translate "Je logt in bij SnelStart, kiest je administratie en komt daarna vanzelf hier terug." %}</span>
+            </div>
+        </form>
+        <span class="form-hint">{% translate "Of koppel met een maatwerksleutel:" %}</span>
+        <div class="form-group">
+            <label class="form-label" for="snelstart_maatwerksleutel">{% translate "Plak je SnelStart-maatwerksleutel" %}</label>
+            <input type="text"
+                   id="snelstart_maatwerksleutel"
+                   class="form-input"
+                   x-model="maatwerksleutel"
+                   @keydown.enter.prevent="connect()">
+            <p style="font-size:12px;color:var(--color-text-light);margin-top:4px">
+                {% translate "Ga in SnelStart naar Beheer &gt; Koppelingen &gt; Koppeling toevoegen &gt; Maatwerk." %}
+            </p>
+        </div>
+        <button type="button"
+                class="bo-btn bo-btn-primary bo-btn-sm"
+                @click="connect()"
+                :disabled="!maatwerksleutel.trim()">{% translate "Verbinden" %}</button>
+    </div>
+    {# Stap 2: verbindingstest #}
+    <div x-show="currentStep === 2"
+         x-cloak
+         style="display:flex;
+                align-items:center;
+                gap:10px;
+                color:var(--color-text-light);
+                font-size:14px">
+        <span style="width:15px;
+                     height:15px;
+                     border:2px solid rgba(201,169,97,.35);
+                     border-top-color:var(--color-accent);
+                     border-radius:50%;
+                     display:inline-block;
+                     animation:spin .7s linear infinite"></span>
+        <span>{% translate "Verbinden met SnelStart…" %}</span>
+    </div>
+    {# Stap 3: administratie kiezen (alleen bij >1) #}
+    <div x-show="currentStep === 3" x-cloak>
+        <div class="form-group">
+            <label class="form-label" for="snelstart_admin">
+                <span x-text="'{{ t_administraties|escapejs }}'.split('%(aantal)s').join(admins.length)"></span>
+            </label>
+            <select class="form-select" id="snelstart_admin" x-model="selectedAdminId">
+                <template x-for="a in admins" :key="a.id">
+                    <option :value="a.id" x-text="a.naam"></option>
+                </template>
+            </select>
+        </div>
+        <button type="button"
+                class="bo-btn bo-btn-primary bo-btn-sm"
+                @click="selectAdmin()"
+                :disabled="!selectedAdminId">{% translate "Koppel deze administratie" %}</button>
+    </div>
+    {# Stap 4: success #}
+    <div x-show="currentStep === 4" x-cloak>
+        <div style="display:flex;
+                    align-items:center;
+                    gap:8px;
+                    font-size:15px;
+                    font-weight:600;
+                    color:var(--color-success);
+                    margin-bottom:12px">
+            <span>✓</span>
+            <span x-text="'{{ t_verbonden|escapejs }}'.split('%(naam)s').join(adminName)"></span>
+        </div>
+        <div style="display:flex;
+                    align-items:center;
+                    gap:8px;
+                    font-size:14px;
+                    margin:6px 0">
+            <span style="color:var(--color-success);font-weight:700">✓</span>
+            <span x-text="'{{ t_btw_opgehaald|escapejs }}'.split('%(aantal)s').join(taxRateCount)"></span>
+        </div>
+        <div style="display:flex;
+                    align-items:center;
+                    gap:8px;
+                    font-size:14px;
+                    margin:6px 0">
+            <span style="color:var(--color-success);font-weight:700">✓</span>
+            <span x-text="'{{ t_grootboeken_opgehaald|escapejs }}'.split('%(aantal)s').join(ledgerCount)"></span>
+        </div>
+    </div>
+</div>
+<script>
+document.addEventListener('alpine:init', function () {
+    Alpine.data('snelstartConnect', function () {
+        return {
+            currentStep: 1,
+            maatwerksleutel: '',
+            errorKey: '',
+            admins: [],
+            selectedAdminId: '',
+            adminName: '',
+            taxRateCount: 0,
+            ledgerCount: 0,
+            errorCopy: function () {
+                var map = {
+                    invalid_key: '{{ t_fout_sleutel|escapejs }}',
+                    no_api_access: '{{ t_fout_api|escapejs }}',
+                    unavailable: '{{ t_fout_bereikbaar|escapejs }}',
+                    not_available: '{{ t_fout_beschikbaar|escapejs }}',
+                    invalid_input: '{{ t_fout_invoer|escapejs }}'
+                };
+                return map[this.errorKey] || '{{ t_fout_standaard|escapejs }}';
+            },
+            _csrf: function () {
+                return document.querySelector('[name=csrfmiddlewaretoken]').value;
+            },
+            connect: function () {
+                var self = this;
+                if (!self.maatwerksleutel.trim()) { self.errorKey = 'invalid_input'; return; }
+                // Bouw request-gegevens vóór we de spinner tonen, zodat een fout hier
+                // de UI niet op de spinner laat hangen.
+                var url, csrf;
+                try {
+                    url = self.$root.dataset.connectUrl;
+                    csrf = self._csrf();
+                } catch (e) {
+                    self.errorKey = 'error';
+                    return;
+                }
+                self.errorKey = '';
+                self.currentStep = 2;
+                var started = Date.now();
+                fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': csrf,
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: 'maatwerksleutel=' + encodeURIComponent(self.maatwerksleutel.trim()),
+                    credentials: 'same-origin'
+                })
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    var apply = function () {
+                        if (!data.success) {
+                            self.errorKey = data.error_key || 'error';
+                            self.currentStep = 1;
+                            return;
+                        }
+                        self.adminName = data.default_admin_name;
+                        self.taxRateCount = data.tax_rate_count;
+                        self.ledgerCount = data.ledger_count;
+                        if (data.needs_admin_choice) {
+                            self.admins = data.administrations || [];
+                            self.selectedAdminId = self.admins.length ? self.admins[0].id : '';
+                            self.currentStep = 3;
+                        } else {
+                            self.currentStep = 4;
+                        }
+                    };
+                    // Spinner minimaal ~1.2s zichtbaar zodat het niet flikkert.
+                    var wait = Math.max(0, 1200 - (Date.now() - started));
+                    setTimeout(apply, wait);
+                })
+                .catch(function () { self.errorKey = 'unavailable'; self.currentStep = 1; });
+            },
+            selectAdmin: function () {
+                var self = this;
+                if (!self.selectedAdminId) return;
+                fetch(self.$root.dataset.selectUrl, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': self._csrf(),
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: 'administration_id=' + encodeURIComponent(self.selectedAdminId),
+                    credentials: 'same-origin'
+                })
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    if (data.success) {
+                        self.adminName = (self.admins.find(function (a) { return a.id === self.selectedAdminId; }) || {}).naam || self.adminName;
+                        self.currentStep = 4;
+                    } else {
+                        self.errorKey = 'error';
+                    }
+                })
+                .catch(function () { self.errorKey = 'unavailable'; });
+            }
+        };
+    });
+});
+</script>

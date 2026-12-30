@@ -1,0 +1,132 @@
+/* Receptscherm: de weergave-keuze boven de ingrediënten (templates/recipes/detail/_weergave.html, */
+/* recipe-detail/weergave.js). De kopstrook van het kader om de ingrediënten (productowner 6 dec 2026): links de */
+/* knoppen aan elkaar en het eigen aantal, daaronder het deeg en de */
+/* hulpteksten in de stijl van het blok (opmaakronde 6 dec 2026, mockup-blok-netjes in de vault). */
+.rd-weergave {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 0 0 6px;
+  font: 400 14px var(--font-ui);
+  color: var(--color-text);
+}
+.rd-weergave__keuze {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.rd-weergave__kop {
+  margin-right: 4px;
+  font-weight: 600;
+}
+.rd-weergave__groep {
+  display: inline-flex;
+}
+.rd-weergave__knop {
+  min-width: 44px;
+  height: 36px;
+  margin-left: -1px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  background: var(--color-background-light);
+  color: var(--color-text);
+  font: 600 14px var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+/* first-of-type: het x-for-sjabloon staat als eerste kind vóór de knoppen. */
+.rd-weergave__knop:first-child,
+button.rd-weergave__knop:first-of-type {
+  margin-left: 0;
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
+}
+.rd-weergave__knop:last-child {
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+.rd-weergave__knop.is-active {
+  position: relative;
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-background-light);
+}
+/* Het eigen aantal: een invulvakje als laatste deel van de rij, zelfde hoogte en rand. */
+.rd-weergave__knop--eigen {
+  /* Even breed als de knoppen 10x, 20x en 50x. Tot "999x" past het; langer schuift mee in het vak. */
+  width: 48px;
+  min-width: 0;
+  padding: 0 2px;
+  text-align: center;
+  cursor: text;
+}
+.rd-weergave__knop--eigen::placeholder {
+  font-weight: 400;
+  color: var(--color-text-light);
+}
+.rd-weergave__knop--eigen.is-active {
+  background: var(--color-accent-light);
+  color: var(--color-text);
+}
+.rd-weergave__knop:focus-visible {
+  position: relative;
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+.rd-weergave__eigen {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text-light);
+}
+.rd-weergave__eigen .rd-maak__stuksin { width: 64px; }
+.rd-weergave__eigen .rd-maak__stuksin.is-active { border-color: var(--color-accent); }
+.rd-weergave__eenheid { color: var(--color-text-light); }
+.rd-weergave__product {
+  height: 36px;
+  max-width: 220px;
+  padding: 0 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-background-light);
+  color: var(--color-text);
+  font: 600 14px var(--font-ui);
+}
+/* Het deeg op een eigen regel onder de knoppen: naast de knoppen paste het niet in de kaart. */
+.rd-weergave__som {
+  font: 600 15px var(--font-ui);
+  font-variant-numeric: tabular-nums;
+}
+.rd-weergave__hulp {
+  margin: 8px 0 0;
+}
+/* Eén kader om de weergave-keuze en de ingrediënten eronder (productowner 6 dec 2026: "maak hier meer
+   één geheel van, met een kader eromheen"). Zonder omhullend element: de keuze is de bovenste
+   helft van het kader (kopstrook, lichte tint, lijn eronder), de ingrediënten de onderste. De
+   ingrediënten houden hun eigen opmaak, alleen met lucht tot het kader. */
+.rd-weergave__blok {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--color-background-dark);
+}
+.rd-weergave__blok .rd-weergave {
+  margin-bottom: 0;
+}
+.rd-tree.rd-tree--kader {
+  margin: 0 0 16px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-background-light);
+}
+/* Met de kopstrook erboven: geen eigen bovenrand, alleen de onderste hoeken rond. */
+.rd-tree.rd-tree--kader.rd-tree--kop {
+  border-top: 0;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+@media (max-width: 640px) {
+  /* Telefoon: minder lucht tot het kader, zodat de ingrediëntregels hun breedte houden. */
+  .rd-tree.rd-tree--kader { padding: 8px 6px; }
+  .rd-weergave__blok { padding: 10px; }
+}

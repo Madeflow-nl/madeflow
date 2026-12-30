@@ -1,0 +1,70 @@
+{% extends "emails/base_email.html" %}
+{% load i18n %}
+{% comment %}
+Bevestigmail na aanmelden via het cadeauformulier (besluit 30 sep 2026).
+Mockup: docs/mockups/nieuwsbrief_bevestigmail/ (op main). Geen code en geen afmeldknop:
+de ontvanger is nog niet aangemeld. De knop opent /cadeau/aangemeld/ met het
+confirm-token in het fragment; pas na bevestigen volgt de cadeaumail met code.
+Het blok 'Van mij, voor jou' toont GiftCampaign.persoonlijke_alinea; leeg = geen blok.
+Alleen tabellen en inline stijlen, zodat Outlook en Gmail hetzelfde tonen.
+In de taal van de aanmelder (78T021, 78T022); de persoonlijke alinea is eigen inhoud (NL).
+{% endcomment %}
+{% block preheader %}
+    {% translate "Nog één klik, dan is je cadeaubroodje onderweg." %}
+{% endblock %}
+{% block content %}
+    <p style="margin: 0 0 12px;
+              font-family: {{ font_body }};
+              font-size: 12px;
+              font-weight: 700;
+              letter-spacing: 2px;
+              text-transform: uppercase;
+              color: {{ accent }}">{% translate "Nog één stap" %}</p>
+    <h1 style="font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               color: {{ text_accent }};
+               font-size: 32px;
+               line-height: 1.15;
+               margin: 0 0 20px">{% translate "Bevestig je aanmelding." %}</h1>
+    <p>
+        {% if first_name %}
+            {% blocktranslate with naam=first_name %}Hoi {{ naam }}, wat leuk dat je je hebt aangemeld.{% endblocktranslate %}
+        {% else %}
+            {% translate "Hoi, wat leuk dat je je hebt aangemeld." %}
+        {% endif %}
+    </p>
+    <p>
+        {% translate "Klik op de knop hieronder om te bevestigen dat dit jouw e-mailadres is. Daarna sturen we je meteen een tweede mail met je persoonlijke code voor een gratis cadeaubroodje." %}
+    </p>
+    {% if persoonlijke_alinea %}
+        <table role="presentation"
+               width="100%"
+               cellspacing="0"
+               cellpadding="0"
+               border="0"
+               style="margin: 20px 0;
+                      background-color: {{ bg }};
+                      border-radius: 10px">
+            <tr>
+                <td style="padding: 16px 20px; font-size: 15px; line-height: 1.5">
+                    <strong style="color: {{ text_accent }}">{% translate "Van mij, voor jou" %}</strong>
+                    <br>
+                    <span lang="nl">{{ persoonlijke_alinea }}</span>
+                </td>
+            </tr>
+        </table>
+    {% endif %}
+    {% include "emails/components/_cta_button.html" with cta_url=main_url %}
+    <p style="font-size: 14px; color: {{ text_light }}">
+        {% translate "Heb je je niet aangemeld? Dan kun je deze mail negeren. Zonder bevestiging ontvang je niets van ons." %}
+    </p>
+    <p style="margin-top: 24px">
+        {% translate "Een warme groet," %}
+        <br>
+        <strong>{{ bakkerij_naam }}</strong>
+    </p>
+{% endblock %}
+{% block email_footer_reason %}
+    {% blocktranslate with bakkerij=bakkerij_naam %}Je ontvangt deze mail omdat dit adres is aangemeld via de website van {{ bakkerij }}.{% endblocktranslate %}
+{% endblock %}
+{% block email_footer_actions %}{% endblock %}

@@ -1,0 +1,209 @@
+{% load i18n mail_taal %}
+<!DOCTYPE html>
+<html lang="{% mail_lang %}" xmlns:v="urn:schemas-microsoft-com:vml">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="color-scheme" content="light dark">
+        <meta name="supported-color-schemes" content="light dark">
+        <title>{{ subject }}</title>
+        <!--[if mso]>
+  <style>table{border-collapse:collapse;}td{font-family:Arial,sans-serif;}</style>
+  <![endif]-->
+        <style>
+    {% if madeflow_brand %}@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;600;700&display=swap');{% endif %}
+    @media (prefers-color-scheme: dark) {
+      .email-body { background-color: {{ bg_dark|default:bg }} !important; }
+      .email-card { background-color: {{ bg|default:bg_light }} !important; }
+    }
+    @media only screen and (max-width: 620px) {
+      .email-container { width: 100% !important; }
+      .mobile-padding { padding-left: 16px !important; padding-right: 16px !important; }
+      .mobile-full { width: 100% !important; }
+      .mobile-hide { display: none !important; }
+    }
+        </style>
+    </head>
+    <body style="margin: 0;
+                 padding: 0;
+                 font-family: {{ font_body }};
+                 font-size: 16px;
+                 line-height: 1.5;
+                 color: {{ text }};
+                 background-color: {{ bg }}">
+        <!-- Preheader: hidden in mail, visible in inbox preview -->
+        <div style="display: none; max-height: 0; overflow: hidden; mso-hide: all">
+            {% block preheader %}{{ preheader|default:"" }}{% endblock %}
+            &zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;
+        </div>
+        <!-- Outer wrapper -->
+        <table role="presentation"
+               width="100%"
+               cellspacing="0"
+               cellpadding="0"
+               border="0"
+               class="email-body"
+               style="background-color: {{ bg }}">
+            <tr>
+                <td align="center" style="padding: 24px 0;">
+                    <!-- 600px container -->
+                    <table role="presentation"
+                           class="email-container"
+                           width="600"
+                           cellspacing="0"
+                           cellpadding="0"
+                           border="0"
+                           style="max-width: 100%">
+                        <!-- Accent stripe top -->
+                        <tr>
+                            <td style="background-color: {{ accent }};
+                                       padding: 0;
+                                       font-size: 0;
+                                       line-height: 0;
+                                       height: 6px;
+                                       mso-line-height-rule: exactly">&nbsp;</td>
+                        </tr>
+                        <!-- Header: white bg with logo -->
+                        <tr>
+                            <td align="center"
+                                style="background-color: {{ bg_light }};
+                                       padding: 24px 32px"
+                                class="mobile-padding">
+                                {% if logo_url %}
+                                    <img src="{{ logo_url }}"
+                                         alt="{{ bakkerij_naam }}"
+                                         width="160"
+                                         style="display: block;
+                                                border: 0;
+                                                outline: none;
+                                                max-width: 100%;
+                                                height: auto;
+                                                font-family: {{ font_heading }};
+                                                font-style: {{ font_heading_style }};
+                                                font-size: 16px;
+                                                font-weight: 600;
+                                                color: {{ text_accent }};
+                                                -ms-interpolation-mode: bicubic">
+                                {% else %}
+                                    <span style="font-family: {{ font_heading }};
+                                                 font-style: {{ font_heading_style }};
+                                                 font-size: 22px;
+                                                 font-weight: 700;
+                                                 color: {{ text_accent }}">{{ bakkerij_naam }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <!-- Mededelingen-blok (boven status_banner, onder header) -->
+                        <tr>
+                            <td style="padding: 0 32px;">
+                                {% block announcement_block %}{% endblock %}
+                            </td>
+                        </tr>
+                        <!-- Status banner (inside white area, own padding) -->
+                        {% block status_banner %}{% endblock %}
+                        <!-- Content card -->
+                        <tr>
+                            <td class="email-card mobile-padding"
+                                style="background-color: {{ bg_light }};
+                                       padding: 24px 32px 32px 32px">
+                                {% block content %}{% endblock %}
+                                {% block cta %}{% endblock %}
+                                {% block extra_content %}{% endblock %}
+                            </td>
+                        </tr>
+                        <!-- Footer: light bg -->
+                        <tr>
+                            <td style="background-color: {{ accent_light }};
+                                       {% if footer_flourish_url %}background-image: url('{{ footer_flourish_url }}');
+                                       background-repeat: no-repeat;
+                                       background-position: right -18px bottom -38px;
+                                       background-size: 200px auto;
+                                       {% endif %} border-top: 1px solid {{ border_light }};
+                                       padding: 24px 32px"
+                                class="mobile-padding">
+                                <p style="margin: 0 0 8px 0;
+                                          font-family: {{ font_heading }};
+                                          font-style: {{ font_heading_style }};
+                                          font-size: 14px;
+                                          font-weight: 700;
+                                          color: {{ text_accent }}">{{ bakkerij_naam }}</p>
+                                {% if tenant_address or tenant_city or contact_phone or contact_email %}
+                                    <p style="margin: 0 0 4px 0;
+                                              font-family: {{ font_body }};
+                                              font-size: 12px;
+                                              color: {{ text_light }}">
+                                        {% if tenant_address %}
+                                            {{ tenant_address }}
+                                            {% if tenant_city %},{% endif %}
+                                        {% endif %}
+                                        {% if tenant_city %}{{ tenant_city }}{% endif %}
+                                        {% if tenant_address or tenant_city %}
+                                            {% if contact_email or contact_phone %}&middot;{% endif %}
+                                        {% endif %}
+                                        {% if contact_email %}
+                                            {{ contact_email }}
+                                            {% if contact_phone %}&middot;{% endif %}
+                                        {% endif %}
+                                        {% if contact_phone %}{{ contact_phone }}{% endif %}
+                                    </p>
+                                {% endif %}
+                                <table role="presentation"
+                                       width="100%"
+                                       cellspacing="0"
+                                       cellpadding="0"
+                                       border="0">
+                                    <tr>
+                                        <td style="border-top: 1px solid {{ border_light }};
+                                                   padding: 0;
+                                                   font-size: 0;
+                                                   line-height: 0;
+                                                   height: 1px;
+                                                   mso-line-height-rule: exactly">&nbsp;</td>
+                                    </tr>
+                                </table>
+                                <p style="margin: 12px 0 0 0;
+                                          font-family: {{ font_body }};
+                                          font-size: 12px;
+                                          color: {{ text_light }}">
+                                    {% block email_footer_reason %}
+                                        {% if madeflow_brand %}
+                                            Je ontvangt deze e-mail omdat er een nieuwe bestelling is geplaatst in
+                                            jouw MadeFlow-webshop.
+                                        {% else %}
+                                            {% mailtaal %}
+                                                {% if webshop_url %}
+                                                    {% blocktranslate trimmed with url=webshop_url kleur=text_light naam=bakkerij_naam %}
+                                                        Je ontvangt deze e-mail omdat je een bestelling hebt geplaatst bij <a href="{{ url }}"
+    style="color: {{ kleur }};
+           text-decoration: underline">{{ naam }}</a>.
+                                                    {% endblocktranslate %}
+                                                {% else %}
+                                                    {% blocktranslate trimmed with naam=bakkerij_naam %}
+                                                        Je ontvangt deze e-mail omdat je een bestelling hebt geplaatst bij {{ naam }}.
+                                                    {% endblocktranslate %}
+                                                {% endif %}
+                                            {% endmailtaal %}
+                                        {% endif %}
+                                    {% endblock %}
+                                </p>
+                                <!-- Footer-acties (afmelden / e-mailvoorkeuren) -->
+                                {% block email_footer_actions %}
+                                    {% include "emails/components/_footer_actions.html" %}
+                                {% endblock %}
+                            </td>
+                        </tr>
+                        <!-- Accent stripe bottom -->
+                        <tr>
+                            <td style="background-color: {{ accent }};
+                                       padding: 0;
+                                       font-size: 0;
+                                       line-height: 0;
+                                       height: 6px;
+                                       mso-line-height-rule: exactly">&nbsp;</td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
+    </body>
+</html>

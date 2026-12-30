@@ -1,0 +1,76 @@
+{% comment %}
+Banner van de deeplink ?code=X (docs/features/actiecodes.md, Deeplink). Leest alleen
+$store.promoLink uit promo-link.js. States: geldig, eruit (met "Zet het cadeau terug"),
+drempel (code ingevuld, nog niet genoeg in het mandje), klaar (kortingscode: staat ingevuld
+bij afrekenen, geen cadeau), op en voorbij (met "Sluiten").
+{% endcomment %}
+{% load i18n core_tags %}
+{% blocktranslate trimmed asvar t_in_mandje with code="" %}
+    Het ligt al in je mandje. Kies een ophaaldag en rond je bestelling af. Code <strong>{{ code }}</strong> is al voor je ingevuld.
+{% endblocktranslate %}
+{% blocktranslate asvar t_ingevuld with code="%(code)s" %}Code {{ code }} is ingevuld{% endblocktranslate %}
+{% translate "Deze actie is op. Je kunt gewoon verder winkelen." as t_op %}
+{% translate "Deze actie is voorbij. Je kunt gewoon verder winkelen." as t_voorbij %}
+<div x-data class="gift-notice-wrap">
+    <template x-if="$store.promoLink && $store.promoLink.state">
+        <div class="gift-notice promo-link-notice"
+             role="status"
+             :class="{ 'promo-link-notice--geldig': $store.promoLink.state === 'geldig' }">
+            <template x-if="$store.promoLink.image && ['geldig', 'eruit'].indexOf($store.promoLink.state) !== -1">
+                <img class="promo-link-photo"
+                     :class="{ 'promo-link-photo--uit': $store.promoLink.state === 'eruit' }"
+                     :src="$store.promoLink.image"
+                     alt="">
+            </template>
+            <div class="promo-link-body">
+                <template x-if="$store.promoLink.state === 'geldig'">
+                    <div>
+                        <p class="gift-notice-text promo-link-title">{% translate "Je hebt een cadeau gekregen" %}</p>
+                        {% with delen=t_in_mandje|strong_delen %}
+                            <p class="gift-notice-text">
+                                {{ delen.0 }}<strong x-text="$store.promoLink.code"></strong>{{ delen.2 }}
+                            </p>
+                        {% endwith %}
+                    </div>
+                </template>
+                <template x-if="$store.promoLink.state === 'eruit'">
+                    <div>
+                        <p class="gift-notice-text promo-link-title">{% translate "Je cadeau ligt niet in je mandje" %}</p>
+                        <p class="gift-notice-text">
+                            {% translate "De code blijft bewaard. Zonder cadeau gebruik je hem niet, dus je kunt hem later nog gebruiken." %}
+                        </p>
+                        <button type="button"
+                                class="btn-pay promo-link-btn"
+                                @click="$store.promoLink.restore()">{% translate "Zet het cadeau terug" %}</button>
+                    </div>
+                </template>
+                <template x-if="$store.promoLink.state === 'drempel'">
+                    <div>
+                        <p class="gift-notice-text promo-link-title"
+                           x-text="'{{ t_ingevuld|escapejs }}'.split('%(code)s').join($store.promoLink.code)"></p>
+                        <p class="gift-notice-text" x-text="$store.promoLink.quote.message"></p>
+                    </div>
+                </template>
+                <template x-if="$store.promoLink.state === 'klaar'">
+                    <div>
+                        <p class="gift-notice-text promo-link-title"
+                           x-text="'Code ' + $store.promoLink.code + ' is ingevuld'"></p>
+                        <template x-if="$store.promoLink.discountNote">
+                            <p class="gift-notice-text" x-text="$store.promoLink.discountNote"></p>
+                        </template>
+                    </div>
+                </template>
+                <template x-if="$store.promoLink.state === 'op' || $store.promoLink.state === 'voorbij'">
+                    <p class="gift-notice-text"
+                       x-text="$store.promoLink.state === 'op' ? '{{ t_op|escapejs }}' : '{{ t_voorbij|escapejs }}'">
+                    </p>
+                </template>
+            </div>
+            <template x-if="$store.promoLink.state === 'op' || $store.promoLink.state === 'voorbij'">
+                <button type="button"
+                        class="gift-cart-remove promo-link-close"
+                        @click="$store.promoLink.dismiss()">{% translate "Sluiten" %}</button>
+            </template>
+        </div>
+    </template>
+</div>

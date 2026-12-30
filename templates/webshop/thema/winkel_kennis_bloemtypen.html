@@ -1,0 +1,114 @@
+{% extends basis|default:"webshop/thema/base.html" %}
+{% load static %}
+{% comment %}
+Kennispagina bloemtypen (docs/features/winkelpaginas.md, "Kennispagina's"). De T-typentabel
+met per type de eigen bloem en meel uit het kenmerk Type. Leesbaar zonder JavaScript.
+{% endcomment %}
+{% block extra_head %}
+    <link rel="stylesheet"
+          href="{% static 'css/webshop/winkel.css' %}?v={{ static_version }}">
+    <script type="application/ld+json">{{ jsonld|safe }}</script>
+{% endblock %}
+{% block content %}
+    <div class="wrap kennis">
+        <nav class="kruimel" aria-label="Kruimelpad">
+            <ol>
+                <li>
+                    <a href="{% url 'shop-home' %}">{{ tenant_name }}</a>
+                </li>
+                <li>
+                    <a href="{% url 'shop-winkel' %}">Winkel</a>
+                </li>
+                <li aria-current="page">Bloemtypen</li>
+            </ol>
+        </nav>
+        <article>
+            <h1>{{ titel }}</h1>
+            <p class="kennis__intro">
+                Het getal achter de T is het asgehalte: hoeveel mineraal overblijft als je de bloem verbrandt. Dat zegt hoeveel van de buitenkant van de korrel erin zit. Hoe lager het getal, hoe witter en fijner de bloem; hoe hoger, hoe meer van de hele korrel.
+            </p>
+            <p>
+                Duitsland gebruikt hetzelfde systeem met het getal maal tien: Type 550 is ongeveer T55. Italië telt van 00 (heel fijn) tot integrale (volkoren). In Nederland heet het gewoon bloem of meel. Bloem van een kleine molen zit ongeveer tussen T55 en T65, volkorenmeel rond T150.
+            </p>
+            {% if tenant.winkelpaginas_auteur %}
+                <p class="pp__auteur">Geschreven door {{ tenant.winkelpaginas_auteur }}, {{ tenant_name }}.</p>
+            {% endif %}
+            <h2>De typen naast elkaar</h2>
+            <div class="kennis__tabel">
+                <table class="vgl">
+                    <thead>
+                        <tr>
+                            <th scope="col">Frankrijk</th>
+                            <th scope="col">Duitsland</th>
+                            <th scope="col">Italië</th>
+                            <th scope="col">Wat is het</th>
+                            <th scope="col">Bij ons</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for rij in pagina.rijen %}
+                            <tr id="{{ rij.frans|lower }}"
+                                {% if rij.producten %}class="dit"{% endif %}>
+                                <th scope="row">{{ rij.frans }}</th>
+                                <td>{{ rij.duits }}</td>
+                                <td>{{ rij.italiaans }}</td>
+                                <td>{{ rij.omschrijving }}</td>
+                                <td>
+                                    {% for product in rij.producten %}
+                                        <a href="{% url 'shop-winkel-product' product.slug %}">{{ product.name }}</a>
+                                        {% if not forloop.last %}<br>{% endif %}
+                                    {% empty %}
+                                        <span class="kennis__leeg">nu niet</span>
+                                    {% endfor %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% for rij in pagina.rijen %}
+                {% if rij.producten %}
+                    <section class="kennis__type" aria-labelledby="type-{{ rij.frans|lower }}">
+                        <h2 id="type-{{ rij.frans|lower }}">{{ rij.frans }}: {{ rij.omschrijving }}</h2>
+                        <div class="wk-raster">
+                            {% for product in rij.producten %}
+                                <a class="wk-kaart" href="{% url 'shop-winkel-product' product.slug %}">
+                                    <div class="wk-kaart__foto">
+                                        {% if product.image %}
+                                            <img src="{{ product.image_small_url }}"
+                                                 alt="{{ product.name }}"
+                                                 loading="lazy">
+                                        {% else %}
+                                            <span class="wk-kaart__leeg">{{ product.name }}</span>
+                                        {% endif %}
+                                    </div>
+                                    <div class="wk-kaart__label">
+                                        <h3>{{ product.name }}</h3>
+                                        {% if product.effective_short_description %}<p>{{ product.effective_short_description }}</p>{% endif %}
+                                    </div>
+                                </a>
+                            {% endfor %}
+                        </div>
+                    </section>
+                {% endif %}
+            {% endfor %}
+            <p>
+                <a href="{% url 'shop-winkel-bloemkiezer' %}">Twijfel je welke je nodig hebt? Naar de bloemkiezer</a>
+            </p>
+            <p>
+                <a href="{% url 'shop-winkel-kennis-watertemperatuur' %}">Hoe warm moet het water in je deeg? Reken het uit met de temperatuur van je meel</a>
+            </p>
+            {% include "webshop/thema/_kennis_artikelen.html" %}
+            {% if pagina.recepten %}
+                <h2>Hiermee bakken wij</h2>
+                <ul class="recepten">
+                    {% for recept in pagina.recepten %}
+                        <li>
+                            <a href="{% url 'shop-winkel-product' recept.slug %}">{{ recept.name }}</a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </article>
+    </div>
+{% endblock content %}

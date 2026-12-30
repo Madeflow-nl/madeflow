@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}
+    {% translate "Sessie verlopen" %}
+{% endblock %}
+{% block content %}
+    <div class="empty-state">
+        <div class="empty-state-emoji">⏳</div>
+        <h1 class="empty-state-title">{% translate "Je sessie is verlopen" %}</h1>
+        <p class="empty-state-desc">
+            {% blocktranslate trimmed %}
+                Je was even weg, daardoor werd je actie niet geaccepteerd. Log opnieuw in en probeer het nog een keer.
+            {% endblocktranslate %}
+        </p>
+        <p>
+            <a href="{% url 'login' %}" class="bo-btn bo-btn-primary">{% translate "Opnieuw inloggen" %}</a>
+        </p>
+    </div>
+{% endblock %}

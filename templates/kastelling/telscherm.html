@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% load static %}
+{% block title %}
+    {% translate "Kassatelling" %}
+{% endblock %}
+{% block content %}
+    <link rel="stylesheet" href="{% static 'css/backoffice/kastelling.css' %}">
+    {% comment %}
+        .page-header is een flex-rij met space-between en houdt rechts een knop,
+        geen lopende tekst: op 375px botst een ondertitel daar tegen de kop.
+    {% endcomment %}
+    <div class="page-header">
+        <h1 class="page-title">{% translate "Kassatelling" %}</h1>
+        <a href="{% url 'kastelling:lijst' %}" class="btn btn-secondary">{% translate "Eerdere tellingen" %}</a>
+    </div>
+    <p class="form-hint">{% translate "Tel de kassalade en leg hem naast wat de kassa aan contant geld zag." %}</p>
+    {% include "kastelling/_la_keuze.html" %}
+    <form method="post"
+          id="kt-form"
+          data-startbedrag="{{ startbedrag_js }}"
+          data-kasgeld="{{ systeem_kasgeld_js }}"
+          data-meldgrens="{{ meldgrens_js }}">
+        {% csrf_token %}
+        {% if gekozen_la %}<input type="hidden" name="la" value="{{ gekozen_la.pk }}">{% endif %}
+        <input type="hidden"
+               name="{{ form.vorige_telling_id.html_name }}"
+               value="{{ form.vorige_telling_id.value|default_if_none:'' }}">
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">{% translate "Periode" %}</h2>
+            </div>
+            <div class="card-body">
+                <div class="form-row">
+                    <div class="form-group">
+                        <span class="form-label">{% translate "Tijdvak" %}</span>
+                        {% if is_eerste_telling %}
+                            <p class="form-hint">
+                                {% blocktranslate trimmed %}
+                                    Nog geen eerdere telling. Kies vanaf wanneer MadeFlow moet meetellen;
+                                    stond je laatste telling ergens anders, neem dan dat moment over.
+                                {% endblocktranslate %}
+                            </p>
+                            <label class="form-label" for="{{ form.begindatum.id_for_label }}">{% translate "Vanaf welke dag" %}</label>
+                            <input class="form-input"
+                                   type="date"
+                                   name="{{ form.begindatum.html_name }}"
+                                   id="{{ form.begindatum.id_for_label }}"
+                                   value="{{ form.begindatum.value|default_if_none:beginmoment_datum }}">
+                            {% if form.begindatum.errors %}
+                                <p class="form-hint" data-veldfout role="alert">{{ form.begindatum.errors.0 }}</p>
+                            {% endif %}
+                            <label class="form-label" for="{{ form.begintijd.id_for_label }}">{% translate "Vanaf hoe laat" %}</label>
+                            <input class="form-input"
+                                   type="time"
+                                   name="{{ form.begintijd.html_name }}"
+                                   id="{{ form.begintijd.id_for_label }}"
+                                   value="{{ form.begintijd.value|default_if_none:beginmoment_tijd }}">
+                            {% if form.begintijd.errors %}
+                                <p class="form-hint" data-veldfout role="alert">{{ form.begintijd.errors.0 }}</p>
+                            {% endif %}
+                        {% else %}
+                            <p class="form-hint">
+                                {% blocktranslate trimmed count n=dagen with start=periode_start|date:"j F" eind=periode_eind|date:"j F Y" %}
+                                    {{ start }} t/m {{ eind }}, {{ n }} dag, doorlopend vanaf de vorige telling.
+                                {% plural %}
+                                    {{ start }} t/m {{ eind }}, {{ n }} dagen, doorlopend vanaf de vorige telling.
+                                {% endblocktranslate %}
+                            </p>
+                        {% endif %}
+                    </div>
+                    <div class="form-group">
+                        {% if is_eerste_telling %}
+                            <label class="form-label" for="{{ form.startbedrag.id_for_label }}">
+                                {% translate "Startbedrag (wisselgeld dat nu in de kassalade ligt)" %}
+                            </label>
+                            <input class="form-input"
+                                   type="text"
+                                   inputmode="decimal"
+                                   name="{{ form.startbedrag.html_name }}"
+                                   id="{{ form.startbedrag.id_for_label }}"
+                                   value="{{ form.startbedrag.value|default_if_none:'' }}"
+                                   placeholder="0,00">
+                            {% if form.startbedrag.errors %}
+                                <p class="form-hint" data-veldfout role="alert">{{ form.startbedrag.errors.0 }}</p>
+                            {% endif %}
+                        {% else %}
+                            <span class="form-label">{% translate "Startbedrag" %}</span>
+                            <p class="form-hint">
+                                {% blocktranslate with bedrag=startbedrag %}€ {{ bedrag }}, het restbedrag van de vorige telling.{% endblocktranslate %}
+                            </p>
+                        {% endif %}
+                    </div>
+                </div>
+                {% if geen_omzet %}
+                    <p class="form-hint" role="status">
+                        {% if is_eerste_telling %}
+                            {% blocktranslate trimmed with tijd=venster_start|date:"j F H:i" %}
+                                Vanaf {{ tijd }} zijn er nog geen contante verkopen.
+                                Zet je het beginmoment eerder, dan tellen de verkopen vanaf dat moment mee en
+                                zie je het definitieve bedrag zodra je vastlegt.
+                            {% endblocktranslate %}
+                        {% else %}
+                            {% blocktranslate trimmed %}
+                                In deze periode zijn er geen contante verkopen geregistreerd. Het systeembedrag
+                                is daardoor € 0,00, en alles boven je startbedrag verschijnt als verschil.
+                            {% endblocktranslate %}
+                        {% endif %}
+                    </p>
+                {% endif %}
+            </div>
+        </div>
+        {% for groep in coupure_groepen %}
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">{{ groep.titel }}</h2>
+                    <span class="kt-bedrag" data-subtotaal="{{ groep.slug }}">&euro; 0,00</span>
+                </div>
+                <div class="card-body">
+                    <div class="form-row">
+                        {% for sleutel, veld in groep.rijen %}
+                            <div class="form-group" data-rij>
+                                <label class="form-label" for="{{ veld.id_for_label }}">{{ veld.label }}</label>
+                                <input class="form-input{% if veld.errors %} is-error{% endif %}"
+                                       type="number"
+                                       inputmode="numeric"
+                                       min="0"
+                                       step="1"
+                                       name="{{ veld.html_name }}"
+                                       id="{{ veld.id_for_label }}"
+                                       value="{{ veld.value|default:0 }}"
+                                       data-centen="{{ sleutel }}"
+                                       data-groep="{{ groep.slug }}">
+                                <span class="kt-regelbedrag" data-regelbedrag>&euro; 0,00</span>
+                                {% if veld.errors %}<p class="form-hint" data-veldfout role="alert">{{ veld.errors.0 }}</p>{% endif %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+        <div class="card">
+            <div class="card-body">
+                <div class="kt-rij kt-rij--totaal">
+                    <span class="form-label">{% translate "Totaal geteld" %}</span>
+                    <span class="kt-bedrag kt-bedrag--groot" data-totaal>&euro; 0,00</span>
+                </div>
+                <button type="button"
+                        class="btn btn-primary kt-knop"
+                        data-toon-uitkomst
+                        hidden>{% translate "Klaar met tellen" %}</button>
+            </div>
+        </div>
+        <div class="card" id="kt-uitkomst">
+            <div class="card-header">
+                <h2 class="card-title">{% translate "Klopt de telling met de kassa?" %}</h2>
+            </div>
+            <div class="card-body">
+                <div class="kt-rij">
+                    <span>{% translate "Startbedrag" %}</span><span class="kt-bedrag" data-staffel-start>&euro; 0,00</span>
+                </div>
+                <div class="kt-rij">
+                    <span>
+                        {% translate "Contant binnengekomen volgens MadeFlow" %}
+                        {% if is_eerste_telling %}
+                            {% blocktranslate with tijd=venster_start|date:"j F H:i" %}(vanaf {{ tijd }}){% endblocktranslate %}
+                        {% endif %}
+                    </span>
+                    <span class="kt-bedrag">+ &euro; {{ systeem_kasgeld }}</span>
+                </div>
+                <div class="kt-rij kt-rij--totaal">
+                    <span>{% translate "Verwacht in de kassalade" %}</span><span class="kt-bedrag" data-staffel-verwacht>&euro; 0,00</span>
+                </div>
+                <div class="kt-rij">
+                    <span>{% translate "Werkelijk geteld" %}</span><span class="kt-bedrag" data-staffel-geteld>&euro; 0,00</span>
+                </div>
+                <p class="form-hint">
+                    {% blocktranslate trimmed %}
+                        Het systeembedrag bevat alle contante verkopen tot dit moment. Wat er na het
+                        vastleggen nog binnenkomt, telt mee in de volgende telling.
+                    {% endblocktranslate %}
+                </p>
+                <div class="kt-verschil" data-verschil-blok>
+                    <span class="kt-verschil-label">{% translate "Verschil" %}</span>
+                    <span class="kt-verschil-bedrag" data-verschil>&euro; 0,00</span>
+                    <p class="form-hint" data-verschil-uitleg>{% translate "Klopt met de kassa." %}</p>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.reden.id_for_label }}">
+                        {% translate "Reden voor het verschil" %}
+                        <span class="badge badge-error kt-knop" data-reden-verplicht hidden>{% translate "verplicht" %}</span>
+                    </label>
+                    <textarea class="form-input"
+                              rows="3"
+                              name="{{ form.reden.html_name }}"
+                              id="{{ form.reden.id_for_label }}"
+                              placeholder="{% translate "Bijvoorbeeld: contant betaald aan een leverancier, verkeerd wisselgeld teruggegeven..." %}">{{ form.reden.value|default_if_none:'' }}</textarea>
+                    {% if form.reden.errors %}<p class="form-hint" data-veldfout role="alert">{{ form.reden.errors.0 }}</p>{% endif %}
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.bankafdracht.id_for_label }}">{% translate "Nu naar de bank" %}</label>
+                    <input class="form-input"
+                           type="text"
+                           inputmode="decimal"
+                           name="{{ form.bankafdracht.html_name }}"
+                           id="{{ form.bankafdracht.id_for_label }}"
+                           value="{{ form.bankafdracht.value|default_if_none:'' }}"
+                           placeholder="0,00">
+                    {% if form.bankafdracht.errors %}
+                        <p class="form-hint" data-veldfout role="alert">{{ form.bankafdracht.errors.0 }}</p>
+                    {% endif %}
+                </div>
+                <div class="kt-rij">
+                    <span>{% translate "Restbedrag (startbedrag van de volgende telling)" %}</span>
+                    <span class="kt-bedrag" data-restbedrag>&euro; 0,00</span>
+                </div>
+                <button type="submit" class="btn btn-primary">{% translate "Telling vastleggen" %}</button>
+            </div>
+        </div>
+    </form>
+{% endblock %}
+{% block extra_js %}
+    <script src="{% static 'js/kassa/kastelling.js' %}"></script>
+{% endblock %}

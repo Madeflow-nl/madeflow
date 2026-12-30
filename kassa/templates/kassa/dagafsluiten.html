@@ -1,0 +1,365 @@
+{% load i18n %}
+{% load static %}
+<!DOCTYPE html>
+<html lang="{{ request.LANGUAGE_CODE|default:'nl' }}">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        {% include "components/language_head.html" %}
+        <title>{% translate "Dagafsluiten" %} - {{ brandkit_app_title }}</title>
+        {# brandkit_css = K5-tokens per tenant; pin_login.css = standalone account-kaart-familie. #}
+        <link rel="stylesheet"
+              href="{% url 'branding:brandkit_css' %}?v={{ brandkit_updated_at|date:'U' }}">
+        {% include "kassa/_head_fonts.html" %}
+        <link rel="stylesheet" href="{% static 'css/kassa/pin_login.css' %}">
+        <style>
+            /* Dagafsluiten: standalone kassa-kaart (pin_login.css-familie). Alleen
+               K5-tokens (brandkit_css levert ze per tenant), geen hardcoded kleuren.
+               De kaart mag breder + de lijst mag scrollen bij veel producten. */
+            .kpin-card.k-dag-card { max-width: 460px; }
+            .k-dag {
+                display: flex;
+                flex-direction: column;
+                gap: var(--space-md);
+                width: 100%;
+                text-align: left;
+            }
+            .k-dag-back { align-self: flex-start; margin-top: 0; }
+            /* Twee keer snel tikken (bijv. tweemaal + voor "2 over", of een pijl om
+               twee dagen terug te gaan) triggert anders de dubbeltik-zoom van iOS.
+               'manipulation' houdt tikken, scrollen en pinch-zoom, en zet alleen die
+               dubbeltik-zoom uit. iOS 14 / Safari 14. Zelfde patroon als de
+               pin-toetsen (pin_login.css). */
+            .k-dag button,
+            .k-dag input,
+            .k-dag a {
+                touch-action: manipulation;
+            }
+            .k-dag-title {
+                font-family: var(--font-heading);
+                font-size: 1.3rem;
+                font-weight: 700;
+                color: var(--color-text-accent);
+            }
+            .k-dag-help {
+                font-size: 0.9rem;
+                color: var(--color-text-light);
+                margin: 0;
+            }
+            .k-dag-success {
+                width: 100%;
+                background: var(--color-success-light-bg);
+                border: 1px solid var(--color-success);
+                border-radius: var(--radius-md);
+                padding: 10px 14px;
+                color: var(--color-success-dark);
+                font-size: 0.88rem;
+                font-weight: 500;
+            }
+            .k-dag-open {
+                width: 100%;
+                background: var(--color-warning-bg);
+                border: 1px solid var(--color-warning);
+                border-radius: var(--radius-md);
+                padding: 10px 14px;
+                color: var(--color-warning-text);
+                font-size: 0.88rem;
+                text-align: left;
+            }
+            .k-dag-open ul {
+                margin: 6px 0 0;
+                padding-left: 18px;
+            }
+            .k-dag-empty {
+                width: 100%;
+                padding: 20px 14px;
+                border: 1px dashed var(--color-border);
+                border-radius: var(--radius-md);
+                color: var(--color-text-light);
+                font-size: 0.92rem;
+                text-align: center;
+            }
+            .k-dag-list {
+                display: flex;
+                flex-direction: column;
+                gap: var(--space-xs);
+                width: 100%;
+                max-height: 52vh;
+                overflow-y: auto;
+            }
+            .k-dag-row {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: var(--space-sm);
+                padding: 6px 0;
+                border-bottom: 1px solid var(--color-border-light);
+            }
+            .k-dag-row:last-child { border-bottom: none; }
+            .k-dag-name {
+                font-size: 0.95rem;
+                color: var(--color-text);
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+            .k-dag-step {
+                display: inline-flex;
+                align-items: center;
+                gap: 0;
+                flex: 0 0 auto;
+            }
+            .k-dag-step-btn {
+                width: 44px;
+                height: 44px;
+                display: inline-grid;
+                place-items: center;
+                border: 1px solid var(--color-border);
+                background: var(--color-background-light);
+                color: var(--color-text-accent);
+                font-size: 1.3rem;
+                line-height: 1;
+                cursor: pointer;
+            }
+            .k-dag-step-btn:first-child { border-radius: var(--radius-md) 0 0 var(--radius-md); }
+            .k-dag-step-btn:last-child { border-radius: 0 var(--radius-md) var(--radius-md) 0; }
+            .k-dag-step-input {
+                width: 56px;
+                height: 44px;
+                text-align: center;
+                border: 1px solid var(--color-border);
+                border-left: 0;
+                border-right: 0;
+                background: var(--color-background);
+                color: var(--color-text);
+                font: 600 1rem var(--font-ui);
+                -moz-appearance: textfield;
+            }
+            .k-dag-step-input::-webkit-outer-spin-button,
+            .k-dag-step-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+            .k-dag-row.is-error .k-dag-step-input { border-color: var(--color-error); }
+            .k-dag-error {
+                width: 100%;
+                color: var(--color-error);
+                font-size: 0.82rem;
+            }
+            /* Datum-navigatie: pijl terug / datumveld / pijl vooruit. Zonder JS werkt
+               het GET-form (kies datum + Toon); de pijlen zijn gewone links. */
+            .k-dag-datum {
+                display: flex;
+                align-items: center;
+                gap: var(--space-xs);
+                width: 100%;
+            }
+            .k-dag-nav {
+                width: 44px;
+                height: 44px;
+                display: inline-grid;
+                place-items: center;
+                border: 1px solid var(--color-border);
+                border-radius: var(--radius-md);
+                background: var(--color-background-light);
+                color: var(--color-text-accent);
+                text-decoration: none;
+                font-size: 1.1rem;
+                flex: 0 0 auto;
+            }
+            .k-dag-nav.is-uit {
+                opacity: 0.35;
+                pointer-events: none;
+            }
+            .k-dag-datum-input {
+                flex: 1 1 auto;
+                min-width: 0;
+                height: 44px;
+                padding: 0 10px;
+                border: 1px solid var(--color-border);
+                border-radius: var(--radius-md);
+                background: var(--color-background);
+                color: var(--color-text);
+                font: 600 0.95rem var(--font-ui);
+            }
+            .k-dag-datum-btn {
+                height: 44px;
+                padding: 0 14px;
+                border: 1px solid var(--color-border);
+                border-radius: var(--radius-md);
+                background: var(--color-background-light);
+                color: var(--color-text-accent);
+                font: 600 0.9rem var(--font-ui);
+                cursor: pointer;
+                flex: 0 0 auto;
+            }
+            .k-dag-terug-chip {
+                width: 100%;
+                background: var(--color-warning-bg);
+                border: 1px solid var(--color-warning);
+                border-radius: var(--radius-md);
+                padding: 8px 12px;
+                font-size: 0.88rem;
+                color: var(--color-warning-text);
+            }
+            .k-dag-fout {
+                width: 100%;
+                background: var(--color-error-light-bg);
+                border: 1px solid var(--color-error);
+                border-radius: var(--radius-md);
+                padding: 10px 14px;
+                color: var(--color-error);
+                font-size: 0.88rem;
+                font-weight: 500;
+            }
+            .k-dag-uitschieter {
+                display: flex;
+                align-items: center;
+                gap: var(--space-sm);
+                width: 100%;
+                padding: 10px 0 2px;
+                font-size: 0.9rem;
+                color: var(--color-text-light);
+                cursor: pointer;
+            }
+            .k-dag-uitschieter input {
+                width: 20px;
+                height: 20px;
+                flex: 0 0 auto;
+                accent-color: var(--color-accent);
+            }
+        </style>
+    </head>
+    <body class="kpin-page">
+        <div class="kpin-card k-dag-card">
+            <div class="k-dag">
+                <a class="k-pin-link k-dag-back" href="{% url 'profiel' %}">&larr; {% translate "Terug naar profiel" %}</a>
+                <div class="k-pin-brand">
+                    {% if brandkit_logo %}
+                        <img class="k-pin-logo-img"
+                             src="{{ brandkit_logo.url }}"
+                             alt="{{ brandkit_app_title }}">
+                    {% else %}
+                        <span class="k-pin-logo" aria-hidden="true">{{ brandkit_app_title|default:tenant.name|first|upper }}</span>
+                    {% endif %}
+                    <span class="k-pin-brand-name">{{ brandkit_app_title|default:tenant.name }}</span>
+                </div>
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="{% if message.tags == 'error' %}k-dag-fout{% else %}k-dag-success{% endif %}"
+                             role="{% if message.tags == 'error' %}alert{% else %}status{% endif %}"
+                             aria-live="polite">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+                <h1 class="k-dag-title">{% translate "Dagafsluiten" %}</h1>
+                <p class="k-dag-help">
+                    {% blocktranslate trimmed count n=terugblik_dagen %}
+                        Vul per product in hoeveel er aan het eind van de dag over was.
+                        Vergeten? Je kunt tot {{ n }} dag terug.
+                    {% plural %}
+                        Vul per product in hoeveel er aan het eind van de dag over was.
+                        Vergeten? Je kunt tot {{ n }} dagen terug.
+                    {% endblocktranslate %}
+                </p>
+                <form class="k-dag-datum" method="get" action="{% url 'dagafsluiten' %}">
+                    <a class="k-dag-nav{% if not vorige_url %} is-uit{% endif %}"
+                       href="{{ vorige_url|default:'#' }}"
+                       aria-label="{% translate "Dag eerder" %}">&larr;</a>
+                    <input class="k-dag-datum-input"
+                           type="date"
+                           name="datum"
+                           value="{{ dag|date:'Y-m-d' }}"
+                           min="{{ vroegste|date:'Y-m-d' }}"
+                           max="{{ vandaag|date:'Y-m-d' }}"
+                           aria-label="{% translate "Dag om af te sluiten" %}">
+                    <button type="submit" class="k-dag-datum-btn">{% translate "Toon" %}</button>
+                    <a class="k-dag-nav{% if not volgende_url %} is-uit{% endif %}"
+                       href="{{ volgende_url|default:'#' }}"
+                       aria-label="{% translate "Dag later" %}">&rarr;</a>
+                </form>
+                {% if not is_vandaag %}
+                    <div class="k-dag-terug-chip" role="status">
+                        {% blocktranslate with dag=dag|date:"l j F" %}Je vult <strong>{{ dag }}</strong> in, niet vandaag.{% endblocktranslate %}
+                        <a href="{% url 'dagafsluiten' %}">{% translate "Terug naar vandaag" %}</a>
+                    </div>
+                {% endif %}
+                {% if open_tafels %}
+                    <div class="k-dag-open" role="status">
+                        <strong>{% blocktranslate count n=open_tafels|length %}Er staan nog {{ n }} tafel open.{% plural %}Er staan nog {{ n }} tafels open.{% endblocktranslate %}</strong>
+                        {% translate "Reken ze af in de zaal voor je de dag afsluit." %}
+                        <ul>
+                            {% for tafel in open_tafels %}
+                                <li>
+                                    {% blocktranslate with naam=tafel.naam bedrag=tafel.bedrag minuten=tafel.stil_minuten %}{{ naam }}: € {{ bedrag }} ({{ minuten }} min stil){% endblocktranslate %}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% endif %}
+                {% if regels %}
+                    <form method="post">
+                        {% csrf_token %}
+                        {# De dag reist mee, zodat opslaan altijd op de getoonde dag landt. #}
+                        <input type="hidden" name="datum" value="{{ dag|date:'Y-m-d' }}">
+                        <div class="k-dag-list">
+                            {% for regel, veld in form.rijen %}
+                                <div class="k-dag-row{% if veld.errors %} is-error{% endif %}">
+                                    <label class="k-dag-name" for="{{ veld.id_for_label }}">{{ regel.product.name }}</label>
+                                    <span class="k-dag-step">
+                                        <button type="button"
+                                                class="k-dag-step-btn"
+                                                data-step="-1"
+                                                aria-label="{% translate "Minder" %}">&minus;</button>
+                                        <input class="k-dag-step-input"
+                                               type="number"
+                                               inputmode="numeric"
+                                               min="0"
+                                               step="1"
+                                               name="{{ veld.html_name }}"
+                                               id="{{ veld.id_for_label }}"
+                                               value="{{ veld.value|default:0 }}"
+                                               aria-label="{% blocktranslate with product=regel.product.name %}Over van {{ product }}{% endblocktranslate %}">
+                                        <button type="button"
+                                                class="k-dag-step-btn"
+                                                data-step="1"
+                                                aria-label="{% translate "Meer" %}">+</button>
+                                    </span>
+                                    {% if veld.errors %}<div class="k-dag-error" role="alert">{{ veld.errors.0 }}</div>{% endif %}
+                                </div>
+                            {% endfor %}
+                        </div>
+                        <label class="k-dag-uitschieter">
+                            <input type="checkbox"
+                                   name="{{ form.is_uitschieter.html_name }}"
+                                   {% if form.is_uitschieter.value %}checked{% endif %}>
+                            <span>{% translate "Deze dag was een uitschieter (niet meeleren in de voorspelling)" %}</span>
+                        </label>
+                        <button type="submit" class="k-pin-submit">{% translate "Opslaan" %}</button>
+                    </form>
+                {% else %}
+                    <div class="k-dag-empty">
+                        {% if is_vandaag %}
+                            {% translate "Er zijn vandaag nog geen producten om af te sluiten." %}
+                        {% else %}
+                            {% blocktranslate with dag=dag|date:"l j F" %}Er zijn op {{ dag }} geen producten om af te sluiten.{% endblocktranslate %}
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        {% comment %}Progressive enhancement: de +/- knoppen bedienen het number-input. Zonder JS
+        blijft het number-input zelf gewoon werken (typen). Vanilla, geen framework.{% endcomment %}
+        <script>
+            (function () {
+                document.querySelectorAll(".k-dag-step-btn").forEach(function (btn) {
+                    btn.addEventListener("click", function () {
+                        var input = btn.parentNode.querySelector(".k-dag-step-input");
+                        if (!input) return;
+                        var huidig = parseInt(input.value, 10);
+                        if (isNaN(huidig)) huidig = 0;
+                        var nieuw = huidig + parseInt(btn.getAttribute("data-step"), 10);
+                        if (nieuw < 0) nieuw = 0;
+                        input.value = nieuw;
+                    });
+                });
+            })();
+        </script>
+    </body>
+</html>

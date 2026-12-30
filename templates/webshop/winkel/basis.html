@@ -1,0 +1,38 @@
+{% extends "webshop/base.html" %}
+{% load static %}
+{% comment %}
+Webshopjasje voor de overige winkelpagina's (ADR-0016): overzicht, categorie, kennis,
+bloemkiezer, recept en verkooppunten. Die templates kiezen hun basis met
+extends basis, standaard webshop/thema/base.html; de view geeft `basis`
+alleen mee als de pagina's op het webshopdomein staan (shop/services/winkel_jasje.py).
+Zelfde blokken als het thema (extra_head, content, extra_scripts). Van het thema komen
+alleen de kleurvariabelen mee (/branding/thema.css), niet de opmaak van de website.
+{% endcomment %}
+{% block layout_class %}
+    page-layout--winkel wp wp-thema
+{% endblock layout_class %}
+{% block extra_css %}
+    <link rel="stylesheet"
+          href="{% url 'branding:thema_css' %}?v={{ brandkit_updated_at|date:'U' }}">
+    <link rel="stylesheet"
+          href="{% static 'webshop/css/pages/_winkelpagina.css' %}?v={{ static_version }}">
+{% endblock %}
+{% block header_cart %}
+    {% include "webshop/includes/_header_cart.html" %}
+{% endblock header_cart %}
+{% block page_sidebar %}
+    {% include "webshop/products/_cart_sidebar.html" %}
+{% endblock page_sidebar %}
+{% block sticky_bar %}
+    {% include "webshop/products/_sticky_bar.html" %}
+    {% include "webshop/products/_mandje_gekort.html" with extra_class="mandje-gekort--balk" %}
+{% endblock %}
+{% block extra_js %}
+    <script src="{% static 'js/webshop/cart-availability.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/mandje-gekort.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/winkel-mandje.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/checkout-gift-state.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/gift-cart.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/promo-link.js' %}?v={{ static_version }}"></script>
+    {% block extra_scripts %}{% endblock %}
+{% endblock %}

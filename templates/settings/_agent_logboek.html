@@ -1,0 +1,116 @@
+{# Logboek van de brede agent-sleutel in bakkerstaal, met ketenstatus en "Zet terug" (ADR-0019; mockup docs/plans/PLAN_AGENT_BREDE_SLEUTEL_MOCKUP.html). #}
+<div x-data="{ terugNr: null, terugZin: '' }">
+    {% if logboek_keten.gaaf %}
+        <div class="agl-keten agl-keten--goed">
+            <span class="agl-keten__icoon" aria-hidden="true">✓</span>
+            <div class="agl-keten__tekst">
+                <strong>
+                    {% if logboek_keten.tot %}
+                        Logboek ongeschonden t/m {{ logboek_keten.tot|date:"j b H:i" }}
+                    {% else %}
+                        Logboek ongeschonden
+                    {% endif %}
+                </strong>
+                <small>Nagerekend tegen het controlegetal dat elke nacht wordt vastgelegd.</small>
+            </div>
+        </div>
+    {% else %}
+        <div class="agl-keten agl-keten--kapot" role="alert">
+            <span class="agl-keten__icoon" aria-hidden="true">✕</span>
+            <div class="agl-keten__tekst">
+                <strong>
+                    Logboek beschadigd
+                    {% if logboek_keten.vanaf_regel %}sinds regel {{ logboek_keten.vanaf_regel }}{% endif %}
+                    {% if logboek_keten.sinds %}({{ logboek_keten.sinds|date:"j b H:i" }}){% endif %}
+                </strong>
+                <small>Alle sleutels staan op pauze. Vergelijk met het controlegetal in je mail voordat je vrijgeeft.</small>
+            </div>
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="agent_vrijgeven" value="on">
+                <button type="submit" class="bo-btn bo-btn-danger bo-btn-sm">Vrijgeven</button>
+            </form>
+        </div>
+    {% endif %}
+    {% if logboek_rijen %}
+        {% regroup logboek_rijen by tijd.date as dagen %}
+        {% for dag in dagen %}
+            <div class="agl-dag">{{ dag.grouper|date:"l j F" }}</div>
+            {% for r in dag.list %}
+                <div class="agl-rij{% if r.teruggezet %} agl-rij--teruggezet{% endif %}">
+                    <span class="agl-rij__tijd">{{ r.tijd|date:"H:i" }}</span>
+                    <span class="agl-rij__zin">{{ r.zin }}</span>
+                    <span class="agl-rij__meta"><span class="badge--{{ r.badge_soort }}">{{ r.badge }}</span> {{ r.sleutel }} · {{ r.domein }}</span>
+                    <span class="agl-rij__actie">
+                        {% if r.kan_terugzetten %}
+                            <button type="button"
+                                    class="bo-btn bo-btn-secondary bo-btn-sm"
+                                    @click="terugNr = {{ r.volgnummer }}; terugZin = '{{ r.zin|escapejs }}'">
+                                Zet terug
+                            </button>
+                        {% endif %}
+                    </span>
+                    {% if r.wijzigingen %}
+                        <ul class="agl-wijz">
+                            {% for veld, oud, nieuw in r.wijzigingen|slice:":3" %}
+                                <li>
+                                    {{ veld }}: <span class="agl-oud">{{ oud|default_if_none:"leeg" }}</span> → <span class="agl-nieuw">{{ nieuw|default_if_none:"leeg" }}</span>
+                                </li>
+                            {% endfor %}
+                            {% if r.wijzigingen|length > 3 %}
+                                <li>
+                                    <details>
+                                        <summary class="agl-meer">en {{ r.wijzigingen|length|add:"-3" }} meer</summary>
+                                        {% for veld, oud, nieuw in r.wijzigingen|slice:"3:" %}
+                                            <div>
+                                                {{ veld }}: <span class="agl-oud">{{ oud|default_if_none:"leeg" }}</span> → <span class="agl-nieuw">{{ nieuw|default_if_none:"leeg" }}</span>
+                                            </div>
+                                        {% endfor %}
+                                    </details>
+                                </li>
+                            {% endif %}
+                        </ul>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        {% endfor %}
+        {% if logboek_pagina.paginator.num_pages > 1 %}
+            <div class="table-footer">
+                {% if logboek_pagina.has_previous %}
+                    <a href="?agent_log=1&amp;pagina={{ logboek_pagina.previous_page_number }}"
+                       class="bo-btn bo-btn-secondary">Nieuwer</a>
+                {% else %}
+                    <span>&nbsp;</span>
+                {% endif %}
+                <span>Pagina {{ logboek_pagina.number }} van {{ logboek_pagina.paginator.num_pages }}</span>
+                {% if logboek_pagina.has_next %}
+                    <a href="?agent_log=1&amp;pagina={{ logboek_pagina.next_page_number }}"
+                       class="bo-btn bo-btn-secondary">Ouder</a>
+                {% else %}
+                    <span>&nbsp;</span>
+                {% endif %}
+            </div>
+        {% endif %}
+    {% else %}
+        <p class="agl-leeg">Nog niets gedaan door een AI-assistent.</p>
+    {% endif %}
+    <div class="bo-modal-overlay"
+         x-show="terugNr !== null"
+         x-cloak
+         @click.self="terugNr = null"
+         @keydown.escape.window="terugNr = null">
+        <div class="bo-modal-card"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="aglTerugTitel">
+            <h3 class="bo-modal-title" id="aglTerugTitel">Terugzetten?</h3>
+            <p class="agt-text" x-text="'Dit maakt ongedaan: ' + terugZin"></p>
+            <form method="post" class="bo-modal-actions">
+                {% csrf_token %}
+                <input type="hidden" name="agent_terugzetten" :value="terugNr">
+                <button type="button" class="bo-btn bo-btn-secondary" @click="terugNr = null">Annuleren</button>
+                <button type="submit" class="bo-btn bo-btn-primary" x-ref="terugJa">Zet terug</button>
+            </form>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,51 @@
+{# Weergave-keuze boven de ingrediënten: "Toon het recept voor 1x, 10x, 20x, 50x of een eigen #}
+{# aantal" (idee de productowner 6 dec 2026, mockup-weergave-aantal-6-dec-2026.html in de vault). Alleen #}
+{# weergave: het recept en de productie veranderen niet. Nx is N keer het recept (besluit productowner #}
+{# 9 dec 2026: het receptscherm gaat alleen over het recept). Logica in recipe-detail/weergave.js. #}
+{% load i18n %}
+{# Eén blok in de stijl van "Wat maak je per keer" bij Bekijken (productowner 6 dec 2026). #}
+<div class="rd-weergave__blok" x-show="weergaveAan()" x-cloak>
+    <div class="rd-weergave"
+         x-show="weergaveAan()"
+         x-cloak
+         role="group"
+         aria-labelledby="rd-weergave-kop">
+        <span class="rd-weergave__keuze">
+            <span class="rd-weergave__kop" id="rd-weergave-kop">{% translate "Toon het recept voor" %}</span>
+            <span class="rd-weergave__groep">
+                <template x-for="aantal in weergaveKeuzes()" :key="aantal">
+                    <button type="button"
+                            class="rd-weergave__knop"
+                            :class="{ 'is-active': weergaveKnopAan(aantal) }"
+                            :aria-pressed="weergaveKnopAan(aantal) ? 'true' : 'false'"
+                            @click="weergaveKies(aantal)"
+                            x-text="aantal + 'x'"></button>
+                </template>
+                {# Het eigen aantal is het laatste vakje van de rij, naast 50x, met "...x" erin zoals de #}
+                {# knoppen 1x, 10x (productowner 6 dec 2026). #}
+                <input type="text"
+                       inputmode="numeric"
+                       class="rd-weergave__knop rd-weergave__knop--eigen"
+                       placeholder="...x"
+                       aria-label="{% translate "eigen" %}"
+                       :class="{ 'is-active': weergaveIsEigen() }"
+                       :value="weergaveEigenTekst()"
+                       @change="weergaveEigen($event.target)"
+                       @keydown.enter.prevent="$event.target.blur()">
+            </span>
+            <span class="rd-weergave__eenheid"
+                  x-show="weergaveEenheid()"
+                  x-text="weergaveEenheid()"></span>
+        </span>
+        <span class="rd-weergave__som"
+              aria-live="polite"
+              x-text="weergaveSomTekst()"></span>
+    </div>
+    {# Hulpteksten onder de balk, in de stijl van het blok: wat de weergave is, en bij wijzigen wat #}
+    {# gewicht en procent typen doen (stap 8 van PLAN_RECEPT_STUK_OF_BATCH). #}
+    <div class="rd-maak__hulp rd-weergave__hulp"
+         x-show="weergaveAan()"
+         x-cloak>
+        <p class="rd-maak__noot">{% translate "Alleen weergave: het recept en de productie veranderen niet." %}</p>
+    </div>
+</div>

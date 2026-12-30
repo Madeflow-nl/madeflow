@@ -1,0 +1,70 @@
+{% extends basis|default:"webshop/thema/base.html" %}
+{% load i18n static %}
+{% comment %}
+Bloemkiezer, één keuze (docs/features/winkelpaginas.md, "Bloemkiezer"). Eigen titel als
+vraag ("Welke bloem voor pizza?"); het advies is het gedeelde stuk _bloemadvies.html.
+Taal (46T025, besluit 1a): vraag, keuzenamen en advies NL (eigen inhoud); bediening in de paginataal.
+{% endcomment %}
+{% block extra_head %}
+    <link rel="stylesheet"
+          href="{% static 'css/webshop/winkel.css' %}?v={{ static_version }}">
+    <link rel="stylesheet"
+          href="{% static 'css/webshop/bloemkiezer.css' %}?v={{ static_version }}">
+    <script type="application/ld+json">{{ jsonld|safe }}</script>
+{% endblock %}
+{% block content %}
+    {% get_current_language as paginataal %}
+    {% if basis %}
+        {# Webshopjasje (ADR-0016): zoekbalk, kruimel en het lichte paneel van het assortiment. #}
+        {% include "webshop/winkel/_zoekkop.html" %}
+    {% endif %}
+    <div class="wrap kennis bk{% if basis %} winkel{% endif %}">
+        {% if basis %}
+            <nav class="winkel-kruimel" aria-label="{% translate "Kruimelpad" %}">
+                <a class="winkel-kruimel__terug"
+                   href="{% url 'shop-winkel-bloemkiezer' %}"><span aria-hidden="true">&#8592;</span> {% translate "Bloemkiezer" %}</a>
+                <span class="winkel-kruimel__scheid" aria-hidden="true">/</span>
+                <span class="winkel-kruimel__hier"
+                      aria-current="page"
+                      {% if paginataal != "nl" %}lang="nl"{% endif %}>{{ advies.keuze.naam }}</span>
+            </nav>
+        {% else %}
+            <nav class="kruimel" aria-label="{% translate "Kruimelpad" %}">
+                <ol>
+                    <li>
+                        <a href="{% url 'shop-home' %}">{{ tenant_name }}</a>
+                    </li>
+                    <li>
+                        <a href="{% url 'shop-winkel' %}">{% translate "Winkel" %}</a>
+                    </li>
+                    <li>
+                        <a href="{% url 'shop-winkel-bloemkiezer' %}">{% translate "Bloemkiezer" %}</a>
+                    </li>
+                    <li aria-current="page" {% if paginataal != "nl" %}lang="nl"{% endif %}>{{ advies.keuze.naam }}</li>
+                </ol>
+            </nav>
+        {% endif %}
+        <article {% if basis %}class="winkel-blok"{% endif %}>
+            <span class="bk-eyebrow">{% translate "Bloemkiezer" %}</span>
+            <h1 {% if basis %}class="winkel-titel"{% endif %}
+                {% if paginataal != "nl" %}lang="nl"{% endif %}>{{ vraag|default:advies.keuze.vraag }}</h1>
+            {% if tenant.winkelpaginas_auteur %}
+                <p class="pp__auteur">
+                    {% blocktranslate with auteur=tenant.winkelpaginas_auteur bakkerij=tenant_name %}Geschreven door {{ auteur }}, {{ bakkerij }}.{% endblocktranslate %}
+                </p>
+            {% endif %}
+            {% include "webshop/partials/_bloemadvies.html" with advies=advies in_webshop=False %}
+            <h2>{% translate "Iets anders bakken?" %}</h2>
+            <ul class="bk-chips">
+                {% for keuze in keuzes %}
+                    {% if keuze != advies.keuze %}
+                        <li>
+                            <a href="{% url 'shop-winkel-bloemkiezer-keuze' keuze.slug %}"
+                               {% if paginataal != "nl" %}lang="nl"{% endif %}>{{ keuze.naam }}</a>
+                        </li>
+                    {% endif %}
+                {% endfor %}
+            </ul>
+        </article>
+    </div>
+{% endblock content %}

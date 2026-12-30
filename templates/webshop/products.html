@@ -1,0 +1,91 @@
+{% extends "webshop/base.html" %}
+{% load i18n static %}
+{% block title %}
+    {{ tenant_name }} | {% translate "Assortiment" %}
+{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet"
+          href="{% static 'webshop/css/pages/_deuren.css' %}?v={{ static_version }}">
+{% endblock %}
+{% block layout_class %}
+    {% if winkel.weergave == "rijen" %}page-layout--winkel{% endif %}
+{% endblock layout_class %}
+{% block content %}
+    {% if dag_vooraf %}
+        {% include "webshop/products/_date_bar.html" %}
+    {% endif %}
+    {% if deur %}
+        {% include "webshop/includes/_deurbalk.html" %}
+    {% endif %}
+    {% include "webshop/includes/_gift_notice.html" %}
+    {% include "webshop/includes/_promo_link_notice.html" %}
+    <div x-data="webshop()"
+         @cart-updated.window="loadCartQuantities()"
+         @date-changed.window="reloadProducts($event.detail)"
+         @reorder-skipped.window="showToast($event.detail.tekst)"
+         @keydown.escape.window="closeDetail();">
+        {% include "webshop/products/_content_grid.html" %}
+        {% include "webshop/products/_detail_panel.html" %}
+        {% include "webshop/includes/_boeking_los_modal.html" %}
+        <!-- Toast -->
+        <div class="toast" :class="{ 'show': toastVisible }">
+            <span style="color:var(--color-success)">&#10003;</span>
+            <span x-text="toastMessage"></span>
+        </div>
+    </div>
+{% endblock %}
+{% block header_cart %}
+    {% include "webshop/includes/_header_cart.html" %}
+{% endblock header_cart %}
+{% block page_sidebar %}
+    {% include "webshop/products/_cart_sidebar.html" %}
+{% endblock page_sidebar %}
+{% block sticky_bar %}
+    {% include "webshop/products/_sticky_bar.html" %}
+    {# Buiten de mandbalk: die verdwijnt als het mandje leeg raakt. #}
+    {% include "webshop/products/_mandje_gekort.html" with extra_class="mandje-gekort--balk" %}
+{% endblock %}
+{% block extra_js %}
+    {% if niet_per_post_ids is not None %}
+        {{ niet_per_post_ids|json_script:"niet-per-post-ids" }}
+        <script src="{% static 'js/webshop/deur-post.js' %}?v={{ static_version }}"></script>
+    {% endif %}
+    {{ voordeur|json_script:"voordeur-aan" }}
+    {% if promo_link_code %}{{ promo_link_code|json_script:"promo-link-code" }}{% endif %}
+    {% if reorder_items %}{{ reorder_items|json_script:"reorder-items-products" }}{% endif %}
+    {% if reorder_skipped_count %}{{ reorder_skipped_count|json_script:"reorder-skipped-count" }}{% endif %}
+    <script src="{% static 'js/webshop/calendar-utils.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/cart-availability.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/date-picker.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/reorder.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/boeking-los.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/variant-assen.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/mandje-gekort.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/voordeur.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/mandje-toevoegen.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/checkout-content-version.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/products-page.js' %}?v={{ static_version }}"></script>
+    {% if winkel.weergave == "rijen" %}
+        <script src="{% static 'js/webshop/winkel-rijen.js' %}?v={{ static_version }}"></script>
+        <script src="{% static 'js/webshop/winkel-zoekkop.js' %}?v={{ static_version }}"></script>
+        {{ winkel_open_ids|json_script:"winkel-open" }}
+        {{ winkel.synoniemen|json_script:"winkel-synoniemen" }}
+        {{ populair_ids|json_script:"winkel-populair" }}
+        {% if eerder_besteld is not None %}{{ eerder_besteld|json_script:"winkel-eerder" }}{% endif %}
+        <script src="{% static 'js/webshop/winkel-zoeker.js' %}?v={{ static_version }}"></script>
+        <script src="{% static 'js/webshop/winkel-zoekbalk.js' %}?v={{ static_version }}"></script>
+        <script src="{% static 'js/webshop/winkel-categorievak.js' %}?v={{ static_version }}"></script>
+        <script src="{% static 'js/webshop/winkel-mandje.js' %}?v={{ static_version }}"></script>
+        <script src="{% static 'js/webshop/mandje-uitleg.js' %}?v={{ static_version }}"></script>
+        <script src="{% static 'js/webshop/eerder-besteld.js' %}?v={{ static_version }}"></script>
+    {% endif %}
+    <script src="{% static 'js/webshop/checkout-gift-state.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/gift-cart.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/promo-link.js' %}?v={{ static_version }}"></script>
+    {% if post_zonder_dag %}
+        <script src="{% static 'js/webshop/mand-verzending.js' %}?v={{ static_version }}"></script>
+    {% endif %}
+{% endblock %}
+{% block bloemkiezer_knop %}
+    {% include "webshop/includes/_bloemkiezer_knop.html" %}
+{% endblock bloemkiezer_knop %}

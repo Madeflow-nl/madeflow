@@ -1,0 +1,15 @@
+{% comment %} Instellingen-tab container: klantgroep + bestel-/betaalinstellingen
+   (overrides) + facturatie + webshop-account-acties + override-edit-modal.
+
+   Tabel-stijl van _overrides.html en _facturatie.html blijft .bo-overrides-table
+   (per-veld-editor met override-markering en day-pills), niet .desktop-table
+   (welke voor data-records is). Bewuste afwijking van COMMIT_1c migratie.
+{% endcomment %}
+{# Context-keys: customer, customer_account, override_rows, facturatie_rows. #}
+{% include "customers/_partials/_klantgroep.html" %}
+{% include "customers/_partials/_overrides.html" %}
+{% include "customers/_partials/_facturatie.html" %}
+{% include "customers/_partials/_email_voorkeuren.html" %}
+{% include "customers/_partials/_account_acties.html" %}
+{% include "customers/_partials/_override_edit_modal.html" %}
+{% include "customers/_partials/_facturatie_mode_modal.html" %}

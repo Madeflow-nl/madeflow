@@ -1,0 +1,148 @@
+{% extends "webshop/base.html" %}
+{% load i18n %}
+{% block title %}
+    {% if nooit_betaald %}
+        {% translate "Bestelling afronden" %}
+    {% else %}
+        {% translate "Betaling niet gelukt" %}
+    {% endif %}
+    - {{ tenant_name }}
+{% endblock %}
+{% block page_sidebar %}{% endblock %}
+{% comment %}
+    Twee gezichten, een pagina. Mollie stuurt hier terug na een mislukte
+    betaling, maar de herinneringsmails linken hier ook heen, en die gaan naar
+    bestellingen waar nooit een betaling voor is gestart. Voor die klant is
+    "je betaling is afgewezen" gewoon niet waar, dus `nooit_betaald` uit de
+    view bepaalt de kop, het icoon en het knop-label.
+{% endcomment %}
+{% block content %}
+    <div class="status-page">
+        {% if nooit_betaald %}
+            <div class="status-icon warning">
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2.5"
+                     stroke-linecap="round"
+                     stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10" />
+                    <polyline points="12 6 12 12 16 14" />
+                </svg>
+            </div>
+            <h1 class="status-title">
+                {% if datum_voorbij %}
+                    {% translate "Deze bestelling kan niet meer" %}
+                {% else %}
+                    {% translate "Je bestelling staat nog open" %}
+                {% endif %}
+            </h1>
+            {% if not datum_voorbij %}
+                <p class="status-subtitle">
+                    {% translate "Deze bestelling is nog niet betaald. Rond hem af, dan zetten we hem voor je klaar." %}
+                </p>
+            {% endif %}
+            <div class="error-box">
+                <p class="error-code">
+                    {% blocktranslate with nummer="#"|add:order_number %}Bestelling {{ nummer }}{% endblocktranslate %}
+                </p>
+            </div>
+        {% elif payment_error %}
+            {% comment %}
+                De view legt uit waarom er geen betaling startte (bv. al genoeg betaald via
+                een bijbetaling). Dan klopt "geen bedrag afgeschreven" niet.
+            {% endcomment %}
+            <div class="status-icon warning">
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2.5"
+                     stroke-linecap="round"
+                     stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10" />
+                    <polyline points="12 6 12 12 16 14" />
+                </svg>
+            </div>
+            <h1 class="status-title">{% translate "Betaling niet gestart" %}</h1>
+            <p class="status-subtitle">{{ payment_error }}</p>
+            <div class="error-box">
+                <p class="error-code">
+                    {% blocktranslate with nummer="#"|add:order_number %}Bestelling {{ nummer }}{% endblocktranslate %}
+                </p>
+            </div>
+        {% else %}
+            <div class="status-icon error">
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2.5"
+                     stroke-linecap="round"
+                     stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10" />
+                    <line x1="15" y1="9" x2="9" y2="15" />
+                    <line x1="9" y1="9" x2="15" y2="15" />
+                </svg>
+            </div>
+            <h1 class="status-title">{% translate "Betaling niet gelukt" %}</h1>
+            <p class="status-subtitle">
+                {% translate "Er is iets misgegaan bij het verwerken van je betaling. Er is geen bedrag afgeschreven." %}
+            </p>
+            <div class="error-box">
+                <p>
+                    {% if payment_status == 'cancelled' %}
+                        {% translate "De betaling is geannuleerd." %}
+                    {% elif payment_status == 'expired' %}
+                        {% translate "De betaling is verlopen." %}
+                    {% else %}
+                        {% translate "De betaling is afgewezen. Dit kan gebeuren bij onvoldoende saldo of een tijdelijke storing." %}
+                    {% endif %}
+                </p>
+                <p class="error-code">
+                    {% blocktranslate with nummer="#"|add:order_number %}Bestelling {{ nummer }}{% endblocktranslate %}
+                </p>
+            </div>
+        {% endif %}
+        <div class="btn-row">
+            {% if datum_voorbij %}
+                {% comment %}
+                Afhaal- of bezorgdag voorbij (docs/features/checkout-post.md, punt 5): de
+                retry-route weigert dan ook, dus hier geen betaalknop.
+                {% endcomment %}
+                <p class="status-subtitle">
+                    {% translate "Voor deze dag kun je niet meer bestellen, dus betalen kan niet meer. Plaats een nieuwe bestelling in de winkel." %}
+                </p>
+            {% elif al_betaald %}
+                {# Er valt niets meer te betalen; de bakker neemt contact op. #}
+            {% elif alleen_bitcoin %}
+                {% include "webshop/includes/_retry_alleen_bitcoin.html" %}
+            {% else %}
+                <form method="post"
+                      action="{% url 'shop-payment-retry' tracking_token=tracking_token %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="method" value="mollie">
+                    <button type="submit" class="btn btn-primary">
+                        {% if nooit_betaald %}
+                            {% translate "Bestelling afronden" %}
+                        {% else %}
+                            {% translate "Opnieuw betalen" %}
+                        {% endif %}
+                    </button>
+                </form>
+                {% if bitcoin_available %}
+                    {% comment %}
+                    Tweede knop zodat een klant die met bitcoin strandde kan uitwijken, en
+                    andersom. Dezelfde opzet als de factuur-betaalpagina.
+                    {% endcomment %}
+                    <form method="post"
+                          action="{% url 'shop-payment-retry' tracking_token=tracking_token %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="method" value="bitcoin">
+                        <button type="submit" class="btn btn-secondary">{% translate "Betalen met Bitcoin" %}</button>
+                    </form>
+                {% endif %}
+            {% endif %}
+            {% include "webshop/includes/_iets_aanpassen.html" %}
+            <a href="{% url 'shop-products' %}" class="btn btn-secondary">{% translate "Terug naar de winkel" %}</a>
+        </div>
+    </div>
+{% endblock %}

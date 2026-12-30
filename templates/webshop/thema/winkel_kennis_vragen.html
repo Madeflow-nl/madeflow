@@ -1,0 +1,50 @@
+{% extends "webshop/thema/base.html" %}
+{% load static %}
+{% comment %}
+Overzicht vraagpagina's (docs/features/winkelpaginas.md, "Vraagpagina's"). Per onderwerp de
+gepubliceerde vragen met de eerste zin van het antwoord. Leesbaar zonder JavaScript.
+{% endcomment %}
+{% block extra_head %}
+    <link rel="stylesheet"
+          href="{% static 'css/webshop/winkel.css' %}?v={{ static_version }}">
+    <script type="application/ld+json">{{ jsonld|safe }}</script>
+{% endblock %}
+{% block content %}
+    <div class="wrap kennis">
+        <nav class="kruimel" aria-label="Kruimelpad">
+            <ol>
+                <li>
+                    <a href="{% url 'shop-home' %}">{{ tenant_name }}</a>
+                </li>
+                <li>
+                    <a href="{% url 'shop-winkel' %}">Winkel</a>
+                </li>
+                <li aria-current="page">Vragen</li>
+            </ol>
+        </nav>
+        <article>
+            <h1>{{ titel }}</h1>
+            <p class="kennis__intro">
+                Deze vragen kregen we echt, meestal tijdens een workshop. Het antwoord staat steeds in de eerste zin; daaronder lees je waarom.
+            </p>
+            {% if tenant.winkelpaginas_auteur %}
+                <p class="pp__auteur">Beantwoord door {{ tenant.winkelpaginas_auteur }}, {{ tenant_name }}.</p>
+            {% endif %}
+            {% for onderwerp in onderwerpen %}
+                <section aria-labelledby="onderwerp-{{ onderwerp.sleutel }}">
+                    <h2 id="onderwerp-{{ onderwerp.sleutel }}">{{ onderwerp.naam }}</h2>
+                    <ul class="recepten">
+                        {% for vraag in onderwerp.vragen %}
+                            <li>
+                                <a href="{% url 'shop-winkel-kennis-vraag' vraag.slug %}">{{ vraag.vraag }}</a>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </section>
+            {% endfor %}
+            <p>
+                <a href="{% url 'shop-winkel-bloemkiezer' %}">Welke bloem heb je nodig? Naar de bloemkiezer</a>
+            </p>
+        </article>
+    </div>
+{% endblock content %}

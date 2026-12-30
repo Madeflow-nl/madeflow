@@ -1,0 +1,145 @@
+{% load i18n support_tags %}
+{% translate "Niet ingesteld" as t_niet_ingesteld %}
+<form method="post" class="settings-form">
+    {% csrf_token %}
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Bedrijfsgegevens" %}</h2>
+        </div>
+        <div class="card-body">
+            <div class="form-group">
+                <label class="form-label" for="name">{% translate "Bakkerijnaam" %}</label>
+                <input type="text"
+                       id="name"
+                       name="name"
+                       value="{{ tenant.name }}"
+                       class="form-input"
+                       placeholder="Bakkerij De Korenschoof">
+                <span class="form-hint">{% translate "De naam van je bakkerij. Verschijnt in de footer, op pakbonnen en facturen." %}</span>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="company_name">{% translate "Juridische bedrijfsnaam" %}</label>
+                <input type="text"
+                       id="company_name"
+                       name="company_name"
+                       value="{{ tenant.company_name }}"
+                       class="form-input"
+                       placeholder="Korenschoof B.V.">
+                <span class="form-hint">{% translate "Voor KvK-registratie en officiële documenten (bijv. 'Korenschoof B.V.')" %}</span>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="company_address">{% translate "Adres" %}</label>
+                <textarea id="company_address"
+                          name="company_address"
+                          class="form-textarea"
+                          rows="2"
+                          placeholder="Straat 1&#10;1234 AB Plaats">{{ tenant.company_address }}</textarea>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="country">{% translate "Land" %}</label>
+                <select id="country"
+                        name="country"
+                        class="form-select"
+                        autocomplete="country"
+                        aria-describedby="country-hint">
+                    <option value="">{{ t_niet_ingesteld }}</option>
+                    {% for code, landnaam in country_choices %}
+                        <option value="{{ code }}" {% if code == country %}selected{% endif %}>{{ landnaam }}</option>
+                    {% endfor %}
+                </select>
+                <span class="form-hint" id="country-hint">{% translate "Kies het land waar je bedrijf is gevestigd." %}</span>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" for="kvk_number">{% translate "KVK nummer" %}</label>
+                    <input type="text"
+                           id="kvk_number"
+                           name="kvk_number"
+                           value="{{ tenant.kvk_number }}"
+                           class="form-input"
+                           placeholder="12345678">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="btw_number">{% translate "BTW nummer" %}</label>
+                    <input type="text"
+                           id="btw_number"
+                           name="btw_number"
+                           value="{{ tenant.btw_number }}"
+                           class="form-input"
+                           placeholder="NL123456789B01">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="iban">IBAN</label>
+                <input type="text"
+                       id="iban"
+                       name="iban"
+                       value="{{ tenant.iban }}"
+                       class="form-input"
+                       placeholder="NL91ABNA0417164300">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="notification_email">{% translate "Notificatie e-mail" %}</label>
+                <input type="email"
+                       id="notification_email"
+                       name="notification_email"
+                       value="{{ tenant.notification_email }}"
+                       class="form-input"
+                       placeholder="orders@bakkerij.nl">
+                <span class="form-hint">{% translate "Hier komen nieuwe bestellingen binnen" %}</span>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="order_prefix">{% translate "Bestelprefix" %}</label>
+                <input type="text"
+                       id="order_prefix"
+                       name="order_prefix"
+                       value="{{ tenant.order_prefix }}"
+                       class="form-input"
+                       maxlength="5"
+                       placeholder="TST">
+                <span class="form-hint">
+                    {% blocktranslate trimmed %}
+                        2 tot 5 hoofdletters of cijfers (bijv. TST). Voorloop van je bestelnummers.
+                        Wijziging geldt alleen voor nieuwe bestellingen; bestaande bestelnummers blijven ongewijzigd.
+                    {% endblocktranslate %}
+                </span>
+            </div>
+        </div>
+    </div>
+    {% if toon_platformblok %}
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">{% translate "Platform instellingen" %}</h2>
+                <span class="badge badge-muted">{% translate "Alleen lezen" %}</span>
+            </div>
+            <div class="card-body">
+                <div class="form-group">
+                    <label class="form-label">{% translate "Domein" %}</label>
+                    <div class="form-readonly">
+                        <span class="form-readonly-value">{{ tenant.domain|default:t_niet_ingesteld }}</span>
+                        <span class="form-readonly-badge">{% translate "Platform beheer" %}</span>
+                    </div>
+                </div>
+                {% platform_contact as pc %}
+                {% if pc.support_email %}
+                    <p class="form-hint">
+                        {% blocktranslate trimmed with email=pc.support_email %}
+                            Voor wijzigingen aan het domein, <a href="mailto:{{ email }}">neem contact op</a>.
+                        {% endblocktranslate %}
+                    </p>
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+    {% include "settings/_google_reviews_card.html" %}
+    <div class="form-actions">
+        <button type="submit" class="bo-btn bo-btn-primary">{% translate "Opslaan" %}</button>
+        <a href="{% url 'core:settings_tab' tab='bedrijf' %}"
+           class="bo-btn bo-btn-secondary">{% translate "Annuleren" %}</a>
+    </div>
+</form>
+{# Los formulier voor "Recensies verversen" (knop in de recensiekaart via form=). #}
+<form method="post" id="ververs-reviews-form" hidden>
+    {% csrf_token %}
+    <input type="hidden" name="action" value="ververs_reviews">
+</form>

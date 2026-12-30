@@ -1,0 +1,68 @@
+{% extends "settings/wizard/boekhouder/_base.html" %}
+{% load i18n static %}
+{% comment %}V6c: de boekhouder koppelt het pakket met zijn eigen login, vóór hij de rest invult.{% endcomment %}
+{% block page_title %}
+    {% translate "Boekhouding koppelen" %}
+{% endblock %}
+{% block page_body %}
+    <p class="sw-lead">
+        {% blocktranslate with naam=tenant.name %}{{ naam }} vraagt je eerst het boekhoudpakket te koppelen. Daarna kies je de administratie en vul je de rest in. Er gaat niets naar de boekhouding tot {{ naam }} de administratie heeft bevestigd.{% endblocktranslate %}
+    </p>
+    <section class="card sw-panel" aria-labelledby="sw-connect-title">
+        <div class="card-header">
+            <h2 class="card-title sw-card-title-logo" id="sw-connect-title">
+                {% if info.logo %}
+                    <img class="sw-logo"
+                         src="{% static info.logo %}"
+                         alt=""
+                         width="28"
+                         height="28">
+                {% endif %}
+                {% if info %}
+                    {% blocktranslate with naam=info.title %}Koppel {{ naam }}{% endblocktranslate %}
+                {% else %}
+                    {% translate "Koppelen" %}
+                {% endif %}
+            </h2>
+        </div>
+        <div class="card-body">
+            {% if requirements %}
+                <div class="sw-needs">
+                    <p class="sw-kicker">{% translate "Je login moet dit kunnen" %}</p>
+                    <ul class="sw-checklist">
+                        {% for requirement in requirements %}<li>{{ requirement }}</li>{% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+            {% if choice_form %}
+                <form method="post"
+                      action="{% url 'orders:setup_wizard_accountant_choose' token=token %}">
+                    {% csrf_token %}
+                    <div class="form-group">
+                        <label class="form-label" for="sw-division">{% translate "In welke administratie boekt MadeFlow?" %}</label>
+                        <select class="form-select" name="division" id="sw-division" required>
+                            {% for value, label in choice_form.fields.division.choices %}
+                                <option value="{{ value }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <p class="sw-muted">
+                        {% translate "Alleen jij ziet deze lijst. MadeFlow bewaart alleen de administratie die je kiest." %}
+                    </p>
+                    <button type="submit" class="bo-btn bo-btn-primary">{% translate "Kies deze administratie" %}</button>
+                </form>
+            {% elif refusal %}
+                <p class="sw-warn sw-in-card" role="alert">{{ refusal }}</p>
+            {% else %}
+                <form method="post"
+                      action="{% url 'orders:setup_wizard_accountant_connect' token=token %}">
+                    {% csrf_token %}
+                    <button type="submit" class="bo-btn bo-btn-primary">{% translate "Inloggen en koppelen" %}</button>
+                </form>
+                <p class="sw-muted">
+                    {% translate "Je logt in bij het pakket zelf, niet bij MadeFlow. Gebruik de login voor deze administratie, bijvoorbeeld een aparte gebruiker voor de koppeling. Ben je bij het pakket al ingelogd met een ander account, log daar dan eerst uit. Rond het af in dezelfde browser." %}
+                </p>
+            {% endif %}
+        </div>
+    </section>
+{% endblock %}

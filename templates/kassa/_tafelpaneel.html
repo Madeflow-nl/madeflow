@@ -1,0 +1,383 @@
+{% comment %}
+Het tafelpaneel: het afrekenpaneel WORDT de tafel.
+
+Zelfde plek als het toonbankmandje (.pos-summary), maar in de accentkleur en met
+de rekening van de tafel erin. Het mandje van de toonbankklant blijft daarbij
+onaangeraakt: dat is Alpine-staat (orderLines), niet DOM, en komt terug zodra je
+de tafel sluit.
+
+Leunt op zaalActief (zaal.js) en op de rekening-acties uit zaal_rekening.js. Het
+gedrag (openen, aanslaan is bijbestellen, afrekenen) komt in COMMIT_5B; hier
+staat de vorm.
+
+Anker: docs/mockups/kassa_zaal_v4_paneel_wordt_tafel_2026-09-06.html frame B en C.
+{% endcomment %}
+{% load i18n %}
+{% blocktranslate asvar t_tafel_aria with naam="%(naam)s" %}Tafel {{ naam }}{% endblocktranslate %}
+{% blocktranslate asvar t_stil with minuten="%(minuten)s" %}{{ minuten }} min stil{% endblocktranslate %}
+{% blocktranslate asvar t_al_betaald with bedrag="%(bedrag)s" %}al betaald {{ bedrag }}{% endblocktranslate %}
+{% blocktranslate asvar t_pin_volg with naam="%(naam)s" %}{{ naam }}: volg de pinautomaat{% endblocktranslate %}
+{% translate "Laat de gast deze QR scannen" as t_qr_scan %}
+{% blocktranslate asvar t_tafel_kop with naam="%(naam)s" context "bonkop" %}Tafel {{ naam }}{% endblocktranslate %}
+{% translate "Laat de gast scannen met zijn bitcoin-wallet" as t_bitcoin_scan %}
+{% translate "1 regel" as t_een_regel %}
+{% blocktranslate asvar t_regels with aantal="%(aantal)s" %}{{ aantal }} regels{% endblocktranslate %}
+{% blocktranslate asvar t_afrekenen_tafel with naam="%(naam)s" %}Afrekenen {{ naam }}{% endblocktranslate %}
+{% blocktranslate asvar t_annuleer_titel with naam="%(naam)s" %}{{ naam }} annuleren?{% endblocktranslate %}
+{% blocktranslate asvar t_annuleer_uitleg with bedrag="%(bedrag)s" %}{{ bedrag }} wordt niet afgerekend en verdwijnt van de tafel.{% endblocktranslate %}
+{% translate "Pin op terminal" as t_pin_terminal %}
+{% translate "Pin" context "betaalknop" as t_pin %}
+{% blocktranslate asvar t_tik with naam="%(naam)s" %}Tik een product aan: komt op {{ naam }}{% endblocktranslate %}
+<template x-if="zaalActief && {{ zichtbaar|default:'!zaalOpen' }}">
+    <div class="pos-summary-inner k-tafelpaneel"
+         :class="{ 'is-bezig': zaalBezig || rekBezig }"
+         :aria-label="'{{ t_tafel_aria|escapejs }}'.split('%(naam)s').join(zaalActief.naam)">
+        {# ── Kop: welke tafel je bewerkt ───────────────────────────── #}
+        <div class="k-tafelpaneel-kop">
+            <div class="k-tafelpaneel-titel">
+                {# Zoals de demo: "Tafel 3", daaronder "Terras · 9 min stil". Een naam die geen getal is blijft zoals hij is. #}
+                <h2 x-text="/^\d/.test(zaalActief.naam) ? '{{ t_tafel_kop|escapejs }}'.split('%(naam)s').join(zaalActief.naam) : zaalActief.naam">
+                </h2>
+                <div class="k-tafelpaneel-meta">
+                    <span x-text="(zaalActief.ruimte ? zaalActief.ruimte + ' · ' : '') + '{{ t_stil|escapejs }}'.split('%(minuten)s').join(zaalActief.stil_minuten)"></span>
+                </div>
+            </div>
+            {% comment %}
+            Telefoon: sheet dicht om bij te bestellen; de tafel blijft actief.
+            Alleen zichtbaar onder 769 px (tafel_paneel.css).
+            {% endcomment %}
+            <button type="button"
+                    class="k-tafelpaneel-bijbestel-mobiel"
+                    @click="cartOpen = false">{% translate "Bijbestellen" %}</button>
+            <button type="button"
+                    class="k-tafelpaneel-sluit"
+                    :disabled="tafelBetaaltAl()"
+                    @click="sluitTafel()">
+                <span aria-hidden="true">&times;</span>
+                <span>{% translate "Sluiten" %}</span>
+            </button>
+        </div>
+        {% include "kassa/_betaald_stroken.html" with lijst="zaalActief.betalingen" %}
+        {# ── De terminal loeit: geen andere handeling zolang dat loopt ─ #}
+        <template x-if="zaalPin">
+            <div class="k-tafelpaneel-wacht">
+                <strong x-text="'{{ t_pin_volg|escapejs }}'.split('%(naam)s').join(zaalPin.tafel.naam)"></strong>
+                <span class="k-tafelpaneel-wacht-bedrag"
+                      x-text="zaalBedrag(zaalPin.bedrag)"></span>
+                <div class="k-pin-melding" x-show="pinMelding" x-cloak>
+                    <span class="k-pin-melding-label">{% translate "Op de pinautomaat" %}</span>
+                    <span class="k-pin-melding-tekst" x-text="pinMelding"></span>
+                </div>
+                <p>{% translate "De tafel wordt vrijgegeven zodra de betaling binnen is." %}</p>
+                <button type="button" class="k-tafelpaneel-mini" @click="afbrekenTafelPin()">{% translate "Afbreken" %}</button>
+            </div>
+        </template>
+        {# ── Bestelling staat niet meer open: alleen vrijgeven ─────── #}
+        <template x-if="!zaalPin && zaalActief && zaalActief.afrekenbaar === false">
+            <div class="k-tafelpaneel-wacht">
+                <strong>{% translate "Deze bestelling staat niet meer open" %}</strong>
+                <p>{% translate "Afrekenen kan niet meer; geef de tafel vrij zodat hij weer bruikbaar is." %}</p>
+                <button type="button"
+                        class="k-tafelpaneel-mini"
+                        :disabled="zaalBezig"
+                        @click="geefTafelVrij()">{% translate "Tafel vrijgeven" %}</button>
+            </div>
+        </template>
+        {# ── Wachten op een QR- of Lightning-betaling ──────────────── #}
+        <template x-if="zaalQr || zaalBitcoin">
+            <div class="k-tafelpaneel-wacht">
+                <strong x-text="zaalQr ? '{{ t_qr_scan|escapejs }}' : '{{ t_bitcoin_scan|escapejs }}'"></strong>
+                <img class="k-tafelpaneel-qr"
+                     :src="(zaalQr || zaalBitcoin).qr"
+                     alt="{% translate "QR-code voor de betaling" %}"
+                     width="200"
+                     height="200">
+                <span class="k-tafelpaneel-wacht-bedrag"
+                      x-text="zaalBedrag((zaalQr || zaalBitcoin).bedrag)"></span>
+                <p>{% translate "Wachten op de betaling. De tafel blijft staan tot het geld binnen is." %}</p>
+                <button type="button"
+                        class="k-tafelpaneel-mini"
+                        @click="zaalQr ? afbrekenTafelQr() : afbrekenTafelBitcoin()">
+                    {% translate "Afbreken" %}
+                </button>
+            </div>
+        </template>
+        {# ── De rekening: witte regels op de accentkleur ───────────── #}
+        <template x-if="!zaalPin && !zaalQr && !zaalBitcoin && !zaalVerhuis && zaalActief && zaalActief.afrekenbaar !== false && rekStand === 'afrekenen'">
+            <div class="k-tafelpaneel-regels k-bonput">
+                {# De rekening als bonstrook, zoals het mandje (kassa/_bon.html): eerst wat al naar #}
+                {# keuken of bar is, dan NIEUW. Tik op een regel met keuzes: het keuzeblad; anders  #}
+                {# de aantal-knop (PLAN_KASSA_ZOALS_DE_DEMO COMMIT_17/18).                         #}
+                <div class="k-bon">
+                    <template x-for="(regel, j) in rekRegels.filter(r => r.verzonden).concat(rekRegels.filter(r => !r.verzonden))"
+                              :key="regel.index">
+                        <div>
+                            <div class="k-bon-knip"
+                                 x-show="!regel.verzonden && j > 0 && rekRegels.some(r => r.verzonden) && j === rekRegels.filter(r => r.verzonden).length">
+                                {% translate "NIEUW" context "bon" %}
+                            </div>
+                            <div class="k-bon-regel"
+                                 :class="{ 'is-verzonden': regel.verzonden, 'is-gekozen': tafelGekozen === regel.index }"
+                                 @click="regel.keuzelijsten.length ? tafelKeuzes(regel) : (tafelGekozen = tafelGekozen === regel.index ? null : regel.index)">
+                                <span class="k-bon-q" x-text="regel.aantal + '×'"></span>
+                                <span class="k-bon-n"><span x-text="regel.naam"></span></span>
+                                <span class="k-bon-p" x-text="String(regel.bedrag).replace('.', ',')"></span>
+                                <button type="button"
+                                        class="k-bon-x"
+                                        :disabled="rekBezig"
+                                        @click.stop="tafelRegelWeg(regel)"
+                                        aria-label="{% translate "Van de tafel af" %}">&times;</button>
+                                <span class="k-bon-stempel" x-show="regel.verzonden">{% translate "In keuken" %}</span>
+                                <span class="k-bon-s is-keuze"
+                                      x-show="regel.keuze_tekst"
+                                      x-text="regel.keuze_tekst"></span>
+                                <span class="k-bon-stappen"
+                                      x-show="tafelGekozen === regel.index"
+                                      x-cloak
+                                      @click.stop>
+                                    <button type="button"
+                                            :disabled="rekBezig"
+                                            @click="tafelStepper(regel, -1)"
+                                            aria-label="{% translate "Minder" %}">&minus;</button>
+                                    <b x-text="regel.aantal"></b>
+                                    <button type="button"
+                                            :disabled="rekBezig"
+                                            @click="tafelStepper(regel, 1)"
+                                            aria-label="{% translate "Meer" %}">+</button>
+                                </span>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+                {% if plek == "zaal" %}
+                    {# Op de Zaal-tab staat geen assortiment; bijbestellen doe je op de Kassa-tab. #}
+                    <button type="button" class="k-tafelpaneel-bijbestel" @click="naarKassaTab()">
+                        <span class="k-tafelpaneel-plus" aria-hidden="true">+</span>
+                        <span>{% translate "Bijbestellen" %}</span>
+                        <small>{% translate "naar de Kassa-tab" %}</small>
+                    </button>
+                {% else %}
+                    <div class="k-tafelpaneel-hint">
+                        <span class="k-tafelpaneel-plus" aria-hidden="true">+</span>
+                        <span x-text="'{{ t_tik|escapejs }}'.split('%(naam)s').join(zaalActief.naam)"></span>
+                    </div>
+                {% endif %}
+            </div>
+        </template>
+        {# ── Deelschermen, uit de oude sheet onder de plattegrond ──── #}
+        <template x-if="rekStand === 'fooi'">
+            <div class="k-tafelpaneel-blok">
+                <label for="rek-fooi">{% translate "Fooi" %}</label>
+                <input id="rek-fooi"
+                       type="text"
+                       inputmode="decimal"
+                       class="k-tafelpaneel-invoer"
+                       x-model="rekBedrag"
+                       placeholder="0,00">
+                <div class="k-tafelpaneel-blok-knoppen">
+                    <button type="button"
+                            class="k-tafelpaneel-mini"
+                            :disabled="rekBezig"
+                            @click="rekFooi()">{% translate "Op de rekening" %}</button>
+                    <button type="button" class="k-tafelpaneel-mini" @click="rekTerug()">{% translate "Terug" %}</button>
+                </div>
+            </div>
+        </template>
+        <template x-if="rekStand === 'bon'">
+            <div class="k-tafelpaneel-blok">
+                <template x-if="rekBon">
+                    <div class="k-tafelpaneel-bon">
+                        <template x-for="regel in rekBon.regels" :key="regel.line_id">
+                            <div class="k-tafelpaneel-bonregel">
+                                <span x-text="regel.aantal + 'x ' + regel.naam"></span>
+                                <strong x-text="zaalBedrag(regel.bedrag)"></strong>
+                            </div>
+                        </template>
+                        <div class="k-tafelpaneel-bonregel">
+                            <strong>{% translate "Totaal" %}</strong>
+                            <strong x-text="zaalBedrag(rekBon.totaal)"></strong>
+                        </div>
+                    </div>
+                </template>
+                <input type="email"
+                       class="k-tafelpaneel-invoer"
+                       x-model="rekEmail"
+                       placeholder="{% translate "bon mailen naar..." %}">
+                <div class="k-tafelpaneel-blok-knoppen">
+                    <button type="button"
+                            class="k-tafelpaneel-mini"
+                            :disabled="!rekEmail"
+                            @click="rekMailBon()">{% translate "Mailen" %}</button>
+                    {# Bonprinters (C7): de rekening op papier, alleen als de zaak printers heeft. #}
+                    <button type="button"
+                            class="k-tafelpaneel-mini"
+                            x-show="$store.bonprinter.actief && zaalActief && zaalActief.order_id"
+                            :disabled="$store.bonprinter.bezig"
+                            @click="$store.bonprinter.bonPrinten(zaalActief.order_id)">
+                        {% translate "Printen" %}
+                    </button>
+                    <button type="button" class="k-tafelpaneel-mini" @click="rekTerug()">{% translate "Terug" %}</button>
+                </div>
+            </div>
+        </template>
+        <template x-if="rekStand === 'meer'">
+            <div class="k-tafelpaneel-blok">
+                <div class="k-tafelpaneel-blok-knoppen">
+                    <button type="button" class="k-tafelpaneel-mini" @click="rekOpen('bon')">
+                        {% translate "Bon" context "kassabon" %}
+                    </button>
+                    {% if kan_zaal_bewerken %}
+                        <button type="button"
+                                class="k-tafelpaneel-mini"
+                                x-show="!zaalActief.is_balie"
+                                :disabled="zaalBezig || tafelBetaaltAl()"
+                                @click="annuleerOpenen()">{% translate "Tafel annuleren" %}</button>
+                    {% endif %}
+                    <button type="button" class="k-tafelpaneel-mini" @click="rekTerug()">{% translate "Terug" %}</button>
+                </div>
+            </div>
+        </template>
+        {# Verhuizen gebeurt op de kaart, niet in een lijstje: hier alleen uitleg. #}
+        <template x-if="zaalVerhuis">
+            <div class="k-tafelpaneel-blok">
+                <p class="k-tafelpaneel-uitleg">
+                    <strong>{% translate "Verhuis-stand." %}</strong> {% translate "Kies op de kaart de nieuwe tafel. Een vrije tafel is meteen verhuisd, een bezette tafel vraagt eerst of je de rekeningen samenvoegt." %}
+                </p>
+                <p class="k-tafelpaneel-uitleg">{% translate "Annuleren kan in de balk boven de kaart." %}</p>
+            </div>
+        </template>
+        {# ── Voet: wat er nog moet komen, en waarmee ───────────────── #}
+        <div class="k-tafelpaneel-voet"
+             x-show="zaalActief && !zaalPin && !zaalQr && !zaalBitcoin && !zaalVerhuis"
+             x-cloak>
+            {# Pin niet bevestigd (CCV_9c): de rekening blijft open, bewust geen knop "toch betaald". #}
+            <template x-if="zaalActief && zaalPinOnbevestigd === zaalActief.id">
+                <div class="k-tafelpaneel-hint" role="alert">
+                    <strong>{% translate "Niet bevestigd" %}</strong>
+                    {% translate "Deze betaling is niet bevestigd. Reken dit niet als betaald. Vraag de klant om opnieuw te betalen of noteer het voor de eigenaar." %}
+                </div>
+            </template>
+            <div class="k-tafelpaneel-totaal">
+                <span class="k-tafelpaneel-totaal-sub">
+                    <span x-text="zaalActief.regels === 1 ? '{{ t_een_regel|escapejs }}' : '{{ t_regels|escapejs }}'.split('%(aantal)s').join(zaalActief.regels)"></span>
+                    <span x-show="!deelBetaald(zaalActief)">{% translate "nog niets betaald" %}</span>
+                    <span x-show="deelBetaald(zaalActief)"
+                          x-cloak
+                          x-text="'{{ t_al_betaald|escapejs }}'.split('%(bedrag)s').join(zaalBedrag(zaalActief.al_betaald))"></span>
+                    <span class="k-tafelpaneel-label">{% translate "Nog te betalen" %}</span>
+                </span>
+                <span class="k-tafelpaneel-open" x-text="zaalBedrag(zaalActief.bedrag)"></span>
+            </div>
+            <template x-if="rekStand === 'afrekenen' && zaalActief && zaalActief.afrekenbaar !== false">
+                <button type="button"
+                        class="k-tafelpaneel-afrekenen"
+                        :disabled="zaalBezig"
+                        @click="rekOpen('betalen')"
+                        x-text="'{{ t_afrekenen_tafel|escapejs }}'.split('%(naam)s').join(/^\d/.test(zaalActief.naam) ? '{{ t_tafel_kop|escapejs }}'.split('%(naam)s').join(zaalActief.naam) : zaalActief.naam)">
+                </button>
+            </template>
+            {# Betaalkeuze: dezelfde vier als aan de toonbank (variant C). #}
+            <template x-if="rekStand === 'betalen'">
+                <div class="k-tafelpaneel-betalen">
+                    <button type="button"
+                            class="k-btn-pay k-btn-pay--hero"
+                            :disabled="zaalBezig || tafelBetaaltAl()"
+                            @click="heeftTerminal() ? startTafelPin() : rekenTafelAf('pin')">
+                        {% include "kassa/_betaal_icoon.html" with weg="pin" %}
+                        <span x-text="heeftTerminal() ? '{{ t_pin_terminal|escapejs }}' : '{{ t_pin|escapejs }}'"></span>
+                    </button>
+                    {% if cadeaubon_available %}
+                        {% include "kassa/_betaaltegels_tafel_bon.html" %}
+                    {% else %}
+                        <div class="k-pay-duo">
+                            <button type="button"
+                                    class="k-btn-pay"
+                                    :disabled="zaalBezig || tafelBetaaltAl()"
+                                    @click="rekenTafelAf('contant')">
+                                {% include "kassa/_betaal_icoon.html" with weg="contant" %}
+                                <span>{% translate "Contant" %}</span>
+                            </button>
+                            <button type="button"
+                                    class="k-btn-pay"
+                                    :disabled="zaalBezig || tafelBetaaltAl()"
+                                    @click="startTafelQr()">
+                                {% include "kassa/_betaal_icoon.html" with weg="qr" %}
+                                <span>QR</span>
+                            </button>
+                            {% if bitcoin_available %}
+                                <button type="button"
+                                        class="k-btn-pay"
+                                        :disabled="zaalBezig || tafelBetaaltAl()"
+                                        @click="startTafelBitcoin()">
+                                    {% include "kassa/_betaal_icoon.html" with weg="bitcoin" %}
+                                    <span>Bitcoin</span>
+                                </button>
+                            {% endif %}
+                            <button type="button"
+                                    class="k-btn-pay{% if not bitcoin_available %} k-btn-pay--full{% endif %}"
+                                    :disabled="zaalBezig || tafelBetaaltAl()"
+                                    @click="openSplitsen()">
+                                {% include "kassa/_betaal_icoon.html" with weg="splitsen" %}
+                                <span>{% translate "Splitsen" context "rekening splitsen" %}</span>
+                            </button>
+                        </div>
+                    {% endif %}
+                    <button type="button" class="k-pay-back" @click="rekTerug()">{% translate "Terug" %}</button>
+                </div>
+            </template>
+            <div class="k-tafelpaneel-knoppen" x-show="rekStand === 'afrekenen'">
+                <button type="button"
+                        class="k-tafelpaneel-mini"
+                        x-show="!zaalActief.is_balie"
+                        @click="startVerhuizen()">{% translate "Verhuizen" context "tafel verhuizen" %}</button>
+                <button type="button" class="k-tafelpaneel-mini" @click="openSplitsen()">
+                    {% translate "Splitsen" context "rekening splitsen" %}
+                </button>
+                <button type="button" class="k-tafelpaneel-mini" @click="rekOpen('fooi')">{% translate "Fooi" %}</button>
+                <button type="button"
+                        class="k-tafelpaneel-mini"
+                        x-show="zaalActief.is_balie"
+                        x-cloak
+                        @click="openTeruggeven()">{% translate "Geld teruggeven" %}</button>
+                <button type="button" class="k-tafelpaneel-mini" @click="rekOpen('meer')">{% translate "Meer" %}</button>
+            </div>
+        </div>
+        {# ── Tafel annuleren: alleen de eigenaar, met een reden ─────── #}
+        <template x-if="annuleerOpen">
+            <div class="k-modal-overlay"
+                 @click.self="annuleerSluit()"
+                 @keydown.escape.window="annuleerSluit()">
+                <div class="k-modal k-annuleer-modal"
+                     role="dialog"
+                     aria-modal="true"
+                     aria-labelledby="k-annuleer-titel">
+                    <div class="k-modal-head">
+                        <span id="k-annuleer-titel"
+                              class="k-modal-title"
+                              x-text="'{{ t_annuleer_titel|escapejs }}'.split('%(naam)s').join(zaalActief.naam)"></span>
+                    </div>
+                    <div class="k-modal-body">
+                        <p class="k-annuleer-uitleg"
+                           x-text="'{{ t_annuleer_uitleg|escapejs }}'.split('%(bedrag)s').join(zaalBedrag(zaalActief.bedrag))">
+                        </p>
+                        <label for="k-annuleer-reden">{% translate "Reden" %}</label>
+                        <input id="k-annuleer-reden"
+                               type="text"
+                               class="k-tafelpaneel-invoer"
+                               maxlength="500"
+                               x-model="annuleerReden"
+                               x-init="$nextTick(() => $el.focus())"
+                               placeholder="{% translate "Anders aangeslagen" %}">
+                    </div>
+                    <div class="k-modal-foot">
+                        <button type="button" class="k-annuleer-terug" @click="annuleerSluit()">{% translate "Terug" %}</button>
+                        <button type="button"
+                                class="k-annuleer-bevestig"
+                                :disabled="!annuleerReden.trim() || zaalBezig"
+                                @click="annuleerTafel()">{% translate "Tafel annuleren" %}</button>
+                    </div>
+                </div>
+            </div>
+        </template>
+    </div>
+</template>

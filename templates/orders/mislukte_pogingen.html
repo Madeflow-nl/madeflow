@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% load i18n static navigatie_tags %}
+{# Bestellingen > Mislukte bestelpogingen (docs/features/observability.md; anker docs/mockups/klant_tijdlijn_mockup.html, scherm B). #}
+{% block title_prefix %}
+    {% translate "Mislukte bestelpogingen" %} -
+{% endblock %}
+{% block header_title %}
+    {% translate "Bestellingen" %}
+{% endblock %}
+{% block content %}
+    <link rel="stylesheet" href="{% static 'css/backoffice/orders-list.css' %}">
+    <link rel="stylesheet"
+          href="{% static 'css/backoffice/mislukte-pogingen.css' %}">
+    <div class="page-container bo-list-page mp-page">
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">{% translate "Mislukte bestelpogingen" %}</h1>
+                <p class="page-subtitle">{% translate "Klanten die op bestellen drukten, maar bij wie het niet lukte." %}</p>
+            </div>
+        </div>
+        {% subnav "bestellingen" %}
+        <nav class="date-filter mp-periodes"
+             aria-label="{% translate "Periode" %}">
+            {% for slug, label in periodes %}
+                <a href="?periode={{ slug }}"
+                   class="date-filter-btn {% if slug == periode %}is-active{% endif %}"
+                   {% if slug == periode %}aria-current="page"{% endif %}>{{ label }}</a>
+            {% endfor %}
+        </nav>
+        {% if overzicht.pogingen %}
+            <ul class="mp-lijst">
+                {% for poging in overzicht.pogingen %}
+                    <li class="card mp-kaart{% if poging.alsnog_besteld %} mp-kaart--alsnog{% endif %}">
+                        <div class="mp-kop">
+                            <strong class="mp-naam">{{ poging.naam }}</strong>
+                            {% if poging.bekende_klant %}
+                                <span class="badge badge-gold">{% translate "Bekende klant" %}</span>
+                            {% else %}
+                                <span class="badge badge-warning">{% translate "Nieuwe gast" %}</span>
+                            {% endif %}
+                            {% if poging.alsnog_besteld %}
+                                <span class="badge badge-success">{% translate "Daarna alsnog besteld" %}</span>
+                            {% endif %}
+                        </div>
+                        <p class="mp-regel">{{ poging.regel }}</p>
+                        <p class="mp-reden">{{ poging.reden }}</p>
+                        <div class="mp-acties">
+                            {% if poging.producten %}
+                                <details class="mp-producten">
+                                    <summary class="mp-link">{% translate "Toon producten" %}</summary>
+                                    <ul>
+                                        {% for product in poging.producten %}<li>{{ product }}</li>{% endfor %}
+                                    </ul>
+                                </details>
+                            {% endif %}
+                            {% if poging.email %}
+                                <a class="mp-link" href="mailto:{{ poging.email }}">{% translate "Mail klant" %}</a>
+                            {% endif %}
+                            {% if poging.telefoon %}
+                                <a class="mp-link" href="tel:{{ poging.telefoon }}">{% translate "Bel klant" %}</a>
+                            {% endif %}
+                            {% if poging.tijdlijn_url %}
+                                <a class="mp-link" href="{{ poging.tijdlijn_url }}">{% translate "Tijdlijn" %}</a>
+                            {% endif %}
+                        </div>
+                    </li>
+                {% endfor %}
+            </ul>
+            {% if overzicht.afgekapt %}
+                <p class="mp-voet">
+                    {% blocktranslate trimmed with aantal=max_pogingen %}
+                        Alleen de {{ aantal }} nieuwste pogingen staan hier.
+                    {% endblocktranslate %}
+                </p>
+            {% endif %}
+        {% else %}
+            <div class="card">
+                <div class="empty-state" role="status">
+                    <div class="empty-state-title">{% translate "Geen mislukte bestelpogingen in deze periode." %}</div>
+                </div>
+            </div>
+        {% endif %}
+        {% if overzicht.bots %}
+            <p class="mp-voet">
+                {% if overzicht.bots == 1 %}
+                    {% translate "1 poging van een bot niet getoond." %}
+                {% else %}
+                    {% blocktranslate trimmed with aantal=overzicht.bots %}
+                        {{ aantal }} pogingen van bots niet getoond.
+                    {% endblocktranslate %}
+                {% endif %}
+            </p>
+        {% endif %}
+    </div>
+{% endblock %}

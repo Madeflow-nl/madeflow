@@ -1,0 +1,531 @@
+/* ========================================
+   Bestellingenoverzicht - gegroepeerde kaart-rij (iPad-fit)
+   Nieuw bestand omdat orders-list.css op de CSS-backstop (1168/1200) zit.
+   Anker: docs/mockups/bestellingen_ipad_filter_toggles_2026-06-18.html
+   Alle kleuren via K5-tokens (branding/views.py). Twee bewuste niet-token-
+   kleuren, conform de bestaande conventie in orders-list.css:
+     - remark-tint rgba(208,112,48,0.06) (geen token, vaste project-conventie)
+     - shadows als neutrale rgba(0,0,0,*) (geen brand-kleur)
+   COMMIT_1: puur stijl, nog niets bedraad (geen <link>, geen template/JS).
+   Markup + groepering volgen in COMMIT_2, kebab in COMMIT_3, filter in COMMIT_4.
+   ======================================== */
+
+/* === Container + dag-blok. De dag-kop plakt (sticky) binnen deze stroom. === */
+.orders-cards { display: flex; flex-direction: column }
+.orders-day-group { display: flex; flex-direction: column; position: relative; padding-bottom: 8px }
+
+/* === Dag-kop (gegroepeerde lijst, sticky section header) === */
+.orders-day-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-sm);
+  padding: 6px 18px 4px;
+  border-bottom: 1px solid var(--color-border-light);
+  font: 700 11px var(--font-ui);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-light);
+  /* sticky-ready: COMMIT_2 laat 'm plakken binnen de scroll-container */
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--color-surface);
+}
+.orders-day-head .orders-day-count { font-weight: 600; opacity: 0.8; letter-spacing: 0.03em }
+.orders-day-head.is-today { color: var(--color-accent) }
+.orders-day-head .orders-today-tag { margin-right: 1px; color: var(--color-accent); font-weight: 800 }
+
+/* === Kaart-rij (datumkolom vervalt; tijd staat op de locatie-regel)
+   grid: check | hoofd | chips | badge | kebab === */
+.orders-row {
+  display: grid;
+  /* check | naam+locatie | opmerking-slot (vast) | status-badge | post-chips (pakt) | kebab */
+  grid-template-columns: 40px minmax(0, 1fr) 36px 160px minmax(74px, auto) 44px;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 14px;
+  /* Eén blok per bestelling: omkaderd kaartje met ruimte ertussen (i.p.v.
+     borderless rijen met een scheidingslijn). */
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  /* Zelfde grijs als de control-balk erboven (i.p.v. wit-op-wit-op-wit): het
+     vakje tilt los van de witte kaart eronder. Hover licht op naar wit. */
+  background: var(--color-background);
+  margin: 8px 14px 0;
+  min-height: 36px;
+  cursor: pointer;
+}
+.orders-row:hover { background: var(--color-background-light) }
+.orders-row.is-new { box-shadow: inset 4px 0 0 var(--color-accent) }
+.orders-row.has-remark { background: rgba(208, 112, 48, 0.06) }
+/* rowClass() levert order-row-done (afgerond/geannuleerd) + order-row-selected. */
+.orders-row.order-row-done { opacity: 0.55 }
+/* Selectie = accent-rand om de hele bestelling (border-color + 1px inset zodat het
+   als 2px-kader oogt zonder layout-shift), geen achtergrondvulling. */
+.orders-row.order-row-selected {
+  border-color: var(--color-accent);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+/* ?uitgelicht=<ordernummer> (demo-webshop na een proefbestelling): gouden kader. */
+.orders-row.order-row-uitgelicht {
+  border-color: rgba(234, 179, 8, 0.95);
+  box-shadow: inset 0 0 0 2px rgba(234, 179, 8, 0.95), 0 6px 18px rgba(234, 179, 8, 0.25);
+}
+.orders-row-check { display: flex; justify-content: center }
+/* Datum-cel: standaard verborgen (iPad/foon gebruiken de gegroepeerde kop).
+   Alleen op desktop/muis (zie @media pointer: fine) verschijnt deze kolom. */
+.orders-row-date { display: none }
+.orders-row-main { min-width: 0 }
+.orders-row-nameline { display: flex; align-items: center; gap: var(--space-sm) }
+.orders-row-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.orders-row.is-new .orders-row-name { color: var(--color-text-accent) }
+/* Vaste plek tussen vinkje en naam: altijd dezelfde ruimte (visibility i.p.v.
+   weglaten) zodat de naam niet verspringt als een rij wel/niet 'nieuw' is. */
+.orders-row-unseen { width: 8px; height: 8px; border-radius: 50%; background: var(--color-accent); flex-shrink: 0 }
+.orders-row-unseen.is-hidden { visibility: hidden }
+.orders-row-loc {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--color-text-light);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.orders-row-time { color: var(--color-text); font-weight: 700; margin-right: 5px }
+
+/* === Chips. Twee zones (overleg 2026-06-19, voor/na-render):
+   - .orders-opmslot: opmerking (!) in een VASTE kolom vlak vóór de badge; de
+     plek blijft gereserveerd ook zonder opmerking, zodat de badges uitlijnen.
+   - .orders-postchips: herhaal/split/persoonlijke tekst pakken vrij NA de badge.
+   Chips zelf zijn vierkant 32x32 (.orders-chip / .orders-splitchip). === */
+.orders-opmslot { display: inline-flex; align-items: center; justify-content: center }
+.orders-postchips { display: flex; align-items: center; gap: var(--space-sm) }
+/* Wrapper om opmerking + badge + post-chips. Desktop: display:contents = de drie
+   blijven losse grid-kolommen (geen layout-effect). Mobiel (zie media-query):
+   1 flex-cel zodat ze samen links uitlijnen onder de naam. */
+.orders-row-signals { display: contents }
+.orders-chip {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-light);
+  font: 700 17px var(--font-ui);
+}
+/* Kleur per chip-type (herkenbaar in één oogopslag), via bestaande tokens. */
+.orders-chip.is-remark { color: var(--color-temp); border-color: var(--color-temp); background: rgba(208, 112, 48, 0.07) }
+.orders-chip.is-herhaal { color: var(--role-main-color); border-color: var(--role-main-color); background: var(--role-main-bg) }
+.orders-chip.is-tekst { color: var(--role-prep-color); border-color: var(--role-prep-color); background: var(--role-prep-bg) }
+.orders-splitchip {
+  width: 25px;
+  height: 25px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-split);
+  background: rgba(107, 78, 168, 0.10);
+  color: var(--color-split);
+  /* 11px i.p.v. 13px: "1/2"/"2/2" duwde net tegen de 25px-randen (variant B). */
+  font: 700 11px var(--font-ui);
+  font-variant-numeric: tabular-nums;
+}
+
+/* === Status-badge: even breed + rechts uitgelijnd.
+   Kleuren komen uit het globale .badge--* component (_badges.css). === */
+.orders-row-badge { display: flex; align-items: center }
+.orders-row-badge .badge--accent,
+.orders-row-badge .badge--warning,
+.orders-row-badge .badge--success,
+.orders-row-badge .badge--success-light,
+.orders-row-badge .badge--danger,
+.orders-row-badge .badge--neutral,
+.orders-row-badge .badge--info,
+.orders-row-badge .badge--paars,
+.orders-row-badge .badge--paars-licht,
+.orders-row-badge .badge--oranje {
+  /* width 100% = elke badge vult de vaste 160px-kolom -> allemaal even breed
+     (kortere labels krijgen witruimte). Ellipsis als vangnet voor een
+     uitzonderlijk lang label. */
+  width: 100%;
+  justify-content: center;
+  padding: 4px 11px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* === Kebab + rij-menu (dropdown). COMMIT_3 bedraadt open/dicht. === */
+.orders-row-actions { display: flex; justify-content: flex-end; position: relative }
+.orders-kebab {
+  cursor: pointer;
+  color: var(--color-text-light);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+.orders-kebab .orders-kebab-dot { width: 4px; height: 4px; border-radius: 50%; background: currentColor }
+.orders-row-menu {
+  position: absolute;
+  top: 46px;
+  right: 0;
+  z-index: 20;
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+}
+.orders-row-menu.is-open { display: flex }
+.orders-row-menu-item {
+  text-align: left;
+  border-radius: var(--radius-sm);
+  padding: 10px 13px;
+  font: 600 14px var(--font-ui);
+  cursor: pointer;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+.orders-row-menu-item:hover { background: var(--color-background-light) }
+.orders-row-menu-item.is-accent { border-color: var(--color-success); color: var(--color-success) }
+
+/* === Bulkbar-knoppen: zoek + filter (30px = badge-hoogte) met actief-stipje === */
+.orders-tool-btns { display: flex; gap: var(--space-sm) }
+.orders-tool-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-light);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+.orders-tool-btn:hover { background: var(--color-background-light); color: var(--color-text) }
+.orders-tool-btn svg { width: 18px; height: 18px }
+.orders-tool-btn.has-active::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+.orders-filter-wrap { position: relative }
+
+/* Zoekveld op dezelfde 34px-hoogte als de tool-knoppen + kebab (orders-only;
+   .search-input is de gedeelde god-file-class, hier scoped). */
+.orders-search .search-input {
+  height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+/* === Filterpaneel: compacte keuzelijst, alles onder elkaar.
+   radius-md (8px, NIET rond). Verborgen default; COMMIT_4 bedraadt open/dicht. === */
+.orders-filter-panel {
+  position: absolute;
+  /* vlak onder de 26px-knop (control-bar padding 8 + knop 26 + 2 lucht) */
+  top: 36px;
+  /* knop staat rechts in de control-rij, dus paneel naar links openvallen */
+  right: 0;
+  z-index: 30;
+  width: 236px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.16), 0 2px 6px rgba(0, 0, 0, 0.07);
+  overflow: hidden;
+  font-size: 13px;
+  display: none;
+}
+.orders-filter-panel.is-open { display: block }
+.ofp-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 12px 3px;
+  font: 700 10px var(--font-ui);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-light);
+}
+.ofp-hint { font-weight: 600; text-transform: none; letter-spacing: 0; opacity: 0.8 }
+.ofp-clear {
+  border: 0;
+  background: none;
+  color: var(--color-text-light);
+  font: 700 11px var(--font-ui);
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: pointer;
+}
+.ofp-sec { border-bottom: 1px solid var(--color-border-light); padding-bottom: 4px }
+.ofp-sec:last-child { border-bottom: 0 }
+.ofp-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: 7px 12px;
+  cursor: pointer;
+  color: var(--color-text);
+}
+.ofp-row:hover { background: var(--color-background-light) }
+.ofp-row.is-on { font-weight: 700 }
+.ofp-row.is-off { color: var(--color-text-light); font-weight: 400 }
+.ofp-check { color: var(--color-success); font-weight: 800; visibility: hidden }
+.ofp-row.is-on .ofp-check { visibility: visible }
+
+/* === Toggle: eigen class, exact de UI-kit-maat van .qvp-toggle
+   (track 36x20 r4, thumb 16 r4, aan=accent). COMMIT_4 mag desgewenst
+   de bestaande .qvp-toggle-classes in de markup hergebruiken. === */
+.ofp-toggle {
+  width: 36px;
+  height: 20px;
+  border-radius: var(--radius-xs);
+  background: var(--color-border);
+  position: relative;
+  flex-shrink: 0;
+  transition: background var(--transition-base);
+}
+.ofp-toggle::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--radius-xs);
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+  transition: transform var(--transition-base);
+}
+.ofp-toggle.is-on { background: var(--color-accent) }
+.ofp-toggle.is-on::after { transform: translateX(16px) }
+
+/* === Filter-meldingen (geen stille afkap; client-side filter zichtbaar) === */
+.orders-filter-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  padding: 28px 16px;
+  font-size: 14px;
+  color: var(--color-text-light);
+}
+.orders-filter-empty-clear {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-radius: var(--radius-sm);
+  padding: 6px 12px;
+  font: 600 13px var(--font-ui);
+  cursor: pointer;
+}
+.orders-filter-empty-clear:hover { background: var(--color-background-light) }
+.orders-filter-note { font-size: 12px; color: var(--color-text-light); font-style: italic }
+
+/* === Chip-info: via het gedeelde [data-tooltip]-component (licht, huisstijl).
+   Hover toont 'm op desktop (tooltip.css gate @media hover:hover), :focus toont
+   'm na een tik op touch (chips zijn focusbaar). Eén licht mechanisme, geen
+   eigen donkere popover meer. === */
+.orders-chip[data-tooltip],
+.orders-splitchip[data-tooltip] { cursor: pointer }
+
+/* === Desktop/iPad (>= 768px): naam + locatie in één vakje (variant B). De naam-
+   kolom is vast 230px (lange namen kappen af) zodat de locatie op een vaste plek
+   staat en over de rijen uitlijnt; een scheidslijntje tussen naam en locatie.
+   Smal scherm (< 768) houdt de gestapelde mobiel-rij. === */
+@media (min-width: 768px) {
+  /* Variant 1 (geen scheidingsstreepjes): naam en plek elk in een eigen badge,
+     net als de status-badge. Alle badges gelijke hoogte (30px) + box-sizing
+     border-box zodat ze niet 1-2px verschillen door een binnen-border. */
+  .orders-row-main {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    min-width: 0;
+  }
+  .orders-row-nameline {
+    height: 30px;
+    box-sizing: border-box;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    padding: 0 12px;
+    flex: 1 1 220px;
+    max-width: 280px;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .orders-row-loc {
+    display: inline-flex;
+    align-items: center;
+    height: 30px;
+    box-sizing: border-box;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    padding: 0 12px;
+    margin-top: 0;
+    flex: 1 1 160px;
+    max-width: 210px;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* status-badge gelijke hoogte + border-box (verhelpt het 1-2px-verschil) */
+  .orders-row-badge .badge--accent,
+  .orders-row-badge .badge--warning,
+  .orders-row-badge .badge--success,
+  .orders-row-badge .badge--success-light,
+  .orders-row-badge .badge--danger,
+  .orders-row-badge .badge--neutral,
+  .orders-row-badge .badge--info,
+  .orders-row-badge .badge--paars,
+  .orders-row-badge .badge--paars-licht,
+  .orders-row-badge .badge--oranje {
+    height: 30px;
+    box-sizing: border-box;
+  }
+}
+
+/* === Desktop (muis): platte lijst met een datum-kolom vóór de naam i.p.v. de
+   gegroepeerde datum-koppen. Touch (iPad/foon) rapporteert pointer: coarse en
+   houdt dus de gegroepeerde kop. Floor op 768px zodat een smal desktop-venster
+   niet halverwege in de telefoon-layout breekt. === */
+@media (pointer: fine) and (min-width: 768px) {
+  /* datum-koppen weg; de groepen vloeien tot één doorlopende lijst */
+  .orders-day-head { display: none }
+  .orders-day-group { padding-bottom: 0 }
+
+  /* extra kolom (datum) tussen het vinkje en de naam */
+  .orders-row {
+    grid-template-columns: 40px 104px minmax(0, 1fr) 36px 160px minmax(74px, auto) 44px;
+  }
+  .orders-row-date {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 30px;
+    box-sizing: border-box;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    padding: 0 10px;
+    font: 700 11px var(--font-ui);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-text-light);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .orders-row-date.is-today {
+    color: var(--color-accent);
+    border-color: var(--color-accent);
+  }
+}
+
+/* === Mobiel (< 768px): rij blijft leesbaar. Op de telefoon telt vooral de
+   OPMERKING: opmerking-slot + badge + kebab blijven, de overige signaal-chips
+   (herhaal/split/persoonlijke tekst) verbergen we (bijzaak op smal). Naam +
+   locatie blijven gestapeld (twee regels), geen vakje. Grens op 768 zodat ook
+   grote telefoons deze layout krijgen (niet pas vanaf 480). === */
+@media (max-width: 767px) {
+  /* Optie C: de status staat in een gekleurde KOP-BALK boven elke kaart (full
+     bleed), de body eronder blijft wit met naam + plek op volle breedte. De
+     kleur is ingetoomd tot een strip i.p.v. de hele kaart (minder ruis). */
+  .orders-row {
+    grid-template-columns: 24px minmax(0, 1fr) 30px 30px;
+    grid-template-areas:
+      "status status status status"
+      "check  name   opm    kebab";
+    grid-template-rows: min-content min-content;
+    column-gap: 8px;
+    row-gap: 5px;
+    align-items: center;
+    min-height: 0;
+    padding: 0 10px 7px;
+    overflow: hidden;
+    background: var(--color-surface);
+  }
+  /* subtiele status-rand om de kaart */
+  .orders-row.ostat--accent { border-color: #e7d6a8 }
+  .orders-row.ostat--warning { border-color: #e4d09c }
+  .orders-row.ostat--success-light { border-color: #cadcbe }
+  .orders-row.ostat--success { border-color: #c2d6b4 }
+  .orders-row.ostat--danger { border-color: #ecc8b0 }
+  .orders-row.ostat--neutral { border-color: #d8ddd0 }
+  /* geen remark-tint op de body (de kop-balk + ! chip tonen het al) */
+  .orders-row.has-remark { background: var(--color-surface) }
+
+  .orders-row-check { grid-area: check }
+  .orders-row-main { grid-area: name; min-width: 0 }
+  .orders-row-name { font-size: 13px; line-height: 1.2 }
+  .orders-row-loc { margin-top: 0; font-size: 11.5px; line-height: 1.2 }
+  .orders-row-signals { display: contents }
+  .orders-opmslot { grid-area: opm }
+  /* opmerking-chip even groot als het kebab-blok (30px) */
+  .orders-chip { width: 30px; height: 30px; font-size: 15px; border-radius: var(--radius-md) }
+  .orders-postchips { display: none }
+  .orders-row-actions { grid-area: kebab }
+  .orders-row-unseen { display: none }
+
+  /* de status-badge wordt de kop-balk (full bleed via negatieve marge); dun. */
+  .orders-row-badge {
+    grid-area: status;
+    display: block;
+    margin: 0 -10px;
+  }
+  .orders-row-badge .badge--accent,
+  .orders-row-badge .badge--warning,
+  .orders-row-badge .badge--success,
+  .orders-row-badge .badge--success-light,
+  .orders-row-badge .badge--danger,
+  .orders-row-badge .badge--neutral,
+  .orders-row-badge .badge--info,
+  .orders-row-badge .badge--paars,
+  .orders-row-badge .badge--paars-licht,
+  .orders-row-badge .badge--oranje {
+    /* tekst verticaal gecentreerd in de balk (gelijke ruimte boven/onder) */
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 18px;
+    border-radius: 0;
+    justify-content: flex-start;
+    line-height: 1;
+    padding: 0 10px;
+    font: 800 9px var(--font-ui);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .orders-kebab { width: 30px; height: 30px }
+  .orders-filter-panel { width: min(236px, calc(100vw - 32px)) }
+}

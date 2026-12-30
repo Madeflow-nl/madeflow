@@ -1,0 +1,212 @@
+/* ============================================================
+   Self-service ophaalpunt-QR — grab-and-go tap-lijst (Variant B)
+   Mockup: docs/mockups/ophaalpunt_qr_taplijst_2026-06-14.html
+   Page-scoped (osp-prefix). Kleuren ALLEEN via brandkit-tokens
+   (var(--token, fallback)); .field-input + .btn-pay hergebruikt.
+   Mobiel-eerst, Safari 14.
+   ============================================================ */
+
+/* [x-cloak] staat al globaal in style.css. */
+
+.osp {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 0 0 96px; /* ruimte voor de vaste betaalbalk */
+}
+
+.osp-head {
+    padding: 20px 16px 14px;
+    border-bottom: 1px solid var(--color-border-light, #ece7de);
+}
+.osp-title {
+    font-family: var(--font-heading, Georgia, serif);
+    font-size: 1.4rem;
+    line-height: 1.15;
+    color: var(--color-accent, #8b6914);
+    margin: 0 0 4px;
+}
+.osp-sub {
+    font-family: var(--font-ui, system-ui, sans-serif);
+    font-size: 0.8rem;
+    color: var(--color-text-light, #7a6a52);
+    margin: 0;
+}
+
+.osp-state {
+    padding: 40px 16px;
+    text-align: center;
+    font-family: var(--font-ui, system-ui, sans-serif);
+    font-size: 0.95rem;
+    color: var(--color-text-light, #7a6a52);
+}
+
+/* ---- Productlijst ---- */
+.osp-list { padding: 0; }
+
+.osp-row {
+    display: flex;
+    align-items: center;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--color-border-light, #ece7de);
+    background: var(--color-background-light, #fff);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.12s ease;
+}
+.osp-row:active { background: var(--color-accent-light-bg, rgba(139, 105, 20, 0.08)); }
+.osp-row.has-count { background: var(--color-accent-light-bg, rgba(139, 105, 20, 0.08)); }
+
+.osp-thumb {
+    width: 56px;
+    height: 56px;
+    flex-shrink: 0;
+    margin-right: 12px;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--color-border-light, #ece7de);
+    background: var(--color-background-dark, #f0ebe3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.osp-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.osp-thumb-letter {
+    font-family: var(--font-ui, system-ui, sans-serif);
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: var(--color-text-light, #7a6a52);
+}
+
+.osp-info { flex: 1; min-width: 0; }
+.osp-name {
+    font-family: var(--font-heading, Georgia, serif);
+    font-size: 1.05rem;
+    line-height: 1.2;
+    color: var(--color-text, #1a1209);
+    margin-bottom: 3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.osp-price {
+    font-family: var(--font-ui, system-ui, sans-serif);
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--color-text-light, #7a6a52);
+}
+
+/* ---- Stepper (origineel; +/- blijft, de hele rij is óók tikbaar = toevoegen) ---- */
+.osp-stepper {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    margin-left: 8px;
+    height: 44px;
+    border: 1px solid var(--color-border, #ddd3c0);
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--color-background-light, #fff);
+}
+.osp-stepper.has-count { border-color: var(--color-accent, #8b6914); }
+.osp-step {
+    width: 44px;
+    height: 44px;
+    border: none;
+    background: transparent;
+    font-family: var(--font-ui, system-ui, sans-serif);
+    font-size: 1.25rem;
+    line-height: 1;
+    color: var(--color-accent, #8b6914);
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+    touch-action: manipulation;
+}
+.osp-step:active { background: var(--color-accent-light-bg, rgba(139, 105, 20, 0.08)); }
+.osp-count {
+    min-width: 34px;
+    height: 44px;
+    line-height: 44px;
+    text-align: center;
+    font-family: var(--font-ui, system-ui, sans-serif);
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--color-text, #1a1209);
+    border-left: 1px solid var(--color-border, #ddd3c0);
+    border-right: 1px solid var(--color-border, #ddd3c0);
+}
+.osp-stepper.has-count .osp-count {
+    color: var(--color-accent, #8b6914);
+    border-color: var(--color-accent, #8b6914);
+}
+.osp-stepper.zero .osp-step:first-child { color: var(--color-border, #ddd3c0); }
+
+/* ---- E-mailveld (hergebruikt .field-input) ---- */
+.osp-email {
+    padding: 14px 16px 10px;
+    border-top: 1px dashed var(--color-border, #ddd3c0);
+    background: var(--color-background-light, #fff);
+}
+.osp-email-label {
+    display: block;
+    font-family: var(--font-ui, system-ui, sans-serif);
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--color-text-light, #7a6a52);
+    margin-bottom: 6px;
+}
+
+/* ---- Sticky betaalbalk ---- */
+.osp-paybar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+    background: var(--color-background-light, #fff);
+    border-top: 1px solid var(--color-border, #ddd3c0);
+    box-shadow: 0 -3px 12px var(--shadow-color, rgba(0, 0, 0, 0.08));
+    z-index: 20;
+}
+.osp-paybar-total { flex: 1; min-width: 0; }
+.osp-paybar-label {
+    font-family: var(--font-ui, system-ui, sans-serif);
+    font-size: 0.62rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--color-text-light, #7a6a52);
+}
+.osp-paybar-amount {
+    font-family: var(--font-ui, system-ui, sans-serif);
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--color-text, #1a1209);
+    white-space: nowrap;
+}
+
+/* Pay-knop: .btn-pay hergebruikt; groter + bold, 56px (kassa-norm voor betalen). */
+.osp-pay {
+    width: auto;
+    min-height: 56px;
+    flex-shrink: 0;
+    white-space: nowrap;
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    padding: 0 26px;
+}
+.osp-pay:disabled { opacity: 0.55; cursor: default; }
+
+/* De globale cookie-melding (position:fixed bottom:0) viel over de vaste
+   betaalbalk. Op deze pagina zetten we 'm net erboven (de pay-bar is ~76px hoog),
+   zodat beide zichtbaar blijven; na akkoord verdwijnt de melding en zakt niets. */
+.cookie-banner { bottom: 84px; }
+
+/* Toast (hergebruikt de globale .toast) net boven de betaalbalk i.p.v. erover. */
+.toast { bottom: 92px; }
+.osp-toast-check { color: var(--color-success, #3d7a3d); }

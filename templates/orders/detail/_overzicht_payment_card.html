@@ -1,0 +1,168 @@
+{% load i18n core_tags %}
+{% comment %}
+R7: Betaling + prijsopbouw gecombineerd. Vervangt _payment_block +
+_price_breakdown in één card. Linkerzijde: methode/status/factuur,
+rechterzijde: subtotaal/BTW/totaal.
+{% endcomment %}
+<div class="card order-detail-payment-card">
+    <div class="card-header order-detail-payment-card__h">
+        <span>{% translate "Betaling" %}</span>
+        <span class="order-detail-payment-card__status">{{ order.packing_slip_payment_text }}</span>
+    </div>
+    <div class="card-body">
+        {# Linkbedrag wijkt af van het totaal (orders/services/order_payment_link_opnieuw.py). #}
+        {% if betaallink_bedrag_afwijkend %}
+            <div class="message message-warning mb-md"
+                 data-testid="betaallink-afwijkend">
+                {% blocktranslate with link=betaallink_bedrag_afwijkend|bedrag totaal=order.total_incl_vat|bedrag %}Het betaalverzoek staat op {{ link }}, de bestelling is nu {{ totaal }}. Stuur een nieuw betaalverzoek.{% endblocktranslate %}
+            </div>
+        {% endif %}
+        <div class="info-grid">
+            <div class="info-row">
+                <span class="info-row__label">{% translate "Methode" %}</span>
+                <span class="info-row__value">{{ order.payment_method_label|default:"—" }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-row__label">{% translate "Status" %}</span>
+                <span class="info-row__value">{{ order.packing_slip_payment_text }}</span>
+            </div>
+            {% comment %}
+            Betaalverzoek opnieuw sturen (orders/services/order_payment_link_opnieuw.py):
+            de oude Mollie-link wordt ingetrokken, de klant krijgt een nieuwe voor het
+            actuele totaal.
+            {% endcomment %}
+            {% if betaalverzoek_opnieuw_mogelijk and staff_level >= 20 %}
+                <div class="info-row">
+                    <span class="info-row__label">{% translate "Betaalverzoek" %}</span>
+                    <span class="info-row__value">
+                        {# Niet met onopgeslagen regels: dan zou de link een oud totaal krijgen. #}
+                        <form method="post"
+                              action="{% url 'orders:betaalverzoek_opnieuw' order.pk %}"
+                              @submit="blockIfUnsaved($event)">
+                            {% csrf_token %}
+                            <button type="submit"
+                                    class="bo-btn bo-btn-secondary bo-btn-sm"
+                                    data-testid="betaalverzoek-opnieuw">
+                                {% if order.payment_link_url %}
+                                    {% translate "Betaalverzoek opnieuw sturen" %}
+                                {% else %}
+                                    {% translate "Betaalverzoek sturen" %}
+                                {% endif %}
+                            </button>
+                        </form>
+                        <span class="form-hint">
+                            {% blocktranslate with email=order.customer.email totaal=order.total_incl_vat|bedrag %}Nieuwe betaallink van {{ totaal }} naar {{ email }}; een eerdere link werkt daarna niet meer.{% endblocktranslate %}
+                        </span>
+                    </span>
+                </div>
+            {% endif %}
+            {% if settlement_needed and order.status == "completed" and staff_level >= 20 %}
+                <div class="info-row">
+                    <span class="info-row__label">{% translate "Nog niet afgerekend" %}</span>
+                    <span class="info-row__value">
+                        <button type="button"
+                                class="bo-btn bo-btn-secondary bo-btn-sm"
+                                @click="$dispatch('settlement-modal-open')">
+                            {% translate "Afrekening kiezen" %}
+                        </button>
+                    </span>
+                </div>
+            {% endif %}
+            {% if no_revenue %}
+                <div class="info-row">
+                    <span class="info-row__label">{% translate "Geen omzet" %}</span>
+                    <span class="info-row__value">
+                        {{ no_revenue.reason_label }}
+                        {% if no_revenue.reason_label and no_revenue.note %}·{% endif %}
+                        {{ no_revenue.note }}
+                    </span>
+                </div>
+            {% endif %}
+            {% if order.invoice %}
+                <div class="info-row">
+                    <span class="info-row__label">{% translate "Factuur" %}</span>
+                    <span class="info-row__value">
+                        <a href="{% url 'orders:order_invoice' order.id %}"
+                           target="_blank"
+                           rel="noopener">{{ order.invoice.invoice_number }}</a>
+                    </span>
+                </div>
+                {% with aanvullingen=order.invoice.aanvullingen.all %}
+                    {% if aanvullingen %}
+                        <div class="info-row" data-aanvullingen>
+                            <span class="info-row__label">{% translate "Aanvullingen" %}</span>
+                            <span class="info-row__value">
+                                {% for aanvulling in aanvullingen %}
+                                    <a href="{% url 'orders:invoice_detail' aanvulling.pk %}">{{ aanvulling.invoice_number }}</a>
+                                    {% if not forloop.last %},{% endif %}
+                                {% endfor %}
+                            </span>
+                        </div>
+                    {% endif %}
+                {% endwith %}
+            {% endif %}
+        </div>
+        <div class="order-detail-payment-card__totals">
+            <div class="pay-row">
+                <span class="pay-row__label">{% translate "Subtotaal producten" %}</span>
+                <span x-text="BoBedrag.bedrag(orderTotalExcl)">{{ order.total_excl_vat|bedrag }}</span>
+            </div>
+            <div class="pay-row">
+                <span class="pay-row__label">{% translate "Waarvan BTW" %}</span>
+                <span x-text="BoBedrag.bedrag(orderTotalTax)">{{ order.vat_amount|bedrag }}</span>
+            </div>
+            <div class="pay-row pay-row--total">
+                <span class="pay-row__label--strong">{% translate "Totaal (incl. BTW)" %}</span>
+                <span x-text="BoBedrag.bedrag(orderTotal)">{{ order.total_incl_vat|bedrag }}</span>
+            </div>
+            {% comment %}
+            COMMIT_6: betaal-uitsplitsing. paid_payment komt uit de geprefetchte
+            payments (view-context, geen query); payment_difference wordt één keer
+            geevalueerd via {% with %} en alleen bij een online betaling, zodat
+            niet-betaalde orders geen extra query triggeren.
+            {% endcomment %}
+            {% if paid_payment or paid_btcpay_payment %}
+                <div class="pay-row pay-row--paid">
+                    {% if paid_btcpay_payment %}
+                        <span class="pay-row__label">{% translate "Betaald via Bitcoin" %}</span>
+                        <span>{{ paid_btcpay_payment.amount|bedrag }}</span>
+                    {% else %}
+                        <span class="pay-row__label">{% translate "Betaald via Mollie" %}</span>
+                        <span>{{ refund_state.paid_amount|bedrag }}</span>
+                    {% endif %}
+                </div>
+                {% with diff=order.payment_difference %}
+                    {% if diff and diff > 0 %}
+                        <div class="pay-row pay-row--due">
+                            <span class="pay-row__label">{% translate "Nog bij te betalen" %}</span>
+                            <span>{{ diff|bedrag }}</span>
+                        </div>
+                    {% endif %}
+                {% endwith %}
+            {% endif %}
+            {% comment %}
+            Te veel betaald na verlagen (docs/features/mollie-refund.md). Alpine-state
+            uit order-detail-refund.js, start op de serverwaarde `verschil`; na een save
+            werkt hij bij zonder herladen.
+            {% endcomment %}
+            {% if verschil.teruggestort %}
+                <div class="pay-row">
+                    <span class="pay-row__label">{% translate "Teruggestort" %}</span>
+                    <span>{{ verschil.teruggestort|bedrag }}</span>
+                </div>
+            {% endif %}
+            <div class="pay-row pay-row--due" x-show="verschilBedrag > 0" x-cloak>
+                <span class="pay-row__label">{% translate "Te veel betaald" %}</span>
+                <span x-text="BoBedrag.bedrag(verschilTekst())">{{ verschil.terug_te_storten|bedrag }}</span>
+            </div>
+            <div class="order-refund-row" x-show="verschilBedrag > 0" x-cloak>
+                <button type="button"
+                        class="bo-btn bo-btn-secondary bo-btn-sm"
+                        x-show="verschilViaMollie"
+                        @click="openVerschilModal(false)">{% translate "Verschil terugstorten" %}</button>
+                <span class="text-muted" x-show="!verschilViaMollie">{% translate "Niet via Mollie betaald: maak het verschil zelf over naar de klant." %}</span>
+            </div>
+        </div>
+        {% include "orders/detail/_refund_status.html" %}
+    </div>
+</div>

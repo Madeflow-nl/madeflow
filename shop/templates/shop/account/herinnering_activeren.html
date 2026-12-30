@@ -1,0 +1,50 @@
+{% extends "webshop/base.html" %}
+{% load i18n %}
+{% block title %}
+    {% blocktranslate with bakkerij=tenant_name %}Herinnering — {{ bakkerij }}{% endblocktranslate %}
+{% endblock %}
+{% block meta_tags %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block logo_banner %}{% endblock %}
+{% block header %}{% endblock %}
+{% block main_layout %}
+    <div class="unsub-page">
+        <div class="unsub-card">
+            {% if not found %}
+                <div class="unsub-icon">&#10007;</div>
+                <h1 class="unsub-title">{% translate "Link ongeldig" %}</h1>
+                <p class="unsub-text">{% translate "Deze link is niet meer geldig of het account is niet gevonden." %}</p>
+            {% elif already_set %}
+                <div class="unsub-icon">&#9745;</div>
+                <h1 class="unsub-title">{% translate "Herinnering staat al aan" %}</h1>
+                <p class="unsub-text">
+                    {% blocktranslate with dag=dagnaam %}Je ontvangt elke {{ dag }} een herinnering.{% endblocktranslate %}
+                </p>
+                <a href="{{ unsubscribe_url }}" class="unsub-disable">{% translate "Herinnering uitschakelen" %}</a>
+            {% else %}
+                <div class="unsub-icon">😊</div>
+                <h1 class="unsub-title">{% translate "Herinnering ingesteld" %}</h1>
+                <p class="unsub-text">
+                    {% blocktranslate with dag=dagnaam trimmed %}
+                        Je ontvangt vanaf nu elke {{ dag }} een herinnering zodat je nooit meer vergeet te bestellen!
+                    {% endblocktranslate %}
+                </p>
+                <a href="{{ unsubscribe_url }}" class="unsub-disable">{% translate "Herinnering uitschakelen" %}</a>
+            {% endif %}
+            <a href="{% url 'shop-home' %}" class="unsub-link">{% translate "Naar de webshop" %}</a>
+        </div>
+    </div>
+{% endblock main_layout %}
+{% block page_sidebar %}{% endblock %}
+{% block sticky_bar %}{% endblock %}
+{% block extra_css %}
+    <style>
+        .unsub-page { display: flex; justify-content: center; align-items: center; min-height: 60vh; padding: 24px 16px; }
+        .unsub-card { text-align: center; max-width: 400px; }
+        .unsub-icon { font-size: 48px; margin-bottom: 16px; }
+        .unsub-title { font-family: var(--font-heading); font-size: 22px; font-weight: 700; margin: 0 0 8px; }
+        .unsub-text { font-size: 15px; color: var(--color-text-light); margin: 0 0 24px; line-height: 1.5; }
+        .unsub-link { display: inline-block; padding: 10px 28px; background: var(--color-button); color: var(--color-text-button); border-radius: 8px; font-weight: 600; text-decoration: none; font-size: 14px; }
+        .unsub-link:hover { opacity: .9; }
+        .unsub-disable { display: block; margin: 0 0 16px; font-size: 13px; color: var(--color-text-light); text-decoration: underline; }
+    </style>
+{% endblock %}

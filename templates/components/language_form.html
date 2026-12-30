@@ -1,0 +1,37 @@
+{% extends language_base %}
+{% load i18n static %}
+{% block title %}
+    {% translate "Taal" %}
+{% endblock %}
+{% block title_prefix %}
+    {% translate "Taal" %} -
+{% endblock %}
+{% block meta_tags %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block content %}
+    <link rel="stylesheet"
+          href="{% static 'css/components/_language-form.css' %}">
+    <section id="language-page" aria-labelledby="language-title">
+        <h1 id="language-title">{% translate "Taal" %}</h1>
+        <form method="post" action="{{ request.path }}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ return_url }}">
+            {% if save_failed %}
+                <p id="language-error" role="alert">{% translate "De taal is niet opgeslagen. Probeer het opnieuw." %}</p>
+            {% endif %}
+            <label for="id_language">{% translate "Taal" %}</label>
+            <select name="language"
+                    id="id_language"
+                    class="{{ language_select_class }}"
+                    required
+                    {% if save_failed %}aria-describedby="language-error" aria-invalid="true"{% endif %}>
+                {% for code, name in form.fields.language.choices %}
+                    <option value="{{ code }}"
+                            lang="{{ code }}"
+                            {% if form.language.value == code %}selected{% endif %}>{{ name }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="{{ language_button_class }}">{% translate "Opslaan" %}</button>
+            <a href="{{ return_url }}" class="{{ language_back_class }}">{% translate "Terug" %}</a>
+        </form>
+    </section>
+{% endblock %}

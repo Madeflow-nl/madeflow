@@ -1,0 +1,165 @@
+{% extends "emails/base_email.html" %}
+{# Boekhoudwizard W9a: mail van de bakkerij aan haar boekhouder, met een eenmalige link. #}
+{# Bevat een geheime code: geen e-mailvoorkeuren-/afmeldknop (footer-matrix). Geen link (keuze #}
+{# eigenaar 2 dec 2026): adres als tekst plus code, tegen nepmails en spamfilters. #}
+{% block email_footer_actions %}{% endblock %}
+{% block email_footer_reason %}
+    Je ontvangt deze e-mail omdat {{ bakkerij_naam }} je vraagt de boekhouding in MadeFlow in te richten.
+{% endblock %}
+{% block preheader %}{{ preheader }}{% endblock %}
+{# Opbouw (2 dec 2026, eigenaar: "die mail is nog lelijk"): korte kop, wat MadeFlow doet, drie #}
+{# genummerde stappen, de knop, en een groet; zelfde stijl als de mail met de rechtenvraag. #}
+{% block content %}
+    <h2 style="margin: 0 0 12px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               line-height: 1.3;
+               color: {{ text_accent }}">Wil je de boekhouding van {{ bakkerij_naam }} inrichten?</h2>
+    <p style="margin: 0 0 6px 0;
+              font-family: {{ font_body }};
+              font-size: 11px;
+              font-weight: 700;
+              letter-spacing: 0.08em;
+              text-transform: uppercase;
+              color: {{ text_light }}">Waarom krijg je deze mail?</p>
+    <p style="margin: 0 0 18px 0;
+              font-family: {{ font_body }};
+              font-size: 15px;
+              line-height: 1.6;
+              color: {{ text }}">
+        <strong>{{ bakkerij_naam }}</strong> heeft jou opgegeven als boekhouder. {{ bakkerij_naam }} gebruikt MadeFlow voor bestellingen en de kassa, en koppelt {{ package }} zodat de dagomzet, facturen en betalingen elke nacht vanzelf in de administratie komen.
+    </p>
+    <p style="margin: 0 0 6px 0;
+              font-family: {{ font_body }};
+              font-size: 11px;
+              font-weight: 700;
+              letter-spacing: 0.08em;
+              text-transform: uppercase;
+              color: {{ text_light }}">Wat is de bedoeling?</p>
+    <p style="margin: 0 0 18px 0;
+              font-family: {{ font_body }};
+              font-size: 15px;
+              line-height: 1.6;
+              color: {{ text }}">
+        Dat jij kiest op welke rekeningen en in welke dagboeken MadeFlow boekt, zodat het klopt met hoe jij de administratie voert. MadeFlow vult bij elke vraag een voorstel in; jij kijkt het na.
+    </p>
+    <p style="margin: 0 0 12px 0;
+              font-family: {{ font_body }};
+              font-size: 11px;
+              font-weight: 700;
+              letter-spacing: 0.08em;
+              text-transform: uppercase;
+              color: {{ text_light }}">Zo werkt het</p>
+    <table role="presentation"
+           width="100%"
+           cellspacing="0"
+           cellpadding="0"
+           border="0"
+           style="margin: 0 0 8px 0">
+        {% for stap in "123" %}
+            <tr>
+                <td width="36"
+                    style="width: 36px;
+                           padding: 0 0 12px 0;
+                           vertical-align: top">
+                    <div style="width: 24px;
+                                height: 24px;
+                                border-radius: 12px;
+                                background-color: {{ accent }};
+                                color: #ffffff;
+                                font-family: {{ font_body }};
+                                font-size: 13px;
+                                font-weight: 700;
+                                line-height: 24px;
+                                text-align: center">{{ stap }}</div>
+                </td>
+                <td style="padding: 2px 0 12px 0;
+                           font-family: {{ font_body }};
+                           font-size: 15px;
+                           line-height: 1.5;
+                           color: {{ text }}">
+                    {% if stap == "1" %}
+                        Ga naar het adres hieronder en vul de code in. Bij MadeFlow hoef je niet in te loggen.
+                        {% if may_connect %}Daarna koppel je {{ package }}: log daar in met de gebruiker voor de koppeling.{% endif %}
+                    {% elif stap == "2" %}
+                        Kijk per vraag het voorstel na of kies een andere rekening. Tussendoor bewaren kan.
+                    {% else %}
+                        Klik op Klaar. Er wordt niets opgeslagen tot {{ bakkerij_naam }} jouw keuzes heeft nagekeken.
+                    {% endif %}
+                </td>
+            </tr>
+        {% endfor %}
+    </table>
+{% endblock %}
+{% block cta %}
+    <table role="presentation"
+           width="100%"
+           cellspacing="0"
+           cellpadding="0"
+           border="0"
+           style="margin: 4px 0 20px 0;
+                  border: 1px solid {{ border_light }};
+                  border-radius: 8px;
+                  background-color: {{ bg_light }}">
+        <tr>
+            <td style="padding: 16px 20px 4px 20px;
+                       font-family: {{ font_body }};
+                       font-size: 11px;
+                       font-weight: 700;
+                       letter-spacing: 0.08em;
+                       text-transform: uppercase;
+                       color: {{ text_light }}">Ga naar</td>
+        </tr>
+        <tr>
+            <td style="padding: 0 20px 12px 20px;
+                       font-family: {{ font_body }};
+                       font-size: 16px;
+                       font-weight: 600;
+                       color: {{ text }}">{{ entry_address }}</td>
+        </tr>
+        <tr>
+            <td style="padding: 4px 20px 4px 20px;
+                       font-family: {{ font_body }};
+                       font-size: 11px;
+                       font-weight: 700;
+                       letter-spacing: 0.08em;
+                       text-transform: uppercase;
+                       color: {{ text_light }}">En vul deze code in</td>
+        </tr>
+        <tr>
+            <td style="padding: 0 20px 16px 20px;
+                       font-family: 'Courier New', Courier, monospace;
+                       font-size: 24px;
+                       font-weight: 700;
+                       letter-spacing: 0.08em;
+                       color: {{ text_accent }}">{{ code }}</td>
+        </tr>
+    </table>
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 13px;
+              line-height: 1.5;
+              color: {{ text_light }}">
+        Er staat bewust geen link in deze mail. MadeFlow vraagt nooit om een wachtwoord of bankgegevens.
+        Twijfel je of deze mail echt is? Bel {{ bakkerij_naam }}.
+    </p>
+{% endblock %}
+{% block extra_content %}
+    <p style="margin: 0 0 20px 0;
+              font-family: {{ font_body }};
+              font-size: 13px;
+              line-height: 1.5;
+              color: {{ text_light }}">
+        De code werkt {{ invite_days }} dagen en één keer. Verlopen? Vraag {{ bakkerij_naam }} om een nieuwe.
+    </p>
+    <p style="margin: 0;
+              font-family: {{ font_body }};
+              font-size: 15px;
+              line-height: 1.6;
+              color: {{ text }}">
+        Alvast bedankt,
+        <br>
+        <strong>{{ bakkerij_naam }}</strong>
+    </p>
+{% endblock %}

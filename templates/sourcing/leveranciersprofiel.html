@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block content %}
+    <link rel="stylesheet" href="{% static 'css/sourcing/certificaten.css' %}">
+    <div class="bo-list-page cert-wrap">
+        <div class="cert-header">
+            <p class="cert-meta">
+                <a href="{% url 'sourcing:leveranciers_page' %}">{% translate "Terug naar leveranciers" %}</a>
+            </p>
+            <h1>{{ supplier.name }}</h1>
+            <p class="cert-subtitle">
+                {% translate "Dit lezen klanten bij elk product van deze leverancier, zodra je het openbaar zet." %}
+            </p>
+        </div>
+        <form method="post"
+              enctype="multipart/form-data"
+              class="cert-form cert-kaart">
+            {% csrf_token %}
+            {% for veld in form %}
+                <div class="form-group">
+                    {% if veld.name == "openbaar" %}
+                        <label class="cert-check">{{ veld }} {{ veld.label }}</label>
+                    {% else %}
+                        <label class="form-label" for="{{ veld.id_for_label }}">{{ veld.label }}</label>
+                        {{ veld }}
+                    {% endif %}
+                    {% for fout in veld.errors %}<span class="form-error">{{ fout }}</span>{% endfor %}
+                </div>
+            {% endfor %}
+            {% for fout in form.non_field_errors %}<p class="form-error">{{ fout }}</p>{% endfor %}
+            <h2>{% translate "Feiten" %}</h2>
+            <p class="cert-meta">{% translate 'Korte feiten met de bron erbij, bijvoorbeeld "Biologisch sinds" en "2002".' %}</p>
+            {{ feiten.management_form }}
+            {% for fout in feiten.non_form_errors %}<p class="form-error">{{ fout }}</p>{% endfor %}
+            {% for feit in feiten %}
+                <fieldset class="cert-feit">
+                    {{ feit.id }}
+                    {% for veld in feit.visible_fields %}
+                        <div class="cert-feit-veld{% if veld.name == 'DELETE' %} cert-feit-weg{% endif %}">
+                            {% if veld.name == "DELETE" %}
+                                <label class="cert-check">{{ veld }} {% translate "Weg" context "feit weghalen" %}</label>
+                            {% else %}
+                                <label class="form-label" for="{{ veld.id_for_label }}">{{ veld.label }}</label>
+                                {{ veld }}
+                            {% endif %}
+                            {% for fout in veld.errors %}<span class="form-error">{{ fout }}</span>{% endfor %}
+                        </div>
+                    {% endfor %}
+                </fieldset>
+            {% endfor %}
+            <button type="submit" class="btn btn-primary">{% translate "Profiel opslaan" %}</button>
+        </form>
+    </div>
+{% endblock %}

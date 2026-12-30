@@ -1,0 +1,100 @@
+{% comment %}
+Footer van het website-thema. Vier kolommen op de laptop, één op de telefoon.
+Alles komt uit wat de tenant al heeft ingevuld; een kolom die leeg zou blijven
+wordt niet getoond, zodat een bakkerij zonder telefoonnummer geen lege kop
+krijgt.
+{% endcomment %}
+{% load i18n herroepen %}
+<footer class="site-footer">
+    <div class="wrap site-footer__grid">
+        <div class="site-footer__col site-footer__brand">
+            {% if brandkit_logo %}
+                <img src="{{ brandkit_logo.url }}"
+                     alt=""
+                     width="64"
+                     height="64"
+                     loading="lazy">
+            {% endif %}
+            <p class="site-footer__name">{{ tenant_name }}</p>
+            {% if brandkit_tagline %}<p class="site-footer__tag">{{ brandkit_tagline }}</p>{% endif %}
+            {% if tenant.company_address %}<p class="site-footer__adres">{{ tenant.company_address|linebreaksbr }}</p>{% endif %}
+        </div>
+        <div class="site-footer__col">
+            <h2 class="site-footer__h">{% translate "Bestellen" %}</h2>
+            <ul class="site-footer__list">
+                <li>
+                    <a href="{% url 'shop-products' %}">{% translate "Assortiment" %}</a>
+                </li>
+                {% if request.user.is_authenticated %}
+                    <li>
+                        <a href="{% url 'shop-orders' %}">{% translate "Mijn bestellingen" %}</a>
+                    </li>
+                {% else %}
+                    <li>
+                        <a href="{% url 'shop-login' %}">{% translate "Inloggen" %}</a>
+                    </li>
+                {% endif %}
+                <li>
+                    <a href="{% url 'shop-cart' %}">{% translate "Winkelwagen" %}</a>
+                </li>
+            </ul>
+        </div>
+        {% if nav_pages %}
+            <div class="site-footer__col">
+                <h2 class="site-footer__h">{% translate "Op deze site" %}</h2>
+                <ul class="site-footer__list">
+                    {% for page in nav_pages %}
+                        {% if not page.is_system %}
+                            {# djlint:off D018 #}
+                            <li>
+                                <a href="{% if page.external_url %}{{ page.external_url }}{% else %}/{{ page.slug }}/{% endif %}">{{ page.title }}</a>
+                            </li>
+                            {# djlint:on #}
+                        {% endif %}
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+        {% if tenant.company_phone or tenant.notification_email or brandkit_whatsapp_number %}
+            <div class="site-footer__col">
+                <h2 class="site-footer__h">{% translate "Contact" %}</h2>
+                <ul class="site-footer__list">
+                    {% if tenant.company_phone %}
+                        <li>
+                            <a href="tel:{{ tenant.company_phone|urlencode }}">{{ tenant.company_phone }}</a>
+                        </li>
+                    {% endif %}
+                    {% if tenant.notification_email %}
+                        <li>
+                            <a href="mailto:{{ tenant.notification_email }}">{{ tenant.notification_email }}</a>
+                        </li>
+                    {% endif %}
+                    {% if brandkit_whatsapp_number %}
+                        <li>
+                            <a href="https://wa.me/{{ brandkit_whatsapp_number }}">WhatsApp</a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        {% endif %}
+    </div>
+    <div class="wrap site-footer__bottom">
+        <p>
+            &copy; {% now "Y" %} {{ tenant.company_name|default:tenant_name }}
+            {% if tenant.kvk_number %}
+                &middot; {% blocktranslate with nummer=tenant.kvk_number %}KvK {{ nummer }}{% endblocktranslate %}
+            {% endif %}
+            {% if brandkit.keurmerk_aan %}
+                &middot; {% translate "Biologisch gecertificeerd" %}, {{ brandkit.keurmerk_houder }} ({{ brandkit.keurmerk_code }})
+            {% endif %}
+        </p>
+        <p>
+            <a href="{% url 'shop-privacy' %}">{% translate "Privacy" %}</a> &middot;
+            <a href="{% url 'shop-terms' %}">{% translate "Voorwaarden" %}</a>
+            {% toon_herroepen_link as toon_herroepen %}
+            {% if toon_herroepen %}
+                &middot; <a href="{% url 'shop-herroepen' %}">{% translate "Bestelling herroepen" %}</a>
+            {% endif %}
+        </p>
+    </div>
+</footer>

@@ -1,0 +1,198 @@
+/* ============================================================
+   Cadeaucode in de checkout (docs/features/broodje-als-cadeautje.md)
+
+   Markup: templates/webshop/checkout/_gift.html. Alleen geladen via
+   templates/webshop/checkout.html. Kleuren en fonts uitsluitend tenant-tokens;
+   radius volgens de ladder (8 knoppen/velden, 10 kaarten). Safari 14 baseline.
+   ============================================================ */
+
+.checkout-layout .checkout-gift {
+    margin: 0 0 18px;
+}
+
+/* ---------- Ingeklapt: "Heb je een cadeaucode?" ---------- */
+.checkout-layout .checkout-gift-toggle {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-family: var(--font-ui);
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--color-text);
+    text-decoration: underline;
+    text-decoration-color: var(--color-accent-border);
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+.checkout-layout .checkout-gift-toggle:hover {
+    text-decoration-color: var(--color-accent);
+}
+.checkout-layout .checkout-gift-field {
+    margin-top: 6px;
+    padding: 14px;
+    border: 1px solid var(--color-border-light);
+    border-radius: 10px;
+    background: var(--color-background-light);
+}
+.checkout-layout .checkout-gift-row {
+    display: flex;
+    gap: 8px;
+}
+.checkout-layout .checkout-gift-row .field-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 16px; /* iOS zoomt niet in bij 16px */
+    letter-spacing: 0.04em;
+}
+.checkout-layout .checkout-gift-apply {
+    flex: none;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid var(--color-accent);
+    border-radius: 8px;
+    background: var(--color-background);
+    color: var(--color-text);
+    font-family: var(--font-ui);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+.checkout-layout .checkout-gift-apply:hover {
+    background: var(--color-accent-light-bg);
+}
+.checkout-layout .checkout-gift-apply:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+/* ---------- Actief: kaart met het cadeaubrood ---------- */
+.checkout-layout .checkout-gift-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 16px;
+    border: 1px solid var(--color-accent-border);
+    border-radius: 10px;
+    background: var(--color-accent-light-bg);
+    box-shadow: 0 1px 3px var(--shadow-color);
+}
+.checkout-layout .checkout-gift-photo {
+    flex: none;
+    width: 64px;
+    height: 64px;
+    border-radius: 8px;
+    object-fit: cover;
+}
+.checkout-layout .checkout-gift-thumb {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-background-light);
+    color: var(--color-accent);
+}
+.checkout-layout .checkout-gift-body {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-family: var(--font-ui);
+}
+.checkout-layout .checkout-gift-kicker {
+    margin: 0 0 2px;
+    font-family: var(--font-heading);
+    font-size: 19px;
+    font-weight: 500;
+    line-height: 1.2;
+    color: var(--color-text);
+}
+.checkout-layout .checkout-gift-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+    margin: 4px 0 0;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--color-text);
+    overflow-wrap: anywhere;
+}
+.checkout-layout .checkout-gift-hint {
+    margin: 6px 0 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--color-text-light);
+}
+.checkout-layout .checkout-gift-error {
+    margin: 6px 0 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--color-error);
+}
+.checkout-layout .checkout-gift-link {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-text);
+    text-decoration: underline;
+    cursor: pointer;
+}
+.checkout-layout .checkout-gift-remove {
+    flex: none;
+    min-height: 44px;
+    margin: -12px -8px 0 0;
+    padding: 0 8px;
+    border: 0;
+    background: none;
+    font-family: var(--font-ui);
+    font-size: 13px;
+    color: var(--color-text-light);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+.checkout-layout .checkout-gift-remove:hover {
+    color: var(--color-text);
+}
+.checkout-layout .checkout-gift-toggle:focus-visible,
+.checkout-layout .checkout-gift-apply:focus-visible,
+.checkout-layout .checkout-gift-link:focus-visible,
+.checkout-layout .checkout-gift-remove:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+}
+
+/* ---------- "Gratis" in de cadeaukaart (de mandregel staat in _gift-cart.css) ---------- */
+.checkout-gift-free {
+    font-family: var(--font-ui);
+    font-weight: 600;
+    color: var(--color-success);
+}
+/* Alleen voor schermlezers: statuswijziging zonder visuele herhaling. */
+.checkout-gift-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+@media (max-width: 380px) {
+    .checkout-layout .checkout-gift-photo {
+        width: 52px;
+        height: 52px;
+    }
+    .checkout-layout .checkout-gift-card {
+        gap: 12px;
+        padding: 14px;
+    }
+}

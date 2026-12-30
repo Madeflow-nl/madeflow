@@ -1,0 +1,30 @@
+{% comment %}
+Gedeelde autoplay-nudge voor bedank-filmpjes.
+
+iOS Safari speelt een `muted autoplay`-video niet altijd vanzelf af zonder een
+JS-zetje (zeker na een redirect uit de bank-/Mollie-app). Deze partial geeft elke
+`video[autoplay]` op de pagina dat zetje. Mislukt het (bv. iOS Low Power Mode, die
+álle autoplay blokkeert), dan blijft de poster + tap-to-play staan: geen regressie,
+geen fout in de console (de `.catch` slikt de rejectie).
+
+Feature-detected en veilig op Safari 14 / iOS 14 (klanttelefoons): `querySelectorAll`,
+de Promise-return van `.play()` met `.catch`, en functie-expressies. Geen externe
+afhankelijkheid, geen bundle, geen Alpine. CSP-ok (`script-src 'unsafe-inline'`).
+
+Hergebruikt door: kassa/templates/kassa/qr_thanks.html en (COMMIT_3) de
+webshop-bevestigingspagina. Plaats de include onderaan de body, ná de video.
+{% endcomment %}
+<script>
+(function () {
+    var vids = document.querySelectorAll("video[autoplay]");
+    for (var i = 0; i < vids.length; i++) {
+        var v = vids[i];
+        v.muted = true;          // WebKit-gotcha: property zetten, niet alleen het attribuut
+        v.playsInline = true;
+        var p = v.play();
+        if (p && p.catch) {
+            p.catch(function () { /* poster + tap-to-play blijft staan */ });
+        }
+    }
+})();
+</script>

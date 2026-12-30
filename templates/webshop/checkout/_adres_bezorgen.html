@@ -1,0 +1,40 @@
+{% load i18n %}
+{# Bezorgadres in één regel, bij eigen bezorging met dag (zoals altijd). Post: _adres_post.html. #}
+<div>
+    {% include "webshop/checkout/_adres_regel.html" %}
+    <div class="field-row">
+        <div class="field"
+             :class="{ 'has-error': fieldError('shippingPostcode') }">
+            <label class="field-label">{% translate "Postcode *" %}</label>
+            <div class="field-wrap">
+                <input type="text"
+                       class="field-input"
+                       :class="{ 'valid': fieldValid('shippingPostcode'), 'invalid': fieldError('shippingPostcode') }"
+                       autocomplete="shipping postal-code"
+                       x-model="shippingPostcode"
+                       @blur="touched.shippingPostcode = true; validateField('shippingPostcode')"
+                       @input="if (touched.shippingPostcode) validateField('shippingPostcode')">
+                <span class="field-check" x-show="fieldValid('shippingPostcode')">✓</span>
+            </div>
+            <p class="field-error"
+               :class="{ 'show': fieldError('shippingPostcode') }"
+               x-text="fieldError('shippingPostcode')"></p>
+        </div>
+        <div class="field" :class="{ 'has-error': fieldError('shippingCity') }">
+            <label class="field-label">{% translate "Plaats *" %}</label>
+            <div class="field-wrap">
+                <input type="text"
+                       class="field-input"
+                       :class="{ 'valid': fieldValid('shippingCity'), 'invalid': fieldError('shippingCity') }"
+                       autocomplete="shipping address-level2"
+                       x-model="shippingCity"
+                       @blur="touched.shippingCity = true; validateField('shippingCity')"
+                       @input="if (touched.shippingCity) validateField('shippingCity')">
+                <span class="field-check" x-show="fieldValid('shippingCity')">✓</span>
+            </div>
+            <p class="field-error"
+               :class="{ 'show': fieldError('shippingCity') }"
+               x-text="fieldError('shippingCity')"></p>
+        </div>
+    </div>
+</div>

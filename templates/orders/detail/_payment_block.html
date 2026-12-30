@@ -1,0 +1,34 @@
+<!-- Betaalblok (spec 6.6) -->
+<div class="card">
+    <div class="card-header">Betaling</div>
+    <div class="card-body">
+        <div class="payment-info-grid">
+            <div>
+                <label class="form-label">Methode</label>
+                <div>{{ order.payment_method_label|default:"—" }}</div>
+            </div>
+            <div>
+                <label class="form-label">Status</label>
+                <div>{{ order.packing_slip_payment_text }}</div>
+            </div>
+            <div>
+                <label class="form-label">Bedrag</label>
+                <div class="payment-amount" x-text="'€' + orderTotal">€{{ order.total_incl_vat|floatformat:2 }}</div>
+            </div>
+            <div x-show="paymentDiff != null" x-cloak>
+                <label class="form-label">Verschil</label>
+                <div class="payment-diff-badge"
+                     :class="paymentDiff > 0 ? 'payment-diff-badge--due' : 'payment-diff-badge--refund'"
+                     x-text="paymentDiffText">
+                    {% if order.payment_difference != None %}
+                        {% if order.payment_difference > 0 %}
+                            €{{ order.payment_difference|floatformat:2 }} bij te betalen
+                        {% else %}
+                            €{{ order.payment_difference|floatformat:2 }} terug te geven
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

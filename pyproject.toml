@@ -1,0 +1,83 @@
+[tool.black]
+line-length = 100
+target-version = ['py312']
+include = '\.pyi?$'
+extend-exclude = '''
+/(
+  # directories
+  \.eggs
+  | \.git
+  | \.hg
+  | \.mypy_cache
+  | \.tox
+  | \.venv
+  | venv
+  | _build
+  | buck-out
+  | build
+  | dist
+  | migrations
+)/
+'''
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = [
+  "E",   # pycodestyle errors
+  "W",   # pycodestyle warnings
+  "F",   # pyflakes
+  "I",   # isort
+  "B",   # flake8-bugbear
+  "C4",  # flake8-comprehensions
+  "UP",  # pyupgrade
+  "S",   # flake8-bandit (security)
+]
+ignore = [
+  "E501",  # line too long (handled by black)
+  "B008",  # do not perform function calls in argument defaults
+  "S101",  # assert used (nodig in tests)
+  "S105",  # hardcoded password (false positives op field names)
+  "S106",  # hardcoded password in function arg (false positives)
+  "S110",  # try-except-pass (soms bewust)
+  "S311",  # random not for crypto (we gebruiken het voor demo data, niet security)
+]
+
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["F401"]                 # Allow unused imports in __init__.py
+"**/migrations/*.py" = ["E501", "F401", "F841"]
+"**/tests*.py" = ["F841"]
+"check_*.py" = ["E402"]
+"create_test_data.py" = ["E402"]
+"bakery_backoffice/settings/base.py" = ["E402"]
+"bakery_backoffice/settings/*.py" = ["S105"]  # settings files mogen password-achtige strings
+"**/management/commands/*.py" = ["S603", "S607"]  # subprocess in mgmt commands is OK
+"platform_admin/management/commands/run_code_audit.py" = ["S603", "S607"]
+
+# If you decide to let Ruff format (instead of Black), you can add settings here.
+# Leaving it empty is fine; it just enables default ruff formatting behavior when used.
+[tool.ruff.format]
+
+[tool.pytest.ini_options]
+python_files = ["test_*.py", "tests_*.py", "tests.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+DJANGO_SETTINGS_MODULE = "bakery_backoffice.settings"
+
+[tool.djlint]
+# Eigen bloktag uit notifications/templatetags/mail_taal.py (73T001): djLint laat
+# {% mailtaal %}...{% endmailtaal %} inspringen als blok i.p.v. alles erna te verschuiven.
+custom_blocks = "mailtaal"
+
+[tool.coverage.run]
+# CI draait de suite parallel (manage.py test --parallel); coverage moet dan elke werker meten
+# en de stukjes daarna samenvoegen met `coverage combine`. Dat kan alleen via dit bestand.
+source = [
+    "core", "orders", "production", "branding", "customers", "products", "payments", "shop",
+    "notifications", "pricing", "site_settings", "api", "accounts", "alerts", "recipes",
+    "landing", "onboarding", "pages",
+]
+concurrency = ["multiprocessing"]
+parallel = true

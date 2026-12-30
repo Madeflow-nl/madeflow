@@ -1,0 +1,18 @@
+{% load i18n %}
+{# Announcement banner - configurable promotion/message above header #}
+{% if brandkit.announcement_active and brandkit.announcement_text and not brandkit.announcement_expired %}
+    <div class="announcement-banner"
+         x-data="{ show: !sessionStorage.getItem('announcement_dismissed') }"
+         x-show="show"
+         x-cloak>
+        <div class="announcement-content">
+            <span class="announcement-text">{{ brandkit.announcement_text }}</span>
+            {% if brandkit.announcement_url %}
+                <a href="{{ brandkit.announcement_url }}" class="announcement-cta">{% translate "Bekijk de actie" %} &rarr;</a>
+            {% endif %}
+        </div>
+        <button class="announcement-close"
+                @click="sessionStorage.setItem('announcement_dismissed', '1'); show = false"
+                aria-label="{% translate "Sluiten" %}">&times;</button>
+    </div>
+{% endif %}

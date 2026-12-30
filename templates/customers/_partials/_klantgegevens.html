@@ -1,0 +1,159 @@
+{% comment %} Klantgegevens: zakelijke velden + adressen. Edit-mode-toggle via
+   Alpine.store('editModes') zodat de card-body wisselt tussen view en form.
+   Form action POST naar customers:customer_edit met hidden name="next"
+   value="detail" zodat de view bij success terug-redirect naar het profiel
+   ipv de klantenlijst (PLAN_KLANTPROFIEL_TABS COMMIT_5c, inline-edit variant C).
+
+   Klantgroep-select (price_category) zit IN deze form: "Wijzigen"-link op
+   het _klantgroep-blok stuurt dezelfde edit-mode-querystring.
+{% endcomment %}
+{# Context-keys: customer, addresses (dict {billing, shipping}), price_categories. #}
+{% load i18n %}
+{% translate "Klantgegevens bewerken" as t_kg_bewerken %}
+{% translate "Klantgegevens" as t_kg %}
+{% translate "Annuleren" as t_annuleren %}
+{% translate "Bewerken" as t_bewerken %}
+{% translate "Contactpersoon" as t_contactpersoon %}
+<div class="card" id="klantgegevens" x-data>
+    <div class="card-header card-header-with-action">
+        <span x-text="$store.editModes.klantgegevens ? '{{ t_kg_bewerken|escapejs }}' : '{{ t_kg|escapejs }}'">{% translate "Klantgegevens" %}</span>
+        <button type="button"
+                class="btn-link"
+                @click="$store.editModes.klantgegevens = !$store.editModes.klantgegevens"
+                x-text="$store.editModes.klantgegevens ? '{{ t_annuleren|escapejs }}' : '{{ t_bewerken|escapejs }}'">
+            {% translate "Bewerken" %}
+        </button>
+    </div>
+    {% comment %} View-mode: 2-koloms definition-list (variant 2 uit
+       klantgegevens_weergave_varianten.html). Email/telefoon staan ook in
+       hero (sticky); klantgegevens-card geeft de complete weergave bij
+       scroll voorbij de hero.
+    {% endcomment %}
+    <div class="card-body" x-show="!$store.editModes.klantgegevens">
+        <div class="kg-2col">
+            <div class="kg-col">
+                <h4 class="kg-col-title">{% translate "Bedrijf & contact" %}</h4>
+                {% if customer.company_name %}
+                    <div class="kg-row">
+                        <span class="kg-lbl">{% translate "Bedrijfsnaam" %}</span>
+                        <span class="kg-val">{{ customer.company_name }}</span>
+                    </div>
+                    <div class="kg-row">
+                        <span class="kg-lbl">{% translate "Contactpersoon" %}</span>
+                        <span class="kg-val">{{ customer.name }}</span>
+                    </div>
+                {% else %}
+                    <div class="kg-row">
+                        <span class="kg-lbl">{% translate "Naam" %}</span>
+                        <span class="kg-val">{{ customer.name }}</span>
+                    </div>
+                {% endif %}
+                <div class="kg-row">
+                    <span class="kg-lbl">{% translate "Email" %}</span>
+                    <span class="kg-val">
+                        {% if customer.email %}
+                            <a href="mailto:{{ customer.email }}">{{ customer.email }}</a>
+                        {% else %}
+                            <span class="kg-empty">&mdash;</span>
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="kg-row">
+                    <span class="kg-lbl">{% translate "Telefoon" %}</span>
+                    <span class="kg-val">
+                        {% if customer.phone %}
+                            <a href="tel:{{ customer.phone }}">{{ customer.phone }}</a>
+                        {% else %}
+                            <span class="kg-empty">&mdash;</span>
+                        {% endif %}
+                    </span>
+                </div>
+                {% if customer.company_name %}
+                    <div class="kg-row">
+                        <span class="kg-lbl">{% translate "BTW-nummer" %}</span>
+                        <span class="kg-val">{{ customer.vat_id|default:"—" }}</span>
+                    </div>
+                    <div class="kg-row">
+                        <span class="kg-lbl">{% translate "KvK-nummer" %}</span>
+                        <span class="kg-val">{{ customer.kvk_number|default:"—" }}</span>
+                    </div>
+                {% endif %}
+            </div>
+            <div class="kg-col">
+                <h4 class="kg-col-title">{% translate "Adressen" %}</h4>
+                <div class="kg-address-stack">
+                    <div class="kg-a-block">
+                        <div class="kg-a-title">
+                            <svg class="kg-ico" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                                <circle cx="12" cy="10" r="3" />
+                            </svg>
+                            {% translate "Factuuradres" %}
+                        </div>
+                        <div class="kg-a-content">
+                            {% if addresses.billing %}
+                                {% if addresses.billing.company %}
+                                    {{ addresses.billing.company }}
+                                    <br>
+                                {% endif %}
+                                {{ addresses.billing.address_1 }}
+                                {% if addresses.billing.address_2 %}{{ addresses.billing.address_2 }}{% endif %}
+                                <br>
+                                {{ addresses.billing.postcode }} {{ addresses.billing.city }}
+                            {% else %}
+                                <span class="kg-empty">{% translate "Geen adres ingesteld" %}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="kg-a-block">
+                        <div class="kg-a-title">
+                            <svg class="kg-ico" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M5 17h14M5 17a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v9" />
+                                <circle cx="7" cy="19" r="2" />
+                                <circle cx="17" cy="19" r="2" />
+                            </svg>
+                            {% translate "Afleveradres" %}
+                        </div>
+                        <div class="kg-a-content">
+                            {% if addresses.shipping %}
+                                {% if addresses.shipping.company %}
+                                    {{ addresses.shipping.company }}
+                                    <br>
+                                {% endif %}
+                                {{ addresses.shipping.address_1 }}
+                                {% if addresses.shipping.address_2 %}{{ addresses.shipping.address_2 }}{% endif %}
+                                <br>
+                                {{ addresses.shipping.postcode }} {{ addresses.shipping.city }}
+                            {% elif addresses.billing %}
+                                <span class="kg-empty">{% translate "Zelfde als factuuradres" %}</span>
+                            {% else %}
+                                <span class="kg-empty">{% translate "Geen adres ingesteld" %}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% comment %} Edit-mode: 2-koloms layout consistent met view-mode.
+       Linker kolom: bedrijf + contact velden als label-input rijen.
+       Rechter kolom: factuur- + aflever-adres in stack met sameAsBilling-toggle.
+    {% endcomment %}
+    <form class="card-body" method="post" action="{% url 'customers:customer_edit' customer.id %}" x-show="$store.editModes.klantgegevens" x-cloak x-data="{ sameAsBilling:
+        {% if addresses.shipping %}
+            false
+        {% else %}
+            true
+        {% endif %}
+        }">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="detail">
+        {% include "customers/_partials/_kg_form_fields.html" with name_label=t_contactpersoon %}
+        <div class="edit-actions">
+            <button type="button"
+                    class="bo-btn bo-btn-secondary"
+                    @click="$store.editModes.klantgegevens = false">{% translate "Annuleren" %}</button>
+            <button type="submit" class="bo-btn bo-btn-primary">{% translate "Opslaan" %}</button>
+        </div>
+    </form>
+</div>

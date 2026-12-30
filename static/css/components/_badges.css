@@ -1,0 +1,152 @@
+/* ========================================
+   Badges component (status, color variants)
+
+   Moved from static/css/main.css (regels 1318-1385 sectie "11. Status
+   badges") als onderdeel van PLAN_FRONTEND_GODFILES COMMIT_8b.
+
+   Classes: .badge, .badge-gold/success/warning/error, .status-badge,
+   .badge-processing/completed/pending/cancelled.
+
+   Globaal geladen via templates/base.html. .bo-btn-* classes die ook in
+   de sectie zaten zijn NIET mee-verhuisd (volgen in 8c Buttons).
+   ======================================== */
+
+/* ========================================
+   11. Status badges
+   ======================================== */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-xs) var(--space-sm);
+  font-size: 0.75rem;
+  font-weight: 500;
+  border-radius: var(--radius-xs);
+  text-transform: none;
+  letter-spacing: 0.2px;
+}
+
+.badge-gold {
+  background-color: var(--color-accent-light);
+  color: var(--color-text-accent);
+}
+
+.badge-success {
+  background-color: rgba(107, 142, 90, 0.15);
+  color: var(--color-success);
+}
+
+.badge-warning {
+  background-color: rgba(212, 165, 116, 0.15);
+  color: var(--color-warning);
+}
+
+.badge-error {
+  background-color: rgba(193, 122, 107, 0.15);
+  color: var(--color-error);
+}
+
+/* Status badges for orders - whitelisted hardcoded colors */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 4px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0.2px;
+}
+
+/* BEM-style filled badges (spec 11), gedeeld component voor klantenlijst, orders-
+   list, klantprofiel-tabellen en alle plekken die status-badges via centrale
+   mapping (core/constants.STATUS_BADGE_CLASSES + INVOICE_STATUS_BADGE_CLASSES)
+   renderen. Verhuisd uit static/css/backoffice/orders-list.css als onderdeel
+   van PLAN_KLANTPROFIEL_TABS COMMIT_3c-followup (klantprofiel laadt orders-list
+   niet, dus extract is nodig om centrale badge-classes te laten werken). */
+
+.badge--accent,
+.badge--warning,
+.badge--danger,
+.badge--success,
+.badge--success-light,
+.badge--neutral,
+.badge--info,
+.badge--paars,
+.badge--paars-licht,
+.badge--oranje {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  border-radius: var(--radius-xs);
+  font: 700 9px var(--font-ui);
+  white-space: nowrap;
+  text-transform: none;
+  letter-spacing: 0.2px;
+  color: #fff;
+}
+
+.badge--accent { background: var(--color-accent); }
+.badge--warning { background: var(--color-warning); }
+.badge--danger { background: var(--color-error); }
+.badge--success { background: var(--color-success); }
+.badge--neutral { background: var(--color-neutral); }
+.badge--info { background: #2b7a9e; }
+/* Verzendstappen (docs/features/verzendkoppeling.md, besluit 7 okt 2026): paars = label,
+   oranje = probleem met de verzending (zelfde oranje als het "!"). Alleen MadeFlow-tokens. */
+.badge--paars { background: var(--role-finish-color); }
+.badge--oranje { background: var(--color-temp); }
+
+.badge--paars-licht {
+  border-color: var(--role-finish-border);
+  background: var(--role-finish-bg);
+  color: var(--role-finish-color);
+}
+
+.badge--success-light {
+  border-color: rgba(107, 142, 90, 0.5);
+  background: var(--green-light-bg);
+  color: var(--green-dark);
+}
+
+/* Status badges (gebruikt door templates/orders/partials/quickview.html via badge-{status}) */
+.badge-processing {
+  background: rgba(234, 179, 8, 0.12);
+  color: #92400e;
+}
+
+.badge-completed {
+  background: rgba(90, 138, 74, 0.12);
+  color: var(--color-success);
+}
+
+.badge-pending {
+  background: var(--color-accent-light);
+  color: var(--color-text-light);
+}
+
+.badge-cancelled {
+  background: rgba(176, 90, 74, 0.1);
+  color: var(--color-error);
+}
+
+/* Aandacht-teken in de ingredienten-tabel: het scheve MadeFlow-vakje met stip (warning),
+   hetzelfde beeld als in de mails en op de bevestigingspagina (static/img/email/
+   status-warning.png). De productowner 7 dec 2026: het eigen teken in plaats van de driehoek. */
+.bo-warning-chip {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  margin-right: 8px;
+}
+.bo-warning-chip img {
+  display: block;
+  width: 18px;
+  height: 18px;
+}

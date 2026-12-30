@@ -1,0 +1,87 @@
+{% load i18n %}
+{% comment %}
+Orders › Facturen: een open factuur aan de kassa betalen (PLAN_KASSA_GEMENGD_BETALEN COMMIT_9).
+Lijst zoals Afhalen, betaalvenster zoals Splitsen. Gegevens: /api/factuur/zoeken/ en
+/api/factuur/betalen/ via static/js/kassa/facturen.js.
+{% endcomment %}
+<div class="k-afhaal"
+     x-data="kassaFacturen()"
+     @kassa:facturen-show.window="toon()">
+    <input type="search"
+           class="form-input k-afhaal-search"
+           placeholder="{% translate "Zoek op factuurnummer of naam..." %}"
+           x-model="zoekterm"
+           @input.debounce.300ms="zoek()"
+           x-ref="zoekveld"
+           aria-label="{% translate "Zoek factuur" %}">
+    <template x-if="gezocht && !facturen.length">
+        <div class="k-empty">
+            <span class="k-empty-title">{% translate "Geen open factuur gevonden." %}</span>
+        </div>
+    </template>
+    <div class="k-afhaal-list">
+        <template x-for="f in facturen" :key="f.id">
+            <div class="k-afhaal-card is-account">
+                <div class="k-afhaal-row" @click="open(f)">
+                    <div class="k-tile-top">
+                        <span class="k-afhaal-name" x-text="f.naam"></span>
+                        <span class="k-afhaal-badge is-account" x-text="euro(f.te_betalen)"></span>
+                    </div>
+                    <div class="k-tile-meta">
+                        <span class="k-afhaal-num" x-text="f.nummer"></span>
+                        <span class="k-afhaal-chev" aria-hidden="true">›</span>
+                    </div>
+                </div>
+            </div>
+        </template>
+    </div>
+    <template x-if="gekozen">
+        <div class="pos-free-modal-overlay"
+             @click.self="sluit()"
+             @keydown.escape.window="sluit()">
+            <div class="pos-free-modal"
+                 role="dialog"
+                 aria-modal="true"
+                 aria-labelledby="k-factuur-titel">
+                <button type="button"
+                        class="pos-free-modal-close"
+                        @click="sluit()"
+                        aria-label="{% translate "Sluiten" %}">&times;</button>
+                <h2 class="pos-free-modal-title"
+                    id="k-factuur-titel"
+                    x-text="gekozen.naam + ' · ' + gekozen.nummer"></h2>
+                <div class="pos-free-amount-display" x-text="'€ ' + (bedrag || '0,00')"></div>
+                <div class="k-pay-amount">
+                    <span>{% translate "Nog te betalen" %}</span>
+                    <span class="amt" x-text="euro(gekozen.te_betalen)"></span>
+                </div>
+                <div class="pos-free-numpad">
+                    <template x-for="k in ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0']"
+                              :key="k">
+                        <button type="button" class="pos-free-key" @click="toets(k)" x-text="k"></button>
+                    </template>
+                    <button type="button"
+                            class="pos-free-key pos-free-key--back"
+                            @click="toets('back')"
+                            aria-label="{% translate "Wissen" %}">&#9003;</button>
+                </div>
+                <div class="k-pay-duo">
+                    <button type="button"
+                            class="k-btn-pay"
+                            :disabled="!geldig()"
+                            @click="betaal('contant')">
+                        {% include "kassa/_betaal_icoon.html" with weg="contant" %}
+                        <span>{% translate "Contant" %}</span>
+                    </button>
+                    <button type="button"
+                            class="k-btn-pay"
+                            :disabled="!geldig()"
+                            @click="betaal('pin')">
+                        {% include "kassa/_betaal_icoon.html" with weg="pin" %}
+                        <span>{% translate "Pin zonder terminal" %}</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </template>
+</div>

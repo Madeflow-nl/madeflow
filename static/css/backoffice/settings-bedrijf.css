@@ -1,0 +1,26 @@
+/* Instellingen, groep Bedrijf (Boekhouding en Betalingen). Stond eerst inline (style=), dezelfde declaraties.
+   Selector `body .x.x` tegen een te lage specificiteit, zoals in settings-webshop.css. */
+body .st-margin-bottom-12px.st-margin-bottom-12px { margin-bottom: 12px; }
+body .st-margin-bottom-16px.st-margin-bottom-16px { margin-bottom: 16px; }
+body .st-margin-top-12px.st-margin-top-12px { margin-top: 12px; }
+body .st-margin-top-16px.st-margin-top-16px { margin-top: 16px; }
+body .st-max-width-200px.st-max-width-200px { max-width: 200px; }
+body .st-max-width-280px.st-max-width-280px { max-width: 280px; }
+body .st-max-width-300px.st-max-width-300px { max-width: 300px; }
+body .st-max-width-360px.st-max-width-360px { max-width: 360px; }
+body .st-hulptekst-13px.st-hulptekst-13px { margin-bottom: 12px; font-size: 13px; color: var(--color-text-light); }
+body .st-color-warning.st-color-warning { color: var(--color-warning); }
+body .st-flex-gap-8px-wrap.st-flex-gap-8px-wrap { display: flex; gap: 8px; flex-wrap: wrap; }
+body .st-flex-wrap.st-flex-wrap { flex-wrap: wrap; }
+body .st-display-block.st-display-block { display: block; }
+body .st-subkop-15px.st-subkop-15px { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
+body .st-ledger-rij.st-ledger-rij { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
+body .st-ledger-label.st-ledger-label { flex: 0 0 200px; margin: 0; }
+body .st-ledger-select.st-ledger-select { flex: 1; min-width: 240px; }
+body .st-ledger-scheiding.st-ledger-scheiding { border: none; border-top: 1px solid var(--color-border-light); margin: 20px 0; }
+/* Pakbon: voorbeeldtabel bij Sortering en weergave. */
+body .st-pakbon-tabel.st-pakbon-tabel { width: 100%; max-width: 360px; border-collapse: collapse; }
+body .st-pakbon-kop-rij.st-pakbon-kop-rij { text-align: left; border-bottom: 1px solid rgb(221, 221, 221); }
+body .st-pakbon-rij.st-pakbon-rij { border-bottom: 1px solid rgb(240, 240, 240); }
+body .st-pakbon-cel.st-pakbon-cel { padding: 4px 8px; }
+body .st-pakbon-cel-rechts.st-pakbon-cel-rechts { padding: 4px 8px; text-align: right; }

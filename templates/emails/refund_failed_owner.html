@@ -1,0 +1,87 @@
+{% extends "emails/base_email_madeflow.html" %}
+{% block preheader %}{{ preheader }}{% endblock %}
+{% block content %}
+    <h2 style="margin: 0 0 16px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">Terugbetaling mislukt</h2>
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">
+        De terugbetaling voor bestelling <strong>#{{ order_number }}</strong>
+        (
+        {% if amount %}&euro; {{ amount }}{% endif %}
+        ) is door Mollie afgewezen.
+        {% if verschil %}
+            Het ging om het te veel betaalde verschil na het verlagen van de bestelling; de bestelling zelf loopt gewoon door. Probeer het terugstorten opnieuw via de knop "Verschil terugstorten" bij de bestelling.
+        {% else %}
+            De bestelling is wel geannuleerd; alleen het terugstorten moet handmatig opnieuw worden geprobeerd.
+        {% endif %}
+    </p>
+    <table role="presentation"
+           width="100%"
+           cellspacing="0"
+           cellpadding="0"
+           border="0"
+           style="margin: 0 0 24px 0;
+                  border: 1px solid {{ border_light }}">
+        <tr>
+            <td style="padding: 12px 16px;
+                       border-bottom: 1px solid {{ border_light }};
+                       font-family: {{ font_body }};
+                       font-size: 13px;
+                       color: {{ text_light }}">Bestelling</td>
+            <td style="padding: 12px 16px;
+                       border-bottom: 1px solid {{ border_light }};
+                       font-family: {{ font_body }};
+                       font-size: 14px;
+                       color: {{ text }}">#{{ order_number }}</td>
+        </tr>
+        {% if amount %}
+            <tr>
+                <td style="padding: 12px 16px;
+                           border-bottom: 1px solid {{ border_light }};
+                           font-family: {{ font_body }};
+                           font-size: 13px;
+                           color: {{ text_light }}">Bedrag</td>
+                <td style="padding: 12px 16px;
+                           border-bottom: 1px solid {{ border_light }};
+                           font-family: {{ font_body }};
+                           font-size: 14px;
+                           color: {{ text }}">&euro; {{ amount }}</td>
+            </tr>
+        {% endif %}
+        <tr>
+            <td style="padding: 12px 16px;
+                       font-family: {{ font_body }};
+                       font-size: 13px;
+                       color: {{ text_light }}">Foutmelding</td>
+            <td style="padding: 12px 16px;
+                       font-family: {{ font_body }};
+                       font-size: 14px;
+                       color: {{ text }}">{{ error_reason }}</td>
+        </tr>
+    </table>
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">
+        Open de bestelling in de backoffice om opnieuw te proberen via de knop
+        <em>Probeer opnieuw</em>.
+    </p>
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 13px;
+              line-height: 1.6;
+              color: {{ text_light }}">
+        {% if verschil %}
+            <strong>Let op:</strong> heeft de klant een wijzigingsmail gekregen, dan staat daarin dat het verschil wordt teruggestort. Bij blijvend mislukken neem je persoonlijk contact op met de klant.
+        {% else %}
+            <strong>Let op:</strong> de klant heeft inmiddels een annulerings-mail ontvangen waarin staat dat het bedrag wordt teruggestort. Bij blijvend mislukken neem je persoonlijk contact op met de klant.
+        {% endif %}
+    </p>
+{% endblock %}

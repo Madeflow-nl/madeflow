@@ -1,0 +1,85 @@
+{# Kaart "Verzenden via MyParcel" (docs/features/verzendkoppeling.md), patroon _card_btcpay.html. #}
+{# De API-key wordt nooit teruggerenderd: wijzigen = loskoppelen en opnieuw koppelen. #}
+{% load i18n %}
+{% translate "Weet je zeker dat je de verzendkoppeling wilt loskoppelen? Er worden dan geen labels meer gemaakt." as t_vervoerder_loskoppelen %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">{% translate "Verzenden via MyParcel" %}</h2>
+        {% if vervoerder_gekoppeld %}
+            <span class="badge--success">{% translate "Gekoppeld" %}</span>
+        {% else %}
+            <span class="badge--neutral">{% translate "Niet gekoppeld" %}</span>
+        {% endif %}
+    </div>
+    <div class="card-body">
+        {% if vervoerder_gekoppeld %}
+            <p class="form-hint mb-md">
+                {% blocktranslate trimmed with naam=tenant.name account=vervoerder_naam %}
+                    Labels voor {{ naam }} worden gemaakt via je eigen account ({{ account }}). Statusupdates van PostNL komen automatisch binnen; je klant krijgt alleen mails van jou.
+                {% endblocktranslate %}
+            </p>
+            {% if vervoerder_laatst_getest %}
+                <p class="form-hint mb-md">
+                    {% blocktranslate trimmed with datum=vervoerder_laatst_getest|date:"j F Y, H:i" %}
+                        Laatst getest: {{ datum }}
+                    {% endblocktranslate %}
+                </p>
+            {% endif %}
+            {% if vervoerder_fout %}
+                <div class="message message-error mb-md" role="alert">
+                    <strong>{% translate "De koppeling werkt niet meer." %}</strong> {{ vervoerder_fout }} {% translate "Er worden geen labels gemaakt. Koppel los en plak een nieuwe API-key." %}
+                </div>
+            {% endif %}
+            <form method="post">
+                {% csrf_token %}
+                <div class="location-actions">
+                    <button type="submit"
+                            name="vervoerder_test"
+                            value="1"
+                            class="bo-btn bo-btn-secondary bo-btn-sm">{% translate "Test verbinding" %}</button>
+                    <button type="submit"
+                            name="vervoerder_ontkoppel"
+                            value="1"
+                            class="bo-btn bo-btn-danger bo-btn-sm"
+                            onclick="return confirm('{{ t_vervoerder_loskoppelen|escapejs }}')">
+                        {% translate "Loskoppelen" %}
+                    </button>
+                </div>
+            </form>
+        {% else %}
+            <p class="form-hint mb-md">
+                {% blocktranslate trimmed %}
+                    Met een MyParcel-account maak je PostNL-labels met één klik vanuit je bestellingen. MyParcel werkt alleen op de achtergrond: je klant ziet je eigen volgpagina en krijgt alleen mails van jou, nooit van MyParcel.
+                {% endblocktranslate %}
+            </p>
+            <form method="post">
+                {% csrf_token %}
+                {% if vervoerder_form.fields.provider.choices|length > 1 %}
+                    <div class="form-group">
+                        <label class="form-label" for="vervoerder_provider">{% translate "Vervoerder" %}</label>
+                        <select id="vervoerder_provider" name="provider" class="form-input">
+                            {% for value, label in vervoerder_form.fields.provider.choices %}
+                                <option value="{{ value }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                {% else %}
+                    {% for value, label in vervoerder_form.fields.provider.choices %}
+                        <input type="hidden" name="provider" value="{{ value }}">
+                    {% endfor %}
+                {% endif %}
+                <div class="form-group">
+                    <label class="form-label" for="vervoerder_api_key">{% translate "API-key" %}</label>
+                    <input id="vervoerder_api_key"
+                           name="api_key"
+                           type="password"
+                           class="form-input"
+                           autocomplete="new-password"
+                           placeholder="{% translate "Plak hier je MyParcel API-key" %}">
+                    <span class="form-hint">{% translate "Je vindt hem in je MyParcel-account bij de instellingen voor koppelingen. Zet daar ook de mails aan je klanten uit." %}</span>
+                </div>
+                <button type="submit" class="bo-btn bo-btn-primary">{% translate "Koppelen" %}</button>
+            </form>
+        {% endif %}
+    </div>
+</div>

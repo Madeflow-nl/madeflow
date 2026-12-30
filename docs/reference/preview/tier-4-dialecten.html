@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<title>Tier 4 - dialect-preview voor knoppen en badges</title>
+<style>
+  :root {
+    --bg: #faf8f4;
+    --bg-card: #ffffff;
+    --bg-soft: #f5f1eb;
+    --border: #e8ddd0;
+    --border-strong: #d4c5b0;
+    --text: #3d3526;
+    --text-muted: #7a6f5f;
+    --color-button: #c9a961;
+    --color-text-button: #ffffff;
+    --color-background-light: #ffffff;
+    --color-background-dark: #f5f1eb;
+    --color-border-light: #e8ddd0;
+    --color-border: #d4c5b0;
+    --color-text-light: #7a6f5f;
+    --color-accent: #5a8a4a;
+    --color-warning: #c49a3c;
+    --color-error: #b33d35;
+    --color-success: #4e7a96;
+    --opm-color: #d07030;
+    --code-bg: #f5f2ec;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 32px 24px 64px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 26px; font-weight: 600; }
+  .subtitle { color: var(--text-muted); font-size: 14px; margin: 0 0 24px; }
+  h2 { margin: 36px 0 6px; font-size: 18px; font-weight: 600; }
+  h2 .nr { display: inline-flex; width: 24px; height: 24px; border-radius: 50%; background: var(--color-button); color: #fff; font-size: 12px; align-items: center; justify-content: center; margin-right: 8px; vertical-align: 2px; font-weight: 700; }
+  .lead { color: var(--text-muted); font-size: 13px; margin: 0 0 14px; }
+  code { font-family: "SF Mono", Monaco, Consolas, monospace; font-size: 11px; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; color: #a6893f; }
+
+  /* Dialect cards */
+  .grid4 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .dial {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .dial.win {
+    border-color: #c8dcb8;
+    background: #fbfdf8;
+    box-shadow: 0 0 0 1px #c8dcb8;
+  }
+  .dial.loss {
+    background: #fcf6f4;
+    border-color: #e6b8b8;
+  }
+  .dial .lbl {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-muted);
+    font-weight: 700;
+    margin: 0 0 4px;
+  }
+  .dial .name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    margin: 0 0 4px;
+  }
+  .dial .count {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin: 0 0 12px;
+  }
+  .dial .render {
+    background: var(--bg-soft);
+    border-radius: 6px;
+    padding: 14px;
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 8px;
+    min-height: 60px;
+  }
+  .dial pre { margin: 0; background: var(--code-bg); padding: 8px 10px; border-radius: 6px; font-size: 11px; overflow-x: auto; }
+
+  /* === Vier knop-dialecten gerenderd === */
+
+  /* Dialect 1: btn-spec (legacy) - kleinere padding, vierkanter */
+  .btn-spec {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 7px 14px; min-height: 36px;
+    border: 1px solid var(--color-button);
+    background: var(--color-button); color: #fff;
+    border-radius: 6px;
+    font: 600 13px -apple-system, system-ui, sans-serif;
+    cursor: pointer;
+  }
+  .btn-spec.btn-secondary { background: #fff; color: var(--text); border-color: var(--border-strong); }
+
+  /* Dialect 2: bo-btn (canonical per UI-Kit doc sectie 5.1) */
+  .bo-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 10px 20px; min-height: 44px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font: 600 14px -apple-system, system-ui, sans-serif;
+    cursor: pointer;
+  }
+  .bo-btn-primary { background: var(--color-button); color: var(--color-text-button); }
+  .bo-btn-secondary { background: var(--color-background-light); color: var(--text); border-color: var(--color-border-light); }
+  .bo-btn-ghost { background: transparent; color: var(--color-accent); padding: 8px 12px; min-height: auto; font-size: 13px; }
+  .bo-btn-sm { padding: 6px 14px; min-height: 32px; font-size: 12px; }
+
+  /* Dialect 3: btn--primary (BEM) */
+  .btn--primary {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 9px 18px; min-height: 40px;
+    border: 0;
+    background: var(--color-button); color: #fff;
+    border-radius: 10px;
+    font: 700 13px -apple-system, system-ui, sans-serif;
+    cursor: pointer;
+  }
+  .btn--secondary { background: #fff; color: var(--text); border: 1px solid var(--border-strong); }
+
+  /* Dialect 4: btn-primary (zonder prefix) */
+  .btn-primary {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 8px 16px; min-height: 38px;
+    border: 1px solid var(--color-button);
+    background: var(--color-button); color: #fff;
+    border-radius: 8px;
+    font: 600 13px -apple-system, system-ui, sans-serif;
+    cursor: pointer;
+  }
+  .btn-secondary { background: #fff; color: var(--text); border-color: var(--border-strong); }
+
+  /* === Badges === */
+  .demo-badge {
+    display: inline-flex; padding: 2px 8px; border-radius: 4px;
+    font: 700 9px "SF Mono", Monaco, monospace;
+    text-transform: uppercase; letter-spacing: 0.5px;
+    color: #fff;
+  }
+  .badge--accent { background: var(--color-accent); }
+  .badge--warning { background: var(--color-warning); }
+  .badge--danger { background: var(--color-error); }
+  .badge--success { background: var(--color-success); }
+  .badge--neutral { background: #9a8d7e; }
+
+  .bo-badge { display: inline-flex; padding: 2px 8px; border-radius: 4px; font: 700 9px "SF Mono", Monaco, monospace; text-transform: uppercase; letter-spacing: 0.5px; color: #fff; background: #9a8d7e; }
+  .bo-badge-success { background: var(--color-accent); }
+  .bo-badge-danger { background: var(--color-error); }
+  .bo-badge-muted { background: #b5a99a; }
+
+  .badge-spec { display: inline-flex; padding: 1px 6px; border-radius: 10px; font: 700 9px "SF Mono", Monaco, monospace; text-transform: uppercase; color: #fff; background: var(--color-warning); }
+
+  /* Win-call section */
+  .winbox {
+    background: #fbfdf8;
+    border: 1px solid #c8dcb8;
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin: 16px 0;
+  }
+  .winbox h3 {
+    margin: 0 0 8px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #3d6028;
+  }
+  .winbox .why {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin: 0 0 14px;
+  }
+  .winbox .preview-row {
+    background: #fff;
+    border-radius: 8px;
+    padding: 14px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .twoopt {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin: 16px 0;
+  }
+  .opt {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .opt.A { border-color: #c8dcb8; background: #fbfdf8; }
+  .opt h3 {
+    margin: 0 0 4px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .opt .small { font-size: 11px; color: var(--text-muted); margin-bottom: 10px; }
+  .opt .render { background: var(--bg-soft); padding: 12px; border-radius: 6px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .tag {
+    display: inline-block;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    background: #6b8e5a;
+    color: #fff;
+    padding: 2px 8px;
+    border-radius: 4px;
+    margin-left: 6px;
+    vertical-align: 2px;
+  }
+
+  .qbox {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 22px;
+    margin: 18px 0;
+  }
+  .qbox h3 { margin: 0 0 6px; font-size: 14px; font-weight: 600; }
+  .qbox p { margin: 0; font-size: 13px; color: var(--text-muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Tier 4 - dialect-keuze voor knoppen en badges</h1>
+<p class="subtitle">Vier knop-varianten en drie badge-varianten leven nu naast elkaar in de codebase. We kiezen er een per element. Dit is de visuele basis voor die keuze.</p>
+
+<!-- ============================================================ -->
+<h2><span class="nr">1</span>De vier knop-dialecten naast elkaar</h2>
+<p class="lead">Elke kaart toont de echt-gerenderde knoppen voor die class-naam. Visueel zijn ze net iets anders (padding, ronding, gewicht), achter de motorkap zijn het vier blokken CSS in <code>main.css</code>.</p>
+
+<div class="grid4">
+
+  <div class="dial loss">
+    <p class="lbl">Dialect 1 (legacy)</p>
+    <p class="name"><code>.btn-spec</code></p>
+    <p class="count">11 vermeldingen, 3 templates</p>
+    <div class="render">
+      <button class="btn-spec">Pakbon</button>
+      <button class="btn-spec btn-secondary">Annuleren</button>
+    </div>
+    <pre>&lt;button class="btn-spec
+       btn-primary"&gt;</pre>
+  </div>
+
+  <div class="dial win">
+    <p class="lbl">Dialect 2 (UI-Kit doc) <span class="tag">winnaar?</span></p>
+    <p class="name"><code>.bo-btn-primary</code></p>
+    <p class="count">170+ vermeldingen, breed gebruikt</p>
+    <div class="render">
+      <button class="bo-btn bo-btn-primary">Pakbon</button>
+      <button class="bo-btn bo-btn-secondary">Annuleren</button>
+    </div>
+    <pre>&lt;button class="bo-btn
+       bo-btn-primary"&gt;</pre>
+  </div>
+
+  <div class="dial loss">
+    <p class="lbl">Dialect 3 (BEM, ad-hoc)</p>
+    <p class="name"><code>.btn--primary</code></p>
+    <p class="count">9 vermeldingen, in recipes/sheet</p>
+    <div class="render">
+      <button class="btn--primary">Pakbon</button>
+      <button class="btn--secondary">Annuleren</button>
+    </div>
+    <pre>&lt;button class="btn
+       btn--primary"&gt;</pre>
+  </div>
+
+  <div class="dial loss">
+    <p class="lbl">Dialect 4 (zonder prefix)</p>
+    <p class="name"><code>.btn-primary</code></p>
+    <p class="count">113 vermeldingen, geen doc-bron</p>
+    <div class="render">
+      <button class="btn-primary">Pakbon</button>
+      <button class="btn-secondary">Annuleren</button>
+    </div>
+    <pre>&lt;button class="btn-primary"&gt;</pre>
+  </div>
+
+</div>
+
+<!-- ============================================================ -->
+<h2><span class="nr">2</span>Optie A vs Optie B voor knoppen</h2>
+<p class="lead">Twee verdedigbare winnaars. Doc-conform (A) of meeste-vermeldingen-zonder-doc (B). Onder elke kaart de echte knop zoals die straks overal in de backoffice gaat staan.</p>
+
+<div class="twoopt">
+
+  <div class="opt A">
+    <h3>Optie A: <code>.bo-btn-primary</code> familie <span class="tag">aanbevolen</span></h3>
+    <p class="small">UI-Kit doc sectie 5 schrijft dit voor. Al het breedst gebruikt (170+). <strong>Migratie-werk: 134 vermeldingen</strong> (<code>.btn-primary</code> 113 + <code>.btn--primary</code> 9 + <code>.btn-spec</code> 12 -> <code>.bo-btn-primary</code>).</p>
+    <div class="render">
+      <button class="bo-btn bo-btn-primary">Pakbon printen</button>
+      <button class="bo-btn bo-btn-secondary">Annuleren</button>
+      <button class="bo-btn bo-btn-primary bo-btn-sm">Detail</button>
+      <a class="bo-btn bo-btn-ghost" href="#">Meer laden</a>
+    </div>
+  </div>
+
+  <div class="opt">
+    <h3>Optie B: <code>.btn-primary</code> (geen prefix)</h3>
+    <p class="small">Eigen voorkeur. Niet doc-conform. <strong>Migratie-werk: 191 vermeldingen</strong> (<code>.bo-btn</code>-familie 170 + <code>.btn--primary</code> 9 + <code>.btn-spec</code> 12 -> <code>.btn-primary</code>). Plus UI-Kit doc bijwerken.</p>
+    <div class="render">
+      <button class="btn-primary">Pakbon printen</button>
+      <button class="btn-secondary">Annuleren</button>
+      <button class="btn-primary" style="padding:6px 12px;font-size:12px;">Detail</button>
+    </div>
+  </div>
+
+</div>
+
+<div class="qbox">
+  <h3>Vraag voor de knoppen</h3>
+  <p>Optie A (doc-conform, minder werk, breedst gebruikt) of Optie B (geen prefix, persoonlijke voorkeur)? Visueel verschillen ze nauwelijks; verschil zit in onderhoud + doc-consistentie.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2><span class="nr">3</span>De drie badge-dialecten naast elkaar</h2>
+<p class="lead">Voor badges is het simpeler: UI-Kit doc sectie 11 schrijft <code>.badge--accent</code> familie voor. Eén optie geldig.</p>
+
+<div class="grid4">
+
+  <div class="dial loss">
+    <p class="lbl">Dialect 1 (legacy)</p>
+    <p class="name"><code>.badge-spec</code></p>
+    <p class="count">1 vermelding</p>
+    <div class="render">
+      <span class="badge-spec">opm</span>
+    </div>
+  </div>
+
+  <div class="dial win">
+    <p class="lbl">Dialect 2 (UI-Kit doc) <span class="tag">winnaar</span></p>
+    <p class="name"><code>.badge--accent</code> familie</p>
+    <p class="count">9 vermeldingen, doc-conform</p>
+    <div class="render">
+      <span class="demo-badge badge--accent">nieuw</span>
+      <span class="demo-badge badge--warning">opm</span>
+      <span class="demo-badge badge--danger">betaling</span>
+      <span class="demo-badge badge--success">klaar</span>
+      <span class="demo-badge badge--neutral">open</span>
+    </div>
+    <pre>&lt;span class="badge--accent"&gt;</pre>
+  </div>
+
+  <div class="dial loss">
+    <p class="lbl">Dialect 3 (bo-prefix)</p>
+    <p class="name"><code>.bo-badge</code> familie</p>
+    <p class="count">56 vermeldingen, breed gebruikt</p>
+    <div class="render">
+      <span class="bo-badge">open</span>
+      <span class="bo-badge bo-badge-success">klaar</span>
+      <span class="bo-badge bo-badge-danger">fout</span>
+      <span class="bo-badge bo-badge-muted">stil</span>
+    </div>
+    <pre>&lt;span class="bo-badge
+       bo-badge-success"&gt;</pre>
+  </div>
+
+</div>
+
+<div class="winbox">
+  <h3>Aanbevolen winnaar voor badges: <code>.badge--accent</code> familie</h3>
+  <p class="why">Doc-conform per BACKOFFICE_UI_KIT.md sectie 11. Migratie-werk: 57 vermeldingen (.bo-badge familie 56 + .badge-spec 1 -> .badge--accent/warning/danger/success/neutral).</p>
+  <div class="preview-row">
+    <span class="demo-badge badge--accent">nieuw</span>
+    <span class="demo-badge badge--warning">inplannen</span>
+    <span class="demo-badge badge--danger">betaling</span>
+    <span class="demo-badge badge--success">klaar</span>
+    <span class="demo-badge badge--neutral">open</span>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<h2><span class="nr">4</span>Wat we niet zouden doen</h2>
+<p class="lead">Het volgende is bewust UIT-scope voor Tier 4 zelfs al doet de keuze het de inconsistentie in de doc raken:</p>
+<ul style="font-size:13px;color:var(--text-muted);">
+  <li>De doc consistent maken (knoppen <code>bo-</code> prefix maar badges niet) - dat is een doc-edit, geen styling-werk.</li>
+  <li>Een hele nieuwe class-taxonomy invoeren - we volgen de bestaande doc.</li>
+  <li>Tijdens deze migratie ook andere class-namen aanpassen (page-header etc) - eigen sub-tier of buiten Tier 4 scope.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2><span class="nr">5</span>Samenvattend: vraag voor jou</h2>
+
+<div class="qbox">
+  <h3>1. Knoppen-winnaar</h3>
+  <p>Optie A: <code>.bo-btn-primary</code> familie (doc-conform, 134 vermeldingen migreren). <strong>Mijn aanbeveling.</strong></p>
+  <p style="margin-top:6px;">Optie B: <code>.btn-primary</code> zonder prefix (191 vermeldingen migreren + doc updaten).</p>
+</div>
+
+<div class="qbox">
+  <h3>2. Badges-winnaar</h3>
+  <p>Aanbevolen: <code>.badge--accent</code> familie (doc-conform, 57 vermeldingen migreren). Geen tegenoptie zinvol.</p>
+</div>
+
+<p style="font-size:12px;color:var(--text-muted);margin-top:24px;border-top:1px solid var(--border);padding-top:14px;">Bron: <code>docs/reference/BACKOFFICE_UI_KIT.md</code> sectie 5 + 11. Vermeldingen-tellingen uit <code>docs/plans/baselines/tier-4-ui-pre.md</code>. Geen code aangeraakt.</p>
+
+</div>
+</body>
+</html>

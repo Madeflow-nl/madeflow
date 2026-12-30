@@ -1,0 +1,70 @@
+{% load i18n %}
+{% if order.is_split_parent and split_logs %}
+    <!-- Log Details Modal -->
+    <div id="log-details-modal"
+         class="order-detail-modal-overlay order-detail-modal-overlay--high-z"
+         x-show="logModalOpen"
+         x-cloak
+         @click.self="closeLogModal()"
+         @keydown.escape.window="if (logModalOpen) closeLogModal()">
+        <div class="order-detail-modal">
+            <button type="button"
+                    class="order-detail-modal-close"
+                    @click="closeLogModal()">&times;</button>
+            <h2 class="order-detail-modal-title">{% translate "Details splitslog" %}</h2>
+            <div x-show="logModalData">
+                <div class="mb-lg">
+                    <h3 class="mb-md">Operation Details</h3>
+                    <table class="table order-detail-log-details-table">
+                        <tr>
+                            <th>Operation ID:</th>
+                            <td>
+                                <code x-text="logModalData && logModalData.operation_id"></code>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>{% translate "Status:" %}</th>
+                            <td>
+                                <strong x-text="logModalData && logModalData.status_display"></strong>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>{% translate "Datum/Tijd:" %}</th>
+                            <td x-text="logModalData && logModalData.created_at"></td>
+                        </tr>
+                        <tr>
+                            <th>{% translate "Gebruiker:" %}</th>
+                            <td x-text="logModalData && logModalData.actor"></td>
+                        </tr>
+                    </table>
+                </div>
+                <div class="mb-lg" x-show="logModalData && logModalData.request_payload">
+                    <h4 class="mb-sm">Request Payload</h4>
+                    <pre class="order-detail-log-pre"
+                         x-text="logModalData && formatJson(logModalData.request_payload)"></pre>
+                </div>
+                <div class="mb-lg" x-show="logModalData && logModalData.response_summary">
+                    <h4 class="mb-sm">Response Summary</h4>
+                    <pre class="order-detail-log-pre"
+                         x-text="logModalData && formatJson(logModalData.response_summary)"></pre>
+                </div>
+                <div class="mb-lg order-detail-log-error-box"
+                     x-show="logModalData && logModalData.error_message">
+                    <h4 class="mb-sm order-detail-log-error-title">Error Message</h4>
+                    <div class="order-detail-log-error-message"
+                         x-text="logModalData && logModalData.error_message"></div>
+                </div>
+                <div class="mb-lg" x-show="logModalData && logModalData.error_trace">
+                    <h4 class="mb-sm">Error Traceback</h4>
+                    <pre class="order-detail-log-pre order-detail-log-pre--error"
+                         x-text="logModalData && logModalData.error_trace"></pre>
+                </div>
+            </div>
+            <div class="order-detail-modal-actions">
+                <button type="button"
+                        class="bo-btn bo-btn-secondary"
+                        @click="closeLogModal()">{% translate "Sluiten" %}</button>
+            </div>
+        </div>
+    </div>
+{% endif %}

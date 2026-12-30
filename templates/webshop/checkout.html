@@ -1,0 +1,72 @@
+{% extends "webshop/base.html" %}
+{% load static i18n %}
+{% block title %}
+    {% blocktranslate trimmed with bakkerij=tenant_name %}
+        Afrekenen | {{ bakkerij }}
+    {% endblocktranslate %}
+{% endblock %}
+{% block main_layout %}
+    <div x-data="checkout('{{ fulfilment_mode }}', {{ initial_data_json }}, {{ allows_on_account|yesno:'true,false' }}, {{ recurring_options_json }})"
+         @cart-updated.window="loadCart()"
+         @gift-removed.window="removeGift()"
+         @payment-method-changed.window="paymentMethod = $event.detail.method"
+         x-effect="$dispatch('fulfilment-changed', { type: fulfilmentType, shippingCost: shippingCost, toeslag: toeslag, freeShipping: freeShipping, subtotal: subtotal, freeShippingThreshold: freeShippingThreshold, minimumOrderAmount: minimumOrderAmount, isBoeking: isBoeking })">
+        {% csrf_token %}
+        {% include "webshop/checkout/_success_states.html" %}
+        {% include "webshop/checkout/_form.html" %}
+    </div>
+    {# Demo-webshop (private app demo_tour): keuze tussen backoffice en proefbetaling. #}
+    {% if demo_keuze_actief %}
+        {% include "demo_tour/_afrekenen_keuze.html" %}
+    {% endif %}
+{% endblock main_layout %}
+{% block header_cart %}
+    {% include "webshop/includes/_header_cart.html" %}
+{% endblock header_cart %}
+{% block sticky_bar %}
+    {% include "webshop/checkout/_sticky_bar.html" %}
+{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet"
+          href="{% static 'webshop/css/pages/_checkout-recurring.css' %}?v={{ static_version }}">
+    <link rel="stylesheet"
+          href="{% static 'webshop/css/pages/_checkout-layout.css' %}?v={{ static_version }}">
+    <link rel="stylesheet"
+          href="{% static 'webshop/css/pages/_checkout-boeking.css' %}?v={{ static_version }}">
+    <link rel="stylesheet"
+          href="{% static 'webshop/css/pages/_checkout-gift.css' %}?v={{ static_version }}">
+    <link rel="stylesheet"
+          href="{% static 'webshop/css/pages/_checkout-promo.css' %}?v={{ static_version }}">
+    <link rel="stylesheet"
+          href="{% static 'webshop/css/pages/_checkout-verzenden.css' %}?v={{ static_version }}">
+    <link rel="stylesheet"
+          href="{% static 'webshop/css/pages/_checkout-uitverkocht.css' %}?v={{ static_version }}">
+    <link rel="stylesheet"
+          href="{% static 'webshop/css/pages/_checkout-open-order.css' %}?v={{ static_version }}">
+{% endblock %}
+{% block extra_js %}
+    <script src="{% static 'js/webshop/calendar-utils.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/cart-availability.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/checkout-recurring.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/checkout-boeking.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/checkout-digitaal.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/checkout-verzenden.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/checkout-toeslag.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/checkout-scroll.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/checkout-open-order.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/checkout-adres.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/checkout-uitverkocht.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/checkout-gift-state.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/checkout-promo-state.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/promo-link.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/checkout-promo-cadeau.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/checkout-payment-label.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/checkout-drawer.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/turnstile-retry.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/checkout-content-version.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/checkout-submit-payload.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/checkout-submit-result.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/checkout-validation.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/checkout-format.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/checkout.js' %}?v={{ static_version }}"></script>
+{% endblock %}

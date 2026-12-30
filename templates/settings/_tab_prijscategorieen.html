@@ -1,0 +1,490 @@
+{% load i18n %}
+{% translate "Leeg = standaard van de bakkerij" as t_leeg_standaard %}
+<div class="locations-header">
+    <h2>{% translate "Prijscategorieën" %}</h2>
+    <button type="button"
+            class="bo-btn bo-btn-primary bo-btn-sm"
+            onclick="document.getElementById('new-pricecat-form').classList.toggle('hidden')">
+        {% translate "+ Nieuwe prijscategorie" %}
+    </button>
+</div>
+<form method="post" id="new-pricecat-form" class="card hidden">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="create">
+    <div class="card-header">
+        <h3 class="card-title">{% translate "Nieuwe prijscategorie" %}</h3>
+    </div>
+    <div class="card-body">
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label" for="new_pc_name">{% translate "Naam" %}</label>
+                <input type="text"
+                       id="new_pc_name"
+                       name="name"
+                       class="form-input"
+                       placeholder="Horeca"
+                       required>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="new_pc_slug">{% translate "Slug" %}</label>
+                <input type="text"
+                       id="new_pc_slug"
+                       name="slug"
+                       class="form-input"
+                       placeholder="{% translate "Wordt automatisch gegenereerd" %}">
+                <small class="form-hint">{{ price_category_form.fields.slug.help_text }}</small>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label" for="new_pc_display_order">{% translate "Volgorde" %}</label>
+                <input type="number"
+                       id="new_pc_display_order"
+                       name="display_order"
+                       class="form-input"
+                       value="0"
+                       min="0">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="new_pc_free_shipping">{% translate "Gratis verzending vanaf" %}</label>
+                <input type="number"
+                       id="new_pc_free_shipping"
+                       name="free_shipping_threshold"
+                       class="form-input"
+                       step="0.01"
+                       min="0"
+                       placeholder="{{ t_leeg_standaard }}">
+                {% if price_category_form.fields.free_shipping_threshold.help_text %}
+                    <small class="form-hint">{{ price_category_form.fields.free_shipping_threshold.help_text }}</small>
+                {% endif %}
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label" for="new_pc_min_order">{% translate "Minimaal bestelbedrag" %}</label>
+                <input type="number"
+                       id="new_pc_min_order"
+                       name="minimum_order_amount"
+                       class="form-input"
+                       step="0.01"
+                       min="0"
+                       placeholder="{{ t_leeg_standaard }}">
+                {% if price_category_form.fields.minimum_order_amount.help_text %}
+                    <small class="form-hint">{{ price_category_form.fields.minimum_order_amount.help_text }}</small>
+                {% endif %}
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="new_pc_fulfilment_mode">{% translate "Bezorgmodus" %}</label>
+                <select id="new_pc_fulfilment_mode" name="fulfilment_mode" class="form-input">
+                    <option value="">
+                        {% blocktranslate trimmed with waarde=tenant_fulfilment_label %}
+                            Instelling van de bakkerij ({{ waarde }})
+                        {% endblocktranslate %}
+                    </option>
+                    <option value="pickup_only">{% translate "Alleen afhalen" %}</option>
+                    <option value="delivery_only">{% translate "Alleen bezorgen" %}</option>
+                    <option value="pickup_and_delivery">{% translate "Afhalen en bezorgen" %}</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label" for="new_pc_bezorgdag_kiezen">{% translate "Dag kiezen bij bezorgen" %}</label>
+                <select id="new_pc_bezorgdag_kiezen"
+                        name="bezorgdag_kiezen"
+                        class="form-input">
+                    <option value="">
+                        {% if tenant.bezorgdag_kiezen %}
+                            {% translate "Instelling van de bakkerij (klant kiest een dag)" %}
+                        {% else %}
+                            {% translate "Instelling van de bakkerij (op de post)" %}
+                        {% endif %}
+                    </option>
+                    <option value="ja">{% translate "Klant kiest een dag" %}</option>
+                    <option value="nee">{% translate "Op de post" %}</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label" for="new_pc_cutoff_time">{% translate "Besteltijd (cutoff)" %}</label>
+                <input type="time"
+                       id="new_pc_cutoff_time"
+                       name="cutoff_time"
+                       class="form-input">
+                {% if price_category_form.fields.cutoff_time.help_text %}
+                    <small class="form-hint">{{ price_category_form.fields.cutoff_time.help_text }}</small>
+                {% endif %}
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="new_pc_order_cutoff_days">{% translate "Besteltijd (dagen vooraf)" %}</label>
+                <input type="number"
+                       id="new_pc_order_cutoff_days"
+                       name="order_cutoff_days"
+                       class="form-input"
+                       min="0"
+                       max="7"
+                       placeholder="{{ t_leeg_standaard }}">
+                {% if price_category_form.fields.order_cutoff_days.help_text %}
+                    <small class="form-hint">{{ price_category_form.fields.order_cutoff_days.help_text }}</small>
+                {% endif %}
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label" for="new_pc_source_cat">{% translate "Broncategorie (afgeleid)" %}</label>
+                <select id="new_pc_source_cat" name="source_category" class="form-input">
+                    <option value="">{% translate "Geen (eigen prijzen)" %}</option>
+                    {% for src in base_price_categories %}<option value="{{ src.id }}">{{ src.name }}</option>{% endfor %}
+                </select>
+                <small class="form-hint">{% translate "Prijzen afleiden van een andere categorie met korting" %}</small>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="new_pc_discount">{% translate "Kortingspercentage" %}</label>
+                <input type="number"
+                       id="new_pc_discount"
+                       name="discount_percentage"
+                       class="form-input"
+                       step="0.01"
+                       min="0"
+                       max="100"
+                       placeholder="{% translate "Bijv. 15" %}">
+                <small class="form-hint">{% translate "Percentage korting t.o.v. broncategorie" %}</small>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="toggle on">
+                    <input type="checkbox" name="is_active" checked>
+                    <span class="toggle-knob"></span>
+                    <span class="toggle-label">{% translate "Actief" %}</span>
+                </label>
+            </div>
+            <div class="form-group">
+                <label class="toggle">
+                    <input type="checkbox" name="display_incl_vat" checked>
+                    <span class="toggle-knob"></span>
+                    <span class="toggle-label">{% translate "Toon inclusief BTW" %}</span>
+                </label>
+                <small class="form-hint">{% translate "Uit = prijzen exclusief BTW (voor zakelijke klanten)" %}</small>
+            </div>
+        </div>
+    </div>
+    <div class="card-footer">
+        <button type="submit" class="bo-btn bo-btn-primary">{% translate "Opslaan" %}</button>
+        <button type="button"
+                class="bo-btn bo-btn-secondary"
+                onclick="document.getElementById('new-pricecat-form').classList.add('hidden')">
+            {% translate "Annuleren" %}
+        </button>
+    </div>
+</form>
+<div class="locations-grid">
+    {% for cat in price_categories %}
+        <div class="location-card" id="pricecat-{{ cat.id }}">
+            <div class="location-view">
+                <div class="location-header">
+                    <h3 class="location-name">{{ cat.name }}</h3>
+                    <span class="badge badge-muted">{{ cat.slug }}</span>
+                    {% if cat.is_default %}
+                        <span class="badge badge-shop">{% translate "Standaard" %}</span>
+                    {% endif %}
+                    {% if not cat.is_active %}
+                        <span class="location-inactive badge badge-muted">{% translate "Inactief" %}</span>
+                    {% endif %}
+                </div>
+                <p>
+                    {% if cat.display_incl_vat %}
+                        {% translate "Prijzen incl. BTW" %}
+                    {% else %}
+                        {% translate "Prijzen excl. BTW" %}
+                    {% endif %}
+                    &middot;
+                    {% blocktranslate trimmed with volgorde=cat.display_order %}
+                        Volgorde: {{ volgorde }}
+                    {% endblocktranslate %}
+                </p>
+                {% if cat.free_shipping_threshold != None %}
+                    <p>
+                        {% blocktranslate trimmed with bedrag=cat.free_shipping_threshold %}
+                            Gratis verzending vanaf: €{{ bedrag }}
+                        {% endblocktranslate %}
+                    </p>
+                {% endif %}
+                {% if cat.minimum_order_amount != None %}
+                    <p>
+                        {% blocktranslate trimmed with bedrag=cat.minimum_order_amount %}
+                            Minimaal bestelbedrag: €{{ bedrag }}
+                        {% endblocktranslate %}
+                    </p>
+                {% endif %}
+                {% if cat.fulfilment_mode %}
+                    <p>
+                        {% blocktranslate trimmed with modus=cat.fulfilment_label %}
+                            Bezorgmodus: {{ modus }}
+                        {% endblocktranslate %}
+                    </p>
+                {% endif %}
+                {% if cat.bezorgdag_kiezen != None %}
+                    <p>
+                        {% if cat.bezorgdag_kiezen %}
+                            {% translate "Dag kiezen bij bezorgen: klant kiest een dag" %}
+                        {% else %}
+                            {% translate "Dag kiezen bij bezorgen: op de post" %}
+                        {% endif %}
+                    </p>
+                {% endif %}
+                {% if cat.cutoff_time %}
+                    <p>
+                        {% blocktranslate trimmed with tijd=cat.cutoff_time|time:'H:i' %}
+                            Besteltijd-cutoff: {{ tijd }}
+                        {% endblocktranslate %}
+                    </p>
+                {% endif %}
+                {% if cat.order_cutoff_days != None %}
+                    <p>
+                        {% blocktranslate trimmed count dagen=cat.order_cutoff_days %}
+                            Besteltijd: {{ dagen }} dag vooraf
+                        {% plural %}
+                            Besteltijd: {{ dagen }} dagen vooraf
+                        {% endblocktranslate %}
+                    </p>
+                {% endif %}
+                {% if cat.source_category %}
+                    <p>
+                        {% blocktranslate trimmed with naam=cat.source_category.name korting=cat.discount_percentage %}
+                            Afgeleid van: {{ naam }} −{{ korting }}%
+                        {% endblocktranslate %}
+                    </p>
+                {% endif %}
+                {% if cat.override_count %}
+                    <p>
+                        <a class="bo-btn-ghost bo-btn-sm"
+                           href="{% url 'customers:list' %}?price_category={{ cat.id }}&amp;alleen_afwijkend=1">
+                            {% blocktranslate trimmed count aantal=cat.override_count %}
+                                {{ aantal }} klant wijkt af van deze groep
+                            {% plural %}
+                                {{ aantal }} klanten wijken af van deze groep
+                            {% endblocktranslate %}
+                            &rarr;
+                        </a>
+                    </p>
+                {% endif %}
+                <div class="location-actions">
+                    <button type="button"
+                            class="bo-btn bo-btn-secondary bo-btn-sm location-edit-btn">
+                        {% translate "Bewerken" %}
+                    </button>
+                    {% if cat.source_category %}
+                        {% blocktranslate asvar t_reset_bevestig with naam=cat.name bron=cat.source_category.name korting=cat.discount_percentage %}Alle prijzen van {{ naam }} worden herberekend vanuit {{ bron }} met {{ korting }}% korting. Handmatige aanpassingen worden overschreven. Doorgaan?{% endblocktranslate %}
+                        <form method="post"
+                              class="pricecat-reset-form"
+                              onsubmit="return confirm('{{ t_reset_bevestig|escapejs }}');">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="reset_derived">
+                            <input type="hidden" name="category_id" value="{{ cat.id }}">
+                            <label class="pricecat-reset-variants">
+                                <input type="checkbox" name="include_variants">
+                                {% translate "Ook variant-prijzen meenemen" %}
+                            </label>
+                            <button type="submit" class="bo-btn bo-btn-secondary bo-btn-sm">{% translate "Reset prijzen" %}</button>
+                        </form>
+                    {% endif %}
+                    {% if not cat.is_default %}
+                        <form method="post" class="st-display-inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="delete">
+                            <input type="hidden" name="category_id" value="{{ cat.id }}">
+                            <button type="button"
+                                    class="bo-btn bo-btn-danger bo-btn-sm pricecat-delete-btn">
+                                {% translate "Verwijderen" context "definitief verwijderen" %}
+                            </button>
+                        </form>
+                    {% endif %}
+                </div>
+            </div>
+            <form method="post" class="location-edit-form">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="update">
+                <input type="hidden" name="category_id" value="{{ cat.id }}">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">{% translate "Naam" %}</label>
+                        <input type="text"
+                               name="name"
+                               value="{{ cat.name }}"
+                               class="form-input"
+                               required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">{% translate "Slug" %}</label>
+                        <input type="text"
+                               name="slug"
+                               value="{{ cat.slug }}"
+                               class="form-input"
+                               disabled>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">{% translate "Volgorde" %}</label>
+                        <input type="number"
+                               name="display_order"
+                               value="{{ cat.display_order }}"
+                               class="form-input"
+                               min="0">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">{% translate "Gratis verzending vanaf" %}</label>
+                        <input type="number"
+                               name="free_shipping_threshold"
+                               value="{{ cat.free_shipping_threshold|default_if_none:'' }}"
+                               class="form-input"
+                               step="0.01"
+                               min="0"
+                               placeholder="{{ t_leeg_standaard }}">
+                        {% if price_category_form.fields.free_shipping_threshold.help_text %}
+                            <small class="form-hint">{{ price_category_form.fields.free_shipping_threshold.help_text }}</small>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">{% translate "Minimaal bestelbedrag" %}</label>
+                        <input type="number"
+                               name="minimum_order_amount"
+                               value="{{ cat.minimum_order_amount|default_if_none:'' }}"
+                               class="form-input"
+                               step="0.01"
+                               min="0"
+                               placeholder="{{ t_leeg_standaard }}">
+                        {% if price_category_form.fields.minimum_order_amount.help_text %}
+                            <small class="form-hint">{{ price_category_form.fields.minimum_order_amount.help_text }}</small>
+                        {% endif %}
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">{% translate "Bezorgmodus" %}</label>
+                        <select name="fulfilment_mode" class="form-input">
+                            <option value="" {% if cat.fulfilment_mode == "" %}selected{% endif %}>
+                                {% blocktranslate trimmed with waarde=tenant_fulfilment_label %}
+                                    Instelling van de bakkerij ({{ waarde }})
+                                {% endblocktranslate %}
+                            </option>
+                            <option value="pickup_only"
+                                    {% if cat.fulfilment_mode == "pickup_only" %}selected{% endif %}>
+                                {% translate "Alleen afhalen" %}
+                            </option>
+                            <option value="delivery_only"
+                                    {% if cat.fulfilment_mode == "delivery_only" %}selected{% endif %}>
+                                {% translate "Alleen bezorgen" %}
+                            </option>
+                            <option value="pickup_and_delivery"
+                                    {% if cat.fulfilment_mode == "pickup_and_delivery" %}selected{% endif %}>
+                                {% translate "Afhalen en bezorgen" %}
+                            </option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">{% translate "Dag kiezen bij bezorgen" %}</label>
+                        <select name="bezorgdag_kiezen" class="form-input">
+                            <option value="" {% if cat.bezorgdag_kiezen == None %}selected{% endif %}>
+                                {% if tenant.bezorgdag_kiezen %}
+                                    {% translate "Instelling van de bakkerij (klant kiest een dag)" %}
+                                {% else %}
+                                    {% translate "Instelling van de bakkerij (op de post)" %}
+                                {% endif %}
+                            </option>
+                            <option value="ja" {% if cat.bezorgdag_kiezen == True %}selected{% endif %}>
+                                {% translate "Klant kiest een dag" %}
+                            </option>
+                            <option value="nee" {% if cat.bezorgdag_kiezen == False %}selected{% endif %}>{% translate "Op de post" %}</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">{% translate "Besteltijd (cutoff)" %}</label>
+                        <input type="time"
+                               name="cutoff_time"
+                               value="{% if cat.cutoff_time %}{{ cat.cutoff_time|time:'H:i' }}{% endif %}"
+                               class="form-input">
+                        {% if price_category_form.fields.cutoff_time.help_text %}
+                            <small class="form-hint">{{ price_category_form.fields.cutoff_time.help_text }}</small>
+                        {% endif %}
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">{% translate "Besteltijd (dagen vooraf)" %}</label>
+                        <input type="number"
+                               name="order_cutoff_days"
+                               value="{{ cat.order_cutoff_days|default_if_none:'' }}"
+                               class="form-input"
+                               min="0"
+                               max="7"
+                               placeholder="{{ t_leeg_standaard }}">
+                        {% if price_category_form.fields.order_cutoff_days.help_text %}
+                            <small class="form-hint">{{ price_category_form.fields.order_cutoff_days.help_text }}</small>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">{% translate "Broncategorie (afgeleid)" %}</label>
+                        <select name="source_category" class="form-input">
+                            <option value="">{% translate "Geen (eigen prijzen)" %}</option>
+                            {% for src in base_price_categories %}
+                                <option value="{{ src.id }}"
+                                        {% if cat.source_category_id == src.id %}selected{% endif %}>
+                                    {{ src.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">{% translate "Kortingspercentage" %}</label>
+                        <input type="number"
+                               name="discount_percentage"
+                               value="{{ cat.discount_percentage|default_if_none:'' }}"
+                               class="form-input"
+                               step="0.01"
+                               min="0"
+                               max="100"
+                               placeholder="{% translate "Bijv. 15" %}">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="toggle {% if cat.is_active %}on{% endif %}">
+                            <input type="checkbox"
+                                   name="is_active"
+                                   {% if cat.is_active %}checked{% endif %}>
+                            <span class="toggle-knob"></span>
+                            <span class="toggle-label">{% translate "Actief" %}</span>
+                        </label>
+                    </div>
+                    <div class="form-group">
+                        <label class="toggle {% if cat.display_incl_vat %}on{% endif %}">
+                            <input type="checkbox"
+                                   name="display_incl_vat"
+                                   {% if cat.display_incl_vat %}checked{% endif %}>
+                            <span class="toggle-knob"></span>
+                            <span class="toggle-label">{% translate "Toon inclusief BTW" %}</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="bo-btn bo-btn-primary bo-btn-sm">{% translate "Opslaan" %}</button>
+                    <button type="button"
+                            class="bo-btn bo-btn-secondary bo-btn-sm location-edit-btn">
+                        {% translate "Annuleren" %}
+                    </button>
+                </div>
+            </form>
+        </div>
+    {% empty %}
+        <div class="empty-state">
+            <p>{% translate "Nog geen prijscategorieën toegevoegd" %}</p>
+        </div>
+    {% endfor %}
+</div>

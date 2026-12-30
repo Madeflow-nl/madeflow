@@ -1,0 +1,216 @@
+{% extends "webshop/base.html" %}
+{% load static i18n %}
+{% block extra_head %}
+    <script src="{% static 'js/account-auth.js' %}"></script>
+    <script src="{% static 'js/veldmeldingen.js' %}" defer></script>
+{% endblock %}
+{% block title %}
+    {% blocktranslate trimmed with bakkerij=tenant_name %}
+        Inloglink aanvragen - {{ bakkerij }}
+    {% endblocktranslate %}
+{% endblock %}
+{% block meta_tags %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block logo_banner %}{% endblock %}
+{% block header %}{% endblock %}
+{% block main_layout %}
+    <main id="main" class="auth-page" x-data="accountPasswordReset">
+        <div class="auth-card">
+            <a href="{% url 'shop-home' %}" class="auth-logo-link">
+                {% if brandkit_logo %}
+                    <img src="{{ brandkit_logo.url }}"
+                         alt="{{ tenant_name }}"
+                         class="auth-logo">
+                {% else %}
+                    <span class="auth-logo-text">{{ tenant_name }}</span>
+                {% endif %}
+            </a>
+            {% if sent %}
+                <div class="auth-success">
+                    <div class="status-icon success" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-linecap="round"
+                             stroke-linejoin="round">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                    </div>
+                    <h1 class="auth-title">{% translate "Kijk in je mailbox" %}</h1>
+                    <p class="auth-success-text">
+                        {% translate "We hebben je een inloglink gestuurd." %}
+                        <br>
+                        {% translate "Deze link is 15 minuten geldig." %}
+                    </p>
+                    <p class="auth-success-text auth-success-note" style="margin-top:14px">
+                        {% translate "Geen mail, ook niet in je spam?" %}
+                        <br>
+                        {% translate "Dan is je e-mailadres niet (meer) bij ons bekend." %}
+                        <br>
+                        {% url 'shop-signup' as aanmeld_url %}
+                        {% blocktranslate trimmed with url=aanmeld_url %}
+                            Nog geen account? <a href="{{ url }}">Maak er een aan.</a>
+                        {% endblocktranslate %}
+                    </p>
+                    <div class="auth-links" style="margin-top:24px">
+                        <a href="{% url 'shop-home' %}">{% translate "Naar de webshop" %}</a>
+                        <span aria-hidden="true">·</span>
+                        <a href="{% url 'shop-login' %}">{% translate "Terug naar inloggen" %}</a>
+                    </div>
+                </div>
+            {% else %}
+                <h1 class="auth-title">{% translate "Inloglink aanvragen" %}</h1>
+                <p class="auth-subtitle">
+                    {% translate "Vul je e-mail in voor een inloglink." %}
+                    <br>
+                    {% translate "Geen wachtwoord nodig." %}
+                </p>
+                <form method="post"
+                      action="{% url 'shop-magic-link' %}"
+                      @submit="loading = true">
+                    {% csrf_token %}
+                    <div class="auth-field">
+                        <label class="field-label" for="id_email">{% translate "E-mailadres" %}</label>
+                        <input type="email"
+                               id="id_email"
+                               name="email"
+                               class="field-input"
+                               required
+                               autocomplete="email"
+                               inputmode="email"
+                               autofocus
+                               placeholder="{% translate "je@email.nl" context "voorbeeld e-mailadres" %}">
+                    </div>
+                    <button type="submit"
+                            class="auth-submit"
+                            :class="{ 'loading': loading }"
+                            :disabled="loading">
+                        <span x-show="!loading">{% translate "Stuur me een inloglink" %}</span>
+                        <span x-show="loading" x-cloak>{% translate "Even geduld..." %}</span>
+                    </button>
+                </form>
+                <div class="auth-links">
+                    <a href="{% url 'shop-login' %}">{% translate "Inloggen met wachtwoord" %}</a>
+                </div>
+            {% endif %}
+        </div>
+    </main>
+{% endblock %}
+{% block footer %}
+    {% include "webshop/includes/_herroepen_voetregel.html" %}
+{% endblock %}
+{% block extra_css %}
+    <style>
+        .auth-page {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 16px;
+            background: var(--color-background);
+        }
+        .auth-card {
+            width: 100%;
+            max-width: 400px;
+            background: var(--color-surface);
+            border-radius: 10px;
+            padding: 40px 32px;
+            box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 4px 24px rgba(0,0,0,.04);
+        }
+        .auth-logo-link {
+            display: block;
+            text-align: center;
+            text-decoration: none;
+            margin-bottom: 24px;
+        }
+        .auth-logo {
+            max-height: 48px;
+            max-width: 180px;
+        }
+        .auth-logo-text {
+            font-family: var(--font-heading);
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--color-text);
+        }
+        .auth-title {
+            font-family: var(--font-heading);
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--color-text);
+            text-align: center;
+            margin: 0 0 8px;
+        }
+        .auth-subtitle {
+            font-size: 14px;
+            color: var(--color-text-light);
+            text-align: center;
+            margin: 0 0 24px;
+            line-height: 1.5;
+        }
+        .auth-field {
+            margin-bottom: 16px;
+        }
+        .auth-submit {
+            width: 100%;
+            height: 48px;
+            margin-top: 8px;
+            background: var(--color-button);
+            color: var(--color-text-button);
+            border: none;
+            border-radius: 8px;
+            font-family: var(--font-ui);
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: opacity .15s;
+        }
+        .auth-submit:hover { opacity: .9; }
+        .auth-submit:disabled { opacity: .6; cursor: wait; }
+        .auth-submit.loading { opacity: .6; }
+        .auth-links {
+            text-align: center;
+            margin-top: 20px;
+        }
+        .auth-links a {
+            font-size: 13px;
+            color: var(--color-text-light);
+            text-decoration: underline;
+        }
+        .auth-links a:hover { color: var(--color-text); }
+        .auth-success { text-align: center; }
+        .auth-success-text {
+            font-size: 15px;
+            color: var(--color-text-light);
+            line-height: 1.6;
+        }
+        .auth-success-note {
+            font-size: 13px;
+        }
+        /* Wegwijzer naar de aanmeldpagina volgt de kaart-links, niet het
+           browser-blauw. */
+        .auth-success-text a {
+            color: var(--color-accent);
+            text-decoration: underline;
+        }
+        /* Geslaagd-vinkje, 1-op-1 uit static/webshop/css/pages/_status.css
+           (groene scheve badge, rechtopstaande check). */
+        .status-icon {
+            width: 84px;
+            height: 84px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 24px;
+        }
+        .status-icon svg { width: 46px; height: 46px; stroke-width: 3; }
+        .status-icon.success {
+            background: var(--color-success-light-bg, #eef4ea);
+            border: 2.5px solid var(--color-success, #6b8e5a);
+            color: var(--color-success, #6b8e5a);
+            box-shadow: 0 4px 12px rgba(107, 142, 90, 0.22);
+            transform: rotate(-5deg);
+        }
+        .status-icon.success svg { transform: rotate(5deg); }
+    </style>
+{% endblock %}

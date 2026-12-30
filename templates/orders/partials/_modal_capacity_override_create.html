@@ -1,0 +1,61 @@
+{% load i18n %}
+{% comment %}
+Cap-overschrijding op de nieuwe-order-pagina: dezelfde "Toch doorzetten"-keuze
+als bij het bewerken van een bestaande order
+(templates/orders/detail/_modal_capacity_override.html, R8.8).
+
+Verschil met die pagina: order-detail praat via fetch met de API en bouwt de
+modal-inhoud in JS, terwijl deze pagina een gewone form-POST doet. De modal
+wordt daarom server-side gerenderd na de geweigerde POST, met de echte
+weigerings-cijfers uit `capacity_problems`. Doorzetten zet het verborgen veld
+`allow_capacity_override` en stuurt dezelfde bestelling nog een keer in.
+
+Geen eigen rol-gate, anders dan de edit-variant (die staat op staff_level >= 40).
+Keuze 25 jul 2026: ook de balie mag bewust boven de cap, want die
+staat voor de klant en weet of er die dag ruimte is. De pagina zelf is al
+afgeschermd (`role_required(ROLE_CASHIER)` op de view) en elke overschrijding
+landt met naam in het activity-log, dus het is zichtbaar wie het deed.
+
+Moet BINNEN `<main x-data="orderCreate">` staan en krijgt bewust GEEN eigen
+`x-data`: de open-state hoort bij het orderCreate-component (net als de
+capacityModal-state op order-detail). Een geneste scope zou `$root` naar de
+modal zelf laten wijzen, waardoor `confirmCapacityOverride()` het verborgen veld
+en het formulier niet meer vindt (gevonden bij de render-check).
+{% endcomment %}
+{% if capacity_problems %}
+    <div x-init="capacityModalOpen = true"
+         x-show="capacityModalOpen"
+         x-cloak
+         class="bo-modal-overlay"
+         @click.self="capacityModalOpen = false"
+         @keydown.escape.window="capacityModalOpen = false">
+        <div class="bo-modal-card" @click.stop>
+            <h2 class="bo-modal-title">{% translate "Niet genoeg productie-capaciteit" %}</h2>
+            {% for p in capacity_problems %}
+                <p>
+                    {% blocktranslate trimmed with product=p.product_name datum=p.fulfilment_date|date:"l j F" beschikbaar=p.available gevraagd=p.requested %}
+                        Voor <strong>{{ product }}</strong> is er op {{ datum }} nog <strong>{{ beschikbaar }}</strong> beschikbaar, en je vraagt er <strong>{{ gevraagd }}</strong>.
+                    {% endblocktranslate %}
+                </p>
+            {% endfor %}
+            <p>
+                {% translate "De limiet plant je productie; hij verkoopt niet. Weet je dat er die dag extra ruimte is, dan mag je 'm bewust overschrijven. De overschrijding wordt vastgelegd op je naam." %}
+            </p>
+            <div class="bo-modal-actions">
+                <button type="button"
+                        class="bo-btn bo-btn-secondary"
+                        @click="capacityModalOpen = false; $store.limitsModal.show({{ capacity_problems.0.product_id }}, '{{ capacity_problems.0.product_name|escapejs }}', '{{ capacity_problems.0.fulfilment_date|date:'Y-m-d' }}')">
+                    {% translate "Bekijk limieten" %}
+                </button>
+                <button type="button"
+                        class="bo-btn bo-btn-secondary"
+                        @click="capacityModalOpen = false">{% translate "Annuleren" %}</button>
+                <button type="button"
+                        class="bo-btn bo-btn-primary"
+                        @click="capacityModalOpen = false; confirmCapacityOverride()">
+                    {% translate "Toch doorzetten" %}
+                </button>
+            </div>
+        </div>
+    </div>
+{% endif %}

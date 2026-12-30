@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="nl">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>{{ subject }}</title>
+    </head>
+    <body style="margin:0;
+                 padding:0;
+                 background:#f0ebe4;
+                 font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+                 color:#3e342c">
+        <table role="presentation"
+               cellpadding="0"
+               cellspacing="0"
+               border="0"
+               width="100%"
+               style="background:#f0ebe4;
+                      padding:24px 12px">
+            <tr>
+                <td align="center">
+                    <table role="presentation"
+                           cellpadding="0"
+                           cellspacing="0"
+                           border="0"
+                           width="600"
+                           style="max-width:600px;
+                                  width:100%;
+                                  background:#ffffff;
+                                  border-radius:12px;
+                                  overflow:hidden;
+                                  box-shadow:0 1px 3px rgba(0,0,0,.08)">
+                        <!-- Header -->
+                        <tr>
+                            <td style="padding:24px 28px 12px 28px;">
+                                <div style="font-size:11px;
+                                            font-weight:800;
+                                            text-transform:uppercase;
+                                            letter-spacing:1.5px;
+                                            color:#8b7b6b">MadeFlow platform</div>
+                                <h1 style="margin:6px 0 0 0;
+                                           font-size:22px;
+                                           color:#3e342c;
+                                           font-weight:700">Digest afgelopen {{ data.window_hours }} uur</h1>
+                            </td>
+                        </tr>
+                        <!-- Hartslag-sectiekop (bestelvolume gisteren vs baseline) -->
+                        <tr>
+                            <td style="padding:16px 28px 4px 28px;">
+                                <h2 style="margin:0; font-size:22px; color:#3e342c; font-weight:700">Hartslag</h2>
+                            </td>
+                        </tr>
+                        {% if data.heartbeat_deviations %}
+                            <tr>
+                                <td style="padding:8px 28px 4px 28px;">
+                                    <div style="font-size:11px;
+                                                text-transform:uppercase;
+                                                letter-spacing:0.6px;
+                                                color:#c17a6b;
+                                                font-weight:700">Afwijking</div>
+                                </td>
+                            </tr>
+                            {% for row in data.heartbeat_deviations %}
+                                <tr>
+                                    <td style="padding:0 28px;">
+                                        <div style="background:#fbeeea;
+                                                    border-left:4px solid #c17a6b;
+                                                    border-radius:6px;
+                                                    padding:12px 14px;
+                                                    margin-bottom:8px">
+                                            <div style="font-size:14px;font-weight:700;color:#3e342c;">AFWIJKING - {{ row.tenant_name }}</div>
+                                            <div style="font-size:13px;color:#6b5e52;margin-top:4px;">
+                                                {{ row.today_count }} bestelling{{ row.today_count|pluralize:"en" }} gisteren, normaal ~{{ row.baseline }}
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                            {% if data.heartbeat_normal_count %}
+                                <tr>
+                                    <td style="padding:2px 28px 4px 28px;">
+                                        <div style="font-size:12px;color:#6b8e5a;">
+                                            {{ data.heartbeat_normal_count }} tenant{{ data.heartbeat_normal_count|pluralize }} draaide{{ data.heartbeat_normal_count|pluralize:"n" }} normaal.
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        {% else %}
+                            <tr>
+                                <td style="padding:8px 28px;">
+                                    <div style="background:#eaf3e3;
+                                                border-left:4px solid #6b8e5a;
+                                                border-radius:6px;
+                                                padding:14px 16px">
+                                        <div style="font-size:14px;font-weight:700;color:#3e6b2a;">Bestelvolume normaal</div>
+                                        <div style="font-size:13px;color:#3e6b2a;margin-top:2px;">Alle live-tenants zaten gisteren op hun normale niveau.</div>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endif %}
+                        {% if data.heartbeat_no_baseline_count %}
+                            <tr>
+                                <td style="padding:2px 28px 8px 28px;">
+                                    <div style="font-size:12px;color:#8b7b6b;">
+                                        {{ data.heartbeat_no_baseline_count }} tenant{{ data.heartbeat_no_baseline_count|pluralize }} nog geen baseline (jonger dan 4 weken).
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endif %}
+                        <!-- Bewaking-sectiekop (dode-man: leeft de observability nog?) -->
+                        <tr>
+                            <td style="padding:16px 28px 4px 28px;">
+                                <h2 style="margin:0; font-size:22px; color:#3e342c; font-weight:700">Bewaking</h2>
+                            </td>
+                        </tr>
+                        {% if data.deadman_alerts %}
+                            {% for check in data.deadman_alerts %}
+                                <tr>
+                                    <td style="padding:0 28px;">
+                                        <div style="background:#fbeeea;
+                                                    border-left:4px solid #c17a6b;
+                                                    border-radius:6px;
+                                                    padding:12px 14px;
+                                                    margin-bottom:8px">
+                                            <div style="font-size:14px;font-weight:700;color:#3e342c;">{{ check.state|upper }} - {{ check.source }}</div>
+                                            <div style="font-size:13px;color:#6b5e52;margin-top:4px;">{{ check.detail }}</div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        {% elif data.deadman_unconfigured %}
+                            <tr>
+                                <td style="padding:8px 28px;">
+                                    <div style="background:#fbf3e2;
+                                                border-left:4px solid #d6a849;
+                                                border-radius:6px;
+                                                padding:14px 16px">
+                                        <div style="font-size:14px;font-weight:700;color:#8a6d1f;">Bewaking deels uit</div>
+                                        <div style="font-size:13px;color:#6b5e52;margin-top:2px;">
+                                            {{ data.deadman_unconfigured|length }} bron{{ data.deadman_unconfigured|pluralize:"nen" }} niet controleerbaar (geen key). Zie de regel hieronder.
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td style="padding:8px 28px;">
+                                    <div style="background:#eaf3e3;
+                                                border-left:4px solid #6b8e5a;
+                                                border-radius:6px;
+                                                padding:14px 16px">
+                                        <div style="font-size:14px;font-weight:700;color:#3e6b2a;">Bewaking gezond</div>
+                                        <div style="font-size:13px;color:#3e6b2a;margin-top:2px;">Sentry en PostHog ontvangen events.</div>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endif %}
+                        <tr>
+                            <td style="padding:2px 28px 8px 28px;">
+                                <div style="font-size:12px;color:#8b7b6b;">
+                                    {% for check in data.deadman %}
+                                        {{ check.source }}: {{ check.state }}
+                                        {% if check.detail %}({{ check.detail }}){% endif %}
+                                        {% if not forloop.last %}&middot;{% endif %}
+                                    {% endfor %}
+                                </div>
+                            </td>
+                        </tr>
+                        <!-- Schijfruimte: server + offsite backupserver. Altijd zichtbaar,
+                             ook bij "ok", zodat een stilgevallen meting opvalt. -->
+                        <tr>
+                            <td style="padding:12px 28px 2px 28px;">
+                                <div style="font-size:11px;
+                                            text-transform:uppercase;
+                                            letter-spacing:0.6px;
+                                            color:#8b7b6b;
+                                            font-weight:600">Schijfruimte</div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="padding:4px 28px 4px 28px;">
+                                <table role="presentation"
+                                       cellpadding="0"
+                                       cellspacing="0"
+                                       border="0"
+                                       width="100%">
+                                    {% for d in data.disk %}
+                                        <tr>
+                                            <td style="padding:9px 12px;
+                                                       {% if d.state == 'kritiek' or d.state == 'onmeetbaar' %}background:#fbeeea;
+                                                       border-left:4px solid #c17a6b;
+                                                       {% elif d.state == 'krap' %}background:#fbf3e2;
+                                                       border-left:4px solid #d6a849;
+                                                       {% else %}background:#f6f3ee;
+                                                       border-left:4px solid #cfc4b6;
+                                                       {% endif %} border-radius:6px">
+                                                <span style="font-size:13px;font-weight:700;color:#3e342c;">{{ d.label }}</span>
+                                                <span style="font-size:13px;color:#6b5e52;">&nbsp;{{ d.detail }}</span>
+                                                <span style="font-size:13px;
+                                                             font-weight:700;
+                                                             float:right;
+                                                             {% if d.state == 'kritiek' or d.state == 'onmeetbaar' %}color:#a4503c;
+                                                             {% elif d.state == 'krap' %}color:#8a6d1f;
+                                                             {% else %}color:#6b5e52;
+                                                             {% endif %}">
+                                                    {% if d.state == 'onmeetbaar' %}
+                                                        niet gemeten
+                                                    {% else %}
+                                                        {{ d.pct }}%
+                                                    {% endif %}
+                                                </span>
+                                            </td>
+                                        </tr>
+                                        {% if not forloop.last %}
+                                            <tr>
+                                                <td style="height:6px;line-height:6px;">&nbsp;</td>
+                                            </tr>
+                                        {% endif %}
+                                    {% endfor %}
+                                </table>
+                            </td>
+                        </tr>
+                        <!-- Beveiligingsscan (Lynis, host, 23:30). Elke waarschuwing met ID; alleen
+                             nieuwe waarschuwingen of een ontbrekende run kleuren. -->
+                        {% if data.lynis %}
+                            <tr>
+                                <td style="padding:12px 28px 2px 28px;">
+                                    <div style="font-size:11px;
+                                                text-transform:uppercase;
+                                                letter-spacing:0.6px;
+                                                color:#8b7b6b;
+                                                font-weight:600">Beveiligingsscan</div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding:4px 28px 4px 28px;">
+                                    <div style="padding:9px 12px;
+                                                {% if data.lynis.is_alert %}background:#fbeeea;
+                                                border-left:4px solid #c17a6b;
+                                                {% else %}background:#f6f3ee;
+                                                border-left:4px solid #cfc4b6;
+                                                {% endif %} border-radius:6px">
+                                        <span style="font-size:13px;font-weight:700;color:#3e342c;">Lynis</span>
+                                        <span style="font-size:13px;color:#6b5e52;">&nbsp;{{ data.lynis.detail }}</span>
+                                        {% for w in data.lynis.waarschuwingen %}
+                                            <div style="font-size:12px;
+                                                        {% if w.nieuw %}color:#a4503c;
+                                                        font-weight:700;
+                                                        {% else %}color:#8b7b6b;
+                                                        {% endif %}padding-top:4px">
+                                                {% if w.nieuw %}nieuw ·{% endif %}
+                                                {{ w.id }}: {{ w.tekst }}
+                                            </div>
+                                        {% endfor %}
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endif %}
+                        <!-- Mail-sectiekop -->
+                        <tr>
+                            <td style="padding:16px 28px 4px 28px;">
+                                <h2 style="margin:0; font-size:22px; color:#3e342c; font-weight:700">Mail</h2>
+                            </td>
+                        </tr>
+                        <!-- Totalen-strip -->
+                        <tr>
+                            <td style="padding:0 28px 8px 28px;">
+                                <table role="presentation"
+                                       cellpadding="0"
+                                       cellspacing="0"
+                                       border="0"
+                                       width="100%"
+                                       style="margin-top:8px">
+                                    <tr>
+                                        <td width="33%"
+                                            style="padding:14px 12px;
+                                                   background:#f6f3ee;
+                                                   border-radius:8px;
+                                                   text-align:center">
+                                            <div style="font-size:11px;
+                                                        text-transform:uppercase;
+                                                        letter-spacing:0.6px;
+                                                        color:#8b7b6b;
+                                                        font-weight:600">Verstuurd</div>
+                                            <div style="font-size:22px;font-weight:800;color:#3e342c;margin-top:4px;">{{ data.total_verstuurd }}</div>
+                                        </td>
+                                        <td style="width:8px;"></td>
+                                        <td width="33%"
+                                            style="padding:14px 12px;
+                                                   background:#f6f3ee;
+                                                   border-radius:8px;
+                                                   text-align:center">
+                                            <div style="font-size:11px;
+                                                        text-transform:uppercase;
+                                                        letter-spacing:0.6px;
+                                                        color:#8b7b6b;
+                                                        font-weight:600">Bezorgd</div>
+                                            <div style="font-size:22px;font-weight:800;color:#6b8e5a;margin-top:4px;">{{ data.total_bezorgd }}</div>
+                                        </td>
+                                        <td style="width:8px;"></td>
+                                        <td width="33%"
+                                            style="padding:14px 12px;
+                                                   background:#f6f3ee;
+                                                   border-radius:8px;
+                                                   text-align:center">
+                                            <div style="font-size:11px;
+                                                        text-transform:uppercase;
+                                                        letter-spacing:0.6px;
+                                                        color:#8b7b6b;
+                                                        font-weight:600">Problemen</div>
+                                            <div style="font-size:22px;
+                                                        font-weight:800;
+                                                        color:{% if data.total_problemen %}#c17a6b{% else %}#6b8e5a{% endif %};
+                                                        margin-top:4px">{{ data.total_problemen }}</div>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </td>
+                        </tr>
+                        {% if data.total_dead_letter %}
+                            <!-- Niet-verzonden mail (pre-send dead-letter, COMMIT_6). -->
+                            <tr>
+                                <td>
+                                    <p>
+                                        &#9888; {{ data.total_dead_letter }} mail(s) niet verstuurd
+                                        (queue, pre-send): herstel per bakkerij via het overzicht
+                                        /notifications/niet-verzonden/.
+                                    </p>
+                                </td>
+                            </tr>
+                        {% endif %}
+                        {% if data.sender_block_7d %}
+                            <!-- Sender-block-bounces (RBL) over 7 dagen: Mailgun-escalatie-drempel. -->
+                            <tr>
+                                <td style="padding:4px 28px 12px;">
+                                    <p style="margin:0;font-size:13px;color:#7a6f64;">
+                                        Sender-block-bounces (RBL) laatste 7 dagen:
+                                        <strong style="color:#3e342c;">{{ data.sender_block_7d }}</strong>
+                                        &mdash; auto-retry vangt deze op; een oplopend getal is reden
+                                        om Mailgun te benaderen.
+                                    </p>
+                                </td>
+                            </tr>
+                        {% endif %}
+                        {% if data.alles_groen %}
+                            <!-- Alles-groen-blok -->
+                            <tr>
+                                <td style="padding:16px 28px;">
+                                    <div style="background:#eaf3e3;
+                                                border-left:4px solid #6b8e5a;
+                                                border-radius:6px;
+                                                padding:14px 16px">
+                                        <div style="font-size:14px;font-weight:700;color:#3e6b2a;">Alles groen</div>
+                                        <div style="font-size:13px;color:#3e6b2a;margin-top:2px;">
+                                            Geen bezorgproblemen op enige live-tenant in dit venster.
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <!-- Probleem-tenants uitgelicht -->
+                            {% if data.problem_tenants %}
+                                <tr>
+                                    <td style="padding:20px 28px 8px 28px;">
+                                        <div style="font-size:11px;
+                                                    text-transform:uppercase;
+                                                    letter-spacing:0.6px;
+                                                    color:#8b7b6b;
+                                                    font-weight:600">Actie nodig (eigenaar MadeFlow)</div>
+                                    </td>
+                                </tr>
+                                {% for row in data.problem_tenants %}
+                                    <tr>
+                                        <td style="padding:0 28px;">
+                                            <div style="background:#fbeeea;
+                                                        border-left:4px solid #c17a6b;
+                                                        border-radius:6px;
+                                                        padding:12px 14px;
+                                                        margin-bottom:8px">
+                                                <div style="font-size:14px;font-weight:700;color:#3e342c;">{{ row.tenant_name }}</div>
+                                                <div style="font-size:12px;color:#6b5e52;margin-top:4px;">
+                                                    {% if row.verzender_geblokkeerd %}
+                                                        <span style="color:#c17a6b;font-weight:600;">{{ row.verzender_geblokkeerd }} verzender-geblokkeerd</span>
+                                                    {% endif %}
+                                                    {% if row.verzender_geblokkeerd and row.onbekend %}&middot;{% endif %}
+                                                    {% if row.onbekend %}<span style="color:#c17a6b;font-weight:600;">{{ row.onbekend }} onbekend</span>{% endif %}
+                                                    {% if row.adres_ongeldig %}
+                                                        &middot; <span style="color:#9a8d7e;">{{ row.adres_ongeldig }} adres-ongeldig</span>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            {% endif %}
+                        {% endif %}
+                        <!-- Alle tenants - regel per stuk -->
+                        {% if data.tenants %}
+                            <tr>
+                                <td style="padding:20px 28px 8px 28px;">
+                                    <div style="font-size:11px;
+                                                text-transform:uppercase;
+                                                letter-spacing:0.6px;
+                                                color:#8b7b6b;
+                                                font-weight:600">Alle live-tenants</div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding:0 28px 24px 28px;">
+                                    <table role="presentation"
+                                           cellpadding="0"
+                                           cellspacing="0"
+                                           border="0"
+                                           width="100%"
+                                           style="border-collapse:collapse">
+                                        <tr style="border-bottom:1px solid #e5e0d6;">
+                                            <td style="padding:8px 0;
+                                                       font-size:11px;
+                                                       color:#8b7b6b;
+                                                       text-transform:uppercase;
+                                                       letter-spacing:0.5px;
+                                                       font-weight:600">Tenant</td>
+                                            <td align="right"
+                                                style="padding:8px 0;
+                                                       font-size:11px;
+                                                       color:#8b7b6b;
+                                                       text-transform:uppercase;
+                                                       letter-spacing:0.5px;
+                                                       font-weight:600">Verstuurd</td>
+                                            <td align="right"
+                                                style="padding:8px 0;
+                                                       font-size:11px;
+                                                       color:#8b7b6b;
+                                                       text-transform:uppercase;
+                                                       letter-spacing:0.5px;
+                                                       font-weight:600">Bezorgd</td>
+                                            <td align="right"
+                                                style="padding:8px 0;
+                                                       font-size:11px;
+                                                       color:#8b7b6b;
+                                                       text-transform:uppercase;
+                                                       letter-spacing:0.5px;
+                                                       font-weight:600">Problemen</td>
+                                        </tr>
+                                        {% for row in data.tenants %}
+                                            <tr style="border-bottom:1px solid #f0ebe4;">
+                                                <td style="padding:8px 0;font-size:13px;color:#3e342c;">{{ row.tenant_name }}</td>
+                                                <td align="right" style="padding:8px 0;font-size:13px;color:#3e342c;">{{ row.totaal_verstuurd }}</td>
+                                                <td align="right" style="padding:8px 0;font-size:13px;color:#6b8e5a;">{{ row.delivered }}</td>
+                                                <td align="right"
+                                                    style="padding:8px 0;
+                                                           font-size:13px;
+                                                           color:{% if row.totaal_problemen %}#c17a6b{% else %}#9a8d7e{% endif %}">
+                                                    {{ row.totaal_problemen }}
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                    </table>
+                                </td>
+                            </tr>
+                        {% endif %}
+                        <!-- Koppelingen-statusblok (even zwaar als de mail-digest) -->
+                        <tr>
+                            <td style="padding:24px 28px 4px 28px;border-top:1px solid #f0ebe4;">
+                                <h2 style="margin:0; font-size:22px; color:#3e342c; font-weight:700">Koppelingen</h2>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="padding:8px 28px 20px 28px;">
+                                {% if data.couplings_by_tenant %}
+                                    <table role="presentation"
+                                           cellpadding="0"
+                                           cellspacing="0"
+                                           border="0"
+                                           width="100%"
+                                           style="border-collapse:collapse">
+                                        {% for bakker in data.couplings_by_tenant %}
+                                            <tr style="border-bottom:1px solid #f0ebe4;">
+                                                <td style="padding:8px 0;
+                                                           font-size:13px;
+                                                           color:#3e342c;
+                                                           font-weight:600;
+                                                           vertical-align:top;
+                                                           width:38%">{{ bakker.tenant_name }}</td>
+                                                <td style="padding:8px 0;font-size:13px;">
+                                                    {% for status in bakker.statuses %}
+                                                        <div style="margin-bottom:3px;">
+                                                            <span style="color:#6b5e52;">{{ status.label }}:</span>
+                                                            {% if status.status == "gezond" %}
+                                                                <span style="color:#6b8e5a;font-weight:600;">Gezond</span>
+                                                            {% elif status.status == "stuk" %}
+                                                                <span style="color:#c17a6b;font-weight:600;">Stuk
+                                                                    {% if status.reason %}({{ status.reason }}){% endif %}
+                                                                </span>
+                                                            {% elif status.status == "verouderd" %}
+                                                                <span style="color:#b8873f;font-weight:600;">Verouderd
+                                                                    {% if status.reason %}({{ status.reason }}){% endif %}
+                                                                </span>
+                                                            {% elif status.status == "niet-gemeten" %}
+                                                                <span style="color:#9a8d7e;">Niet gemeten
+                                                                    {% if status.reason %}({{ status.reason }}){% endif %}
+                                                                </span>
+                                                            {% else %}
+                                                                <span style="color:#9a8d7e;">Niet gekoppeld</span>
+                                                            {% endif %}
+                                                        </div>
+                                                    {% endfor %}
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                    </table>
+                                {% else %}
+                                    <div style="font-size:13px;color:#9a8d7e;">Geen koppelingen actief.</div>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <!-- Voltooi-herinnering: bestellingen die na hun dag nog op klaar staan, per bakker -->
+                        <tr>
+                            <td style="padding:24px 28px 4px 28px;border-top:1px solid #f0ebe4;">
+                                <h2 style="margin:0; font-size:22px; color:#3e342c; font-weight:700">Nog op klaar</h2>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="padding:8px 28px 20px 28px;">
+                                {% if data.pickup_overdue %}
+                                    <table role="presentation"
+                                           cellpadding="0"
+                                           cellspacing="0"
+                                           border="0"
+                                           width="100%"
+                                           style="border-collapse:collapse">
+                                        {% for row in data.pickup_overdue %}
+                                            <tr style="border-bottom:1px solid #f0ebe4;">
+                                                <td style="padding:8px 0;
+                                                           font-size:13px;
+                                                           color:#3e342c;
+                                                           font-weight:600;
+                                                           vertical-align:top;
+                                                           width:42%">{{ row.tenant_name }}</td>
+                                                <td style="padding:8px 0;font-size:13px;color:#6b5e52;">
+                                                    {{ row.count }}
+                                                    {% if row.count == 1 %}
+                                                        bestelling staat
+                                                    {% else %}
+                                                        bestellingen staan
+                                                    {% endif %}
+                                                    nog op klaar na hun dag
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                    </table>
+                                {% else %}
+                                    <div style="font-size:13px;color:#9a8d7e;">Geen bestellingen die na hun dag nog op klaar staan.</div>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <!-- Controlegetal logboek AI-assistenten (ADR-0019): anker van vandaag per bakker -->
+                        {% if data.agent_ankers %}
+                            <tr>
+                                <td style="padding:24px 28px 4px 28px;border-top:1px solid #f0ebe4;">
+                                    <h2 style="margin:0; font-size:22px; color:#3e342c; font-weight:700">Logboek AI-assistenten</h2>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding:8px 28px 20px 28px;font-size:13px;color:#6b5e52;">
+                                    {% for anker in data.agent_ankers %}
+                                        {% if anker.ontbreekt %}
+                                            <div style="margin-top:8px;
+                                                        padding:8px 10px;
+                                                        background:#fdf3ef;
+                                                        border-left:3px solid #c0553a;
+                                                        color:#3e342c">
+                                                <strong>{{ anker.tenant_naam }}</strong>: geen controlegetal van vandaag; de ankerjob van 00:00 heeft niet gedraaid.
+                                            </div>
+                                        {% else %}
+                                            <div style="margin-top:8px;">
+                                                <strong style="color:#3e342c;">{{ anker.tenant_naam }}</strong>: regel {{ anker.volgnummer }}
+                                                <div style="font-family:monospace;
+                                                            font-size:12px;
+                                                            word-break:break-all;
+                                                            color:#3e342c">{{ anker.hash }}</div>
+                                            </div>
+                                        {% endif %}
+                                    {% endfor %}
+                                    <div style="margin-top:10px;font-size:11px;color:#9a8d7e;">
+                                        Bewaar deze mail. Komt het getal later niet overeen met het logboek in de backoffice, dan is het logboek veranderd.
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endif %}
+                        <!-- Sterren: productbeoordelingen van de eigen bakkerij -->
+                        {% if data.ratings %}
+                            <tr>
+                                <td style="padding:24px 28px 4px 28px;border-top:1px solid #f0ebe4;">
+                                    <h2 style="margin:0; font-size:22px; color:#3e342c; font-weight:700">Sterren</h2>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding:8px 28px 20px 28px;font-size:13px;color:#6b5e52;">
+                                    {% if data.ratings.count %}
+                                        <div>
+                                            <strong style="color:#3e342c;">{{ data.ratings.tenant_slug }}</strong>:
+                                            {{ data.ratings.count }} beoordeling{{ data.ratings.count|pluralize:"en" }}, gemiddeld {{ data.ratings.average|floatformat:1 }} ({{ data.ratings.distribution_label }})
+                                        </div>
+                                        {% for neg in data.ratings.negatives %}
+                                            <div style="margin-top:8px;
+                                                        padding:8px 10px;
+                                                        background:#fdf3ef;
+                                                        border-left:3px solid #c0553a;
+                                                        color:#3e342c">
+                                                {{ neg.stars }}&#9733; {{ neg.product_name }}
+                                                {% if neg.feedback %}<div style="margin-top:4px;color:#6b5e52;">"{{ neg.feedback }}"</div>{% endif %}
+                                            </div>
+                                        {% endfor %}
+                                    {% else %}
+                                        <div style="color:#9a8d7e;">
+                                            {{ data.ratings.tenant_slug }}: geen beoordelingen in de afgelopen {{ data.window_hours }} uur.
+                                        </div>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endif %}
+                        <!-- Footer -->
+                        <tr>
+                            <td style="padding:18px 28px 24px 28px;border-top:1px solid #f0ebe4;">
+                                <div style="font-size:11px;color:#9a8d7e;">
+                                    Geautomatiseerde digest. Bron: <code>EmailDeliveryLog</code> per tenant, classificatie via <code>classify_bounce</code>.
+                                </div>
+                            </td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
+    </body>
+</html>

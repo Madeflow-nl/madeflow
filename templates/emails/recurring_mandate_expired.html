@@ -1,0 +1,57 @@
+{% extends "emails/base_email.html" %}
+{% load i18n mail_taal %}
+{# Vervallen aanvraag in de mailtaal (78T001); context: voornaam, bakkerij_naam, bestellen_url. #}
+{% block preheader %}{{ preheader }}{% endblock %}
+{% block content %}
+    {% mailtaal %}
+        {% blocktranslate asvar t_hoi with naam=voornaam %}Hoi {{ naam }},{% endblocktranslate %}
+    {% endmailtaal %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">{{ t_hoi }}</h2>
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">
+        {% mailtaal %}
+            {% blocktranslate trimmed %}
+                Je vroeg een vaste bestelling aan, maar die is niet bevestigd. Na een week vervalt zo'n
+                aanvraag vanzelf, en dat is nu gebeurd. Er komt dus geen vaste bestelling en er is niets van
+                je rekening afgeschreven.
+            {% endblocktranslate %}
+        {% endmailtaal %}
+    </p>
+    <p style="margin: 0 0 16px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">
+        {% mailtaal %}
+            {% blocktranslate trimmed %}
+                Wilde je hem wel? Vraag hem gerust opnieuw aan: bestel zoals je gewend bent en kies bij die
+                bestelling voor automatisch herhalen. Je krijgt dan een nieuwe bevestigmail.
+            {% endblocktranslate %}
+        {% endmailtaal %}
+    </p>
+{% endblock %}
+{% block cta %}
+    {% if bestellen_url %}
+        {% mailtaal %}
+            {% translate "Naar de webshop" as t_webshop %}
+        {% endmailtaal %}
+        {% include "emails/components/_cta_button.html" with cta_url=bestellen_url cta_text=t_webshop %}
+    {% endif %}
+{% endblock %}
+{% block extra_content %}
+    {% include "emails/components/_contact_block.html" %}
+{% endblock %}
+{% block email_footer_reason %}
+    {% mailtaal %}
+        {% blocktranslate trimmed with naam=bakkerij_naam %}
+            Je ontvangt deze e-mail omdat je aanvraag voor een vaste bestelling bij {{ naam }} is vervallen.
+        {% endblocktranslate %}
+    {% endmailtaal %}
+{% endblock %}

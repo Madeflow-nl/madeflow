@@ -1,0 +1,45 @@
+/* Gedeelde backoffice-modal (bo-modal-*).
+ *
+ * Single source voor het modal-frame, geladen door zowel de klant-detail/aanmaak
+ * pagina's (override-edit, facturatie-mode) als de Recepturen-instellingen
+ * (verlies-standaard modal). Eerder leefden deze classes in customer-detail.css;
+ * verplaatst zodat settings ze kan hergebruiken zonder de stijl te dupliceren.
+ */
+
+.bo-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 1000;
+}
+
+/* display: flex hierboven wint anders van het hidden-attribuut: het venster stond dan open bij laden. */
+.bo-modal-overlay[hidden] {
+  display: none;
+}
+
+.bo-modal-card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 24px;
+  max-width: 480px;
+  width: 100%;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+}
+
+.bo-modal-title {
+  font-size: 18px;
+  font-weight: 700;
+  margin: 0 0 16px;
+}
+
+.bo-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}

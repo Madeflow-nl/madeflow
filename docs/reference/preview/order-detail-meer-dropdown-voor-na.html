@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meer-dropdown — VOOR / NA</title>
+<style>
+:root{
+  --color-accent:#c9a961;--color-button:#c9a961;--color-text-button:#3a3226;
+  --color-text:#3a3226;--color-text-accent:#6f5a2e;--color-text-light:#8a8175;
+  --color-border-light:#e8e5df;--color-background:#faf8f4;
+  --color-hover-tint:rgba(201,169,97,0.12);
+  --font-ui:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --space-sm:8px;--space-lg:20px;
+}
+*{box-sizing:border-box}
+body{margin:0;padding:32px 24px 60px;background:var(--color-background);color:var(--color-text);font-family:var(--font-ui);line-height:1.5}
+.wrap{max-width:1000px;margin:0 auto}
+.doc-h1{font:700 24px var(--font-ui);color:var(--color-text-accent);margin:0 0 4px}
+.doc-sub{color:var(--color-text-light);font-size:14px;margin:0 0 24px;max-width:760px}
+.legend{background:#fff;border:1px solid var(--color-border-light);border-radius:10px;padding:14px 18px;margin:0 0 28px;font-size:13px}
+.legend code{background:var(--color-background);padding:1px 5px;border-radius:4px;font-size:11.5px}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.frame{border:1px solid var(--color-border-light);border-radius:12px;background:#fff;overflow:visible}
+.frame-h{display:flex;align-items:center;gap:8px;padding:9px 14px;font:700 11px var(--font-ui);letter-spacing:.5px;text-transform:uppercase;border-radius:12px 12px 0 0}
+.frame--voor .frame-h{background:rgba(193,122,107,.10);color:#9c5a4a}
+.frame--na .frame-h{background:rgba(107,142,90,.12);color:#4a6e3f}
+.frame-tag{font-size:9px;padding:2px 7px;border-radius:4px;color:#fff}
+.frame--voor .frame-tag{background:#c17a6b}
+.frame--na .frame-tag{background:#6b8e5a}
+.frame-body{padding:22px 18px 40px;min-height:340px}
+
+/* mini toolbar */
+.toolbar{display:flex;gap:8px;justify-content:flex-end;align-items:center;padding-bottom:8px;border-bottom:1px solid var(--color-border-light);position:relative}
+.btn{min-height:32px;padding:6px 14px;border:1px solid var(--color-border-light);border-radius:8px;font:600 12px var(--font-ui);cursor:pointer;background:#fff;color:var(--color-text)}
+.btn-primary{background:var(--color-accent);border-color:var(--color-accent);color:#fff;opacity:.55}
+.btn-ghost{background:none;border:none;color:var(--color-accent)}
+
+/* dropdown (zoals _action_bar.css) */
+.dropdown{position:relative}
+.menu{position:absolute;top:calc(100% + 4px);right:0;min-width:220px;background:#fff;border:1px solid var(--color-border-light);border-radius:6px;box-shadow:0 4px 12px rgba(0,0,0,0.08);z-index:100;padding:4px 0;display:flex;flex-direction:column}
+.item{display:block;width:100%;text-align:left;background:none;border:none;padding:10px 14px;font:400 14px var(--font-ui);color:var(--color-text);cursor:pointer;text-decoration:none;line-height:1.3}
+.item:hover{background:var(--color-hover-tint);color:var(--color-text-accent)}
+.form{margin:0}
+
+/* DE BOOSDOENER: globale submit-button-regel (components/_buttons.css:210).
+   Wint van .item (0,1,1 > 0,1,0) => gouden, vette, ruimere submit-knop. */
+button[type="submit"]{
+  background-color:var(--color-button);
+  color:var(--color-text-button);
+  padding:var(--space-sm) var(--space-lg);
+  border:none;
+  font-weight:600;
+  cursor:pointer;
+}
+
+/* === NA-fix: menu-scoped override wint van de globale submit-regel === */
+.na .menu .item{
+  background-color:transparent;
+  color:var(--color-text);
+  padding:10px 14px;
+  font-weight:400;
+}
+.na .menu .item:hover{
+  background-color:var(--color-hover-tint);
+  color:var(--color-text-accent);
+}
+/* demo: gesimuleerde hover-staat op het middelste item in NA */
+.na .menu .item.is-hover{background-color:var(--color-hover-tint);color:var(--color-text-accent)}
+
+.note{font-size:12px;color:var(--color-text-light);margin:14px 2px 0;line-height:1.5}
+.note b{color:var(--color-text)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 class="doc-h1">Meer-dropdown — VOOR / NA</h1>
+  <p class="doc-sub">De "Factuur aanmaken"-optie is een <code>&lt;button type="submit"&gt;</code> (de andere items zijn een link of <code>type="button"</code>). De globale regel <code>button[type="submit"]</code> uit <code>components/_buttons.css</code> wint van <code>.order-detail-dropdown__item</code> en maakt die optie goudkleurig, vet en hoger - vandaar de scheve uitlijning. De fix is een menu-scoped override die alle items gelijktrekt.</p>
+
+  <div class="legend">
+    <strong>Wat er misgaat</strong>
+    <ul style="margin:8px 0 0;padding-left:18px">
+      <li>Middelste optie (submit) is goud + vet + ruimere padding → springt eruit en duwt de uitlijning scheef.</li>
+      <li>Hover oogt inconsistent: bij de gouden knop is er geen rustige wit→tint-overgang zoals bij de andere items.</li>
+    </ul>
+  </div>
+
+  <div class="grid">
+
+    <!-- VOOR -->
+    <div class="frame frame--voor">
+      <div class="frame-h"><span class="frame-tag">Voor</span> submit-knop pakt globale stijl</div>
+      <div class="frame-body voor">
+        <div class="toolbar">
+          <button class="btn btn-primary">Opslaan</button>
+          <button class="btn">+ Product</button>
+          <span class="dropdown">
+            <button class="btn btn-ghost">Meer ▾</button>
+            <div class="menu">
+              <a class="item">Pakbon (PDF)</a>
+              <form class="form"><button type="submit" class="item">Factuur aanmaken</button></form>
+              <button type="button" class="item">Automatisch herhalen…</button>
+            </div>
+          </span>
+        </div>
+        <p class="note"><b>Factuur aanmaken</b> is goud/vet/hoger — uit de pas met de andere twee.</p>
+      </div>
+    </div>
+
+    <!-- NA -->
+    <div class="frame frame--na">
+      <div class="frame-h"><span class="frame-tag">Na</span> alle items gelijk, hover werkt</div>
+      <div class="frame-body na">
+        <div class="toolbar">
+          <button class="btn btn-primary">Opslaan</button>
+          <button class="btn">+ Product</button>
+          <span class="dropdown">
+            <button class="btn btn-ghost">Meer ▾</button>
+            <div class="menu">
+              <a class="item">Pakbon (PDF)</a>
+              <form class="form"><button type="submit" class="item is-hover">Factuur aanmaken</button></form>
+              <button type="button" class="item">Automatisch herhalen…</button>
+            </div>
+          </span>
+        </div>
+        <p class="note">Alle drie de items: transparante achtergrond, normaal gewicht, gelijke padding. Het middelste item toont hier de <b>hover-staat</b> (accent-tint) — die werkt nu overal hetzelfde.</p>
+      </div>
+    </div>
+
+  </div>
+</div>
+</body>
+</html>

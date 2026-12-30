@@ -1,0 +1,202 @@
+{% load i18n order_tags %}
+{% translate "Opslaan…" as t_opslaan_bezig %}
+{% translate "Opslaan" as t_opslaan %}
+{% translate "Ma" context "weekdag kort" as t_ma %}
+{% translate "Di" context "weekdag kort" as t_di %}
+{% translate "Wo" context "weekdag kort" as t_wo %}
+{% translate "Do" context "weekdag kort" as t_do %}
+{% translate "Vr" context "weekdag kort" as t_vr %}
+{% translate "Za" context "weekdag kort" as t_za %}
+{% translate "Zo" context "weekdag kort" as t_zo %}
+{% comment %}
+Kop-toolbar (COMMIT_2): alle order-acties rechtsboven naast de titel.
+Vervangt de oude sticky onderbalk (_action_bar edit/more-groep) en de
+status-track-footer. Staat als 2e child in `.page-header`, binnen
+#order-detail-root, zodat de orderDetail-bindings (saveLines /
+openProductModal / openSplitModal / hasUnsavedChanges / savingLines /
+splitExecuting) via de Alpine scope-chain werken. Eigen `recurringCreate`
+x-data voor de "Automatisch herhalen"-flow + bijbehorende modal.
+
+Permission-gating identiek aan de oude action-bar: edit-acties op
+staff_level >= 40, Meer-dropdown op >= 20. "+ Product" staat zowel hier
+(altijd zichtbaar) als contextueel onder de bestelregels (COMMIT_3).
+{% endcomment %}
+<div class="order-detail-toolbar"
+     x-data="recurringCreate({{ order.id }}, {{ order.customer_id }}, '{% url 'customers:detail' order.customer_id %}')">
+    {% if staff_level >= 40 %}
+        {% if not regels_vast %}
+            <button type="button"
+                    class="bo-btn bo-btn-primary bo-btn-sm"
+                    @click="saveLines()"
+                    :disabled="!hasUnsavedChanges || savingLines"
+                    title="{% translate "Wijzigingen opslaan" %}">
+                <span x-text="savingLines ? '{{ t_opslaan_bezig|escapejs }}' : '{{ t_opslaan|escapejs }}'">{{ t_opslaan }}</span>
+                <span class="order-detail-action-bar__unsaved-dot"
+                      x-show="hasUnsavedChanges && !savingLines"
+                      x-cloak></span>
+            </button>
+            <button type="button"
+                    class="bo-btn bo-btn-secondary bo-btn-sm"
+                    @click="openProductModal()"
+                    title="{% translate "Product toevoegen" %}">{% translate "+ Product" %}</button>
+        {% endif %}
+        {% if not order.is_split_parent and not order.split_parent and not is_intern %}
+            <button type="button"
+                    class="bo-btn bo-btn-secondary bo-btn-sm"
+                    @click="openSplitModal()"
+                    :disabled="splitExecuting"
+                    title="{% translate "Bestelling splitsen" %}">
+                {% translate "Splitsen" context "bestelling splitsen" %}
+            </button>
+        {% endif %}
+    {% endif %}
+    {% comment %}
+    Status-acties niet voor een split-parent (die houdt geen eigen actieve
+    status; gelijk aan de oude status-track-conditie `not is_split_parent`).
+    {% endcomment %}
+    {% if not order.is_split_parent %}
+        {% if staff_level >= 40 %}
+            {% if statuses or can_cancel %}<span class="order-detail-toolbar__divider" aria-hidden="true"></span>{% endif %}
+        {% endif %}
+        {% if statuses %}
+            <button type="button"
+                    class="bo-btn bo-btn-secondary bo-btn-sm"
+                    @click="$dispatch('status-modal-open')">{% translate "Andere status…" %}</button>
+        {% endif %}
+        {% if kan_verwijderen %}
+            <a href="{% url 'orders:verwijderen' order.id %}"
+               class="bo-btn bo-btn-danger bo-btn-sm">{% translate "Bestelling verwijderen" %}</a>
+        {% endif %}
+        {% if can_cancel %}
+            <button type="button"
+                    class="bo-btn bo-btn-danger bo-btn-sm"
+                    @click="$dispatch('cancel-modal-open')">
+                {% translate "Annuleren" context "bestelling annuleren" %}
+            </button>
+        {% endif %}
+    {% endif %}
+    {% if staff_level >= 20 %}
+        <div class="order-detail-dropdown"
+             x-data="{ menuOpen: false }"
+             @click.outside="menuOpen = false"
+             @keydown.escape.window="menuOpen = false">
+            <button type="button"
+                    class="bo-btn bo-btn-ghost bo-btn-sm"
+                    :class="{ 'is-open': menuOpen }"
+                    @click="menuOpen = !menuOpen"
+                    :aria-expanded="menuOpen"
+                    aria-haspopup="menu"
+                    title="{% translate "Meer acties" %}">{% translate "Meer" %} ▾</button>
+            <div class="order-detail-dropdown__menu"
+                 x-show="menuOpen"
+                 x-cloak
+                 role="menu">
+                {% if order.customer and order.pickup_date or order.delivery_date %}
+                    <a href="{% url 'orders:packing_slip' order.id %}?format=pdf"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="order-detail-dropdown__item"
+                       role="menuitem">
+                        {% if is_intern %}
+                            {% translate "Laadlijst (PDF)" %}
+                        {% else %}
+                            {% translate "Pakbon (PDF)" %}
+                        {% endif %}
+                    </a>
+                {% endif %}
+                {% if is_intern %}
+                    <a href="{% url 'orders:interne_over' order.id %}"
+                       class="order-detail-dropdown__item"
+                       role="menuitem">{% translate "Wat was er over?" %}</a>
+                {% endif %}
+                {% if staff_level >= 40 and order.status != "cancelled" and not order.invoice and not is_intern %}
+                    <form method="post"
+                          action="{% url 'orders:create_invoice' order.id %}"
+                          class="order-detail-dropdown__form">
+                        {% csrf_token %}
+                        <button type="submit" class="order-detail-dropdown__item" role="menuitem">{% translate "Factuur aanmaken" %}</button>
+                    </form>
+                {% elif order.invoice %}
+                    <a href="{% url 'orders:order_invoice' order.id %}"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="order-detail-dropdown__item"
+                       role="menuitem">
+                        {% blocktranslate trimmed with nummer=order.invoice.invoice_number %}
+                            Factuur {{ nummer }}
+                        {% endblocktranslate %}
+                    </a>
+                {% endif %}
+                {% if is_intern %}
+                {% elif recurring_blocked_reason %}
+                    <span class="order-detail-dropdown__note">{{ recurring_blocked_reason }}</span>
+                {% else %}
+                    <button type="button"
+                            class="order-detail-dropdown__item"
+                            @click="menuOpen = false; openModal()"
+                            role="menuitem">{% translate "Automatisch herhalen…" %}</button>
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+    {% comment %}Recurring-modal hangt aan hetzelfde recurringCreate x-data.{% endcomment %}
+    <div x-show="open"
+         x-cloak
+         class="rec-modal-overlay"
+         @click.self="closeModal()"
+         @keydown.escape.window="closeModal()">
+        <div class="rec-modal-card" @click.stop>
+            <h2 class="rec-modal-title">{% translate "Maak een vaste afspraak" %}</h2>
+            <label class="rec-modal-label">{% translate "Frequentie" %}</label>
+            <select x-model="frequency" class="rec-modal-input">
+                <option value="weekly">{% translate "Wekelijks" %}</option>
+                <option value="biweekly">{% translate "Tweewekelijks" %}</option>
+                <option value="monthly">{% translate "Maandelijks" %}</option>
+                <option value="specific_weekdays">{% translate "Specifieke weekdagen" %}</option>
+                <option value="custom_interval">{% translate "Eigen interval" %}</option>
+            </select>
+            <template x-if="frequency === 'specific_weekdays'">
+                <div class="rec-modal-weekdays">
+                    <template x-for="(label, idx) in ['{{ t_ma|escapejs }}','{{ t_di|escapejs }}','{{ t_wo|escapejs }}','{{ t_do|escapejs }}','{{ t_vr|escapejs }}','{{ t_za|escapejs }}','{{ t_zo|escapejs }}']">
+                        <button type="button"
+                                class="rec-weekday-chip"
+                                :class="{ 'rec-weekday-chip--active': weekdayMask.indexOf(idx) !== -1 }"
+                                @click="toggleWeekday(idx)"
+                                x-text="label"></button>
+                    </template>
+                </div>
+            </template>
+            <template x-if="frequency === 'custom_interval'">
+                <div>
+                    <label class="rec-modal-label">{% translate "Aantal dagen" %}</label>
+                    <input type="number"
+                           x-model.number="intervalDays"
+                           min="1"
+                           max="365"
+                           class="rec-modal-input">
+                </div>
+            </template>
+            <label class="rec-modal-label">{% translate "Startdatum" %}</label>
+            <input type="date" x-model="startDate" class="rec-modal-input">
+            <label class="rec-modal-label">{% translate "Betaalwijze" %}</label>
+            <select x-model="paymentMethod" class="rec-modal-input">
+                <option value="">{% translate "Zoals deze bestelling (online betaald wordt op rekening)" %}</option>
+                {% for code, label in recurring_payment_methods %}
+                    <option value="{{ code }}"
+                            {% if code == "direct_debit" and direct_debit_blocked_reason %}disabled{% endif %}>
+                        {{ label }}
+                        {% if code == "direct_debit" and direct_debit_blocked_reason %}({{ direct_debit_blocked_reason }}){% endif %}
+                    </option>
+                {% endfor %}
+            </select>
+            <p x-show="error" x-text="error" class="rec-modal-error"></p>
+            <div class="rec-modal-actions">
+                <button type="button" class="bo-btn bo-btn-secondary" @click="closeModal()">{% translate "Annuleren" %}</button>
+                <button type="button"
+                        class="bo-btn bo-btn-primary"
+                        @click="submit()"
+                        :disabled="submitting">{% translate "Stel afspraak in" %}</button>
+            </div>
+        </div>
+    </div>
+</div>

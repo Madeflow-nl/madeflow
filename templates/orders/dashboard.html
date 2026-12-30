@@ -1,0 +1,278 @@
+{% extends "base.html" %}
+{% load i18n static core_tags %}
+{% block content %}
+    <link rel="stylesheet" href="{% static 'css/backoffice/orders-list.css' %}">
+    <link rel="stylesheet" href="{% static 'css/backoffice/dashboard.css' %}">
+    <div x-data="dashboardController"
+         data-url-new-orders="{% url 'orders:dashboard_new_orders_partial' %}"
+         data-url-action-required="{% url 'orders:dashboard_action_required_partial' %}"
+         data-url-contact="{% url 'orders:dashboard_contact_partial' %}"
+         data-last-visit-at="{{ last_visit_at }}">
+        <div class="bo-page-header">
+            <div>
+                <h1 class="bo-page-title">{% translate "Dashboard" %}</h1>
+                <span class="bo-page-count">
+                    {% blocktranslate trimmed with aantal=orders_this_week %}
+                        {{ aantal }} bestellingen deze week
+                    {% endblocktranslate %}
+                </span>
+            </div>
+            <a href="{% url 'orders:create' %}" class="bo-btn-primary">{% translate "+ Nieuwe bestelling" %}</a>
+        </div>
+        <!-- Tiles -->
+        <div class="stat-grid">
+            <!-- Tile 1: Omzet deze week -->
+            <a class="cb-tile tile-revenue" href="{% url 'orders:list' %}">
+                <span class="cb-tile__label">{% translate "Omzet deze week" %}</span>
+                <span class="cb-tile__value">{{ revenue_this_week|bedrag }}</span>
+                {% if revenue_last_week > 0 %}
+                    {% widthratio revenue_this_week revenue_last_week 100 as revenue_pct %}
+                    {% if revenue_this_week > revenue_last_week %}
+                        <span class="cb-tile__trend">&uarr;
+                            {% blocktranslate trimmed with pct=revenue_pct|add:"-100" %}
+                                +{{ pct }}% vs vorige week
+                            {% endblocktranslate %}
+                        </span>
+                    {% elif revenue_this_week < revenue_last_week %}
+                        <span class="cb-tile__trend">&darr;
+                            {% blocktranslate trimmed with pct=revenue_pct|add:"-100" %}
+                                {{ pct }}% vs vorige week
+                            {% endblocktranslate %}
+                        </span>
+                    {% else %}
+                        <span class="cb-tile__trend">&asymp; {% translate "gelijk aan vorige week" %}</span>
+                    {% endif %}
+                {% else %}
+                    <span class="cb-tile__trend">{% translate "Geen data vorige week" %}</span>
+                {% endif %}
+            </a>
+            <!-- Tile 2: Openstaand -->
+            <a class="cb-tile tile-outstanding"
+               href="#"
+               data-open-section="section-action"
+               @click.prevent="openSection('section-action')">
+                <span class="cb-tile__label">{% translate "Openstaand" %}</span>
+                <span class="cb-tile__value">{{ outstanding_amount|bedrag }}</span>
+                <span class="cb-tile__sub">
+                    {% blocktranslate trimmed with aantal=outstanding_invoices %}
+                        {{ aantal }} facturen
+                    {% endblocktranslate %}
+                    {% if outstanding_overdue %}
+                        {% blocktranslate trimmed with aantal=outstanding_overdue %}
+                            / {{ aantal }} verlopen
+                        {% endblocktranslate %}
+                    {% endif %}
+                </span>
+                {% if outstanding_oldest_days is not None %}
+                    <span class="cb-tile__sub">
+                        {% blocktranslate trimmed with aantal=outstanding_oldest_days %}
+                            oudste {{ aantal }} dagen
+                        {% endblocktranslate %}
+                    </span>
+                {% endif %}
+            </a>
+            <!-- Tile 3: Orders deze week -->
+            <a class="cb-tile tile-orders" href="{% url 'orders:list' %}">
+                <span class="cb-tile__label">{% translate "Bestellingen deze week" %}</span>
+                <span class="cb-tile__value">{{ orders_this_week }}</span>
+                {% if orders_this_week > orders_last_week %}
+                    <span class="cb-tile__trend">&uarr;
+                        {% blocktranslate trimmed with aantal=orders_diff %}
+                            +{{ aantal }} vs vorige week
+                        {% endblocktranslate %}
+                    </span>
+                {% elif orders_this_week < orders_last_week %}
+                    <span class="cb-tile__trend">&darr;
+                        {% blocktranslate trimmed with aantal=orders_diff %}
+                            {{ aantal }} vs vorige week
+                        {% endblocktranslate %}
+                    </span>
+                {% else %}
+                    <span class="cb-tile__trend">&asymp; {% translate "gelijk aan vorige week" %}</span>
+                {% endif %}
+                <span class="cb-tile__sub">
+                    {% blocktranslate trimmed with vandaag=orders_today morgen=orders_tomorrow %}
+                        Vandaag: {{ vandaag }} / Morgen: {{ morgen }}
+                    {% endblocktranslate %}
+                </span>
+            </a>
+            <!-- Tile 4: Bezoekers webshop (placeholder) -->
+            <a class="cb-tile tile-visitors" href="#">
+                <span class="cb-tile__label">{% translate "Bezoekers webshop" %}</span>
+                <span class="cb-tile__value">-</span>
+                <span class="cb-tile__sub">{% translate "Binnenkort beschikbaar" %}</span>
+            </a>
+        </div>
+        <!-- Sectie 1: Nieuwe orders -->
+        <div class="sub-inbox"
+             id="section-new"
+             :class="{ 'open': openSections['section-new'] }">
+            <div class="sub-inbox-header" @click="toggleSection('section-new')">
+                <svg class="sub-inbox-chevron"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2.5"
+                     stroke-linecap="round"
+                     stroke-linejoin="round">
+                    <path d="m9 18 6-6-6-6" />
+                </svg>
+                <div class="sub-inbox-info">
+                    <div class="sub-inbox-title">
+                        {% translate "Nieuwe bestellingen" %}
+                        <span class="sub-inbox-count count-accent">{{ new_orders_count }}</span>
+                    </div>
+                    <div class="sub-inbox-desc">
+                        {% blocktranslate trimmed with opmerking=new_orders_with_remark count aantal=new_orders_count %}
+                            Je hebt <strong>{{ aantal }} nieuwe bestelling</strong> ontvangen, waarvan <strong>{{ opmerking }} met een opmerking</strong>.
+                        {% plural %}
+                            Je hebt <strong>{{ aantal }} nieuwe bestellingen</strong> ontvangen, waarvan <strong>{{ opmerking }} met een opmerking</strong>.
+                        {% endblocktranslate %}
+                    </div>
+                </div>
+                <div class="sub-inbox-actions" @click.stop>
+                    <div class="connected-btn-group">
+                        <button class="connected-btn-group__btn"
+                                :class="{ 'is-active': sections.new.filter === 'last_visit' }"
+                                @click="setFilter('new', 'last_visit')">{% translate "Sinds laatste bezoek" %}</button>
+                        <button class="connected-btn-group__btn"
+                                :class="{ 'is-active': sections.new.filter === 'today' }"
+                                @click="setFilter('new', 'today')">{% translate "Vandaag" %}</button>
+                        <button class="connected-btn-group__btn"
+                                :class="{ 'is-active': sections.new.filter === 'week' }"
+                                @click="setFilter('new', 'week')">{% translate "Deze week" %}</button>
+                    </div>
+                    <button class="btn-opm-toggle"
+                            :class="{ 'is-active': sections.new.opm }"
+                            @click="toggleOpm('new')"
+                            title="{% translate "Alleen met opmerking" %}">{% translate "Opm" %}</button>
+                </div>
+            </div>
+            <div class="sub-inbox-body" x-ref="sectionNewBody">{% include "orders/partials/dashboard_section_new.html" %}</div>
+        </div>
+        <!-- Sectie 2: Actie vereist -->
+        <div class="sub-inbox"
+             id="section-action"
+             :class="{ 'open': openSections['section-action'] }">
+            <div class="sub-inbox-header" @click="toggleSection('section-action')">
+                <svg class="sub-inbox-chevron"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2.5"
+                     stroke-linecap="round"
+                     stroke-linejoin="round">
+                    <path d="m9 18 6-6-6-6" />
+                </svg>
+                <div class="sub-inbox-info">
+                    <div class="sub-inbox-title">
+                        {% translate "Actie vereist" %}
+                        <span class="sub-inbox-count count-error">{{ action_items|length }}</span>
+                    </div>
+                    <div class="sub-inbox-desc">
+                        {% with aantal_acties=action_items|length %}
+                            {% blocktranslate trimmed with inplannen=action_schedule_count betaling=action_payment_count factuur=action_invoice_count count aantal=aantal_acties %}
+                                Er zijn <strong>{{ aantal }} bestaande order</strong> waar actie op nodig is: <strong>{{ inplannen }} inplannen</strong>, <strong>{{ betaling }} betaling open</strong>, <strong>{{ factuur }} factuur open</strong>.
+                            {% plural %}
+                                Er zijn <strong>{{ aantal }} bestaande orders</strong> waar actie op nodig is: <strong>{{ inplannen }} inplannen</strong>, <strong>{{ betaling }} betaling open</strong>, <strong>{{ factuur }} factuur open</strong>.
+                            {% endblocktranslate %}
+                        {% endwith %}
+                    </div>
+                </div>
+                <div class="sub-inbox-actions" @click.stop>
+                    <div class="connected-btn-group">
+                        <button class="connected-btn-group__btn"
+                                :class="{ 'is-active': sections.action.filter === 'all' }"
+                                @click="setFilter('action', 'all')">{% translate "Alle" %}</button>
+                        <button class="connected-btn-group__btn"
+                                :class="{ 'is-active': sections.action.filter === 'inplannen' }"
+                                @click="setFilter('action', 'inplannen')">{% translate "Inplannen" %}</button>
+                        <button class="connected-btn-group__btn"
+                                :class="{ 'is-active': sections.action.filter === 'betaling' }"
+                                @click="setFilter('action', 'betaling')">{% translate "Betaling" %}</button>
+                        <button class="connected-btn-group__btn"
+                                :class="{ 'is-active': sections.action.filter === 'factuur' }"
+                                @click="setFilter('action', 'factuur')">{% translate "Factuur" %}</button>
+                    </div>
+                    <button class="btn-opm-toggle"
+                            :class="{ 'is-active': sections.action.opm }"
+                            @click="toggleOpm('action')"
+                            title="{% translate "Alleen met opmerking" %}">{% translate "Opm" %}</button>
+                </div>
+            </div>
+            <div class="sub-inbox-body" x-ref="sectionActionBody">
+                {% include "orders/partials/dashboard_section_action.html" %}
+            </div>
+        </div>
+        <!-- Sectie 3: Berichten (placeholder) -->
+        <div class="sub-inbox"
+             id="section-msg"
+             :class="{ 'open': openSections['section-msg'] }">
+            <div class="sub-inbox-header" @click="toggleSection('section-msg')">
+                <svg class="sub-inbox-chevron"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2.5"
+                     stroke-linecap="round"
+                     stroke-linejoin="round">
+                    <path d="m9 18 6-6-6-6" />
+                </svg>
+                <div class="sub-inbox-info">
+                    <div class="sub-inbox-title">
+                        {% translate "Berichten" %}
+                        <span class="sub-inbox-count count-neutral">{{ messages_count }}</span>
+                    </div>
+                    <div class="sub-inbox-desc">
+                        {% blocktranslate trimmed count aantal=messages_count %}
+                            Je hebt <strong>{{ aantal }} nieuw bericht</strong> via het contactformulier.
+                        {% plural %}
+                            Je hebt <strong>{{ aantal }} nieuwe berichten</strong> via het contactformulier.
+                        {% endblocktranslate %}
+                    </div>
+                </div>
+                <div class="sub-inbox-actions" @click.stop>
+                    <div class="connected-btn-group">
+                        <button class="connected-btn-group__btn"
+                                :class="{ 'is-active': sections.contact.filter === 'unread' }"
+                                @click="setFilter('contact', 'unread')">{% translate "Ongelezen" %}</button>
+                        <button class="connected-btn-group__btn"
+                                :class="{ 'is-active': sections.contact.filter === 'answered' }"
+                                @click="setFilter('contact', 'answered')">{% translate "Beantwoord" %}</button>
+                        <button class="connected-btn-group__btn"
+                                :class="{ 'is-active': sections.contact.filter === 'all' }"
+                                @click="setFilter('contact', 'all')">{% translate "Alle" %}</button>
+                    </div>
+                </div>
+            </div>
+            <div class="sub-inbox-body" x-ref="sectionContactBody">
+                {% include "orders/partials/dashboard_section_contact.html" %}
+            </div>
+        </div>
+        <!-- Floating bulk bar (shared for both sections) -->
+        <div class="orders-bulk-bar"
+             :class="{ 'is-visible': selectedCount('section-new') + selectedCount('section-action') > 0 }">
+            <strong x-text="selectedCount('section-new') + selectedCount('section-action')">0</strong>
+            <span>{% translate "geselecteerd" %}</span>
+            <button type="button"
+                    @click="bulkMarkAsSeen()"
+                    x-show="selectedCount('section-new') > 0">{% translate "Markeer als gezien" %}</button>
+            <button type="button" @click="bulkPrintPakbonnen()">{% translate "Pakbonnen" %}</button>
+            <span class="bulk-x" @click="clearAllSelections()">
+                <svg width="14"
+                     height="14"
+                     viewBox="0 0 16 16"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2.5"
+                     stroke-linecap="round">
+                    <line x1="4" y1="4" x2="12" y2="12" /><line x1="12" y1="4" x2="4" y2="12" />
+                </svg>
+            </span>
+        </div>
+    </div>
+    {# /x-data="dashboardController" #}
+{% endblock %}
+{% block extra_js %}
+    <script src="{% static 'js/dashboard.js' %}"></script>
+{% endblock %}

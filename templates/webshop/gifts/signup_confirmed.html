@@ -1,0 +1,82 @@
+{% extends "webshop/base.html" %}
+{% load static i18n %}
+{% comment %}
+Bedankpagina na de klik in de bevestigmail (/cadeau/aangemeld/#bevestig=<token>).
+De GET muteert niets; gift-confirm-page.js bevestigt met één POST uit de browser.
+Alle toestanden staan in de markup, JS toont er één. Zonder JS alleen de noscript.
+Mockup: docs/mockups/nieuwsbrief_bevestigmail/ (op main), besluit 30 sep 2026.
+{% endcomment %}
+{% block title %}
+    {% blocktranslate with naam=tenant_name %}Je aanmelding bij {{ naam }}{% endblocktranslate %}
+{% endblock %}
+{% block meta_tags %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet"
+          href="{% static 'webshop/css/pages/_gift-share.css' %}?v={{ static_version }}">
+{% endblock %}
+{% block content %}
+    <section class="gift-share" data-gift-confirm aria-live="polite">
+        <noscript>
+            <h1 class="gift-share-title">{% translate "Nog één stap" %}</h1>
+            <p class="gift-share-text">
+                {% translate "Zet JavaScript aan in je browser en open de link uit je mail opnieuw. Dan bevestigen we je aanmelding." %}
+            </p>
+        </noscript>
+        <div data-state="busy" hidden>
+            <h1 class="gift-share-title">{% translate "Even geduld" %}</h1>
+            <p class="gift-share-text">{% translate "We bevestigen je aanmelding." %}</p>
+        </div>
+        <div data-state="done" hidden>
+            <h1 class="gift-share-title">{% translate "Dank je wel, je bent aangemeld" %}</h1>
+            <p class="gift-share-text">
+                {% translate "Je cadeaumail met je persoonlijke code is onderweg. Kijk over een paar minuten in je inbox, en anders even bij reclame of spam." %}
+            </p>
+        </div>
+        <div data-state="ask" hidden>
+            <h1 class="gift-share-title">{% translate "Nog één klik" %}</h1>
+            <p class="gift-share-text">
+                {% blocktranslate trimmed with naam=tenant_name %}
+                    Bevestig dat je af en toe een bericht van {{ naam }} wilt ontvangen. Daarna sturen we je cadeaubroodje meteen naar je toe.
+                {% endblocktranslate %}
+            </p>
+            <button class="btn-pay gift-share-submit" type="button" data-confirm-send>{% translate "Ja, ik meld me aan" %}</button>
+            <p class="gift-share-note">{% translate "Afmelden kan in iedere mail." %}</p>
+        </div>
+        <div data-state="invalid" hidden>
+            <h1 class="gift-share-title">{% translate "Deze link werkt niet meer" %}</h1>
+            <p class="gift-share-text">
+                {% translate "De link is ongeldig of verlopen. Vraag de mail opnieuw aan, dan krijg je een nieuwe link." %}
+            </p>
+            <a class="btn-pay gift-share-submit" href="{% url 'gift-resend' %}">{% translate "Mail opnieuw aanvragen" %}</a>
+        </div>
+        <div data-state="unsubscribed" hidden>
+            <h1 class="gift-share-title">{% translate "Je had je eerder afgemeld" %}</h1>
+            <p class="gift-share-text">
+                {% translate "Daarom hebben we je niet opnieuw aangemeld en sturen we je geen berichten." %}
+            </p>
+        </div>
+        <div data-state="full" hidden>
+            <h1 class="gift-share-title">{% translate "De cadeaubroodjes zijn op" %}</h1>
+            <p class="gift-share-text">
+                {% translate "Wat jammer, er kwamen net meer aanmeldingen binnen dan we broodjes hadden. Daarom kunnen we je deze keer geen code sturen." %}
+            </p>
+            <p class="gift-share-text">
+                {% if tenant.notification_email %}
+                    {% blocktranslate trimmed with email=tenant.notification_email %}
+                        Neem gerust even <a href="mailto:{{ email }}">contact met ons op</a>, dan kijken we samen wat we voor je kunnen doen.
+                    {% endblocktranslate %}
+                {% else %}
+                    {% translate "Neem gerust even contact met ons op, dan kijken we samen wat we voor je kunnen doen." %}
+                {% endif %}
+            </p>
+        </div>
+        <div data-state="error" hidden>
+            <h1 class="gift-share-title">{% translate "Dat lukte niet" %}</h1>
+            <p class="gift-share-text">{% translate "Er ging iets mis bij het bevestigen. Probeer het nog eens." %}</p>
+            <button class="btn-pay gift-share-submit" type="button" data-confirm-send>{% translate "Opnieuw proberen" %}</button>
+        </div>
+    </section>
+{% endblock %}
+{% block extra_js %}
+    <script src="{% static 'js/webshop/gift-confirm-page.js' %}?v={{ static_version }}"></script>
+{% endblock %}

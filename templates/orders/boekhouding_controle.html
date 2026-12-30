@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% load static i18n navigatie_tags %}
+{% block title_prefix %}
+    {% translate "Boekhouding-controle" %} -
+{% endblock %}
+{% block header_title %}
+    {% translate "Boekhouding-controle" %}
+{% endblock %}
+{% block content %}
+    <link rel="stylesheet" href="{% static 'css/backoffice/orders-list.css' %}">
+    <style>
+/* Pagina-prefix .dc-* (drift-controle), conform UI_PRELUDE: eigen prefix, alleen
+   bestaande design-tokens, geen globale CSS geraakt. Broertje van .po-* (uitbetalingen). */
+.dc-intro { margin: 0 0 12px; font-size: 13px; color: var(--color-text-light); }
+.dc-empty-desc { margin-bottom: 16px; }
+.dc-ok {
+  padding: 16px 18px; border-left: 3px solid var(--color-success);
+  background: rgba(122, 153, 122, 0.08); border-radius: var(--radius-xs);
+  font-size: 14px; color: var(--color-text);
+}
+.dc-row {
+  display: flex; align-items: center; gap: 14px; padding: 16px 24px;
+  border-bottom: 1px solid var(--color-border-light);
+}
+.dc-row:last-child { border-bottom: none; }
+.dc-row-main { flex: 1; min-width: 0; }
+.dc-row-label { font-weight: 600; }
+.dc-row-sub { font-size: 13px; color: var(--color-text-light); font-variant-numeric: tabular-nums; }
+.dc-row.is-flagged .dc-row-label { color: var(--color-error); }
+.dc-flag { color: var(--color-error); font-weight: 700; margin-right: 4px; }
+.dc-ack-btn { min-height: 44px; flex-shrink: 0; }
+.dc-toggle {
+  margin: 18px 0 6px; background: none; border: none; cursor: pointer; padding: 4px 0;
+  font: 600 11px var(--font-ui); text-transform: uppercase; letter-spacing: 0.8px;
+  color: var(--color-text-light);
+}
+.dc-verklaard .dc-row-label { color: var(--color-text); font-weight: 500; }
+.dc-verklaard-note { font-size: 12px; color: var(--color-success); }
+@media (max-width: 767px) {
+  /* Smal scherm: gestapelde regels (UI-anker) i.p.v. label en knop naast elkaar. */
+  .dc-row { flex-direction: column; align-items: stretch; gap: 8px; }
+  .dc-row form[data-ack-form] { width: 100%; }
+  .dc-ack-btn { width: 100%; }
+  .dc-verklaard-note { align-self: flex-start; }
+}
+    </style>
+    <div class="page-container" x-data="{ showVerklaard: false }" x-cloak>
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">{% translate "Boekhouding-controle" %}</h1>
+                {% if coupled and open_rows %}
+                    <span class="header-count">{% blocktranslate count aantal=open_rows|length %}{{ aantal }} afwijking{% plural %}{{ aantal }} afwijkingen{% endblocktranslate %}</span>
+                {% endif %}
+            </div>
+        </div>
+        {% subnav "rapportage" %}
+        {% include "orders/_boekhouding_controle_pakketten.html" %}
+        {% if not coupled %}
+            <div class="table-card">
+                <div class="empty-state">
+                    <div class="empty-state-title">{% translate "Nog geen boekhouding gekoppeld" %}</div>
+                    <p class="empty-state-desc dc-empty-desc">
+                        {% translate "Koppel Moneybird om de boekhouding-controle te gebruiken." %}
+                    </p>
+                    <a href="{% url 'core:settings' %}"
+                       class="bo-btn bo-btn-secondary bo-btn-sm">{% translate "Naar instellingen" %}</a>
+                </div>
+            </div>
+        {% else %}
+            <p class="dc-intro">
+                {% blocktranslate trimmed %}
+                    We lezen elke nacht je gesyncte boekingen terug en vergelijken ze met de boekhouding.
+                    Klopt een afwijking (bijvoorbeeld een bekende afrondingscent), zet 'm dan weg met
+                    “Dit klopt”.
+                {% endblocktranslate %}
+            </p>
+            {% if open_rows %}
+                <div class="table-card">
+                    {% for row in open_rows %}
+                        <div class="dc-row is-flagged">
+                            <div class="dc-row-main">
+                                <div class="dc-row-label">
+                                    <span class="dc-flag" aria-hidden="true">!</span>{{ row.label }}
+                                </div>
+                                <div class="dc-row-sub">
+                                    {% if row.is_missing %}
+                                        {% translate "Niet meer gevonden in de boekhouding, blijft melden" %}
+                                    {% elif row.booked is not None %}
+                                        {% blocktranslate with geboekt=row.booked verwacht=row.expected %}Geboekt € {{ geboekt }} · verwacht € {{ verwacht }}{% endblocktranslate %}
+                                    {% endif %}
+                                </div>
+                                {% if row.is_eindtoets %}<div class="dc-row-sub">{{ row.detail }}</div>{% endif %}
+                            </div>
+                            {% if row.ackable %}
+                                <form method="post"
+                                      data-ack-form
+                                      action="{% url 'orders:boekhouding_controle' %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="record_type" value="{{ row.record_type }}">
+                                    <input type="hidden" name="record_id" value="{{ row.record_id }}">
+                                    <button type="submit"
+                                            class="bo-btn bo-btn-secondary bo-btn-sm dc-ack-btn"
+                                            {% if row.booked is not None %}aria-label="{% blocktranslate with label=row.label bedrag=row.booked %}Dit klopt voor {{ label }}, geboekt {{ bedrag }} euro - niet meer melden{% endblocktranslate %}"{% endif %}>
+                                        {% translate "Dit klopt, niet meer melden" %}
+                                    </button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="dc-ok">
+                    {% if last_checked %}
+                        {% blocktranslate with datum=last_checked|date:"j F Y" %}Alles sluit aan: geen afwijkingen bij de controle van {{ datum }}.{% endblocktranslate %}
+                    {% else %}
+                        {% translate "Nog geen controle uitgevoerd. De eerste draait vannacht." %}
+                    {% endif %}
+                </div>
+            {% endif %}
+            {% if verklaard_rows %}
+                <button type="button"
+                        class="dc-toggle"
+                        @click="showVerklaard = !showVerklaard"
+                        :aria-expanded="showVerklaard ? 'true' : 'false'">
+                    <span x-text="showVerklaard ? '&minus;' : '+'"></span>
+                    {% blocktranslate with aantal=verklaard_rows|length %}Eerder verklaard ({{ aantal }}){% endblocktranslate %}
+                </button>
+                <div class="table-card dc-verklaard" x-show="showVerklaard" x-cloak>
+                    {% for row in verklaard_rows %}
+                        <div class="dc-row">
+                            <div class="dc-row-main">
+                                <div class="dc-row-label">{{ row.label }}</div>
+                                {% if row.booked is not None %}
+                                    <div class="dc-row-sub">
+                                        {% blocktranslate with geboekt=row.booked verwacht=row.expected %}Geboekt € {{ geboekt }} · verwacht € {{ verwacht }}{% endblocktranslate %}
+                                    </div>
+                                {% endif %}
+                                {% if row.is_eindtoets %}<div class="dc-row-sub">{{ row.detail }}</div>{% endif %}
+                            </div>
+                            <span class="dc-verklaard-note">{% translate "Verklaard" %}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endif %}
+    </div>
+    <script>
+    // PRG scroll-behoud (feedback_prg_scroll_restore): na "Dit klopt" niet naar boven
+    // schieten. Patroon: customers/customer_detail.html.
+    (function () {
+        var KEY = 'boekhouding_controle_scroll';
+        if ('scrollRestoration' in history) { history.scrollRestoration = 'manual'; }
+        document.querySelectorAll('form[data-ack-form]').forEach(function (form) {
+            form.addEventListener('submit', function () {
+                sessionStorage.setItem(KEY, String(window.scrollY));
+            });
+        });
+        var saved = sessionStorage.getItem(KEY);
+        if (saved !== null) {
+            window.scrollTo(0, parseInt(saved, 10));
+            sessionStorage.removeItem(KEY);
+        }
+    })();
+    </script>
+{% endblock %}

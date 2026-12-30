@@ -1,0 +1,243 @@
+{% extends basis|default:"webshop/thema/base.html" %}
+{% load i18n static core_tags %}
+{% comment %}
+Winkelpagina van een recept met receptinhoud (docs/features/winkelpaginas.md, "Recepten").
+Volgt de akkoord-mockup van 4 nov 2026 ("1a"): foto met kenmerken, de producten uit het
+recept (met "Biologisch" alleen via bio_claim, en bij bloem of meel de artikelen over bloem),
+per sectie een tijdlijn, verloop, keuzes en genummerde stappen, onderaan de pdf.
+Leesbaar zonder JavaScript; elk blok valt weg als de inhoud er niet is.
+Bediening in de paginataal; de receptinhoud, de tijden en de kennislinks blijven NL
+(lang="nl", besluit 2026-11-17).
+{% endcomment %}
+{% block extra_head %}
+    <link rel="stylesheet"
+          href="{% static 'css/webshop/winkel.css' %}?v={{ static_version }}">
+    <link rel="stylesheet"
+          href="{% static 'css/webshop/recept.css' %}?v={{ static_version }}">
+    <script type="application/ld+json">{{ jsonld|safe }}</script>
+{% endblock %}
+{% block content %}
+    <div class="wrap">
+        <nav class="kruimel" aria-label="{% translate "Kruimelpad" %}">
+            <ol>
+                <li>
+                    <a href="{% url 'shop-home' %}">{{ tenant_name }}</a>
+                </li>
+                <li>
+                    <a href="{% url 'shop-winkel' %}">{% translate "Winkel" %}</a>
+                </li>
+                {% if pagina.categorie %}
+                    <li>
+                        <a href="{% url 'shop-winkel-product' pagina.categorie.slug %}">{{ pagina.categorie.name }}</a>
+                    </li>
+                {% endif %}
+                <li aria-current="page">{{ product.name }}</li>
+            </ol>
+        </nav>
+        <article class="rc-held">
+            <div class="rc-held__foto">
+                {% if product.image %}
+                    <img src="{{ product.image.url }}"
+                         alt="{{ product.name }}"
+                         fetchpriority="high">
+                {% else %}
+                    <span class="pp__foto-leeg">{{ product.name }}</span>
+                {% endif %}
+            </div>
+            <div>
+                {% if recept.duur %}
+                    <span class="rc-eyebrow">
+                        {% blocktranslate trimmed with duur=recept.duur %}
+                            Recept voor thuis · {{ duur }}
+                        {% endblocktranslate %}
+                    </span>
+                {% endif %}
+                <h1>{{ recept.titel }}</h1>
+                {% if recept.ondertitel %}<p class="rc-held__sub">{{ recept.ondertitel }}</p>{% endif %}
+                {% if recept.kenmerken %}
+                    <ul class="rc-kenmerken">
+                        {% for k in recept.kenmerken %}
+                            <li>
+                                <span class="rc-kenmerken__v">{{ k.waarde }}<small>{{ k.eenheid }}</small></span>
+                                <span class="rc-kenmerken__l">{{ k.label }}</span>
+                                {% if k.toelichting %}<span class="rc-kenmerken__t">{{ k.toelichting }}</span>{% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+                <ul class="rc-feiten">
+                    {% for regel in recept.tijden_tekst %}<li lang="nl">{{ regel }}</li>{% endfor %}
+                    {% if recept.gereedschap %}
+                        <li>
+                            {% blocktranslate trimmed with gereedschap=recept.gereedschap|join:", " %}
+                                Verder nodig: {{ gereedschap }}
+                            {% endblocktranslate %}
+                        </li>
+                    {% endif %}
+                    <li lang="nl">
+                        <a href="{% url 'shop-winkel-kennis-watertemperatuur' %}">Watertemperatuur uitrekenen</a>
+                    </li>
+                </ul>
+                <div class="rc-knoppen">
+                    {% if recept.producten %}
+                        <a class="btn btn-primary" href="#nodig">{% translate "Wat je nodig hebt" %}</a>
+                    {% endif %}
+                    <a class="btn btn-outline" href="{{ bestel_url }}">{% translate "Gratis pdf om te printen" %}</a>
+                </div>
+            </div>
+        </article>
+    </div>
+    {% if recept.producten %}
+        <section class="rc-band" id="nodig" aria-labelledby="nodig-kop">
+            <div class="wrap">
+                <h2 id="nodig-kop">{% translate "Wat je nodig hebt" %}</h2>
+                <p class="rc-band__uitleg">{% translate "Alles uit dit recept, uit onze eigen winkel." %}</p>
+                <ul class="rc-prods">
+                    {% for item in recept.producten %}
+                        <li class="rc-prod">
+                            <a class="rc-prod__link"
+                               href="{% url 'shop-winkel-product' item.product.slug %}">
+                                {% if item.product.image %}
+                                    <img src="{{ item.product.image_small_url }}" alt="" loading="lazy">
+                                {% else %}
+                                    <span class="rc-prod__leeg"></span>
+                                {% endif %}
+                                <span class="rc-prod__naam">{{ item.product.name }}</span>
+                                {% if item.bio %}<span class="rc-prod__bio">Biologisch</span>{% endif %}
+                                {% if item.vanaf is not None %}
+                                    <span class="rc-prod__prijs">
+                                        {% if item.meerdere %}
+                                            {% blocktranslate trimmed with prijs=item.vanaf|bedrag %}
+                                                vanaf {{ prijs }}
+                                            {% endblocktranslate %}
+                                        {% else %}
+                                            {{ item.vanaf|bedrag }}
+                                        {% endif %}
+                                    </span>
+                                {% endif %}
+                            </a>
+                            {% if item.meerdere %}
+                                <a class="rc-prod__knop"
+                                   href="{% url 'shop-winkel-product' item.product.slug %}">{% translate "Kies je zak" %}</a>
+                            {% elif item.vanaf is not None %}
+                                <a class="rc-prod__knop"
+                                   href="{% url 'shop-order-landing' %}?product={{ item.product.pk }}">{% translate "In het mandje" %}</a>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+                {% include "webshop/thema/_kennis_artikelen.html" %}
+            </div>
+        </section>
+    {% endif %}
+    <div class="wrap rc-recept">
+        <nav class="rc-inhoud" aria-label="{% translate "In dit recept" %}">
+            <span class="rc-eyebrow">{% translate "In dit recept" %}</span>
+            <ol>
+                {% for deel in recept.delen %}
+                    {% if deel.titel or deel.kop %}
+                        <li>
+                            <a href="#{{ deel.anker }}">{{ deel.titel|default:deel.kop }}</a>
+                        </li>
+                    {% endif %}
+                {% endfor %}
+            </ol>
+            <p class="rc-inhoud__reken" lang="nl">
+                <strong>Koude bloem?</strong> <a href="{% url 'shop-winkel-kennis-watertemperatuur' %}">Reken je watertemperatuur uit</a>
+            </p>
+        </nav>
+        <div class="rc-delen">
+            {% for deel in recept.delen %}
+                <section class="rc-deel" id="{{ deel.anker }}">
+                    {% if deel.kop %}<span class="rc-eyebrow">{{ deel.kop }}</span>{% endif %}
+                    {% if deel.titel %}<h2>{{ deel.titel }}</h2>{% endif %}
+                    {% if deel.intro %}<p class="rc-intro">{{ deel.intro }}</p>{% endif %}
+                    {% if deel.tijdlijn %}
+                        <ol class="rc-tijdlijn">
+                            {% for stap in deel.tijdlijn %}
+                                <li id="{{ stap.anker }}">
+                                    <span class="rc-tijdlijn__tijd">{{ stap.tijd }}</span>
+                                    <div class="rc-kaart">
+                                        <h3>{{ stap.titel }}</h3>
+                                        {% if stap.ingredienten %}
+                                            <table class="rc-ing">
+                                                {% for i in stap.ingredienten %}
+                                                    <tr>
+                                                        <td>{{ i.hoeveelheid }}</td>
+                                                        {# djlint:off #}
+                                                        <td>{{ i.voor }}{% if i.product %}<a href="{% url 'shop-winkel-product' i.product.slug %}">{{ i.link }}</a>{% endif %}{{ i.na }}</td>
+                                                        {# djlint:on #}
+                                                    </tr>
+                                                {% endfor %}
+                                            </table>
+                                        {% endif %}
+                                        {% if stap.tekst %}<p>{{ stap.tekst }}</p>{% endif %}
+                                        {% for tip in stap.tips %}
+                                            <aside class="rc-tip">
+                                                <strong>{{ tip.kop }}</strong> {{ tip.tekst }}
+                                            </aside>
+                                        {% endfor %}
+                                    </div>
+                                </li>
+                            {% endfor %}
+                        </ol>
+                    {% endif %}
+                    {% for alinea in deel.alineas %}<p class="rc-alinea" id="{{ alinea.anker }}">{{ alinea.tekst }}</p>{% endfor %}
+                    {% if deel.genummerd %}
+                        <ol class="rc-genummerd">
+                            {% for stap in deel.genummerd %}<li id="{{ stap.anker }}">{{ stap.tekst }}</li>{% endfor %}
+                        </ol>
+                    {% endif %}
+                    {% if deel.verloop %}
+                        <ol class="rc-verloop">
+                            {% for stap in deel.verloop %}
+                                <li id="{{ stap.anker }}"
+                                    {% if stap.rust %}class="rc-verloop__rust"{% endif %}>
+                                    <strong>{{ stap.titel }}</strong>
+                                    {% if stap.tekst %}<span>{{ stap.tekst }}</span>{% endif %}
+                                </li>
+                            {% endfor %}
+                        </ol>
+                    {% endif %}
+                    {% if deel.keuzes %}
+                        <div class="rc-keuzes">
+                            {% for keuze in deel.keuzes %}
+                                <div class="rc-kaart" id="{{ keuze.anker }}">
+                                    <span class="rc-eyebrow">{{ keuze.keuze }}</span>
+                                    <h3>{{ keuze.titel }}</h3>
+                                    {% if keuze.tekst %}<p>{{ keuze.tekst }}</p>{% endif %}
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    {% for tip in deel.tips %}
+                        <aside class="rc-tip">
+                            <strong>{{ tip.kop }}</strong> {{ tip.tekst }}
+                        </aside>
+                    {% endfor %}
+                </section>
+            {% endfor %}
+            <aside class="rc-slot">
+                <div>
+                    <h2>{% translate "Liever op papier?" %}</h2>
+                    <p>
+                        {% translate "Het hele recept als pdf, om in de keuken naast je deeg te leggen. Gratis, je krijgt hem per mail." %}
+                    </p>
+                </div>
+                <a class="btn" href="{{ bestel_url }}">{% translate "Pdf aanvragen" %}</a>
+            </aside>
+        </div>
+    </div>
+    {% if verwant %}
+        <section class="verwant" aria-labelledby="verwant-kop">
+            <div class="wrap">
+                <h2 id="verwant-kop">{% translate "Meer recepten" %}</h2>
+                <div class="wk-raster">
+                    {% for kaart in verwant %}
+                        {% include "webshop/thema/_winkel_kaart.html" %}
+                    {% endfor %}
+                </div>
+            </div>
+        </section>
+    {% endif %}
+{% endblock content %}

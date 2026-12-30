@@ -1,0 +1,52 @@
+{% load i18n %}
+{% comment %}
+In-page success-card na een geslaagde split. Komt boven _split_banners.html
+zodat de bakker direct ziet wat er gemaakt is, zonder browser-alert of
+page-reload. Verschijnt op basis van `splitSuccess` Alpine-state die
+order-detail-split.js zet na een succesvolle executeSplit().
+
+Server-side renders ook de bestaande `_split_banners.html` (na refresh);
+deze card is de directe feedback in dezelfde sessie.
+{% endcomment %}
+{% translate "Er is 1 nieuwe deelorder aangemaakt." as t_een %}
+{% blocktranslate trimmed asvar t_meer with aantal="%(aantal)s" %}
+    Er zijn {{ aantal }} nieuwe deelorders aangemaakt.
+{% endblocktranslate %}
+{% blocktranslate trimmed asvar t_order with nummer="%(nummer)s" %}
+    Order {{ nummer }}
+{% endblocktranslate %}
+<div class="card split-success-card"
+     x-show="splitSuccess"
+     x-cloak
+     role="status"
+     aria-live="polite">
+    <div class="split-success-card__header">
+        <h3 class="split-success-card__title">{% translate "Splitsen voltooid" %}</h3>
+        <button type="button"
+                class="split-success-card__dismiss"
+                @click="dismissSplitSuccess()"
+                aria-label="{% translate "Sluit melding" %}">&times;</button>
+    </div>
+    <div class="split-success-card__body">
+        <p class="split-success-card__intro">
+            <template x-if="splitSuccess && splitSuccess.childCount === 1">
+                <span>{{ t_een }}</span>
+            </template>
+            <template x-if="splitSuccess && splitSuccess.childCount !== 1">
+                <span x-text="'{{ t_meer|escapejs }}'.split('%(aantal)s').join(splitSuccess.childCount)"></span>
+            </template>
+            <span x-text="splitSuccess && splitSuccess.mailStatusText"></span>
+        </p>
+        <ul class="split-success-card__links">
+            <template x-for="child in (splitSuccess ? splitSuccess.children : [])"
+                      :key="child.display_number">
+                <li>
+                    <a :href="child.url"
+                       class="split-success-card__link"
+                       x-text="'{{ t_order|escapejs }}'.split('%(nummer)s').join(child.display_number)"></a>
+                </li>
+            </template>
+        </ul>
+        <p class="split-success-card__hint">{% translate "Klik direct op een deelorder hierboven om verder te werken." %}</p>
+    </div>
+</div>

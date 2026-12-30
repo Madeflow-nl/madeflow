@@ -1,0 +1,306 @@
+{% load i18n pagina_opmaak %}
+{% comment %}
+De blokken van één pagina. Toevoegen is één klik: je kiest een soort en vult
+daarna de inhoud in. Blokken die MadeFlow zelf vult (producten, locaties,
+recensies, agenda) hebben alleen een kop, want prijzen en openingstijden horen
+op één plek te staan.
+{% endcomment %}
+<div class="pagina-blokken">
+    <div class="pagina-blokken__kop">
+        <h4 class="pagina-blokken__titel">{% translate "Blokken op deze pagina" %}</h4>
+        {% if not thema_aan %}
+            <span class="form-hint">{% translate "Zichtbaar zodra het nieuwe website-thema aanstaat." %}</span>
+        {% endif %}
+    </div>
+    {% for sectie in page.sections.all %}
+        <div class="pagina-blok {% if not sectie.is_active %}pagina-blok--uit{% endif %}">
+            <div class="pagina-blok__balk">
+                <span class="pagina-blok__soort">{{ sectie.section_type|blok_soort }}</span>
+                {% if sectie.heading %}<span class="pagina-blok__kop">{{ sectie.heading }}</span>{% endif %}
+                {% if not sectie.is_active %}
+                    <span class="pagina-blok__uit-label">{% translate "uit" %}</span>
+                {% endif %}
+                <span class="pagina-blok__acties">
+                    <form method="post" class="pagina-blok__actie">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="sectie_reorder">
+                        <input type="hidden" name="section_id" value="{{ sectie.id }}">
+                        <input type="hidden" name="direction" value="up">
+                        <button type="submit"
+                                class="bo-btn bo-btn-secondary bo-btn-sm"
+                                title="{% translate "Omhoog" %}">&uarr;</button>
+                    </form>
+                    <form method="post" class="pagina-blok__actie">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="sectie_reorder">
+                        <input type="hidden" name="section_id" value="{{ sectie.id }}">
+                        <input type="hidden" name="direction" value="down">
+                        <button type="submit"
+                                class="bo-btn bo-btn-secondary bo-btn-sm"
+                                title="{% translate "Omlaag" %}">&darr;</button>
+                    </form>
+                    <form method="post" class="pagina-blok__actie">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="sectie_toggle">
+                        <input type="hidden" name="section_id" value="{{ sectie.id }}">
+                        <button type="submit" class="bo-btn bo-btn-secondary bo-btn-sm">
+                            {% if sectie.is_active %}
+                                {% translate "Verbergen" %}
+                            {% else %}
+                                {% translate "Tonen" %}
+                            {% endif %}
+                        </button>
+                    </form>
+                    <form method="post" class="pagina-blok__actie">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="sectie_delete">
+                        <input type="hidden" name="section_id" value="{{ sectie.id }}">
+                        <button type="submit" class="bo-btn bo-btn-danger bo-btn-sm">
+                            {% translate "Verwijderen" context "definitief verwijderen" %}
+                        </button>
+                    </form>
+                </span>
+            </div>
+            <form method="post" enctype="multipart/form-data" class="pagina-blok__form">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="sectie_update">
+                <input type="hidden" name="section_id" value="{{ sectie.id }}">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">{% translate "Klein regeltje erboven" %}</label>
+                        <input type="text"
+                               name="kicker"
+                               value="{{ sectie.kicker }}"
+                               class="form-input"
+                               maxlength="80"
+                               placeholder="Uit de bakkerij">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">{% translate "Kop" %}</label>
+                        <input type="text"
+                               name="heading"
+                               value="{{ sectie.heading }}"
+                               class="form-input"
+                               maxlength="200">
+                    </div>
+                </div>
+                {% if not sectie.vult_zichzelf %}
+                    <div class="form-group">
+                        <label class="form-label">{% translate "Tekst" %}</label>
+                        <textarea name="body" class="form-textarea" rows="5">{{ sectie.body }}</textarea>
+                        <span class="form-hint">{% translate "Gewoon typen. Een lege regel begint een nieuwe alinea." %}</span>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">{% translate "Knoptekst" %}</label>
+                            <input type="text"
+                                   name="link_text"
+                                   value="{{ sectie.link_text }}"
+                                   class="form-input"
+                                   maxlength="60">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">{% translate "Knop gaat naar" %}</label>
+                            <input type="url"
+                                   name="link_url"
+                                   value="{{ sectie.link_url }}"
+                                   class="form-input"
+                                   placeholder="https://">
+                        </div>
+                    </div>
+                {% else %}
+                    <p class="form-hint">
+                        {% translate "De inhoud van dit blok komt uit MadeFlow zelf, dus die hoef je hier niet in te vullen." %}
+                    </p>
+                    {% if sectie.section_type == "producten" %}
+                        <div class="form-group">
+                            <label class="form-label">{% translate "Citaat" %}</label>
+                            <textarea name="body" class="form-textarea" rows="3">{{ sectie.body }}</textarea>
+                            <span class="form-hint">{% translate "Staat bij een portret naast de producten, in de stem van wie kiest." %}</span>
+                        </div>
+                    {% endif %}
+                {% endif %}
+                {% if sectie.heeft_items %}
+                    <div class="blok-items">
+                        <h5 class="blok-items__titel">
+                            {% if sectie.section_type == "vragen" %}
+                                {% translate "Vragen" %}
+                            {% elif sectie.section_type == "categorieen" %}
+                                {% translate "Welke categorieën als tegel" %}
+                            {% elif sectie.section_type == "nieuw" %}
+                                {% translate "Welke producten" %}
+                            {% else %}
+                                {% translate "Kaarten" %}
+                            {% endif %}
+                        </h5>
+                        {% for item in sectie.items.all %}
+                            <div class="blok-item">
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label class="form-label">
+                                            {% if sectie.section_type == "vragen" %}
+                                                {% translate "Vraag" %}
+                                            {% elif sectie.section_type == "categorieen" %}
+                                                {% translate "Categorie" %}
+                                            {% elif sectie.section_type == "nieuw" %}
+                                                {% translate "Product" %}
+                                            {% else %}
+                                                {% translate "Kop" %}
+                                            {% endif %}
+                                        </label>
+                                        <input type="text"
+                                               name="title"
+                                               value="{{ item.title }}"
+                                               class="form-input"
+                                               form="item-{{ item.id }}"
+                                               maxlength="200">
+                                    </div>
+                                </div>
+                                {% if sectie.section_type != "nieuw" %}
+                                    <div class="form-group">
+                                        <label class="form-label">
+                                            {% if sectie.section_type == "vragen" %}
+                                                {% translate "Antwoord" %}
+                                            {% elif sectie.section_type == "categorieen" %}
+                                                {% translate "Korte uitleg" %}
+                                            {% else %}
+                                                {% translate "Tekst" %}
+                                            {% endif %}
+                                        </label>
+                                        <textarea name="body" class="form-textarea" rows="3" form="item-{{ item.id }}">{{ item.body }}</textarea>
+                                    </div>
+                                {% endif %}
+                                {% if sectie.section_type == "kaarten" %}
+                                    <div class="form-row">
+                                        <div class="form-group">
+                                            <label class="form-label">{% translate "Linktekst" %}</label>
+                                            <input type="text"
+                                                   name="link_text"
+                                                   value="{{ item.link_text }}"
+                                                   class="form-input"
+                                                   form="item-{{ item.id }}"
+                                                   maxlength="60">
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label">{% translate "Link gaat naar" %}</label>
+                                            <input type="url"
+                                                   name="link_url"
+                                                   value="{{ item.link_url }}"
+                                                   class="form-input"
+                                                   form="item-{{ item.id }}"
+                                                   placeholder="https://">
+                                        </div>
+                                    </div>
+                                {% endif %}
+                                <div class="blok-item__acties">
+                                    <form method="post" id="item-{{ item.id }}" class="pagina-blok__actie">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="item_update">
+                                        <input type="hidden" name="item_id" value="{{ item.id }}">
+                                        <button type="submit" class="bo-btn bo-btn-primary bo-btn-sm">{% translate "Opslaan" %}</button>
+                                    </form>
+                                    <form method="post" class="pagina-blok__actie">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="item_reorder">
+                                        <input type="hidden" name="item_id" value="{{ item.id }}">
+                                        <input type="hidden" name="direction" value="up">
+                                        <button type="submit"
+                                                class="bo-btn bo-btn-secondary bo-btn-sm"
+                                                title="{% translate "Omhoog" %}">&uarr;</button>
+                                    </form>
+                                    <form method="post" class="pagina-blok__actie">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="item_reorder">
+                                        <input type="hidden" name="item_id" value="{{ item.id }}">
+                                        <input type="hidden" name="direction" value="down">
+                                        <button type="submit"
+                                                class="bo-btn bo-btn-secondary bo-btn-sm"
+                                                title="{% translate "Omlaag" %}">&darr;</button>
+                                    </form>
+                                    <form method="post" class="pagina-blok__actie">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="item_delete">
+                                        <input type="hidden" name="item_id" value="{{ item.id }}">
+                                        <button type="submit" class="bo-btn bo-btn-danger bo-btn-sm">
+                                            {% translate "Verwijderen" context "definitief verwijderen" %}
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        {% empty %}
+                            {% if sectie.section_type == "categorieen" %}
+                                <p class="form-hint">{% translate "Nog niets gekozen: dan staan de eerste vier categorieën er, zonder uitleg." %}</p>
+                            {% elif sectie.section_type == "nieuw" %}
+                                <p class="form-hint">
+                                    {% translate "Nog niets gekozen: dan staan de producten er die je als nieuw markeerde, anders de nieuwste." %}
+                                </p>
+                            {% else %}
+                                <p class="form-hint">{% translate "Nog niets. Zolang dit leeg is, staat het blok niet op de site." %}</p>
+                            {% endif %}
+                        {% endfor %}
+                        <form method="post" class="blok-items__toevoegen">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="item_create">
+                            <input type="hidden" name="section_id" value="{{ sectie.id }}">
+                            <input type="text"
+                                   name="title"
+                                   class="form-input"
+                                   maxlength="200"
+                                   placeholder="{% if sectie.section_type == 'vragen' %}{% translate "Nieuwe vraag" %}{% elif sectie.section_type == 'categorieen' %}{% translate "Naam van de categorie" %}{% elif sectie.section_type == 'nieuw' %}{% translate "Naam van het product" %}{% else %}{% translate "Kop van de kaart" %}{% endif %}"
+                                   required>
+                            <button type="submit" class="bo-btn bo-btn-secondary bo-btn-sm">{% translate "Toevoegen" %}</button>
+                        </form>
+                    </div>
+                {% endif %}
+                {% if sectie.heeft_foto %}
+                    {% with foto_id=sectie.pk|stringformat:"s" %}
+                        {% if sectie.section_type == "hero" %}
+                            {% include "components/_image_upload_field.html" with field_name="image" input_id="image-"|add:foto_id label=_("Foto") current_image=sectie.image clear_name="clear_image" hint=_("Het grote beeld bovenaan de pagina.") %}
+                        {% elif sectie.section_type == "welkom" %}
+                            {% include "components/_image_upload_field.html" with field_name="image" input_id="image-"|add:foto_id label=_("Grote foto") current_image=sectie.image clear_name="clear_image" hint=_("Staat naast de welkomsttekst.") %}
+                        {% else %}
+                            {% include "components/_image_upload_field.html" with field_name="image" input_id="image-"|add:foto_id label=_("Foto") current_image=sectie.image clear_name="clear_image" hint=_("Staat naast de tekst.") %}
+                        {% endif %}
+                    {% endwith %}
+                    <div class="form-group">
+                        <label class="form-label">{% translate "Wat staat er op de foto" %}</label>
+                        <input type="text"
+                               name="image_alt"
+                               value="{{ sectie.image_alt }}"
+                               class="form-input"
+                               maxlength="200">
+                        <span class="form-hint">{% translate "Voor wie de foto niet ziet." %}</span>
+                    </div>
+                {% endif %}
+                {% if sectie.heeft_portret %}
+                    {% with foto_id=sectie.pk|stringformat:"s" %}
+                        {% if sectie.section_type == "welkom" %}
+                            {% include "components/_image_upload_field.html" with field_name="portret" input_id="portret-"|add:foto_id label=_("Portret in het bolletje") current_image=sectie.portret clear_name="clear_portret" hint=_("Een vierkante foto van wie je welkom heet.") %}
+                        {% else %}
+                            {% include "components/_image_upload_field.html" with field_name="portret" input_id="portret-"|add:foto_id label=_("Portret van wie kiest") current_image=sectie.portret clear_name="clear_portret" hint=_("Met een portret staan de producten in een paneel met de foto en de tekst hierboven als citaat.") %}
+                        {% endif %}
+                    {% endwith %}
+                {% endif %}
+                {% if sectie.section_type == "welkom" %}
+                    {% include "settings/_paginas_blok_welkom.html" %}
+                {% endif %}
+                <div class="form-actions">
+                    <button type="submit" class="bo-btn bo-btn-primary bo-btn-sm">{% translate "Blok opslaan" %}</button>
+                </div>
+            </form>
+        </div>
+    {% empty %}
+        <p class="form-hint">{% translate "Nog geen blokken. Deze pagina toont voorlopig haar bestaande tekst." %}</p>
+    {% endfor %}
+    <form method="post" class="pagina-blokken__toevoegen">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="sectie_create">
+        <input type="hidden" name="page_id" value="{{ page.id }}">
+        <select name="section_type"
+                class="form-select"
+                aria-label="{% translate "Soort blok" %}">
+            {% for waarde, label in sectie_types %}<option value="{{ waarde }}">{{ label }}</option>{% endfor %}
+        </select>
+        <button type="submit" class="bo-btn bo-btn-secondary bo-btn-sm">{% translate "Blok toevoegen" %}</button>
+    </form>
+</div>

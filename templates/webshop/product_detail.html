@@ -1,0 +1,58 @@
+{% extends "webshop/base.html" %}
+{% load static core_tags %}
+{% block title %}{{ meta_title|default:product.name }}{% endblock %}
+{% block meta_tags %}
+    <meta name="description" content="{{ meta_description }}">
+    <link rel="canonical" href="{{ meta_canonical_url }}">
+    <meta property="og:title" content="{{ meta_title }}">
+    <meta property="og:description" content="{{ meta_description }}">
+    <meta property="og:type" content="product">
+    <meta property="og:url" content="{{ meta_canonical_url }}">
+    {% if product.image %}
+        <meta property="og:image"
+              content="{{ request.scheme }}://{{ request.get_host }}{{ product.image.url }}">
+    {% elif brandkit_logo %}
+        <meta property="og:image"
+              content="{{ request.scheme }}://{{ request.get_host }}{{ brandkit_logo.url }}">
+    {% endif %}
+    {% if retail_price %}
+        <meta property="og:price:amount" content="{{ retail_price }}">
+        <meta property="og:price:currency" content="EUR">
+    {% endif %}
+    <meta property="og:locale" content="nl_NL">
+    <meta property="og:site_name" content="{{ tenant_name }}">
+    <meta name="twitter:card" content="summary_large_image">
+{% endblock meta_tags %}
+{% block extra_head %}
+    {% if jsonld_data %}<script type="application/ld+json">{{ jsonld_data|safe }}</script>{% endif %}
+{% endblock %}
+{% block content %}
+    <div class="product-detail-page">
+        <div class="product-detail-container">
+            {% if product.image %}
+                <div class="product-detail-image">
+                    <img src="{{ product.image.url }}" alt="{{ product.name }}">
+                </div>
+            {% endif %}
+            <div class="product-detail-info">
+                <h1 class="product-detail-name">{{ product.name }}</h1>
+                {% if product.effective_long_description %}
+                    <p class="product-detail-desc">{{ product.effective_long_description }}</p>
+                {% endif %}
+                {% if retail_price %}<p class="product-detail-price">{{ retail_price|bedrag }}</p>{% endif %}
+                <a href="{% url 'shop-products' %}" class="btn btn-primary">Bekijk assortiment</a>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+{% block header_cart %}
+    {% include "webshop/includes/_header_cart.html" %}
+{% endblock header_cart %}
+{% block page_sidebar %}{% endblock %}
+{% block extra_js %}
+    <script src="{% static 'js/webshop/checkout-gift-state.js' %}?v={{ static_version }}"></script>
+    <script src="{% static 'js/webshop/gift-cart.js' %}?v={{ static_version }}"></script>
+{% endblock %}
+{% block bloemkiezer_knop %}
+    {% include "webshop/includes/_bloemkiezer_knop.html" %}
+{% endblock bloemkiezer_knop %}

@@ -1,0 +1,49 @@
+{% extends "emails/base_email_madeflow.html" %}
+{# Boekhoudwizard W9b: de boekhouder is klaar; de eigenaar kijkt na en start zelf. #}
+{% block preheader %}
+    {% if administration %}
+        Je boekhouder is klaar - bevestig eerst je administratie
+    {% else %}
+        Je boekhouder is klaar - kijk het na en klik op Opslaan en starten
+    {% endif %}
+{% endblock %}
+{% block content %}
+    <p style="margin: 0 0 16px 0;
+              font-family: 'DM Sans', sans-serif;
+              font-size: 16px;
+              font-weight: 600;
+              color: #292524">Hoi {{ name }},</p>
+    <p style="margin: 0 0 24px 0;
+              font-family: 'DM Sans', sans-serif;
+              font-size: 16px;
+              line-height: 1.65;
+              color: #292524">
+        Je boekhouder heeft de boekhouding van {{ tenant_name }} in MadeFlow ingevuld. Er is nog niets
+        opgeslagen.
+        {% if not administration %}Kijk de keuzes na en klik op Opslaan en starten.{% endif %}
+    </p>
+    {% if administration %}
+        {# V6: de boekhouder koppelde zelf; tot de eigenaar bevestigt gaat er niets naar het pakket. #}
+        <p style="margin: 0 0 16px 0;
+                  font-family: 'DM Sans', sans-serif;
+                  font-size: 16px;
+                  line-height: 1.65;
+                  color: #292524">
+            Je boekhouder koppelde ook je boekhouding, aan de administratie <strong>{{ administration }}</strong>.
+            Is dat de jouwe? Zet bovenaan het vinkje "Dit is mijn administratie" aan en klik op Bevestigen.
+            Tot dan gaat er niets naar je boekhouding. Klopt de naam niet? Klik dan op Ontkoppelen.
+        </p>
+        <p style="margin: 0 0 24px 0;
+                  font-family: 'DM Sans', sans-serif;
+                  font-size: 16px;
+                  line-height: 1.65;
+                  color: #292524">Kijk daarna de keuzes na en klik op Opslaan en starten.</p>
+    {% endif %}
+{% endblock %}
+{% block cta %}
+    <p style="margin: 0 0 24px 0;
+              font-family: 'DM Sans', sans-serif;
+              font-size: 16px">
+        <a href="{{ review_url }}" style="color: #B45309; font-weight: 600">Naar de boekhoudwizard</a>
+    </p>
+{% endblock %}

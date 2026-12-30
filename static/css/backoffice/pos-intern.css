@@ -1,0 +1,37 @@
+/* Nieuwe bestelling, Eigen verkooppunt (docs/features/eigen-verkooppunten.md).
+   Los van pos.css, dat al boven het bestandsbudget zit. */
+
+/* Oranje regel onder een product: meer dan er in het deeg of het maximum past.
+   --color-warning-text in plaats van --color-warning: dat haalt 4.5:1 op wit niet. */
+.pos-intern-teveel {
+  display: block;
+  color: var(--color-warning-text);
+  font-weight: 500;
+}
+
+/* Op de telefoon is de rechterkolom normaal weg (pos.css, alleen de vaste balk).
+   Bij een eigen verkooppunt staat daar het voorstel met -/+ en de oranje regel,
+   dus die komt dan onder de producttegels in beeld, zoals in de mockup. */
+@media (max-width: 768px) {
+  .pos-summary.pos-summary--intern {
+    display: block;
+  }
+
+  /* Duimmaat voor de regel -/+ (UI-anker: 44px op de telefoon). */
+  .pos-summary--intern .pos-qty-btn {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* Drie Klant-knoppen op een smalle telefoon: "verkooppunt" past anders net niet
+   in de derde knop en steekt buiten de kaart. */
+@media (max-width: 480px) {
+  .pos-klant-keuze .pos-radio-btn {
+    min-width: 0;
+    padding-left: 6px;
+    padding-right: 6px;
+    hyphens: auto;
+    overflow-wrap: anywhere;
+  }
+}

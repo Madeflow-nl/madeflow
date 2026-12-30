@@ -1,0 +1,110 @@
+{% load i18n %}
+{% comment %}
+Split-modal body: B1 desktop tabel met chip-selector, pickup-dates in
+kolomheaders, globale verdeel-knoppen en live totalen per child.
+
+Aangeroepen vanuit _modal_split_order.html (de omhulsel-template).
+Mobile-wizard variant volgt in COMMIT_6 (`_modal_split_wizard.html`).
+
+Hangt aan de bestaande `orderDetail` x-data: splitChildCount,
+splitAllocations, splitPickupDates, splitRemaining(), childTotal(),
+splitDistributeEvenly(), splitReset(), onChildCountChange().
+{% endcomment %}
+{% blocktranslate trimmed asvar t_deel with nr="%(nr)s" %}
+    Deel #{{ nr }}
+{% endblocktranslate %}
+{% blocktranslate trimmed asvar t_aria with nr="%(nr)s" %}
+    Pickup-date voor deel {{ nr }}
+{% endblocktranslate %}
+<div class="split-modal-body">
+    <div class="split-child-count-row mb-md">
+        <label class="form-label" id="split-child-count-label">{% translate "Aantal deelorders" %}</label>
+        <div class="split-child-count-chips"
+             role="radiogroup"
+             aria-labelledby="split-child-count-label">
+            <template x-for="n in [2, 3, 4]" :key="'chip-' + n">
+                <button type="button"
+                        class="split-child-count-chip"
+                        :class="{ 'is-active': splitChildCount === n }"
+                        :aria-checked="splitChildCount === n"
+                        role="radio"
+                        @click="splitChildCount = n; onChildCountChange()"
+                        x-text="n"></button>
+            </template>
+        </div>
+    </div>
+    <div class="split-global-actions mb-md">
+        <button type="button"
+                class="bo-btn bo-btn-secondary bo-btn-sm"
+                @click="splitDistributeEvenly()"
+                title="{% translate "Verdeel evenredig over alle deelorders" %}">
+            {% translate "Verdeel evenredig" %}
+        </button>
+        <button type="button"
+                class="bo-btn bo-btn-ghost bo-btn-sm"
+                @click="splitReset()"
+                title="{% translate "Alle allocaties terug naar 0" %}">{% translate "Reset" %}</button>
+    </div>
+    <div class="split-table-wrap">
+        <table class="table split-modal-table" id="split-allocation-table">
+            <thead>
+                <tr>
+                    <th class="split-modal-table__product">{% translate "Product" %}</th>
+                    <th class="split-modal-table__qty">{% translate "Aantal" %}</th>
+                    <template x-for="j in 4" :key="'th-' + j">
+                        <th class="split-child-header" x-show="j <= splitChildCount">
+                            <div class="split-child-header__title">
+                                <span x-text="'{{ t_deel|escapejs }}'.split('%(nr)s').join(j)"></span>
+                            </div>
+                            <input type="date"
+                                   class="split-child-header__date form-input"
+                                   x-model="splitPickupDates[j - 1]"
+                                   :aria-label="'{{ t_aria|escapejs }}'.split('%(nr)s').join(j)"
+                                   required>
+                            <div class="split-child-header__date-error"
+                                 x-show="!splitPickupDates[j - 1]"
+                                 x-cloak>{% translate "Pickup-date verplicht per deel" %}</div>
+                        </th>
+                    </template>
+                    <th class="split-remaining-cell">{% translate "Rest" %}</th>
+                </tr>
+            </thead>
+            <tbody>
+                <template x-for="line in orderLines" :key="'split-' + line.id">
+                    <tr :class="{ 'order-detail-split-row--error': splitRowHasError(line.id) }">
+                        <td class="order-detail-split-product-cell"
+                            x-text="line.productName + (line.variantName ? ' · ' + line.variantName : '')"></td>
+                        <td class="order-detail-split-available-cell" x-text="line.quantity"></td>
+                        <template x-for="j in 4" :key="'alloc-' + line.id + '-' + j">
+                            <td class="split-child-cell child-col" x-show="j <= splitChildCount">
+                                <input type="number"
+                                       class="split-allocation-input"
+                                       x-model.number="splitAllocations[line.id][j - 1]"
+                                       placeholder="0"
+                                       min="0"
+                                       step="1"
+                                       @focus="$event.target.select()">
+                            </td>
+                        </template>
+                        <td class="split-remaining-cell">
+                            <span class="split-remaining-pill"
+                                  :class="{ 'split-remaining-pill--error': splitRemaining(line.id) < 0, 'split-remaining-pill--success': splitRemaining(line.id) === 0 }"
+                                  x-text="splitRemaining(line.id)"></span>
+                        </td>
+                    </tr>
+                </template>
+            </tbody>
+            <tfoot>
+                <tr class="split-totals-row">
+                    <td class="split-totals-row__label" colspan="2">{% translate "Totaal per deel" %}</td>
+                    <template x-for="j in 4" :key="'total-' + j">
+                        <td class="split-totals-row__cell" x-show="j <= splitChildCount">
+                            <span x-text="BoBedrag.bedrag(childTotal(j).toFixed(2))"></span>
+                        </td>
+                    </template>
+                    <td></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>

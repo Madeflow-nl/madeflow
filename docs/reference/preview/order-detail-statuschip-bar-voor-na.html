@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Status-track doorzet-knop — VOOR / NA (volle balk)</title>
+<style>
+:root{
+  --color-accent:#c9a961;--color-text:#3a3226;--color-text-accent:#6f5a2e;--color-text-light:#8a8175;
+  --color-border:#d8d2c8;--color-border-light:#e8e5df;--color-background:#faf8f4;--color-background-light:#fdfcfb;
+  --color-success:#6b8e5a;--color-background-dark:#f3f1ed;--color-hover-tint:rgba(201,169,97,0.12);--color-accent-light:#f5f0e5;
+  --font-ui:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;padding:30px 24px 60px;background:var(--color-background);color:var(--color-text);font-family:var(--font-ui);line-height:1.5}
+.wrap{max-width:920px;margin:0 auto}
+.doc-h1{font:700 24px var(--font-ui);color:var(--color-text-accent);margin:0 0 4px}
+.doc-sub{color:var(--color-text-light);font-size:14px;margin:0 0 26px;max-width:720px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.frame{border:1px solid var(--color-border-light);border-radius:12px;background:#fff;overflow:hidden}
+.frame-h{padding:9px 14px;font:700 11px var(--font-ui);letter-spacing:.5px;text-transform:uppercase}
+.frame--voor .frame-h{background:rgba(193,122,107,.10);color:#9c5a4a}
+.frame--na .frame-h{background:rgba(107,142,90,.12);color:#4a6e3f}
+.card-body{padding:16px}
+
+/* ── status-track basis (uit _order_detail_layout.css) ── */
+.track{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;
+  --dot:18px;--pad:8px;--lw:2px}
+.step{position:relative;margin:0;padding:8px 0;display:grid;grid-template-columns:18px 1fr auto;gap:10px;align-items:center}
+.step:not(:last-child)::after{content:'';position:absolute;left:calc((var(--dot) - var(--lw))/2);top:calc(var(--pad) + var(--dot));bottom:0;width:var(--lw);background:var(--color-border-light);z-index:0}
+.step:not(:first-child)::before{content:'';position:absolute;left:calc((var(--dot) - var(--lw))/2);top:0;bottom:calc(100% - var(--pad) - var(--dot)/2);width:var(--lw);background:var(--color-border-light);z-index:0}
+.step--done:not(:last-child)::after,.step--done + .step::before{background:var(--color-success)}
+.dot{width:18px;height:18px;border-radius:50%;background:var(--color-background-dark);border:2px solid var(--color-border);z-index:1}
+.step--done .dot{background:var(--color-success);border-color:var(--color-success)}
+.step--current .dot{background:var(--color-accent);border-color:var(--color-accent);box-shadow:0 0 0 4px rgba(201,169,97,.18)}
+.step--upcoming .dot{background:#fff;border-color:var(--color-accent)}
+.lbl{font:600 13px var(--font-ui);color:var(--color-text)}
+.step--done .lbl{color:var(--color-text-light);font-weight:500}
+.step--current .lbl{color:var(--color-text-accent)}
+.time{font:400 11px var(--font-ui);color:var(--color-text-light);white-space:nowrap}
+.step--upcoming .time{color:var(--color-accent)}
+
+/* VOOR: kleine outline-chip naast de dot (huidige staat) */
+.chip{justify-self:start;background:transparent;border:1px solid var(--color-accent);border-radius:6px;padding:3px 10px;font:600 13px var(--font-ui);color:var(--color-text-accent);cursor:pointer}
+
+/* ── NA: doorzet-stap als volle-breedte balk met dot erin ──
+ * De rij wordt 1 kolom; de balk spant de volle breedte, met de dot links
+ * ingebed op de tijdlijn-as. De connector-lijn loopt erdoorheen. */
+/* Balk-rij: geen eigen verticale padding zodat de dot op dezelfde y-as
+ * (midden 17px) zit als de andere dots; de connector-pseudo's (left 8px,
+ * standaard) blijven dus kloppen, geen override nodig. */
+.step--bar{grid-template-columns:1fr auto;align-items:center;padding:0}
+.step--bar::before,.step--bar::after{display:none}
+/* DE BOOSDOENER (zoals op de live-pagina): globale submit-button-regel maakt
+ * de balk vol-goud. De .step--bar-scope hieronder (0,2,0) overstemt dit (0,1,1). */
+button[type="submit"]{background:var(--color-accent);color:#fff;border:none;padding:8px 20px;font-weight:600}
+.step--bar .bar{display:flex;align-items:center;gap:10px;
+  /* balk strekt 8px verder naar links dan de dot-as, met linker-padding,
+   * zodat het bolletje ruimte naast zich krijgt maar wél op de as (9px) blijft */
+  width:calc(100% + 8px);margin-left:-8px;padding:7px 12px 7px 7px;
+  /* opake achtergrond verbergt de connector-lijn binnen de balk */
+  background:var(--color-background-light);color:var(--color-text-accent);
+  border:1px solid var(--color-accent);border-radius:8px;font-weight:400;
+  cursor:pointer;text-align:left;font-family:inherit;position:relative;z-index:1}
+.step--bar .bar:hover{background:var(--color-accent-light)}
+.bar .dot{flex:0 0 auto;background:#fff;border-color:var(--color-accent)}
+.bar__lbl{font:600 13px var(--font-ui);color:var(--color-text-accent)}
+.bar__hint{align-self:center;padding-left:12px;font:400 11px var(--font-ui);color:var(--color-accent);white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 class="doc-h1">Status-track: doorzet-knop als volle balk</h1>
+  <p class="doc-sub">Je schets: de actieve/doorzet-stap wordt een volle-breedte balk waarin de dot links zit ingebed, met de tijdlijn-lijn erdoorheen. Hieronder links de huidige kleine outline-chip, rechts de balk-variant.</p>
+
+  <div class="grid">
+
+    <!-- VOOR -->
+    <div class="frame frame--voor">
+      <div class="frame-h">Voor · kleine outline-chip naast de dot</div>
+      <div class="card-body">
+        <ol class="track">
+          <li class="step step--done"><span class="dot"></span><span class="lbl">Wacht op betaling</span><span class="time">23 mei 12:23</span></li>
+          <li class="step step--current"><span class="dot"></span><span class="lbl">In behandeling</span><span class="time">huidig</span></li>
+          <li class="step step--upcoming"><span class="dot"></span><button class="chip">Klaarzetten voor afhaal</button><span class="time">tik om door te zetten</span></li>
+          <li class="step step--upcoming" style="opacity:.55"><span class="dot"></span><span class="lbl">Afgerond</span></li>
+        </ol>
+      </div>
+    </div>
+
+    <!-- NA -->
+    <div class="frame frame--na">
+      <div class="frame-h">Na · volle balk met dot erin</div>
+      <div class="card-body">
+        <ol class="track">
+          <li class="step step--done"><span class="dot"></span><span class="lbl">Wacht op betaling</span><span class="time">23 mei 12:23</span></li>
+          <li class="step step--current"><span class="dot"></span><span class="lbl">In behandeling</span><span class="time">huidig</span></li>
+          <li class="step step--upcoming step--bar">
+            <button class="bar">
+              <span class="dot"></span>
+              <span class="bar__lbl">Klaarzetten voor afhaal</span>
+            </button>
+            <span class="bar__hint">← tik om door te zetten</span>
+          </li>
+          <li class="step step--upcoming" style="opacity:.55"><span class="dot"></span><span class="lbl">Afgerond</span></li>
+        </ol>
+      </div>
+    </div>
+
+  </div>
+
+  <p class="doc-sub" style="margin-top:24px">De balk is een outline-knop (accent-rand, transparant, lichte tint bij hover). De dot zit links in de balk op dezelfde verticale as als de andere dots, zodat de connector-lijn er netjes doorheen loopt. Rechts in de balk een subtiele "tik om door te zetten →"-hint.</p>
+</div>
+</body>
+</html>

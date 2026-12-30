@@ -1,0 +1,163 @@
+{% load i18n %}
+{% translate "bewerk" as t_bewerk %}{% translate "sluiten" as t_sluiten %}{% translate "actief" as t_actief %}{% translate "niet actief" as t_niet_actief %}
+{% blocktranslate asvar t_actief_voor with categorie="%(categorie)s" %}Actief voor {{ categorie }}{% endblocktranslate %}
+{% blocktranslate asvar t_meerprijs with bedrag="%(bedrag)s" %}+ € {{ bedrag }} incl{% endblocktranslate %}
+<!-- Subsectie: Opties (binnen het samengevoegde Prijzen-blok, zie form.html) -->
+<template x-if="!product.parent">
+    <div class="pf-prijzen-section">
+        <div class="pf-prijzen-section-head">
+            <span class="pf-prijzen-section-title">{% translate "Opties" %}</span>
+            <template x-if="!isNew">
+                <button type="button"
+                        class="bo-btn bo-btn-secondary bo-btn-sm"
+                        @click="openOptionAdd()"
+                        x-show="!showOptionAdd">{% translate "+ Optie toevoegen" %}</button>
+            </template>
+        </div>
+        <template x-if="isNew">
+            <span class="form-hint">{% translate "Sla het product eerst op om opties toe te voegen." %}</span>
+        </template>
+        <template x-if="!isNew">
+            <div>
+                <template x-if="options.length === 0 && !showOptionAdd">
+                    <span class="form-hint">{% translate "Geen opties. Voeg opties toe zoals 'gesneden' of 'cadeauverpakking'." %}</span>
+                </template>
+                <div class="pf-option-list" x-init="$nextTick(() => initOptionDrag($el))">
+                    <template x-for="(opt, idx) in options" :key="opt.id || idx">
+                        <div>
+                            <div class="pf-option-row"
+                                 :class="{'is-inactive': !opt.is_active}"
+                                 :data-sort-id="opt.id"
+                                 @click="editingOptionId === opt.id ? cancelOptionPrices() : openOptionPrices(opt)">
+                                <span class="sort-grip"
+                                      title="{% translate "Sleep om te herordenen" %}"
+                                      aria-hidden="true"
+                                      @click.stop>&#x2807;&#x2807;</span>
+                                <span class="pf-option-name" x-text="opt.name"></span>
+                                <span class="pf-option-price"
+                                      x-text="'{{ t_meerprijs|escapejs }}'.split('%(bedrag)s').join(opt.price_adjustment_incl)"></span>
+                                <button type="button"
+                                        class="pf-variant-edit"
+                                        @click.stop="editingOptionId === opt.id ? cancelOptionPrices() : openOptionPrices(opt)"
+                                        x-text="editingOptionId === opt.id ? '{{ t_sluiten|escapejs }}' : '{{ t_bewerk|escapejs }}'">
+                                </button>
+                                <button type="button"
+                                        class="pf-option-delete"
+                                        @click.stop="confirmDeleteOption(idx)"
+                                        title="{% translate "Verwijderen" %}">&times;</button>
+                            </div>
+                            <template x-if="editingOptionId === opt.id">
+                                <div class="pf-variant-editor">
+                                    <div class="pf-active-row">
+                                        <span class="form-label-sm">{% translate "Optie actief" %}</span>
+                                        <span class="pf-toggle-wrap">
+                                            <button type="button"
+                                                    class="qvp-toggle"
+                                                    :class="{ 'is-on': opt.is_active }"
+                                                    @click.stop="toggleOptionActive(opt)">
+                                                <span class="qvp-toggle-track"><span class="qvp-toggle-thumb"></span></span>
+                                            </button>
+                                            <span class="pf-toggle-label"
+                                                  x-text="opt.is_active ? '{{ t_actief|escapejs }}' : '{{ t_niet_actief|escapejs }}'"></span>
+                                        </span>
+                                    </div>
+                                    <label class="form-label-sm">{% translate "Meerprijs per prijscategorie" %}</label>
+                                    <div class="pf-price-rows">
+                                        <template x-for="(row, ridx) in optionPriceRows" :key="row.category">
+                                            <div class="pf-price-row" :class="{ 'is-off': !row.is_available }">
+                                                <span class="pf-price-cat">
+                                                    <span x-text="row.category_name"></span>
+                                                </span>
+                                                <span class="pf-toggle-wrap">
+                                                    <button type="button"
+                                                            class="qvp-toggle"
+                                                            :class="{ 'is-on': row.is_available }"
+                                                            :aria-label="'{{ t_actief_voor|escapejs }}'.split('%(categorie)s').join(row.category_name)"
+                                                            @click="row.is_available = !row.is_available">
+                                                        <span class="qvp-toggle-track"><span class="qvp-toggle-thumb"></span></span>
+                                                    </button>
+                                                    <span class="pf-toggle-label"
+                                                          x-text="row.is_available ? '{{ t_actief|escapejs }}' : '{{ t_niet_actief|escapejs }}'"></span>
+                                                </span>
+                                                <div class="pf-price-inputs">
+                                                    <div class="form-group pf-price-field">
+                                                        <label class="form-label-sm"
+                                                               :for="'opc-incl-' + opt.id + '-' + row.category">
+                                                            {% translate "incl. BTW" %}
+                                                        </label>
+                                                        <input type="text"
+                                                               class="form-input pf-price-input"
+                                                               :id="'opc-incl-' + opt.id + '-' + row.category"
+                                                               x-model="row.price_incl"
+                                                               @input="optionPriceCalcFromIncl(ridx)"
+                                                               :disabled="!row.is_available"
+                                                               placeholder="0,00"
+                                                               inputmode="decimal">
+                                                    </div>
+                                                    <div class="form-group pf-price-field">
+                                                        <label class="form-label-sm"
+                                                               :for="'opc-excl-' + opt.id + '-' + row.category">
+                                                            {% translate "excl. BTW" %}
+                                                        </label>
+                                                        <input type="text"
+                                                               class="form-input pf-price-input"
+                                                               :id="'opc-excl-' + opt.id + '-' + row.category"
+                                                               x-model="row.price_excl"
+                                                               @input="optionPriceCalcFromExcl(ridx)"
+                                                               :disabled="!row.is_available"
+                                                               placeholder="0,00"
+                                                               inputmode="decimal">
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    </div>
+                                    <div class="pf-inline-actions">
+                                        <button type="button"
+                                                class="bo-btn bo-btn-primary bo-btn-sm"
+                                                @click="saveOptionPrices()"
+                                                :disabled="savingOptionPrices">{% translate "Opslaan" %}</button>
+                                        <button type="button"
+                                                class="bo-btn bo-btn-secondary bo-btn-sm"
+                                                @click="cancelOptionPrices()">{% translate "Annuleren" %}</button>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
+                </div>
+                <!-- Add option inline -->
+                <div class="pf-option-add" x-show="showOptionAdd">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">{% translate "Naam *" %}</label>
+                            <input type="text"
+                                   class="form-input"
+                                   x-model="newOption.name"
+                                   placeholder="{% translate "Bijv. Gesneden" %}">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">{% translate "Standaard meerprijs (excl. BTW)" %}</label>
+                            <input type="text"
+                                   class="form-input"
+                                   x-model="newOption.price_adjustment"
+                                   placeholder="0,00"
+                                   inputmode="decimal">
+                        </div>
+                    </div>
+                    <p class="form-hint">
+                        {% translate 'Dit standaardbedrag komt in alle prijscategorieën te staan. Pas het daarna per categorie aan via "bewerk".' %}
+                    </p>
+                    <div class="pf-inline-actions">
+                        <button type="button"
+                                class="bo-btn bo-btn-primary bo-btn-sm"
+                                @click="saveOption()">{% translate "Opslaan" %}</button>
+                        <button type="button"
+                                class="bo-btn bo-btn-secondary bo-btn-sm"
+                                @click="cancelOptionAdd()">{% translate "Annuleren" %}</button>
+                    </div>
+                </div>
+            </div>
+        </template>
+    </div>
+</template>

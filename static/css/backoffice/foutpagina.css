@@ -1,0 +1,27 @@
+/* Foutpagina van de backoffice (auth/404.html): compact linksboven, op het
+   beginpunt van de paginatitel. Maten volgens de norm van de stijlgids:
+   zin 14, knop 32 hoog en gewicht 600, op een smal scherm 44. */
+.foutpagina .page-title {
+  margin-bottom: 8px;
+}
+
+.foutpagina-zin {
+  font-size: 14px;
+  color: var(--color-text-light);
+  margin-bottom: 16px;
+}
+
+.foutpagina-knop {
+  min-height: 32px;
+  height: 32px;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+@media (max-width: 768px) {
+  .foutpagina-knop {
+    min-height: 44px;
+    height: 44px;
+  }
+}

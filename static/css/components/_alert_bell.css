@@ -1,0 +1,97 @@
+/* Meldingenbel in de bovenbalk (verhuisd uit een inline <style> in templates/base.html,
+   PLAN_BACKOFFICE_OPRUIMEN COMMIT_15). */
+.alert-bell { position: relative; flex-shrink: 0; margin-left: auto; }
+.alert-bell-btn {
+    background: none; border: none; cursor: pointer; position: relative;
+    padding: 6px; border-radius: 6px; color: var(--color-text-light);
+    display: flex; align-items: center;
+}
+.alert-bell-btn:hover { color: var(--color-accent); }
+.alert-bell-badge {
+    position: absolute; top: 2px; right: 0;
+    background: var(--color-error); color: #fff; font-size: 11px; font-weight: 700;
+    min-width: 18px; height: 18px; line-height: 18px;
+    border-radius: 9px; text-align: center; padding: 0 4px;
+}
+.alert-bell-dropdown {
+    position: absolute; top: calc(100% + 8px); right: 0;
+    width: 340px; max-height: 420px; overflow-y: auto;
+    background: var(--color-background); border: 1px solid var(--color-border);
+    border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.12);
+    z-index: 900;
+}
+.alert-bell-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; border-bottom: 1px solid var(--color-border);
+}
+.alert-bell-title { font-weight: 600; font-size: 14px; }
+.alert-bell-mark-all {
+    background: none; border: none; cursor: pointer;
+    color: var(--color-accent); font-size: 13px; font-weight: 500;
+}
+.alert-bell-mark-all:hover { text-decoration: underline; }
+.alert-bell-body { padding: 4px 0; }
+.alert-bell-empty {
+    padding: 24px 16px; text-align: center;
+    color: var(--color-text-light); font-size: 13px;
+}
+.alert-bell-item {
+    display: flex; flex-direction: column; gap: 2px;
+    width: 100%; padding: 10px 16px; border: none; background: none;
+    text-align: left; cursor: pointer; font-size: 13px;
+}
+.alert-bell-item:hover { background: var(--color-accent-light); }
+.alert-bell-item-title { font-weight: 500; color: var(--color-text); }
+.alert-bell-item-time { font-size: 12px; color: var(--color-text-light); }
+/* Urgency levels */
+.alert-bell-item--danger {
+    border-left: 3px solid var(--color-error);
+    background: var(--color-error-light-bg, rgba(197, 48, 48, 0.06));
+}
+.alert-bell-item--danger:hover {
+    background: var(--color-error-light-bg, rgba(197, 48, 48, 0.10));
+}
+.alert-bell-item--warning {
+    border-left: 3px solid var(--color-warning);
+}
+.alert-bell-item--warning:hover {
+    background: color-mix(in srgb, var(--color-warning) 10%, transparent);
+}
+/* Expandable message */
+.alert-bell-item-summary {
+    font-size: 12px; color: var(--color-text-light);
+    margin-top: 2px; line-height: 1.4;
+}
+.alert-bell-item-details {
+    font-size: 12px; color: var(--color-text-light);
+    margin-top: 4px; line-height: 1.5;
+    white-space: pre-line;
+}
+.alert-bell-expand {
+    background: none; border: none; cursor: pointer;
+    color: var(--color-accent); font-size: 12px; font-weight: 500;
+    padding: 0; margin-top: 4px;
+}
+.alert-bell-expand:hover { text-decoration: underline; }
+.alert-bell-sync-btn {
+    background: var(--color-button); color: var(--color-text-button); border: none;
+    cursor: pointer; font-size: 12px; font-weight: 600;
+    padding: 3px 10px; border-radius: 4px;
+}
+.alert-bell-sync-btn:hover { opacity: 0.85; }
+.alert-bell-sync-btn:disabled { opacity: 0.6; cursor: default; }
+@media (max-width: 900px) {
+    .alert-bell-dropdown { width: 300px; right: -8px; }
+}
+
+.alert-bell-item-knop {
+    all: unset;
+    cursor: pointer;
+    width: 100%;
+}
+
+.alert-bell-item-acties {
+    display: flex;
+    gap: 6px;
+    margin-top: 4px;
+}

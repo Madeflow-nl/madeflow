@@ -1,0 +1,184 @@
+{# Kop van het recept-detail-scherm: titel + toolbar-skelet (Opslaan disabled tot COMMIT_5). #}
+{% load i18n hulp_tags %}
+{% blocktranslate asvar t_proef with naam="%(naam)s" %}Proef: {{ naam }}{% endblocktranslate %}
+{% blocktranslate asvar t_versie with naam="%(naam)s" %}Je bekijkt versie {{ naam }}{% endblocktranslate %}
+{% translate "Kies vanaf welke bakdag" as t_kies_dag %}
+{% translate "Eerst de proef opslaan" as t_eerst_opslaan %}
+{% blocktranslate asvar t_gebakken with nummer="%(nummer)s" %}er wordt nog met v{{ nummer }} gebakken{% endblocktranslate %}
+<div class="page-header rd-kop">
+    <div>
+        {% if recipe %}
+            {# De naam van een bestaand recept is te wijzigen; hij gaat als kop mee bij opslaan #}
+            {# (bakkersproef 10 dec 2026: de naam was niet te wijzigen). #}
+            <h1 class="page-title" x-show="!verseVariant">
+                <input type="text"
+                       class="rd-title-in"
+                       value="{{ recipe.name }}"
+                       aria-label="{% translate "Naam van het recept" %}"
+                       x-model="recipeName"
+                       :readonly="inLeesStand && inLeesStand()"
+                       @input="markDirty()">
+            </h1>
+            {# Net gemaakt met "Variant maken": de naam is meteen te wijzigen (binnenkomst.js). #}
+            <h1 class="page-title" x-show="verseVariant" x-cloak>
+                <input type="text"
+                       class="rd-title-in"
+                       data-receptnaam
+                       aria-label="{% translate "Naam van de variant" %}"
+                       x-model="recipeName"
+                       @input="markDirty()">
+            </h1>
+        {% else %}
+            <h1 class="page-title">
+                <input type="text"
+                       class="rd-title-in"
+                       placeholder="{% translate "Naam van het nieuwe recept" %}"
+                       aria-label="{% translate "Naam van het nieuwe recept" %}"
+                       x-model="recipeName"
+                       @input="markDirty()">
+            </h1>
+        {% endif %}
+        <p class="page-subtitle">
+            {% translate "Recept" %}
+            {% if recipe.category %}· {{ recipe.category.name }}{% endif %}
+            {% if recipe %}
+                {# De kopzin (kop.js) na het laden. R16h: de server toont vooraf geen stuksgewicht van #}
+                {# het recept meer (geen servertekst voor de batch; tot het laden staat er niets). #}
+                <span x-show="(geladen && kopZin()) || $el.dataset.server"
+                      x-text="'· ' + ((geladen && kopZin()) || $el.dataset.server)"
+                      data-server=""></span>
+            {% endif %}
+        </p>
+        {# V-gevolg (R12b, tekst akkoord productowner 8 dec 1a): bij wijzigen van een deeg dat in andere #}
+        {# recepten zit, boven de opslagknop (op de telefoon staat de knoppenrij eronder). #}
+        <p class="rd-check"
+           role="note"
+           x-show="geladen && vGevolgTekst()"
+           x-cloak
+           x-text="vGevolgTekst()"></p>
+        {# Statuspil (R3): welke versie in gebruik is, of in welke proef je werkt. #}
+        <p class="rd-status-rij" x-show="versiesAan && recipeId" x-cloak>
+            <span class="rd-status rd-status--proef" x-show="proefInScherm()">
+                <span class="rd-status__dot rd-status__dot--proef" aria-hidden="true"></span>
+                <span x-text="'{{ t_proef|escapejs }}'.replace('%(naam)s', proefInScherm())"></span>
+                <span class="rd-status__sep" aria-hidden="true">·</span>
+                <span x-show="nieuweProefNaam">{% translate "nog niet opgeslagen" %}</span>
+                <span x-show="!nieuweProefNaam"
+                      x-text="'{{ t_gebakken|escapejs }}'.replace('%(nummer)s', inGebruikNummer())"></span>
+            </span>
+            <span class="rd-status" x-show="!proefInScherm() && !openVersie">
+                <span class="rd-status__dot" aria-hidden="true"></span>
+                <b x-text="'v' + inGebruikNummer()"></b>
+                <span x-text="statusSinds()"></span>
+            </span>
+            <span class="rd-status"
+                  x-show="openVersie && openVersie.status !== 'proef'">
+                <span x-text="openVersie && '{{ t_versie|escapejs }}'.replace('%(naam)s', 'v' + openVersie.nummer)"></span>
+                <span class="rd-status__sep" aria-hidden="true">·</span>
+                <button type="button" class="rd-link-btn" @click="sluitProef()">
+                    {% translate "Terug naar de versie in gebruik" %}
+                </button>
+            </span>
+        </p>
+    </div>
+    <div class="rd-toolbar">
+        {# Volgorde (R3, mockup): Meer, Dupliceren, Stoppen, In gebruik nemen, Opslaan; in bekijkstand Wijzigen rechts. #}
+        {# ?-knop met de filmstappen van dit scherm (landing/hulp.py HULP_SCHERMEN; docs/features/hulppagina.md). #}
+        {% translate "Een recept bekijken en aanpassen" as t_hulp_titel %}
+        {% hulp_knop "recept-detail" t_hulp_titel %}
+        {% if recipe %}
+            {# Gedeeld dropdown-component (components/_action_bar.css, patroon orders/detail/_toolbar.html). #}
+            <div class="order-detail-dropdown"
+                 x-data="{ menuOpen: false }"
+                 @click.outside="menuOpen = false"
+                 @keydown.escape.window="menuOpen = false">
+                <button type="button"
+                        class="bo-btn bo-btn-ghost bo-btn-sm"
+                        :class="{ 'is-open': menuOpen }"
+                        @click="menuOpen = !menuOpen"
+                        :aria-expanded="menuOpen"
+                        aria-haspopup="menu"
+                        title="{% translate "Meer acties" %}">{% translate "Meer ▾" %}</button>
+                <div class="order-detail-dropdown__menu"
+                     x-show="menuOpen"
+                     x-cloak
+                     role="menu">
+                    {# Variant maken (besluit productowner 7 dec 2026): nieuw recept met dit recept als basisdeeg. #}
+                    <button type="button"
+                            class="order-detail-dropdown__item"
+                            role="menuitem"
+                            x-show="recipeId"
+                            :disabled="basisdeegBusy"
+                            @click="menuOpen = false; maakVariant()">{% translate "Variant maken" %}</button>
+                    {# Koppelen aan een ander deeg (basisdeegActionsMixin): zonder koppeling; ontkoppelen met. #}
+                    <button type="button"
+                            class="order-detail-dropdown__item"
+                            role="menuitem"
+                            x-show="!hasBasisdeeg()"
+                            @click="menuOpen = false; openVariantDialog()">
+                        {% translate "Koppel aan bestaand deeg…" %}
+                    </button>
+                    <button type="button"
+                            class="order-detail-dropdown__item"
+                            role="menuitem"
+                            x-show="hasBasisdeeg()"
+                            :disabled="basisdeegBusy"
+                            @click="menuOpen = false; ontkoppelBasisdeeg()">
+                        {% translate "Ontkoppel basisdeeg" %}
+                    </button>
+                    {# Recept printen (productowner 9 dec 2026, "1a"): het recept zoals het op het scherm staat, op #}
+                    {# het gekozen aantal (printen.js, _recipe_print.css); vervangt "Bakkaart printen". #}
+                    <button type="button"
+                            class="order-detail-dropdown__item"
+                            role="menuitem"
+                            @click="menuOpen = false; receptPrinten()">{% translate "Recept printen" %}</button>
+                    <button type="button"
+                            class="order-detail-dropdown__item order-detail-dropdown__item--danger"
+                            role="menuitem"
+                            x-show="openVersie && openVersie.status === 'proef'"
+                            @click="menuOpen = false; gooiOpenProefWeg()">{% translate "Proef weggooien" %}</button>
+                    <button type="button"
+                            class="order-detail-dropdown__item order-detail-dropdown__item--danger"
+                            role="menuitem"
+                            @click="menuOpen = false; confirmArchiveRecipe()">{% translate "Archiveren" %}</button>
+                </div>
+            </div>
+            <button type="button"
+                    class="bo-btn bo-btn-secondary bo-btn-sm"
+                    x-show="!proefInScherm()"
+                    :disabled="isDuplicating"
+                    title="{% translate "Kopie van dit recept maken" %}"
+                    @click="duplicateRecipe()">{% translate "Dupliceren" %}</button>
+        {% endif %}
+        <button type="button"
+                class="bo-btn bo-btn-ghost bo-btn-sm"
+                x-show="versiesAan && recipeId && !inLeesStand() && !verseVariant"
+                x-cloak
+                @click="stoppen()">{% translate "Stoppen" %}</button>
+        {# R3: In gebruik nemen pas na opslaan; opent het datumvenster (B11). #}
+        <button type="button"
+                class="bo-btn bo-btn-secondary bo-btn-sm"
+                x-show="versiesAan && recipeId && !inLeesStand() && !verseVariant"
+                x-cloak
+                :disabled="!kanInGebruikNemen()"
+                :title="kanInGebruikNemen() ? '{{ t_kies_dag|escapejs }}' : '{{ t_eerst_opslaan|escapejs }}'"
+                @click="neemOpenProefInGebruik()">{% translate "In gebruik nemen" %}</button>
+        <button type="button"
+                class="bo-btn bo-btn-primary bo-btn-sm"
+                x-show="!inLeesStand()"
+                :disabled="isSaving || (!!_lijstFout && lijstModus())"
+                title="{% translate "Alle wijzigingen opslaan (structuur en productie)" %}"
+                @click="saveAll()">
+            <span x-show="!versiesAan || verseVariant">{% translate "Opslaan" %}</span>
+            <span x-show="versiesAan && !verseVariant" x-cloak>{% translate "Proef opslaan" %}</span>
+            <span class="rd-unsaved-dot"
+                  x-show="isDirty || prodDirty"
+                  aria-hidden="true"></span>
+        </button>
+        <button type="button"
+                class="bo-btn bo-btn-primary bo-btn-sm"
+                x-show="inLeesStand()"
+                x-cloak
+                @click="wijzigen()">{% translate "Wijzigen" %}</button>
+    </div>
+</div>

@@ -1,0 +1,82 @@
+/* ========================================
+   Segmentknop (periodes): de enige variant in de backoffice
+   (PLAN_BACKOFFICE_OPRUIMEN COMMIT_13, volgens BACKOFFICE_UI_KIT: 500 13px UI-letter,
+   actief = knopkleur). Vroeger stond .date-filter-btn ook in customer-detail.css,
+   production.css en orders-list.css, elk met andere maten.
+   ======================================== */
+.date-filter,
+.date-filter-strip {
+  display: inline-flex;
+  align-items: stretch;
+  height: 38px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-light);
+  background: var(--color-background-light);
+  overflow: hidden;
+}
+.date-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  padding: 0 18px;
+  border: none;
+  border-right: 1px solid var(--color-border-light);
+  background: transparent;
+  font: 500 13px var(--font-ui);
+  color: var(--color-text);
+  cursor: pointer;
+  transition: background 80ms, color 80ms;
+  white-space: nowrap;
+}
+.date-filter-btn:hover {
+  background: var(--color-background-dark);
+  text-decoration: none;
+}
+.date-filter-btn.is-active {
+  background: var(--color-button);
+  color: var(--color-text-button);
+  font-weight: 600;
+  border-right-color: var(--color-accent);
+}
+.date-filter-btn.is-active + .date-filter-btn { border-left: none }
+.date-filter-range {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 0;
+  padding: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition: max-width 280ms cubic-bezier(0.25,0.46,0.45,0.94),
+              padding 280ms cubic-bezier(0.25,0.46,0.45,0.94),
+              opacity 200ms ease;
+}
+.date-filter-range.is-open {
+  max-width: 340px;
+  padding: 0 12px 0 8px;
+  opacity: 1;
+}
+.date-filter-range input[type="date"] {
+  height: 26px;
+  padding: 0 4px;
+  border: 1px solid var(--color-border-light);
+  border-radius: 4px;
+  background: var(--color-background);
+  font: 500 12px var(--font-ui);
+  color: var(--color-text);
+  min-width: 120px;
+  color-scheme: light;
+  outline: none;
+}
+.date-filter-range input[type="date"]:focus {
+  border-color: var(--color-accent);
+}
+.date-filter-sep {
+  font: 400 11px var(--font-ui);
+  color: var(--color-text-light);
+}
+.date-filter-error {
+  margin: 0;
+  font: 400 var(--font-size-small) var(--font-ui);
+  color: var(--color-warning-light);
+}

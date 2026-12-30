@@ -1,0 +1,992 @@
+    /* ── Badge tokens (niet in K5, lokaal gedefinieerd) ── */
+    .pm {
+      --badge-bg: var(--color-background-dark);
+      --badge-border: var(--color-border);
+      --badge-text: var(--color-text);
+    }
+
+    /* PM badge: zie static/css/components/_pm-badge.css (COMMIT_9 PLAN_FRONTEND_GODFILES) */
+
+    /* PM number input: zie static/css/components/_pm-input.css (COMMIT_9 PLAN_FRONTEND_GODFILES) */
+
+    /* ── Page header ── */
+    .pm .pm-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+      flex-wrap: wrap;
+    }
+
+    .pm .pm-header__count {
+      font-family: var(--font-ui);
+      font-size: 13px;
+      color: var(--color-text-light);
+      margin-top: 2px;
+    }
+
+    /* ── Filter bar ── */
+    .pm .pm-filter-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+      flex-wrap: wrap;
+    }
+
+    .pm .pm-filter-left {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    /* Date navigation — eigen blok onder filter bar */
+    .pm .pm-date-nav {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+      background: var(--color-background-light);
+      border: 1px solid var(--color-border-light);
+      border-radius: var(--radius-md);
+      padding: 8px 16px;
+      margin-bottom: var(--space-md);
+    }
+
+    /* date-filter en pm-btn-group: beide gebruiken date-filter uit main.css */
+    .pm .pm-btn-group {
+      display: flex;
+      background: var(--color-background-light);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .pm .pm-btn-group__btn {
+      flex: 1;
+      padding: 6px 16px;
+      border-radius: 0;
+      border: none;
+      border-right: 1px solid var(--color-border);
+      background: none;
+      cursor: pointer;
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--color-text-light);
+      transition: all var(--transition-fast);
+    }
+
+    .pm .pm-btn-group__btn:last-child {
+      border-right: none;
+    }
+
+    .pm .pm-btn-group__btn:hover:not(.is-active) {
+      background: var(--color-background-dark);
+    }
+
+    .pm .pm-btn-group__btn.is-active {
+      background: var(--color-accent);
+      color: var(--color-text-button);
+      font-weight: 600;
+    }
+
+    /* ── Matrix tabel ── */
+    .pm .pm-matrix-wrap {
+      overflow-x: auto;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--color-border);
+      background: var(--color-background-light);
+    }
+
+    .pm .pm-matrix {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    /* Thead */
+    .pm .pm-matrix thead th {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--color-background-light);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 600;
+      border-bottom: 2px solid var(--color-border);
+    }
+
+    .pm .pm-th-product {
+      position: sticky;
+      left: 0;
+      z-index: 20;
+      text-align: left;
+      min-width: 180px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--color-background-light);
+    }
+
+    .pm .pm-th-totaal {
+      text-align: center;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--color-background-light);
+    }
+
+    .pm .pm-th-day {
+      text-align: center;
+      padding: var(--space-sm) var(--space-md);
+      cursor: pointer;
+      user-select: none;
+      transition: background var(--transition-fast);
+      border-right: 1px solid var(--color-border);
+    }
+
+    .pm .pm-th-day--first {
+      border-left: 2px solid var(--color-border);
+    }
+
+    .pm .pm-th-day:hover {
+      background: var(--color-accent-light);
+    }
+
+    .pm .pm-th-day.is-today {
+      background: var(--color-accent-light);
+    }
+
+    .pm .pm-th-day.is-selected {
+      background: var(--color-accent);
+      color: var(--color-text-button);
+    }
+
+    .pm .pm-day-name {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      font-family: var(--font-ui);
+      color: var(--color-text-light);
+    }
+
+    .pm .pm-th-day.is-selected .pm-day-name,
+    .pm .pm-th-day.is-selected .pm-day-date {
+      color: var(--color-text-button);
+    }
+
+    .pm .pm-day-date {
+      font-size: 16px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .pm .pm-today-chip {
+      display: inline-block;
+      background: var(--color-accent);
+      color: var(--color-text-button);
+      font-family: var(--font-ui);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      padding: 1px 5px;
+      border-radius: 3px;
+      margin-top: 3px;
+    }
+
+    /* Categorie rij */
+    .pm .pm-cat-row td {
+      background: var(--color-background-dark);
+      padding: 7px var(--space-md);
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--color-text);
+      cursor: pointer;
+      border-top: 1px solid var(--color-border);
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    .pm .pm-cat-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pm .pm-cat-arrow {
+      font-size: 10px;
+      transition: transform var(--transition-fast);
+      display: inline-block;
+      color: var(--color-text-light);
+    }
+
+    .pm .pm-cat-arrow.is-collapsed {
+      transform: rotate(-90deg);
+    }
+
+    .pm .pm-cat-count {
+      font-weight: 400;
+      color: var(--color-text-light);
+      font-size: 11px;
+    }
+
+    .pm .pm-cat-row .badge {
+      border-color: var(--color-accent);
+      background: var(--color-accent-light);
+      color: var(--color-accent);
+    }
+
+    .pm .pm-cat-row .badge--empty {
+      border-color: var(--color-border);
+      background: transparent;
+      color: var(--color-border);
+    }
+
+    /* Totaal rij (alle producten) */
+    .pm .pm-totaal-row td {
+      background: var(--color-accent-light);
+      padding: 7px var(--space-md);
+      font-weight: 700;
+      border-bottom: 2px solid var(--color-accent);
+    }
+
+    /* Product rij */
+    .pm .pm-prod-row td {
+      border-bottom: 1px solid var(--color-border);
+      vertical-align: middle;
+    }
+
+    .pm .pm-prod-row:hover td {
+      background: var(--color-background-dark);
+    }
+
+    .pm .pm-td-product {
+      position: sticky;
+      left: 0;
+      z-index: 5;
+      background: var(--color-background-light);
+      padding: var(--space-sm) var(--space-md);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 200px;
+    }
+
+    .pm .pm-prod-row:hover .pm-td-product {
+      background: var(--color-background-dark);
+    }
+
+    /* Variant genest onder het hoofdproduct: inspringen + pijl-marker, altijd
+       zichtbaar (geen inklappen). */
+    .pm .pm-variant-name {
+      color: var(--color-text-light);
+    }
+    .pm .pm-variant-name::before {
+      content: "↳ ";
+      opacity: 0.6;
+    }
+    .pm .pm-td-product.pm-variant-name {
+      padding-left: 1.5rem;
+    }
+
+    .pm .pm-td-totaal {
+      text-align: center;
+      padding: var(--space-sm) var(--space-sm);
+    }
+
+    .pm .pm-td-day {
+      text-align: center;
+      padding: var(--space-sm) var(--space-sm);
+      border-right: 1px solid var(--color-border);
+      cursor: pointer;
+      transition: background var(--transition-fast);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pm .pm-td-day--first {
+      border-left: 2px solid var(--color-border);
+    }
+
+    .pm .pm-td-day:hover {
+      background: var(--color-accent-light);
+    }
+
+    .pm .pm-td-day.is-selected {
+      background: var(--color-accent-light);
+    }
+
+    /* ── QuickView panel (desktop) ── */
+    .pm .pm-quickview {
+      position: fixed;
+      top: 24px;
+      right: 24px;
+      width: 500px;
+      max-height: calc(100vh - 48px);
+      overflow-y: auto;
+      background: var(--color-background-light);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+      z-index: 100;
+    }
+
+    /* QuickView enter/leave transitions */
+    .pm-qv-enter {
+      transition: opacity 200ms ease, transform 200ms ease;
+    }
+
+    .pm-qv-leave {
+      transition: opacity 150ms ease, transform 150ms ease;
+    }
+
+    .pm-qv-from {
+      opacity: 0;
+      transform: translateX(12px);
+    }
+
+    .pm-qv-to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .pm .pm-quickview__header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: var(--space-md) var(--space-lg);
+      background: var(--color-accent);
+      color: var(--color-text-button);
+      gap: var(--space-sm);
+    }
+
+    .pm .pm-quickview__title {
+      font-family: var(--font-ui);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+    }
+
+    .pm .pm-quickview__subtitle {
+      font-family: var(--font-ui);
+      font-size: 12px;
+      opacity: 0.8;
+      margin-top: 1px;
+    }
+
+    .pm .pm-quickview__close {
+      position: absolute;
+      top: var(--space-sm);
+      right: var(--space-sm);
+      background: rgba(255, 255, 255, 0.2);
+      border: none;
+      color: var(--color-text-button);
+      cursor: pointer;
+      padding: 5px 10px;
+      border-radius: 4px;
+      font-family: var(--font-ui);
+      font-size: 13px;
+      transition: background var(--transition-fast);
+    }
+
+    .pm .pm-quickview__close:hover {
+      background: rgba(255, 255, 255, 0.35);
+    }
+
+    /* QuickView print-acties */
+    .pm .pm-qv-actions {
+      display: flex;
+      gap: var(--space-xs);
+      padding: var(--space-xs) var(--space-md) var(--space-sm);
+    }
+
+    /* QuickView filter toggle */
+    .pm .pm-qv-toggle {
+      margin: var(--space-xs) var(--space-md);
+    }
+
+    /* QuickView copy section */
+    .pm .pm-qv-copy {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      margin: var(--space-xs) var(--space-md);
+    }
+
+    /* QuickView tabel */
+    .pm .pm-qv-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-ui);
+    }
+
+    .pm .pm-qv-table thead th {
+      background: var(--color-background-dark);
+      padding: var(--space-sm) var(--space-md);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--color-text);
+      text-align: left;
+      border-bottom: 1px solid var(--color-border);
+      position: static;
+    }
+
+    .pm .pm-qv-table thead th:not(:first-child) {
+      text-align: center;
+    }
+
+    .pm .pm-qv-table tbody tr {
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    .pm .pm-qv-table tbody tr:last-child {
+      border-bottom: none;
+    }
+
+    .pm .pm-qv-table tbody tr:hover td {
+      background: var(--color-background-dark);
+    }
+
+    .pm .pm-qv-table td {
+      padding: var(--space-sm) var(--space-md);
+      vertical-align: middle;
+      font-size: 13px;
+    }
+
+    .pm .pm-qv-table td:not(:first-child) {
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pm .pm-qv-cat td {
+      background: var(--color-background-dark);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--color-text);
+      padding: 6px var(--space-md);
+      border-top: 1px solid var(--color-border);
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    /* Totaal rij in QuickView */
+    .pm .pm-qv-totaal td {
+      background: var(--color-accent-light);
+      font-weight: 700;
+      padding: 6px var(--space-md);
+      border-bottom: 2px solid var(--color-accent);
+    }
+
+    /* Extra input in QuickView */
+    .pm .pm-qv-input {
+      width: 5.5ch;
+      padding: 5px;
+      border: 1px solid var(--color-border);
+      border-radius: 4px;
+      text-align: center;
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      background: var(--color-background-light);
+      color: var(--color-text);
+      transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+    }
+
+    .pm .pm-qv-input:focus {
+      outline: none;
+      border-color: var(--color-accent);
+      box-shadow: 0 0 0 2px var(--color-accent-light);
+    }
+
+    /* QuickView footer */
+    .pm .pm-quickview__footer {
+      padding: var(--space-md) var(--space-lg);
+      border-top: 1px solid var(--color-border);
+      display: flex;
+      gap: var(--space-sm);
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      background: var(--color-background);
+    }
+
+    .pm .pm-qv-copy-btn {
+      background: none;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      padding: 6px 14px;
+      font-family: var(--font-ui);
+      font-size: 13px;
+      cursor: pointer;
+      color: var(--color-text-light);
+      transition: all var(--transition-fast);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pm .pm-qv-copy-btn:hover {
+      border-color: var(--color-accent);
+      color: var(--color-accent);
+    }
+
+    .pm .pm-quickview__footer input[type="date"] {
+      padding: 6px var(--space-sm);
+      border-radius: var(--radius-md);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      color: var(--color-text);
+      background: var(--color-background-light);
+      border: 1px solid var(--color-border);
+    }
+
+    /* ── Bottom drawer (mobiel, < 680px) ── */
+    .pm .pm-drawer {
+      display: none;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 85vh;
+      background: var(--color-background-light);
+      border-radius: 16px 16px 0 0;
+      box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.12);
+      z-index: 100;
+      overflow-y: auto;
+    }
+
+    .pm .pm-drawer__handle {
+      width: 40px;
+      height: 4px;
+      background: var(--color-border);
+      border-radius: 2px;
+      margin: var(--space-sm) auto;
+    }
+
+    .pm .pm-drawer-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.3);
+      z-index: 99;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 679px) {
+      .pm .pm-quickview { display: none !important; }
+      .pm .pm-drawer { display: block; }
+      .pm .pm-drawer-overlay { display: block; }
+    }
+
+    @media (min-width: 680px) {
+      .pm .pm-drawer { display: none !important; }
+      .pm .pm-drawer-overlay { display: none !important; }
+    }
+
+    /* ── Empty state ── */
+    .pm .pm-empty {
+      text-align: center;
+      padding: var(--space-xl);
+      color: var(--color-text-light);
+    }
+
+    .pm .pm-empty__title {
+      font-family: var(--font-ui);
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--color-text);
+      margin-bottom: var(--space-sm);
+    }
+
+    .pm .pm-empty__desc {
+      font-family: var(--font-ui);
+      font-size: 13px;
+    }
+
+    /* ── Persoonlijke tekst opdrachten (tekst-op-product) ── */
+    .pm-custom-text-block {
+      margin: 0 0 var(--space-lg);
+      padding: var(--space-lg);
+      background: linear-gradient(135deg, rgba(201,169,97,0.10), rgba(201,169,97,0.04));
+      border: 1px solid var(--color-accent);
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(201,169,97,0.15);
+    }
+    .pm-custom-text-title {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--color-text-accent);
+      margin: 0 0 6px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .pm-custom-text-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--color-button);
+      color: var(--color-text-button);
+      font-size: 15px;
+      font-weight: 400;
+      flex-shrink: 0;
+    }
+    .pm-custom-text-hint {
+      font-family: var(--font-ui);
+      font-size: 13px;
+      color: var(--color-text-light);
+      margin: 0 0 16px;
+    }
+    .pm-custom-text-day {
+      margin-bottom: 14px;
+    }
+    .pm-custom-text-day:last-child {
+      margin-bottom: 0;
+    }
+    .pm-custom-text-day-label {
+      font-family: var(--font-ui);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--color-text-accent);
+      margin-bottom: 6px;
+    }
+    .pm-custom-text-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .pm-custom-text-item {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: baseline;
+      padding: 8px 10px;
+      background: var(--color-background);
+      border-radius: 6px;
+      font-family: var(--font-ui);
+      font-size: 13px;
+      color: var(--color-text);
+    }
+    .pm-custom-text-qty {
+      font-weight: 700;
+      color: var(--color-text-accent);
+      min-width: 32px;
+    }
+    .pm-custom-text-product {
+      font-weight: 600;
+    }
+    .pm-custom-text-arrow {
+      color: var(--color-text-light);
+    }
+    .pm-custom-text-value {
+      font-style: italic;
+      color: var(--color-text);
+      flex: 1;
+      word-break: break-word;
+    }
+    .pm-custom-text-order {
+      font-size: 11px;
+      color: var(--color-text-light);
+      font-family: var(--font-mono, monospace);
+    }
+
+    /* ── Period info ── */
+    .pm .pm-period-info {
+      font-family: var(--font-ui);
+      font-size: 12px;
+      color: var(--color-text-light);
+      margin: 0;
+    }
+
+    /* ── Production mobile: single-day navigation ── */
+    .pm .pm-mobile-nav { display: none }
+
+    @media (max-width: 767px) {
+      .pm .pm-mobile-nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 16px;
+        background: var(--color-background-light);
+        border-bottom: 1px solid var(--color-border-light);
+      }
+
+      .pm .pm-mobile-nav-btn {
+        background: none;
+        border: 1px solid var(--color-border-light);
+        border-radius: var(--radius-md);
+        width: 36px;
+        height: 36px;
+        font-size: 18px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--color-text);
+      }
+      .pm .pm-mobile-nav-btn:disabled {
+        opacity: 0.3;
+        cursor: default;
+      }
+
+      .pm .pm-mobile-nav-label {
+        font-family: var(--font-ui);
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--color-text);
+      }
+
+      /* Hide non-active day columns */
+      .pm .pm-day-hidden { display: none !important }
+
+      /* Hide totaal column on mobile (not useful for single day) */
+      .pm .pm-totaal-col { display: none !important }
+
+      /* Hide thead on mobile (day-nav provides context) */
+      .pm .pm-matrix thead { display: none }
+
+      /* Make product column fill more space */
+      .pm .pm-td-product { max-width: none; white-space: normal }
+
+      /* Date filter: grid layout like orders page */
+      .pm .pm-filter-bar .date-filter {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        border: none;
+        background: none;
+        border-radius: 0;
+        height: auto;
+        overflow: visible;
+        width: 100%;
+      }
+      .pm .pm-filter-bar .date-filter-presets {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr 1fr;
+        gap: 6px;
+      }
+      .pm .pm-filter-bar .date-filter .date-filter-btn {
+        padding: 7px 0;
+        border: 1px solid var(--color-border-light);
+        border-radius: var(--radius-md);
+        text-align: center;
+        font-size: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 34px;
+        border-right: 1px solid var(--color-border-light);
+      }
+      .pm .pm-filter-bar .date-filter .date-filter-btn.is-active {
+        border-color: var(--color-accent);
+      }
+      .pm .pm-filter-bar .date-filter .date-filter-range {
+        display: none;
+      }
+      .pm .pm-filter-bar .date-filter .date-filter-range.is-open {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        max-width: none;
+        padding: 0;
+        opacity: 1;
+        overflow: visible;
+        transition: none;
+      }
+      .pm .pm-filter-bar .date-filter .date-filter-range input[type="date"] {
+        flex: 1;
+        height: 34px;
+        min-width: 0;
+        font-size: 13px;
+      }
+
+      /* Filter bar stacking */
+      .pm .pm-filter-bar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+      }
+      .pm .pm-filter-left {
+        width: 100%;
+      }
+
+      /* Hide PDF buttons on mobile */
+      .pm .pm-desktop-actions { display: none }
+
+      /* Hide period prev/next nav on mobile (mobile-nav replaces it) */
+      .pm .pm-period-nav { display: none }
+
+      /* Actief/Alles toggle: compact */
+      .pm .pm-btn-group {
+        align-self: flex-start;
+      }
+    }
+
+/* ── Voorraad-chip in de productnaam-cel (maak-artikel, COMMIT_6) ──
+   De chip deelt de badge-radius (geen aparte pill-vorm) en toont alleen het
+   getal, met een vaste breedte zodat 0/9/999 uitlijnen. Klik opent de inline-
+   correctie. Anker: docs/mockups/voorraad-chip-correctie-commit6.html */
+.pm .pm-name-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+.pm .pm-name-cell__label { font-weight: 500; }
+
+.pm .pm-stock-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border: 1px solid var(--color-border);
+  border-radius: 5px;
+  background: var(--color-background-dark);
+  color: var(--color-text);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+.pm .pm-stock-chip:hover,
+.pm .pm-stock-chip:focus-visible {
+  border-color: var(--color-accent);
+  background: var(--color-accent-light);
+  outline: none;
+}
+.pm .pm-stock-chip__num {
+  color: var(--color-text-accent);
+  min-width: 3ch;
+  text-align: center;
+}
+
+.pm .pm-stock-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.pm .pm-stock-edit__input {
+  width: 4.5ch;
+  height: 26px;
+  text-align: center;
+  border: 1px solid var(--color-accent);
+  border-radius: 5px;
+  background: var(--color-background-light);
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+  box-shadow: 0 0 0 3px var(--color-accent-light);
+}
+.pm .pm-stock-edit__hint {
+  font-size: 11px;
+  color: var(--color-text-light);
+}
+
+/* ── Uitklap-verloop (COMMIT_8) ── */
+.pm .pm-stock-chip {
+  border: none;
+  cursor: pointer;
+}
+.pm .pm-stock-chip__caret {
+  font-size: 9px;
+  color: var(--color-text-light);
+  transition: transform var(--transition-fast);
+  display: inline-block;
+  margin-left: 4px;
+}
+.pm .pm-stock-chip.is-open .pm-stock-chip__caret {
+  transform: rotate(90deg);
+}
+
+/* Tekort-signaal (uitroepteken): zelfde vorm als de opmerking-chip in de
+   orderlijst (.orders-chip.is-remark) - omrand afgerond vierkantje met vette "!",
+   getinte achtergrond - maar in de cap/warning-kleur van het tekort. */
+.pm .pm-sub-cell__bang {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  margin-left: 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-warning);
+  background: color-mix(in srgb, var(--color-warning) 12%, transparent);
+  color: var(--color-warning);
+  font: 700 15px var(--font-ui);
+}
+
+/* Sub-rij met het per-dag-verloop, verborgen tot uitklappen. */
+.pm .pm-sub-row td,
+.pm .pm-sub-cell {
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-background);
+  padding: 5px var(--space-sm);
+  text-align: center;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-light);
+}
+.pm .pm-sub-row--voorraad td {
+  border-bottom: 1px solid var(--color-border);
+}
+.pm .pm-sub-label {
+  text-align: left;
+  padding-left: var(--space-md);
+  font-size: 11px;
+  color: var(--color-text-light);
+}
+.pm .pm-sub-label--uitleg {
+  cursor: pointer;
+}
+.pm .pm-sub-label--uitleg:hover {
+  color: var(--color-text-accent);
+}
+.pm .stock-val {
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+/* Tekort-cel = cap-cel-stijl: oranje rand (--color-warning) + oranje fill
+   (color-mix 15%). */
+.pm .pm-sub-cell--shortage {
+  border: 1px solid var(--color-warning);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--color-warning) 15%, transparent);
+}
+.pm .pm-sub-cell--shortage .stock-val {
+  color: var(--color-error);
+}
+
+/* Receptversies (ADR-0023): recepten die in deze periode niet met de geplande versie rekenen. */
+.pm-versiewissels {
+  margin: 0 0 var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  background: var(--color-accent-light);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  font-size: 13px;
+}
+
+.pm-versiewissels p {
+  margin: 0;
+}
+
+.pm-versiewissels p + p {
+  margin-top: var(--space-xs);
+}

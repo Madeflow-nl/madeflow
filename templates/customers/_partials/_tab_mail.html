@@ -1,0 +1,6 @@
+{% comment %} Mail-tab container: Mailgun-event-historie via _mailhistorie.html
+   (filter-bar + paginatie + event-type-badges via centrale EMAIL_EVENT_*
+   mapping; tabel-stijl gedeeld met overrides/facturatie via .bo-overrides-table).
+{% endcomment %}
+{# Context-keys: customer, mail_history, mail_history_total, mail_history_filters, mail_type_choices. #}
+{% include "customers/_partials/_mailhistorie.html" %}

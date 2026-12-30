@@ -1,0 +1,570 @@
+{% comment %}
+Kassa "Verkoop"-scherm: productraster (hergebruik orders/_product_picker.html +
+productPicker factory) links, mandje rechts (.pos-* classes uit pos.css), en
+op telefoon een vaste onderbalk met uitklapbaar mandje.
+
+Gemount in de shell-verkoop-panel. De outer x-data (kassaVerkoop) bezit het
+mandje; de geneste productPicker dispatcht `product-picker:add`. Afrekenen is
+nog disabled (COMMIT_4).
+{% endcomment %}
+{% load i18n %}
+{% translate "Annuleren" context "betaling afbreken" as t_annuleren %}
+{% translate "Annuleren..." context "betaling afbreken" as t_annuleren_bezig %}
+{% blocktranslate asvar t_vrij_bedrag with aantal="%(aantal)s" %}{{ aantal }}× Vrij bedrag{% endblocktranslate %}
+{% blocktranslate asvar t_regels with aantal="%(aantal)s" %}{{ aantal }} regel(s){% endblocktranslate %}
+{% blocktranslate asvar t_producten with aantal="%(aantal)s" %}{{ aantal }} product(en){% endblocktranslate %}
+{% blocktranslate asvar t_bij with nummer="%(nummer)s" %}(bij {{ nummer }}){% endblocktranslate %}
+{% blocktranslate asvar t_subtotaal with bedrag="%(bedrag)s" %}Subtotaal {{ bedrag }}{% endblocktranslate %}
+{% blocktranslate asvar t_pers with aantal="%(aantal)s" %}{{ aantal }} pers.{% endblocktranslate %}
+{% blocktranslate asvar t_btw with bedrag="%(bedrag)s" %}btw {{ bedrag }}{% endblocktranslate %}
+<div class="pos-layout k-verkoop k-verkoop--drie k-pos-fit"
+     x-data="kassaVerkoop()"
+     x-effect="$store.kassaTafels && ($store.kassaTafels.open = openTafels.length)"
+     :class="{ 'is-zaal': zaalOpen }"
+     @product-picker:add="kassaVastOnline($event.detail, qtyInCart($event.detail.productId), () => zaalActief ? voegToeAanTafel($event.detail) : addToCart($event.detail))">
+    {# ── Productraster (gedeelde picker) ───────────────────────── #}
+    <div class="pos-main"
+         x-show="!zaalOpen"
+         x-data="kassaKiezerGroepen(productPicker({ productbron: window.kassaProductbron, priceCategoryFn: () => activePriceCategory, lineQuantityFn: (pid) => qtyInCart(pid), pageSize: 500, collapsibleCategories: true, altijdTegels: true, startOnFirstCategory: true, quickCategorySlugs: JSON.parse('{{ quick_category_slugs_json|default:"[]"|escapejs }}') }))">
+        {% include "orders/_product_picker.html" with kassa_tegel=True %}
+    </div>
+    {# Korting en actiecode (korting.js): modal en blad, buiten de picker-scope. #}
+    {% include "kassa/_korting_modal.html" %}
+    {% include "kassa/_splitsen_venster.html" %}
+    {% include "kassa/_teruggeef_venster.html" %}
+    {% if cadeaubon_available %}
+        {% include "kassa/_cadeaubon_venster.html" %}
+        {% include "kassa/_cadeaubon_verkocht_venster.html" %}
+    {% endif %}
+    {# Telefoon: donkere backdrop achter de mandje-drawer (klikbaar = sluiten). #}
+    <div class="k-cart-backdrop"
+         :class="{ 'is-open': cartOpen }"
+         @click="checkoutStep === 'paid' ? newSale() : (cartOpen = false)"
+         aria-hidden="true"></div>
+    {# ── Mandje (desktop/tablet rechts; telefoon: uitklap-sheet) ── #}
+    <aside class="pos-summary"
+           x-show="!zaalOpen"
+           :class="{ 'is-open': cartOpen, 'is-tafel': zaalActief }">
+        {% comment %}
+        Het paneel WORDT de tafel: het toonbankmandje gaat uit de DOM (x-if, geen
+        x-show) zodat er nooit twee Afrekenen-knoppen staan. De regels van het
+        mandje leven in Alpine-staat, niet in de DOM, en komen dus ongeschonden
+        terug zodra de tafel sluit.
+        {% endcomment %}
+        {% include "kassa/_tafelpaneel.html" with plek="kassa" zichtbaar="!zaalOpen" %}
+        <template x-if="!zaalActief">
+            <div class="pos-summary-inner">
+                {# Het totaal staat in de kop (productowner 29 nov): onderaan alleen nog de knoppen, de bon krijgt de ruimte. #}
+                <div class="pos-summary-header k-mandkop">
+                    <div class="k-mandkop-links">
+                        <h2 class="pos-section-title">{% translate "Mandje" %}</h2>
+                        <span class="k-mandkop-sub"
+                              x-show="orderLineCount > 0 && checkoutStep !== 'paid'"
+                              x-cloak>
+                            {# Personen (besluit 2): alleen-lezen, alleen als er een regel met personen ligt. #}
+                            <span class="k-bon-pers"
+                                  x-show="kassaBonPersonen(orderLines) > 0"
+                                  x-text="'{{ t_pers|escapejs }}'.split('%(aantal)s').join(kassaBonPersonen(orderLines))"></span>
+                            <span x-text="'{{ t_subtotaal|escapejs }}'.split('%(bedrag)s').join(formatPrice(subtotalExcl))"></span>
+                            <span x-text="'{{ t_btw|escapejs }}'.split('%(bedrag)s').join(formatPrice(btwAmount))"></span>
+                        </span>
+                    </div>
+                    <span class="k-totaal-groot"
+                          x-show="orderLineCount > 0 && checkoutStep !== 'paid'"
+                          x-text="formatPrice(orderTotal)"
+                          x-cloak></span>
+                    {# Telefoon: sluit het uitklap-sheet (altijd weg te klikken). #}
+                    <button type="button"
+                            class="k-sheet-close"
+                            @click="cartOpen = false"
+                            aria-label="{% translate "Mandje sluiten" %}">
+                        <svg viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="2"
+                             stroke-linecap="round"
+                             aria-hidden="true">
+                            <line x1="6" y1="6" x2="18" y2="18" />
+                            <line x1="18" y1="6" x2="6" y2="18" />
+                        </svg>
+                    </button>
+                </div>
+                {# Losse bon bij een gefactureerde afhaalbestelling (verkoop_losse_bon.js). #}
+                <div class="k-losse-bon"
+                     role="status"
+                     x-show="losseBon && checkoutStep !== 'paid'"
+                     x-cloak>
+                    <span class="k-losse-bon-tekst">
+                        {% translate "Losse bon voor" %} <strong x-text="losseBon ? losseBon.customerName : ''"></strong>
+                        <span x-show="losseBon && losseBon.orderNumber"
+                              x-text="losseBon ? '{{ t_bij|escapejs }}'.split('%(nummer)s').join(losseBon.orderNumber) : ''"></span>
+                    </span>
+                    <button type="button"
+                            class="k-losse-bon-weg"
+                            @click="annuleerLosseBon()"
+                            aria-label="{% translate "Losse bon annuleren" %}">
+                        <svg viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="2"
+                             stroke-linecap="round"
+                             aria-hidden="true">
+                            <line x1="6" y1="6" x2="18" y2="18" />
+                            <line x1="18" y1="6" x2="6" y2="18" />
+                        </svg>
+                    </button>
+                </div>
+                <div class="pos-order-lines k-bonput"
+                     x-show="checkoutStep !== 'paid'"
+                     :class="{ 'heeft-meer': bonMeer }"
+                     @scroll.passive="bonMeerMeten($el)"
+                     x-effect="orderLines.length; $nextTick(() => bonMeerMeten($el))"
+                     x-init="$watch('bonTik', () => $nextTick(() => bonNaarOnder($el)))">
+                    <div class="k-bon-boven" aria-hidden="true" x-show="bonBoven" x-cloak>
+                        <span>↑ {% translate "meer regels" %}</span>
+                    </div>
+                    {% include "kassa/_bon.html" %}
+                    <div x-show="orderLineCount === 0" class="pos-empty">{% translate "Tik een product aan om te beginnen." %}</div>
+                    {# Er staat meer op de bon dan je ziet: een zachte rand en een pijltje onderaan. #}
+                    <div class="k-bon-meer" aria-hidden="true" x-show="bonMeer" x-cloak>
+                        <span>{% translate "meer regels" %} ↓</span>
+                    </div>
+                </div>
+                <div class="pos-summary-footer">
+                    {# Totalen compact: groot totaal rechts, subtotaal + btw klein ernaast. #}
+                    {# Stap: mandje -> Afrekenen #}
+                    <button type="button"
+                            class="pos-btn pos-btn-primary"
+                            x-show="checkoutStep === 'cart'"
+                            :disabled="!canCheckout"
+                            @click="startCheckout()">{% translate "Afrekenen" context "kassa" %}</button>
+                    {# Tafel opslaan + Mandje legen naast elkaar (parked sale / reset). #}
+                    <div class="k-cart-acties"
+                         x-show="checkoutStep === 'cart' && orderLineCount > 0">
+                        {# Zet het hele mandje op een echte zaaltafel (keuze-modal). #}
+                        <button type="button"
+                                class="pos-btn pos-btn-secondary k-tafel-save-btn"
+                                @click="openSaveTable()">
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="2"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round"
+                                 aria-hidden="true">
+                                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+                            </svg>
+                            {% translate "Tafel opslaan" %}
+                        </button>
+                        <button type="button" class="pos-btn pos-btn-secondary" @click="clearCart()">{% translate "Mandje legen" %}</button>
+                    </div>
+                    {# Stap: betaalkeuze (variant C: Pin groot/primair, Contant + QR als gelijk paar, rest als rustige links). #}
+                    <div x-show="checkoutStep === 'pay'" x-cloak>
+                        {% comment %}Na het afbreken van een pin kan het bedrag nog op de pinautomaat staan; wij kunnen dat daar niet weghalen, dus de kassier moet het weten.{% endcomment %}
+                        <p class="k-pin-hint" x-show="pinRestOpTerminal" x-cloak>
+                            {% translate "Staat er nog een bedrag op de pinautomaat? Druk het daar weg." %}
+                        </p>
+                        <button type="button"
+                                class="k-pay-back"
+                                @click="cancelCheckout()"
+                                :disabled="paying">
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="2"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round"
+                                 aria-hidden="true">
+                                <polyline points="15 18 9 12 15 6" />
+                            </svg>
+                            {% translate "Terug" %}
+                        </button>
+                        {# Pin = de gewoonte: groot en primair. #}
+                        <button type="button"
+                                class="k-btn-pay k-btn-pay--hero"
+                                :disabled="paying"
+                                @click="startPinSale()">
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="2"
+                                 aria-hidden="true">
+                                <rect x="2" y="5" width="20" height="14" rx="2" />
+                                <line x1="2" y1="10" x2="22" y2="10" />
+                            </svg>
+                            <span x-show="!pinIsSoftpos()">{% translate "Pin" context "betaalknop" %}</span>
+                            {# Tap to Pay op dit toestel (CCV SoftPOS, C17); alleen als het slot open staat. #}
+                            <span x-show="pinIsSoftpos()" x-cloak>{% translate "Kaart tegen dit toestel" %}</span>
+                        </button>
+                        {% if cadeaubon_available %}
+                            {% include "kassa/_betaaltegels_toonbank_bon.html" %}
+                        {% else %}
+                            <div class="k-pay-duo">
+                                <button type="button"
+                                        class="k-btn-pay"
+                                        :disabled="paying"
+                                        @click="finalizeSale('contant')">
+                                    <svg viewBox="0 0 24 24"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="2"
+                                         aria-hidden="true">
+                                        <rect x="2" y="6" width="20" height="12" rx="2" />
+                                        <circle cx="12" cy="12" r="3" />
+                                    </svg>
+                                    {% translate "Contant" %}
+                                </button>
+                                <button type="button"
+                                        class="k-btn-pay"
+                                        :disabled="paying"
+                                        @click="startQrSale()">
+                                    <svg viewBox="0 0 24 24"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="2"
+                                         aria-hidden="true">
+                                        <rect x="3" y="3" width="7" height="7" rx="1" />
+                                        <rect x="14" y="3" width="7" height="7" rx="1" />
+                                        <rect x="3" y="14" width="7" height="7" rx="1" />
+                                        <rect x="14" y="14" width="3" height="3" />
+                                        <rect x="18" y="18" width="3" height="3" />
+                                    </svg>
+                                    QR
+                                </button>
+                                {% if bitcoin_available %}
+                                    <button type="button"
+                                            class="k-btn-pay"
+                                            :disabled="paying"
+                                            @click="startBitcoinSale()">
+                                        <svg viewBox="0 0 24 24"
+                                             fill="none"
+                                             stroke="currentColor"
+                                             stroke-width="2"
+                                             stroke-linecap="round"
+                                             stroke-linejoin="round"
+                                             aria-hidden="true">
+                                            <circle cx="12" cy="12" r="9" />
+                                            <path d="M9.5 8h3.8a2 2 0 0 1 0 4H9.5zM9.5 12h4.1a2 2 0 0 1 0 4H9.5zM11 6.3V8M13.2 6.3V8M11 16v1.7M13.2 16v1.7" />
+                                        </svg>
+                                        Bitcoin
+                                    </button>
+                                {% endif %}
+                                <button type="button"
+                                        class="k-btn-pay{% if not bitcoin_available %} k-btn-pay--full{% endif %}"
+                                        :disabled="paying"
+                                        @click="openSplitsen()">
+                                    {% include "kassa/_betaal_icoon.html" with weg="splitsen" %}
+                                    {% translate "Splitsen" context "rekening splitsen" %}
+                                </button>
+                            </div>
+                        {% endif %}
+                        {# Vangnet als de terminal hapert: pin handmatig vastleggen. #}
+                        <button type="button"
+                                class="k-pay-link"
+                                :disabled="paying"
+                                @click="finalizeSale('pin')">{% translate "Pin zonder terminal" %}</button>
+                        {# Alleen bij een toestel met een CCV-terminal; altijd een herdruk (DUPLICAAT). #}
+                        <button type="button"
+                                class="k-pay-link"
+                                x-show="heeftPinbon()"
+                                x-cloak
+                                @click="openPinbon(true)">{% translate "Laatste pinbon" %}</button>
+                        {# Bon mailen is optioneel: ingeklapt tot je 'm nodig hebt. #}
+                        <div x-data="{ mailOpen: false }">
+                            <button type="button"
+                                    class="k-pay-link"
+                                    x-show="!mailOpen"
+                                    @click="mailOpen = true">{% translate "+ Bon mailen" %}</button>
+                            <div x-show="mailOpen" x-cloak>
+                                <label class="k-pay-label" for="k-receipt-email">
+                                    {% translate "Bon e-mailen naar..." %} <span class="k-pay-optional">{% translate "(optioneel)" %}</span>
+                                </label>
+                                <input id="k-receipt-email"
+                                       type="email"
+                                       class="form-input"
+                                       placeholder="klant@voorbeeld.nl"
+                                       x-model="receiptEmail"
+                                       :disabled="paying">
+                            </div>
+                        </div>
+                        <p class="k-pay-busy" x-show="paying" x-cloak>{% translate "Bezig met afrekenen..." %}</p>
+                    </div>
+                    {# Stap: QR-betaling (klant scant en betaalt online) #}
+                    <div class="k-qr" x-show="checkoutStep === 'qr'" x-cloak>
+                        <p class="k-qr-lead">{% translate "Laat de klant deze QR scannen om te betalen" %}</p>
+                        <img class="k-qr-img"
+                             :src="qrDataUri"
+                             alt="{% translate "QR-code voor betaling" %}"
+                             width="200"
+                             height="200">
+                        <div class="k-qr-amt" x-text="formatPrice(orderTotal)"></div>
+                        <p class="k-qr-wait">{% translate "Wachten op betaling..." %}</p>
+                        <button type="button"
+                                class="pos-btn pos-btn-secondary"
+                                @click="cancelQrSale()">
+                            {% translate "Annuleren" context "betaling afbreken" %}
+                        </button>
+                    </div>
+                    {# Stap: bitcoin-betaling (klant scant met zijn eigen wallet) #}
+                    <div class="k-qr" x-show="checkoutStep === 'bitcoin'" x-cloak>
+                        <p class="k-qr-lead">{% translate "Laat de klant deze QR scannen met zijn bitcoin-wallet" %}</p>
+                        <img class="k-qr-img"
+                             :src="qrDataUri"
+                             alt="{% translate "QR-code voor een bitcoin-betaling" %}"
+                             width="200"
+                             height="200">
+                        <div class="k-qr-amt" x-text="formatPrice(orderTotal)"></div>
+                        <p class="k-qr-wait">{% translate "Wachten op betaling..." %}</p>
+                        <button type="button"
+                                class="pos-btn pos-btn-secondary"
+                                @click="cancelBitcoinSale()">
+                            {% translate "Annuleren" context "betaling afbreken" %}
+                        </button>
+                    </div>
+                    {# Stap: pinterminal kiezen (alleen eerste pin op dit toestel, bij meerdere terminals). #}
+                    <div x-show="checkoutStep === 'pin_terminal'" x-cloak>
+                        <p class="k-term-lead">{% translate "Welke pinautomaat hoort bij dit toestel?" %}</p>
+                        <p class="k-term-hint">{% translate "Dit iPad onthoudt je keuze." %}</p>
+                        <template x-for="group in terminalGroups()" :key="group.location">
+                            <div>
+                                <div class="k-term-loc" x-text="group.location"></div>
+                                <template x-for="terminal in group.terminals" :key="terminal.id">
+                                    <button type="button"
+                                            class="k-term-btn"
+                                            :class="{ 'k-term-btn--off': !terminalIsOnline(terminal) }"
+                                            @click="choosePinTerminal(terminal)">
+                                        <span x-text="terminal.label"></span>
+                                        <small x-text="terminalMeta(terminal)"></small>
+                                    </button>
+                                </template>
+                            </div>
+                        </template>
+                        <button type="button"
+                                class="pos-btn pos-btn-secondary"
+                                @click="checkoutStep = 'pay'">{% translate "Terug" %}</button>
+                    </div>
+                    {# Stap: pinterminal wacht op klantactie. #}
+                    <div class="k-qr" x-show="checkoutStep === 'pin_wait'" x-cloak>
+                        <div class="k-pin-spin" aria-hidden="true"></div>
+                        <p class="k-qr-lead">
+                            <strong>{% translate "Volg de pinautomaat" %}</strong>
+                            <br>
+                            {% translate "De klant kan nu pinnen." %}
+                        </p>
+                        <div class="k-qr-amt" x-text="formatPrice(orderTotal)"></div>
+                        {# De laatste melding van de pinautomaat komt op de plek van de wachtregel (CCV_10b). #}
+                        <p x-show="!pinMelding" class="k-qr-wait">{% translate "Wachten op de terminal..." %}</p>
+                        <div class="k-pin-melding" x-show="pinMelding" x-cloak>
+                            <span class="k-pin-melding-label">{% translate "Op de pinautomaat" %}</span>
+                            <span class="k-pin-melding-tekst" x-text="pinMelding"></span>
+                        </div>
+                        {% comment %}Na twintig seconden stilte: wijs de weg naar de knop die
+                        er al staat. De betaling loopt door, want de klant kan nog tikken.{% endcomment %}
+                        <p class="k-pin-hint" x-show="pinQuiet" x-cloak>{% translate "De pinautomaat reageert niet." %}</p>
+                        {# Tap to Pay: kwam de betaalapp niet naar voren, dan opent deze link hem opnieuw (zelfde betaling). #}
+                        <a class="pos-btn pos-btn-secondary"
+                           x-show="softposUrl"
+                           x-cloak
+                           :href="softposUrl">{% translate "Betaalapp openen" %}</a>
+                        <button type="button"
+                                class="pos-btn pos-btn-secondary pos-btn--cancel"
+                                :disabled="pinCancelling"
+                                @click="cancelPinSale()"
+                                x-text="pinCancelling ? '{{ t_annuleren_bezig|escapejs }}' : '{{ t_annuleren|escapejs }}'">
+                            {% translate "Annuleren" context "betaling afbreken" %}
+                        </button>
+                    </div>
+                    {# Stap: betaald #}
+                    <div class="k-paid" x-show="checkoutStep === 'paid'" x-cloak>
+                        <div class="status-icon success" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="2.5"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round">
+                                <polyline points="20 6 9 17 4 12" />
+                            </svg>
+                        </div>
+                        <div class="k-paid-big" x-show="!(result && result.offline)">{% translate "Verkoop afgerond" %}</div>
+                        <div class="k-paid-big" x-show="result && result.offline" x-cloak>{% translate "Verkoop bewaard" %}</div>
+                        <p class="k-pin-hint" x-show="result && result.offline" x-cloak>
+                            {% translate "Geen verbinding met MadeFlow. Deze verkoop staat op dit apparaat en gaat vanzelf door zodra de verbinding terug is." %}
+                        </p>
+                        <div class="k-paid-amt"
+                             x-text="result ? formatPrice(parseFloat(result.total)) : ''"></div>
+                        <div class="k-paid-sub">
+                            <span x-text="(result && result.method_naam) || methodLabel(result && result.method)"></span><span x-show="result && result.receipt_sent">&middot; {% translate "bon gemaild" %}</span>
+                        </div>
+                        {# Klantbon op "vragen" (instelling van de zaak): de kassa biedt hem hier aan. #}
+                        <button type="button"
+                                class="pos-btn pos-btn-secondary"
+                                x-show="$store.bonprinter.vraagBon(result && result.order_id)"
+                                x-cloak
+                                :disabled="$store.bonprinter.bezig"
+                                @click="$store.bonprinter.bonPrinten(result.order_id)">
+                            {% translate "Bon printen" %}
+                        </button>
+                        <button type="button" class="pos-btn pos-btn-primary" @click="newSale()">{% translate "Nieuwe verkoop" %}</button>
+                    </div>
+                    {# Stap: fout #}
+                    <div class="k-pay-error" x-show="checkoutStep === 'error'" x-cloak>
+                        <div class="status-icon error" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="2.5"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10" />
+                                <line x1="15" y1="9" x2="9" y2="15" />
+                                <line x1="9" y1="9" x2="15" y2="15" />
+                            </svg>
+                        </div>
+                        <strong x-show="_lastErrorFlow === 'pin_mislukt'" x-cloak>{% translate "Niet betaald" %}</strong>
+                        <p class="k-pay-error-msg" x-text="errorMsg"></p>
+                        <button type="button"
+                                class="pos-btn pos-btn-primary"
+                                @click="retryAfterError()">{% translate "Opnieuw" %}</button>
+                        <button type="button"
+                                class="pos-btn pos-btn-secondary"
+                                @click="cancelCheckout()">{% translate "Terug naar mandje" %}</button>
+                    </div>
+                    {# Stap: pin niet bevestigd (CCV_9c). Bewust geen knop "toch betaald". #}
+                    <div class="k-pay-error"
+                         x-show="checkoutStep === 'pin_unconfirmed'"
+                         x-cloak
+                         role="alert">
+                        <div class="status-icon warning" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="2.5"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round">
+                                <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+                                <line x1="12" y1="9" x2="12" y2="13" />
+                                <line x1="12" y1="17" x2="12.01" y2="17" />
+                            </svg>
+                        </div>
+                        <p>
+                            <strong>{% translate "Niet bevestigd" %}</strong>
+                            <br>
+                            <small>{% translate "Deze betaling is niet bevestigd. Reken dit niet als betaald. Vraag de klant om opnieuw te betalen of noteer het voor de eigenaar." %}</small>
+                        </p>
+                        <button type="button"
+                                class="pos-btn pos-btn-primary"
+                                @click="retryAfterError()">{% translate "Opnieuw pinnen" %}</button>
+                        <button type="button"
+                                class="pos-btn pos-btn-secondary"
+                                :disabled="paying"
+                                @click="finalizeSale('contant')">{% translate "Contant" %}</button>
+                        <button type="button"
+                                class="pos-btn pos-btn-secondary"
+                                @click="cancelCheckout()">{% translate "Terug naar de verkoop" %}</button>
+                    </div>
+                    {# Stap: pinterminal time-out (poll-cap bereikt). #}
+                    <div class="k-pay-error" x-show="checkoutStep === 'pin_timeout'" x-cloak>
+                        <div class="status-icon warning" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="2.5"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10" />
+                                <polyline points="12 6 12 12 16 14" />
+                            </svg>
+                        </div>
+                        <p>
+                            <strong>{% translate "Geen reactie van de terminal" %}</strong>
+                            <br>
+                            <small x-show="!pinCancelling && !pinCancelError">{% translate "We controleren nog of de terminal zelf afrondt." %}</small>
+                            <small x-show="pinCancelling">{% translate "We geven de terminal eerst vrij..." %}</small>
+                            <small x-show="pinCancelError" x-text="pinCancelError"></small>
+                        </p>
+                        <button type="button"
+                                class="pos-btn pos-btn-secondary"
+                                :disabled="pinCancelling"
+                                @click="cancelPinSale()"
+                                x-text="pinCancelling ? '{{ t_annuleren_bezig|escapejs }}' : '{{ t_annuleren|escapejs }}'">
+                            {% translate "Annuleren" context "betaling afbreken" %}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </template>
+    </aside>
+    {# ── Open tafels: smalle balk + schuifpaneel op tablet, pil-rij op telefoon ── #}
+    {% include "kassa/_open_tafels_balk.html" with zichtbaar="!zaalOpen" %}
+    <div class="k-opentafels-backdrop"
+         x-show="tafelsPaneelOpen && !zaalOpen"
+         x-cloak
+         @click="tafelsPaneelOpen = false"></div>
+    {% include "kassa/_open_tafels.html" with zichtbaar="!zaalOpen" schuifpaneel=True %}
+    {# ── Telefoon: vaste onderbalk, tik om mandje uit te klappen ── #}
+    <div class="pos-mobile-footer">
+        <button type="button" class="k-cart-toggle" @click="cartOpen = !cartOpen">
+            {% comment %}
+            In een tafel toont de balk die tafel, zodat je op de telefoon nooit
+            twijfelt of je in het mandje of in een rekening zit.
+            {% endcomment %}
+            <span class="pos-mobile-footer-info">
+                <span x-text="zaalActief ? zaalActief.naam : '{{ t_producten|escapejs }}'.split('%(aantal)s').join(orderLineCount)"></span>
+                <span class="pos-total-amount"
+                      x-text="zaalActief ? zaalBedrag(zaalActief.bedrag) : formatPrice(orderTotal)"></span>
+            </span>
+            <span class="k-cart-chevron"
+                  x-text="cartOpen ? '▾' : '▴'"
+                  aria-hidden="true"></span>
+        </button>
+        <button type="button"
+                class="pos-btn pos-btn-primary pos-mobile-submit"
+                x-show="!zaalActief"
+                :disabled="!canCheckout"
+                @click="startCheckout()">{% translate "Afrekenen" context "kassa" %}</button>
+        <button type="button"
+                class="pos-btn pos-btn-primary pos-mobile-submit"
+                x-show="zaalActief"
+                x-cloak
+                @click="cartOpen = true">{% translate "Rekening" context "kassa" %}</button>
+    </div>
+    {# ── Tafel opslaan: kies een echte zaaltafel (zaal v4, anker frame G) ── #}
+    <template x-if="saveTableOpen">
+        <div class="k-retour-overlay k-tafel-overlay"
+             @click.self="closeSaveTable()"
+             @keydown.escape.window="closeSaveTable()">
+            <div class="k-retour-sheet">
+                <h3 class="k-retour-title">{% translate "Op welke tafel?" %}</h3>
+                <p class="k-tafel-hint">
+                    {% blocktranslate trimmed %}
+                        Een vrije tafel wordt geopend met dit mandje; op een bezette tafel komen de regels erbij.
+                    {% endblocktranslate %}
+                </p>
+                <p class="k-tafel-hint" x-show="zaalLaden" x-cloak>{% translate "Tafels laden..." %}</p>
+                <div class="k-tafel-chips">
+                    <template x-for="t in zaalTafels" :key="t.id">
+                        <button type="button"
+                                class="k-tafel-chip"
+                                :class="{ 'is-bezet': t.bezet }"
+                                :disabled="zaalBezig"
+                                @click="saveTable(t)">
+                            <span class="k-tafel-chip-naam" x-text="t.naam"></span>
+                            <span class="k-tafel-chip-meta" x-text="opslaanLabel(t)"></span>
+                        </button>
+                    </template>
+                </div>
+                <p class="k-tafel-hint"
+                   x-show="!zaalLaden && !zaalTafels.length"
+                   x-cloak>{% translate "Er zijn nog geen tafels. De eigenaar tekent de zaal via Zaal bewerken." %}</p>
+                <button type="button"
+                        class="pos-btn pos-btn-secondary"
+                        :disabled="zaalBezig"
+                        @click="closeSaveTable()">{% translate "Annuleren" %}</button>
+            </div>
+        </div>
+    </template>
+    {% include "kassa/_zaal.html" %}
+    {% include "kassa/_pinbon.html" %}
+    {% include "kassa/_pin_vraag.html" %}
+</div>

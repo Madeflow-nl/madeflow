@@ -1,0 +1,38 @@
+{% extends "emails/base_email.html" %}
+{% load i18n mail_taal %}
+{# Checkoutherinnering in de mailtaal (77T012); context: voornaam, order_lines, retry_url. #}
+{% block preheader %}
+    {% mailtaal %}
+        {% translate "Je was er bijna!" context "preheader" %}
+    {% endmailtaal %}
+{% endblock %}
+{% block content %}
+    {% mailtaal %}
+        {% blocktranslate asvar t_hoi with naam=voornaam %}Hoi {{ naam }},{% endblocktranslate %}
+        {% translate "Je bestelling staat nog open. Rond je bestelling af, dan gaan wij direct voor je aan de slag!" as t_open %}
+    {% endmailtaal %}
+    <h2 style="margin: 0 0 8px 0;
+               font-family: {{ font_heading }};
+               font-style: {{ font_heading_style }};
+               font-size: 22px;
+               color: {{ text_accent }}">{{ t_hoi }}</h2>
+    <p style="margin: 0 0 24px 0;
+              font-family: {{ font_body }};
+              font-size: 14px;
+              line-height: 1.6;
+              color: {{ text }}">{{ t_open }}</p>
+    {% if order_lines %}
+        {% include "emails/components/_order_card.html" %}
+    {% endif %}
+{% endblock %}
+{% block cta %}
+    {% if retry_url %}
+        {% mailtaal %}
+            {% translate "Bestelling afronden" as t_afronden %}
+        {% endmailtaal %}
+        {% include "emails/components/_cta_button.html" with cta_url=retry_url cta_text=t_afronden %}
+    {% endif %}
+{% endblock %}
+{% block extra_content %}
+    {% include "emails/components/_contact_block.html" %}
+{% endblock %}

@@ -1,0 +1,104 @@
+{% load i18n %}
+{% comment %}
+    Geldstap (W8): fooi en bitcoin aan- of uitzetten zonder terug te hoeven. Alleen de wizard van
+    de eigenaar; de boekhouderpagina toont dit niet. Uitzetten vraagt een vinkje.
+{% endcomment %}
+{% if live %}
+    <p class="sw-warn">
+        {% translate "Je boekhouding loopt al. Zet je hieronder iets aan, dan boekt MadeFlow niets tot je de rekening kiest en op Opslaan en starten klikt." %}
+    </p>
+{% endif %}
+{% for error in switch_errors %}<p class="sw-error" role="alert">{{ error }}</p>{% endfor %}
+<section class="card sw-panel" aria-labelledby="sw-money-title">
+    <div class="card-header">
+        <h2 class="card-title" id="sw-money-title">{% translate "Bitcoin en fooi" %}</h2>
+    </div>
+    <div class="card-body">
+        <div class="sw-switch">
+            <h3 class="sw-switch-label">{% translate "Fooi" %}</h3>
+            <div class="sw-switch-body">
+                {% if tip_on %}
+                    <p class="sw-note">
+                        {% translate "Fooi staat aan: de knop Fooi op de kassa, zonder btw. Kies hieronder de rekening voor fooi." %}
+                    </p>
+                    <form method="post"
+                          action="{% url 'orders:setup_wizard_money' %}"
+                          class="sw-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="switch" value="tip_off">
+                        <label class="checkbox-label">
+                            <input type="checkbox" class="form-checkbox" name="confirm" value="on">
+                            {% translate "Ja, zet fooi uit" %}
+                        </label>
+                        <button type="submit" class="bo-btn bo-btn-secondary">{% translate "Fooi uitzetten" %}</button>
+                    </form>
+                {% elif not takes_tip %}
+                    <p class="sw-note">{% translate "Fooi kan bij dit pakket nog niet via MadeFlow." %}</p>
+                {% elif has_kassa %}
+                    <p class="sw-note">
+                        {% translate "Wil je fooi ontvangen via de kassa? MadeFlow maakt de knop Fooi zonder btw, met een eigen rekening." %}
+                    </p>
+                    <form method="post"
+                          action="{% url 'orders:setup_wizard_money' %}"
+                          class="sw-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="switch" value="tip_on">
+                        {% if live %}
+                            <label class="checkbox-label">
+                                <input type="checkbox" class="form-checkbox" name="confirm" value="on">
+                                {% translate "Ja, ik weet dat MadeFlow tot dan niets boekt" %}
+                            </label>
+                        {% endif %}
+                        <button type="submit" class="bo-btn bo-btn-secondary">{% translate "Ja, fooi aanzetten" %}</button>
+                    </form>
+                {% else %}
+                    <p class="sw-note">
+                        {% translate "Fooi gaat via de kassa; zodra je een kassatoestel hebt, kun je het hier aanzetten." %}
+                    </p>
+                {% endif %}
+            </div>
+        </div>
+        <div class="sw-switch">
+            <h3 class="sw-switch-label">{% translate "Bitcoin" %}</h3>
+            <div class="sw-switch-body">
+                {% if bitcoin_on %}
+                    <p class="sw-note">{% translate "Bitcoin staat aan. Kies hieronder de rekening voor bitcoin." %}</p>
+                    {% if not bitcoin_linked %}
+                        <p class="sw-warn">
+                            {% translate "Je wallet is nog niet gekoppeld." %}
+                            <a href="{% url 'core:settings_tab' tab='betalingen' %}">{% translate "Koppel je wallet" %}</a>
+                        </p>
+                    {% endif %}
+                    <form method="post"
+                          action="{% url 'orders:setup_wizard_money' %}"
+                          class="sw-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="switch" value="bitcoin_off">
+                        <label class="checkbox-label">
+                            <input type="checkbox" class="form-checkbox" name="confirm" value="on">
+                            {% translate "Ja, zet bitcoin uit" %}
+                        </label>
+                        <button type="submit" class="bo-btn bo-btn-secondary">{% translate "Bitcoin uitzetten" %}</button>
+                    </form>
+                {% else %}
+                    <p class="sw-note">
+                        {% translate "Wil je bitcoin ontvangen? Dan zet MadeFlow het aan en vraagt het hier de rekening." %}
+                    </p>
+                    <form method="post"
+                          action="{% url 'orders:setup_wizard_money' %}"
+                          class="sw-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="switch" value="bitcoin_on">
+                        {% if live %}
+                            <label class="checkbox-label">
+                                <input type="checkbox" class="form-checkbox" name="confirm" value="on">
+                                {% translate "Ja, ik weet dat MadeFlow tot dan niets boekt" %}
+                            </label>
+                        {% endif %}
+                        <button type="submit" class="bo-btn bo-btn-secondary">{% translate "Ja, bitcoin aanzetten" %}</button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>

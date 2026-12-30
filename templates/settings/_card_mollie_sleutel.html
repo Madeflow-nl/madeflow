@@ -1,0 +1,48 @@
+{% load i18n %}
+{# Kaart "Mollie koppelen": altijd voor de eigenaar (PLAN_BACKOFFICE_OPRUIMEN COMMIT_3). #}
+{# De sleutel zelf komt nooit in de pagina, alleen de laatste vier tekens. #}
+<form method="post" class="settings-form" id="mollie-koppelen">
+    {% csrf_token %}
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% translate "Mollie koppelen" %}</h2>
+            {% if mollie_key_set %}
+                <span class="badge--success">{% translate "Gekoppeld" %}</span>
+            {% else %}
+                <span class="badge--neutral">{% translate "Niet gekoppeld" %}</span>
+            {% endif %}
+        </div>
+        <div class="card-body">
+            <p class="form-hint mb-md">
+                {% translate "Met je Mollie-key komen online betalingen van je klanten op je eigen Mollie-rekening. Je vindt de key in je Mollie-dashboard bij de API-keys." %}
+            </p>
+            {% if mollie_key_set %}
+                <p class="mb-md">
+                    {% if mollie_key_live %}
+                        {% blocktranslate trimmed with eind=mollie_key_suffix %}
+                            Live-key, eindigt op {{ eind }}
+                        {% endblocktranslate %}
+                    {% else %}
+                        {% blocktranslate trimmed with eind=mollie_key_suffix %}
+                            Test-key, eindigt op {{ eind }}
+                        {% endblocktranslate %}
+                    {% endif %}
+                </p>
+            {% endif %}
+            <div class="form-group">
+                <label class="form-label" for="mollie_api_key">{% translate "Mollie-key" %}</label>
+                <input id="mollie_api_key"
+                       name="mollie_api_key"
+                       type="password"
+                       class="form-input"
+                       autocomplete="off"
+                       spellcheck="false"
+                       {% if mollie_key_set %} placeholder="{% translate 'Ingesteld, vul in om te vervangen' %}" {% else %} placeholder="{% translate 'Nog niet ingesteld' %}" {% endif %}>
+            </div>
+            <button type="submit"
+                    name="mollie_key_form"
+                    value="1"
+                    class="bo-btn bo-btn-primary">{% translate "Opslaan" %}</button>
+        </div>
+    </div>
+</form>

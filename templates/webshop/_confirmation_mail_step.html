@@ -1,0 +1,48 @@
+{% load i18n %}
+{% comment %}
+    Vaste bestelling als gast die nog op de klik in de mail wacht: bovenaan de
+    bevestigingspagina en niet te missen. Vervangt de gewone mailmelding; het
+    e-mailadres is het adres dat de klant zelf invoerde. Zie
+    docs/features/vaste-bestelling-als-gast.md.
+{% endcomment %}
+<div class="email-hint email-hint--action" role="status">
+    <svg class="email-hint-icon"
+         viewBox="0 0 24 24"
+         fill="none"
+         stroke="currentColor"
+         stroke-width="1.8"
+         stroke-linecap="round"
+         stroke-linejoin="round"
+         aria-hidden="true">
+        <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+        <polyline points="22,6 12,13 2,6" />
+    </svg>
+    <div>
+        <h2 class="email-hint-action-title">{% translate "Nog één stap" %}</h2>
+        <p class="email-hint-action-lead">{% translate "Bevestig je vaste bestelling in je mail." %}</p>
+        {% if confirmation_recurring_guest_state == "pending" %}
+            <p>
+                {% blocktranslate trimmed with email=order.billing_email %}
+                    Zodra je betaling binnen is, sturen we een mail naar <strong>{{ email }}</strong>. Klik op de knop in die mail om je vaste bestelling te bevestigen.
+                {% endblocktranslate %}
+            </p>
+        {% else %}
+            <p>
+                {% blocktranslate trimmed with email=order.billing_email %}
+                    We hebben een mail gestuurd naar <strong>{{ email }}</strong>. Klik op de knop in die mail om je vaste bestelling te bevestigen.
+                {% endblocktranslate %}
+                {% if confirmation_recurring_deadline %}
+                    {% blocktranslate with moment=confirmation_recurring_deadline %}Dat kan tot {{ moment }}.{% endblocktranslate %}
+                {% endif %}
+            </p>
+        {% endif %}
+        <p class="email-hint-action-note">
+            {% translate "Niet ontvangen? Kijk in je spam-map." %}
+            {% if confirmation_recurring_day %}
+                {% blocktranslate with dag=confirmation_recurring_day %}Deze bestelling van {{ dag }} gaat hoe dan ook door.{% endblocktranslate %}
+            {% else %}
+                {% translate "Deze bestelling gaat hoe dan ook door." %}
+            {% endif %}
+        </p>
+    </div>
+</div>
