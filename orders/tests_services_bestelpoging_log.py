@@ -136,6 +136,16 @@ class BestelpogingLogTests(TwoTenantTestCase):
         self.assertEqual(log.changes["telefoon"], "0612345678")
         self.assertEqual(log.target_label, "Anna")  # naam, nooit het mailadres
 
+    def test_demo_bewaart_geen_gegevens_van_de_bezoeker(self) -> None:
+        """Demo: de volgende bezoeker leest de backoffice, dus alleen de kale teller."""
+        self.tenant.is_demo = True
+        self.tenant.save(update_fields=["is_demo"])
+        log_bestelpoging(self._request(), reden=REDEN_BOTCONTROLE, data=self._data())
+        log = self._enige()
+        self.assertEqual(log.action, ACTIE_BOT)
+        self.assertEqual(log.changes, {"reden": REDEN_BOTCONTROLE})
+        self.assertEqual(log.target_label, "")
+
     def test_referer_van_de_eigen_shop_telt_als_webshop_pagina(self) -> None:
         request = self._request(origin=None)
         request.META["HTTP_REFERER"] = f"https://{SHOP_HOST}/checkout/"

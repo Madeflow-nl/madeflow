@@ -21,6 +21,7 @@ from core.models import Tenant
 from core.test_base import FrozenTimeMixin, MadeFlowTestCase
 from customers.models import Address, Customer
 from orders.models import Order, PickupLocation
+from orders.services.demo_checkout import demo_zonder_persoonsgegevens
 from orders.services.slot_capacity import SlotFullError
 from orders.services.webshop_checkout import (
     CheckoutValidationError,
@@ -471,6 +472,27 @@ class PlaceWebshopOrderTests(MadeFlowTestCase):
         self.assertTrue(result.demo_mode)
         self.assertIsNone(result.checkout_url)
         self.assertEqual(Order.objects.get(pk=result.order.pk).status, "processing")
+
+    def test_demo_zonder_persoonsgegevens_laat_postcode_en_bestelling_staan(self) -> None:
+        """Vervangt alleen wat iemand herkenbaar maakt; bezorgzone en mandje blijven."""
+        data = self._data(
+            customer_name="Jan Echt",
+            shipping_address_1="Kerkstraat 12",
+            shipping_postcode="1234 AB",
+            notes="Bel aan",
+        )
+        self.assertIs(demo_zonder_persoonsgegevens(self.tenant, data), data)  # geen demo
+        self.tenant.is_demo = True
+        schoon = demo_zonder_persoonsgegevens(self.tenant, data)
+        self.assertEqual(schoon["customer_name"], "Demobezoeker")
+        self.assertEqual(schoon["customer_email"], "bezoeker@demo.invalid")
+        self.assertEqual(schoon["customer_phone"], "")
+        self.assertEqual(schoon["shipping_address_1"], "Voorbeeldstraat 1")
+        self.assertEqual(schoon["notes"], "")
+        self.assertEqual(schoon["shipping_postcode"], "1234 AB")
+        self.assertEqual(schoon["lines"], data["lines"])
+        self.assertNotIn("billing_company", schoon)
+        self.assertEqual(data["customer_name"], "Jan Echt")  # origineel ongemoeid
 
     @patch("orders.services.webshop_checkout.PaymentService")
     @patch("orders.services.webshop_checkout.is_pickup_date_available", return_value=True)

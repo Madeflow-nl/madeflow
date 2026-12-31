@@ -159,6 +159,17 @@ def _log(
     email: str = "",
 ) -> None:
     tenant = request.tenant  # type: ignore[attr-defined]
+    if getattr(tenant, "is_demo", False):
+        # Demo: de volgende bezoeker leest de backoffice; naam of mandje van een
+        # bezoeker hoort daar niet. Alleen de kale teller, zoals bij een bot.
+        log_activity(
+            tenant=tenant,
+            actor=None,
+            action=ACTIE_BOT,
+            target_type=TARGET_POGING,
+            changes={"reden": reden},
+        )
+        return
     actor = request.user if request.user.is_authenticated else None
     klant = _vind_klant(request, email or (data or {}).get("customer_email") or "")
     if klant is None and (data is None or _is_waarschijnlijk_bot(request)):

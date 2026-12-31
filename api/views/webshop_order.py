@@ -47,6 +47,7 @@ from orders.services.bestelpoging_log import (
 from orders.services.capacity_error import CapacityError, klant_tekst
 from orders.services.capacity_webshop import webshop_capacity_payload
 from orders.services.checkout_content_version import ShownTextChanged
+from orders.services.demo_checkout import demo_zonder_persoonsgegevens
 from orders.services.slot_capacity import SlotFullError
 from orders.services.webshop_checkout import (
     CheckoutValidationError,
@@ -136,7 +137,8 @@ def create_order_view(request: Any) -> Response:
             request, errors=serializer.errors, initial_data=serializer.initial_data
         )
         raise DRFValidationError(serializer.errors)
-    data = serializer.validated_data
+    # Demo: geen persoonsgegevens van bezoekers bewaren (orders/services/demo_checkout.py).
+    data = demo_zonder_persoonsgegevens(request.tenant, serializer.validated_data)
 
     # 1. Turnstile verificatie
     if not verify_turnstile(data.get("turnstile_token")):

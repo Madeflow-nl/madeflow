@@ -18,7 +18,7 @@ from rest_framework.response import Response
 
 from core.logging import get_logger
 from core.models import DemoLead
-from orders.models import Order
+from orders.models import Order, OrderCreatedVia
 
 logger = get_logger(__name__)
 
@@ -160,8 +160,12 @@ def demo_send_email(request: Any) -> Response:
     # Find suitable demo order for context. Voor de bevestiging bij voorkeur de nette
     # showcase-order (DEMO-BEVESTIGING: variant + tekst + optie + opmerking), zodat de
     # rondleiding-mail net zo verzorgd is als de bevestigingspagina.
-    order_qs = Order.objects.filter(tenant=tenant, order_number__startswith="DEMO-").select_related(
-        "customer", "pickup_location", "tenant"
+    # Alleen voorbeeldorders uit de seed: een bestelling van een bezoeker (webshop) gaat
+    # nooit naar een ander mailadres, ook niet als de showcase-order ontbreekt.
+    order_qs = (
+        Order.objects.filter(tenant=tenant, order_number__startswith="DEMO-")
+        .exclude(created_via=OrderCreatedVia.WEBSHOP)
+        .select_related("customer", "pickup_location", "tenant")
     )
     if required_status:
         order_qs = order_qs.filter(status=required_status)

@@ -16,7 +16,7 @@ from rest_framework.test import APIClient
 from core.middleware import DemoReadOnlyMiddleware
 from core.models import DemoLead, Tenant
 from customers.models import Customer
-from orders.models import Order, PickupLocation
+from orders.models import Order, OrderCreatedVia, PickupLocation
 from orders.services.order_status import OrderStatusService
 from products.models import (
     PriceCategory,
@@ -166,6 +166,18 @@ class DemoEmailEndpointTest(_DemoTenantMixin):
             format="json",
         )
         self.assertEqual(response.status_code, 400)
+
+    def test_bezoekersbestelling_gaat_nooit_naar_een_ander_adres(self) -> None:
+        """Alleen een webshopbestelling van een bezoeker: geen mail met diens gegevens."""
+        self.demo_order.created_via = OrderCreatedVia.WEBSHOP
+        self.demo_order.save(update_fields=["created_via"])
+        response = self.client.post(
+            self.url,
+            {"email": "vreemde@example.com", "template": "order_confirmation"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(len(mail.outbox), 0)
 
 
 class DemoEmailSuppressionTest(_DemoTenantMixin):
