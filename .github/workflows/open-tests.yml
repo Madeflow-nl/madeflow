@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   tests:
-    if: github.repository == 'BBakker26/madeflow'
+    if: github.repository == 'Madeflow-nl/madeflow'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
