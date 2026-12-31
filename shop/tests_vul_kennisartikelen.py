@@ -17,6 +17,7 @@ from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import CommandError
 
+from core.test_base import INTERNE_CHECKOUT
 from shop.management.commands.vul_kennisvragen import laad
 from shop.models import KennisArtikel
 from shop.services.kennisartikelen import blokken, schone_knoppen
@@ -76,7 +77,7 @@ class VulKennisartikelenTests(WinkelpaginaBasis):
     def test_meegeleverde_lijsten_zijn_geldig(self) -> None:
         lijsten = sorted((Path(settings.BASE_DIR) / "shop/data").glob("kennisartikelen_*.json"))
         # De open versie levert deze lijsten niet mee; alleen daar mag de controle overslaan.
-        if not lijsten and (Path(settings.BASE_DIR) / "EXPORT_MANIFEST.json").exists():
+        if not lijsten and not INTERNE_CHECKOUT:
             self.skipTest("open versie: geen meegeleverde lijsten")
         self.assertTrue(lijsten)
         for lijst in lijsten:

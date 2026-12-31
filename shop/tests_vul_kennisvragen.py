@@ -15,6 +15,7 @@ from unittest.mock import patch
 from django.core.management import call_command
 from django.core.management.base import CommandError
 
+from core.test_base import INTERNE_CHECKOUT
 from shop.models import KennisVraag
 from shop.tests_services_kennisvragen import KennisvraagBasis
 
@@ -63,7 +64,7 @@ class VulKennisvragenTests(KennisvraagBasis):
 
         lijsten = sorted((Path(settings.BASE_DIR) / "shop/data").glob("kennisvragen_*.json"))
         # De open versie levert deze lijsten niet mee; alleen daar mag de controle overslaan.
-        if not lijsten and (Path(settings.BASE_DIR) / "EXPORT_MANIFEST.json").exists():
+        if not lijsten and not INTERNE_CHECKOUT:
             self.skipTest("open versie: geen meegeleverde lijsten")
         self.assertTrue(lijsten)
         for lijst in lijsten:
