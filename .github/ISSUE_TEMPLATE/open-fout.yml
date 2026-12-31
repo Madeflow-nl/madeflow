@@ -1,0 +1,41 @@
+name: Fout melden
+description: Iets werkt niet zoals verwacht. Een beveiligingsprobleem meld je niet hier, zie SECURITY.md.
+labels: ["fout"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Dank voor je melding. Zet geen echte namen, adressen, mailadressen of sleutels in dit formulier.
+  - type: textarea
+    id: wat
+    attributes:
+      label: Wat deed je?
+      description: De stappen, zo precies mogelijk.
+      placeholder: "1. Ga naar ...\n2. Klik op ...\n3. ..."
+    validations:
+      required: true
+  - type: textarea
+    id: verwacht
+    attributes:
+      label: Wat verwachtte je, en wat gebeurde er?
+    validations:
+      required: true
+  - type: input
+    id: versie
+    attributes:
+      label: Versie of commit
+      placeholder: "bijv. 3303f92"
+  - type: dropdown
+    id: installatie
+    attributes:
+      label: Hoe draai je MadeFlow?
+      options:
+        - make install (Docker)
+        - make demo
+        - Ontwikkelomgeving (runserver)
+        - Anders
+  - type: textarea
+    id: log
+    attributes:
+      label: Foutmelding of log
+      render: text

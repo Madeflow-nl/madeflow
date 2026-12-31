@@ -93,6 +93,22 @@ Voor een eerste proefbestelling maak je een product aan en zet je onder Instelli
 Bestelproces "Afrekenen bij afhalen" aan; online betalen vraagt een eigen Mollie-sleutel. De
 stappen staan in dezelfde handleiding onder "Je eerste bestelling".
 
+## Koppelingen
+
+Elke koppeling regel je zelf, met een eigen account bij de dienst. De sleutels komen in je eigen
+installatie (`.env` of de instellingen van de bakkerij); MadeFlow zit er niet tussen.
+
+| Koppeling | Wat je zelf doet | Stand |
+|---|---|---|
+| Mollie (online betalen) | Eigen Mollie-account; API-sleutel in de instellingen plakken | Werkt |
+| Moneybird (boekhouding) | Eigen OAuth-app registreren bij Moneybird; id en geheim in `.env` | Werkt |
+| Exact Online (boekhouding) | Eigen app in het Exact App Center; id en geheim in `.env` | Werkt; of Exact daar een abonnement voor vraagt, verschilt per situatie |
+| SnelStart (boekhouding) | Eigen sleutel bij SnelStart aanvragen | Niet zeker: SnelStart geeft een vaste sleutel alleen voor een gecertificeerde koppeling |
+| CCV (pinterminal) | Kan niet zelf: CCV werkt alleen met erkende partners | Niet beschikbaar in de open versie |
+| Bitcoin (BTCPay) | Eigen BTCPay-server; adres en sleutel in de instellingen | Werkt |
+
+Alle variabelen staan met uitleg in `.env.example`; zonder sleutel blijft een koppeling uit.
+
 ## Ontwikkelen
 
 ```bash

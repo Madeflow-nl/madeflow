@@ -1,0 +1,21 @@
+name: Idee of wens
+description: Een voorstel voor iets nieuws of iets beters. Wacht op een reactie voor je gaat bouwen.
+labels: ["idee"]
+body:
+  - type: textarea
+    id: probleem
+    attributes:
+      label: Welk probleem lost het op?
+      description: Voor de bakker, de klant of de zelfhoster.
+    validations:
+      required: true
+  - type: textarea
+    id: voorstel
+    attributes:
+      label: Wat stel je voor?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatief
+    attributes:
+      label: Wat doe je nu in plaats daarvan?
